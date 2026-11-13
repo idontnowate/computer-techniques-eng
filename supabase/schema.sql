@@ -52,10 +52,7 @@ do $$ begin
 end $$;
 create index if not exists ix_entries_date on public.entries(date desc, id desc);
 
--- رمز المحطة (يدخل بالرقم المرجعي): يتولّد من الاسم إذا تُرك فارغاً، مثل ISL
-alter table public.stations add column if not exists code text not null default '';
-
--- فئات الصرفيات: رقم الفئة ثابت ويدخل بالرقم المرجعي
+-- فئات الصرفيات: الصرفية لازم تكون من هاي القائمة
 create table if not exists public.categories (
   id    int primary key,
   name  text not null unique
@@ -108,7 +105,6 @@ insert into public.categories (id, name) values
 on conflict (id) do update set name = excluded.name;
 
 -- أرقام الصرف التلقائية
-alter table public.entries add column if not exists ref_no text not null default '';
 alter table public.entries add column if not exists doc_no text not null default '';
 create table if not exists public.counters (key text primary key, n int not null);
 
@@ -124,30 +120,6 @@ language sql stable security definer set search_path = public as $$
   select station_id from profiles where id = auth.uid() and active
 $$;
 
--- رمز المحطة: 3 أحرف من الاسم بدون Al-، ويضاف رقم إذا تكرر
-create or replace function public.stations_before_write() returns trigger
-language plpgsql security definer set search_path = public as $$
-declare base text; c text; i int := 1;
-begin
-  new.code := upper(regexp_replace(coalesce(new.code, ''), '[^A-Za-z0-9]', '', 'g'));
-  if new.code = '' then
-    base := upper(left(regexp_replace(regexp_replace(new.name, '^(Al[- ]|The )', '', 'i'), '[^A-Za-z0-9]', '', 'g'), 3));
-    c := base;
-    while exists (select 1 from stations where code = c and id is distinct from new.id) loop
-      i := i + 1; c := base || i;
-    end loop;
-    new.code := c;
-  elsif exists (select 1 from stations where code = new.code and id is distinct from new.id) then
-    raise exception 'رمز المحطة مستخدم لمحطة ثانية';
-  end if;
-  if length(new.code) > 6 then raise exception 'رمز المحطة 6 أحرف كحد أقصى'; end if;
-  return new;
-end $$;
-drop trigger if exists stations_bw on public.stations;
-create trigger stations_bw before insert or update on public.stations
-  for each row execute function public.stations_before_write();
-update public.stations set code = '' where code = '';   -- يولّد الرموز للمحطات الموجودة
-
 -- عدّاد آمن (ما يتكرر حتى لو انحفظ قيدين بنفس اللحظة)
 create or replace function public._next(p_key text) returns int
 language sql security definer set search_path = public as $$
@@ -160,7 +132,7 @@ $$;
 -- الموظف: المحطة والحالة والمُدخِل تُفرض من السيرفر مهما أرسل التطبيق
 create or replace function public.entries_before_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare p profiles; cat_id int; st record; yr int;
+declare p profiles; st record; yr int;
 begin
   select * into p from profiles where id = auth.uid() and active;
   if p.id is null then raise exception 'يرجى تسجيل الدخول'; end if;
@@ -183,14 +155,11 @@ begin
   if not exists (select 1 from stations where id = new.station_id and active) then
     raise exception 'المحطة غير فعالة';
   end if;
-  -- الصرفيات: فئة من القائمة + رقم مرجعي (رمز المحطة-رقم الفئة-تسلسل) + رقم مستند (المحافظة-السنة-تسلسل)
-  new.ref_no := ''; new.doc_no := '';
+  -- الصرفيات: فئة من القائمة + رقم مستند (المحافظة-السنة-تسلسل)
+  new.doc_no := '';
   if new.type = 'expense' then
-    select id into cat_id from categories where name = new.category;
-    if cat_id is null then raise exception 'اختر الفئة من القائمة'; end if;
-    select code, province into st from stations where id = new.station_id;
-    new.ref_no := st.code || '-' || lpad(cat_id::text, 2, '0') || '-'
-                  || lpad(_next('ref:' || new.station_id || ':' || cat_id)::text, 4, '0');
+    if not exists (select 1 from categories where name = new.category) then raise exception 'اختر الفئة من القائمة'; end if;
+    select province into st from stations where id = new.station_id;
     yr := extract(year from new.date)::int;
     new.doc_no := case st.province when 'dhiqar' then 'DHQ' else 'MTH' end || '-' || yr || '-'
                   || lpad(_next('doc:' || st.province || ':' || yr)::text, 5, '0');
@@ -204,7 +173,6 @@ begin
   new.type := old.type;
   new.created_by := old.created_by;
   new.created_at := old.created_at;
-  new.ref_no := old.ref_no;
   new.doc_no := old.doc_no;
   new.updated_by := auth.uid();
   new.updated_at := now();
