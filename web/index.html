@@ -67,6 +67,9 @@ button{cursor:pointer;border:0;background:none}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 12px;border-radius:999px;color:#e5e5ea;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .chip b{color:#fff;font-weight:700}
+.region{display:flex;gap:4px;padding:4px;margin:0 0 16px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.region button{flex:1;padding:10px 8px;border-radius:999px;font-size:15px;font-weight:700;color:var(--tx2);transition:color .2s,background .2s}
+.region button.on{color:#fff;background:var(--grad);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(139,92,246,.3)}
 .sec-t{font-size:15px;font-weight:700;color:var(--tx);margin:24px 2px 12px;display:flex;justify-content:space-between;align-items:center}
 .sec-t > span:last-child:not(:first-child){font-size:12px;font-weight:500;color:var(--tx3)}
 .lnk{color:var(--acc-t);font-size:13px;font-weight:600}
@@ -322,6 +325,22 @@ const monthRange = (off=0) => { const a = ym(off); const b = new Date(a.getFullY
 const isAdmin = () => S.user?.role === 'admin';
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
 const sn = n => String(n || '').replace(/\s*Weigh Station$/i, '');
+/* المحافظات: المدير يبدّل بينها من الأعلى، وكل البيانات تنفلتر حسبها */
+const REGIONS = {muthanna: 'المثنى', dhiqar: 'ذي قار'};
+try { S.region = localStorage.getItem('wos-region'); } catch(e) {}
+if (!REGIONS[S.region]) S.region = 'muthanna';
+const RS = () => isAdmin() ? S.stations.filter(s => (s.province || 'muthanna') === S.region) : S.stations;
+const rIds = () => RS().map(s => s.id);
+function regionBar() {
+  if (!isAdmin()) return '';
+  return `<div class="region noprint" role="tablist">${Object.entries(REGIONS).map(([k, l]) =>
+    `<button role="tab" class="${S.region === k ? 'on' : ''}" aria-selected="${S.region === k}" onclick="setRegion('${k}')">${l}</button>`).join('')}</div>`;
+}
+window.setRegion = k => {
+  if (S.region === k) return;
+  S.region = k; try { localStorage.setItem('wos-region', k); } catch(e) {}
+  LIST.station = ''; REP.station = ''; render();
+};
 
 /* ======================= Supabase ======================= */
 const CFG = window.WOS_CONFIG || {};
@@ -363,7 +382,7 @@ const DB = {
   },
   stations: async () => ok(await sb.from('stations_v').select('*').order('name')),
   async saveStation(id, b) {
-    const row = {name: b.name.trim(), location: b.location || '', active: b.active !== false};
+    const row = {name: b.name.trim(), location: b.location || '', active: b.active !== false, province: REGIONS[b.province] ? b.province : 'muthanna'};
     if (!/^[A-Za-z0-9][A-Za-z0-9 .\-_/&()]{1,59}$/.test(row.name)) throw new Error('اسم المحطة يجب أن يكون بالإنكليزي');
     ok(id ? await sb.from('stations').update(row).eq('id', id) : await sb.from('stations').insert(row));
   },
@@ -379,10 +398,12 @@ const DB = {
   changePassword: async (o, n) => ok(await sb.rpc('change_password', {p_old: o, p_new: n})),
   // القيود — بدون limit يجلب كل الصفحات (Supabase يرجّع 1000 صف كحد أقصى للطلب الواحد)
   async entries(q = {}) {
+    if (q.stations && !q.station && !q.stations.length) return [];
     const build = () => {
       let x = sb.from('entries_v').select('*').order('date', {ascending: false}).order('id', {ascending: false});
       if (q.type) x = x.eq('type', q.type);
       if (q.station) x = x.eq('station_id', q.station);
+      else if (q.stations) x = x.in('station_id', q.stations);
       if (q.from) x = x.gte('date', q.from);
       if (q.to) x = x.lte('date', q.to);
       return x;
@@ -539,8 +560,9 @@ async function renderHome() {
   const greet = hr < 12 ? 'صباح الخير' : 'مساء الخير';
   app.innerHTML = `${sbar()}
     <div class="home-top"><img src="icon-192.png" alt=""><h1>محطات الوزن</h1></div>
+    ${regionBar()}
     <div class="hello"><span>${greet}، <b>${esc(S.user.full_name || S.user.username)}</b></span>
-      ${admin ? `<span class="chip">${ic('st','width="14" height="14"')} مدير · <b>${S.stations.length}</b> محطة</span>` :
+      ${admin ? `<span class="chip">${ic('st','width="14" height="14"')} مدير · <b>${RS().length}</b> محطة</span>` :
         `<span class="chip">${ic('st','width="14" height="14"')} <b class="num">${esc(S.station?.name || '—')}</b></span>`}</div>
     <div id="wg"></div>
     <div class="sec-t"><span>الأقسام</span></div>
@@ -550,14 +572,15 @@ async function renderHome() {
     ${dock('home')}`;
   try {
     const [from, to] = monthRange(0);
-    const rows = await DB.entries({from, to});
+    const scope = admin ? {stations: rIds()} : {};
+    const rows = await DB.entries({from, to, ...scope});
     const pend = rows.filter(r => r.type === 'approval' && r.status === 'pending').length;
     if (pend) $('#tile-t-approval').insertAdjacentHTML('beforeend', `<span class="badge">${pend}</span>`);
     if (admin) {
       const sum = t => rows.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
       const rev = sum('revenue'), exp = sum('expense'), wd = sum('withdrawal');
-      $('#wg').innerHTML = `<div class="widget hero"><div class="lbl">صافي رصيد المحطات — هذا الشهر</div>
-        <div class="big num">${fmt(rev - exp - wd)}</div><div class="sub">الإيراد − الصرفيات − المسحوبات · جميع المحطات</div></div>
+      $('#wg').innerHTML = `<div class="widget hero"><div class="lbl">صافي رصيد محطات ${REGIONS[S.region]} — هذا الشهر</div>
+        <div class="big num">${fmt(rev - exp - wd)}</div><div class="sub">الإيراد − الصرفيات − المسحوبات · كل محطات ${REGIONS[S.region]}</div></div>
         <div class="kpis">
           <div class="kpi" style="--c:var(--rev)"><div class="lbl">الإيراد</div><div class="v num">${fmt(rev)}</div></div>
           <div class="kpi" style="--c:var(--exp)"><div class="lbl">الصرفيات</div><div class="v num">${fmt(exp)}</div></div>
@@ -565,7 +588,7 @@ async function renderHome() {
           <div class="kpi" style="--c:var(--apr)"><div class="lbl">موافقات معلّقة</div><div class="v num">${pend}</div></div>
         </div>`;
     }
-    const rec = await DB.entries({limit: 6});
+    const rec = await DB.entries({limit: 6, ...scope});
     $('#recent').innerHTML = rec.length ? rec.map(itemHtml).join('') : `<div class="empty">لا توجد قيود بعد</div>`;
   } catch(e) { $('#recent').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
@@ -591,7 +614,8 @@ async function renderList(type) {
   const periods = [['m0','هذا الشهر'],['m-1','الشهر الماضي'],['d','اليوم'],['all','الكل']];
   app.innerHTML = `${sbar()}${header(title)}
     <div class="filters">${periods.map(([k,l]) => `<button class="seg ${LIST.period===k?'on':''}" data-p="${k}">${l}</button>`).join('')}</div>
-    ${isAdmin() ? `<div class="fld"><select class="inp" id="lst-st"><option value="">كل المحطات</option>${S.stations.map(s => `<option value="${s.id}" ${LIST.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
+    ${regionBar()}
+    ${isAdmin() ? `<div class="fld"><select class="inp" id="lst-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${LIST.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
     ${!T ? `<div class="filters" id="tf">${[['','الكل'],...Object.entries(TYPES).map(([k,v]) => [k, v.one])].map(([k,l]) => `<button class="seg ${LIST.ftype===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
     <div id="sum"></div><div id="lst"><div class="spin"></div></div>
     ${T ? `<button class="fab" onclick="openForm('${type}')">${ic('plus')}<span>${T.nw}</span></button>` : ''}
@@ -606,7 +630,7 @@ async function loadList() {
   const t = LIST.type || LIST.ftype; if (t) q.type = t;
   if (LIST.period === 'm0' || LIST.period === 'm-1') [q.from, q.to] = monthRange(LIST.period === 'm0' ? 0 : -1);
   if (LIST.period === 'd') q.from = q.to = today();
-  if (isAdmin() && LIST.station) q.station = LIST.station;
+  if (isAdmin()) { if (LIST.station) q.station = LIST.station; else q.stations = rIds(); }
   try {
     CACHE = await DB.entries(q);
     const T = TYPES[LIST.type];
@@ -683,7 +707,7 @@ window.openForm = (type, rec) => {
   const sh = sheet(`<h3><i></i>${edit ? 'تعديل' : 'إضافة'} ${T.one}</h3>
     <form id="ef">
       <div class="fld"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"></div>
-      ${isAdmin() ? `<div class="fld"><label>المحطة</label><select class="inp" name="station_id" required>${S.stations.filter(s => s.active || (rec && rec.station_id == s.id)).map(s => `<option value="${s.id}" ${(rec ? rec.station_id : LIST.station) == s.id ? 'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
+      ${isAdmin() ? `<div class="fld"><label>المحطة</label><select class="inp" name="station_id" required>${S.stations.filter(s => (rec && rec.station_id == s.id) || (s.active && RS().includes(s))).map(s => `<option value="${s.id}" ${(rec ? rec.station_id : LIST.station) == s.id ? 'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
       <div class="row2">
         <div class="fld"><label>التاريخ</label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
         <div class="fld"><label>البند</label><input class="inp" name="category" value="${esc(rec?.category || '')}" placeholder="${T.cats[0]}" list="cats"></div>
@@ -738,10 +762,10 @@ window.openForm = (type, rec) => {
 let REP = {period:'m0', station:'', from:'', to:''};
 async function renderReports() {
   const periods = [['d','اليوم'],['m0','هذا الشهر'],['m-1','الشهر الماضي'],['y','هذه السنة'],['c','مخصص']];
-  app.innerHTML = `${sbar()}${header('التقارير')}
+  app.innerHTML = `${sbar()}${header('التقارير')}${regionBar()}
     <div class="filters noprint">${periods.map(([k,l]) => `<button class="seg ${REP.period===k?'on':''}" data-p="${k}">${l}</button>`).join('')}</div>
     ${REP.period === 'c' ? `<div class="row2 noprint"><div class="fld"><label>من</label><input class="inp" type="date" id="r-f" value="${REP.from || monthRange(0)[0]}"></div><div class="fld"><label>إلى</label><input class="inp" type="date" id="r-t" value="${REP.to || today()}"></div></div>` : ''}
-    <div class="fld noprint"><select class="inp" id="r-st"><option value="">كل المحطات</option>${S.stations.map(s => `<option value="${s.id}" ${REP.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="fld noprint"><select class="inp" id="r-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${REP.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
     <div id="rep"><div class="spin"></div></div>${dock('reports')}`;
   app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { REP.period = b.dataset.p; renderReports(); });
   $('#r-st').onchange = e => { REP.station = e.target.value; renderReports(); };
@@ -758,7 +782,7 @@ function repRange() {
 async function loadReport() {
   const [from, to] = repRange();
   let rows;
-  try { rows = await DB.entries({from, to, station: REP.station}); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  try { rows = await DB.entries({from, to, station: REP.station, stations: rIds()}); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   CACHE = rows;
   const sum = (arr, t) => arr.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
   const rev = sum(rows,'revenue'), exp = sum(rows,'expense'), wd = sum(rows,'withdrawal');
@@ -772,7 +796,7 @@ async function loadReport() {
   const tot = rev + exp + wd || 1;
   window._repRows = rows;
   $('#rep').innerHTML = `
-    <p class="mini" style="margin:0 0 10px">الفترة: <span class="num">${from}</span> → <span class="num">${to}</span> · ${REP.station ? '<span class="num">' + esc(stName(REP.station)) + '</span>' : 'جميع المحطات'}</p>
+    <p class="mini" style="margin:0 0 10px">الفترة: <span class="num">${from}</span> → <span class="num">${to}</span> · ${REP.station ? '<span class="num">' + esc(stName(REP.station)) + '</span>' : 'كل محطات ' + REGIONS[S.region]}</p>
     <div class="widget hero"><div class="lbl">صافي الرصيد (الإيراد − الصرفيات − المسحوبات)</div>
       <div class="big num" style="color:${net < 0 ? 'var(--exp)' : 'var(--tx)'}">${fmt(net)}</div>
       <div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
@@ -807,21 +831,22 @@ window.exportCsv = () => {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [head, ...rows.map(r => [r.date, TYPES[r.type].one, r.station_name, r.category, r.party, r.amount, st[r.status] || '', r.notes, r.created_by_name])].map(a => a.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-  a.download = `report_${repRange().join('_')}.csv`; a.click();
+  a.download = `report_${S.region}_${repRange().join('_')}.csv`; a.click();
 };
 
 /* ======================= stations (admin) ======================= */
 async function renderStations() {
   try { S.stations = await DB.stations(); } catch(e) { return toast(e.message, 1); }
-  app.innerHTML = `${sbar()}${header('المحطات')}
-    ${S.stations.length ? S.stations.map(s => `<button class="item" style="--c:var(--adm)" onclick="editStation(${s.id})"><span class="av">${ic('st')}</span>
-      <span class="mid"><div class="t num" style="text-align:start">${esc(s.name)}</div><div class="s">${esc(s.location || '')} · ${s.users} مستخدم ${s.active ? '' : '· <span style="color:var(--exp)">معطّلة</span>'}</div></span></button>`).join('') : '<div class="empty">لا توجد محطات — أضف أول محطة</div>'}
+  app.innerHTML = `${sbar()}${header('المحطات')}${regionBar()}
+    ${RS().length ? RS().map(s => `<button class="item" style="--c:var(--adm)" onclick="editStation(${s.id})"><span class="av">${ic('st')}</span>
+      <span class="mid"><div class="t num" style="text-align:start">${esc(s.name)}</div><div class="s">${esc(s.location || '')} · ${s.users} مستخدم ${s.active ? '' : '· <span style="color:var(--exp)">معطّلة</span>'}</div></span></button>`).join('') : `<div class="empty">لا توجد محطات في ${REGIONS[S.region]} — أضف أول محطة</div>`}
     <button class="fab" onclick="editStation()">${ic('plus')}<span>محطة جديدة</span></button>${dock('')}`;
 }
 window.editStation = id => {
   const s = S.stations.find(x => x.id === id);
   const sh = sheet(`<h3><i></i>${s ? 'تعديل محطة' : 'محطة جديدة'}</h3><form id="sf">
     <div class="fld"><label>اسم المحطة (بالإنكليزي)</label><input class="inp" name="name" dir="ltr" value="${esc(s?.name || '')}" placeholder="Basra North Station" required pattern="[A-Za-z0-9][A-Za-z0-9 .\\-_\\/&\\(\\)]{1,59}"></div>
+    <div class="fld"><label>المحافظة</label><select class="inp" name="province">${Object.entries(REGIONS).map(([k, l]) => `<option value="${k}" ${(s?.province || S.region) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="fld"><label>الموقع (اختياري)</label><input class="inp" name="location" value="${esc(s?.location || '')}"></div>
     ${s ? `<div class="fld"><label class="chk"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> المحطة فعّالة</label></div>` : ''}
     <button class="btn">حفظ</button>
@@ -841,8 +866,10 @@ let USERS = [];
 async function renderUsers() {
   try { USERS = await DB.users(); } catch(e) { return toast(e.message, 1); }
   const groups = {};
-  USERS.forEach(u => { const k = u.role === 'admin' ? 'المدراء' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
-  app.innerHTML = `${sbar()}${header('المستخدمين')}
+  const ids = rIds();
+  USERS.filter(u => u.role === 'admin' || !u.station_id || ids.includes(u.station_id))
+    .forEach(u => { const k = u.role === 'admin' ? 'المدراء' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
+  app.innerHTML = `${sbar()}${header('المستخدمين')}${regionBar()}
     ${Object.entries(groups).map(([g, us]) => `<div class="sec-t"><span class="num">${esc(g)}</span><span>${us.length}</span></div>` +
       us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':'--adm'})" onclick="editUser('${u.id}')"><span class="av">${ic('users')}</span>
         <span class="mid"><div class="t">${esc(u.full_name || u.username)}</div><div class="s"><span class="num">@${esc(u.username)}</span>${u.active ? '' : ' · <span style="color:var(--exp)">معطّل</span>'}</div></span></button>`).join('')).join('')}
@@ -850,13 +877,13 @@ async function renderUsers() {
 }
 window.editUser = id => {
   const u = USERS.find(x => x.id === id); const self = u && u.id === S.user.id;
-  if (!S.stations.length && !u) { toast('أضف محطة أولاً', 1); return go('stations'); }
+  if (!RS().length && !u) { toast('أضف محطة في ' + REGIONS[S.region] + ' أولاً', 1); return go('stations'); }
   const sh = sheet(`<h3><i></i>${u ? 'تعديل مستخدم' : 'مستخدم جديد'}</h3><form id="uf">
     <div class="fld"><label>الاسم الكامل</label><input class="inp" name="full_name" value="${esc(u?.full_name || '')}"></div>
     <div class="fld"><label>اسم المستخدم (بالإنكليزي)</label><input class="inp" name="username" dir="ltr" value="${esc(u?.username || '')}" required autocomplete="off"></div>
     <div class="fld"><label>${u ? 'كلمة مرور جديدة (اتركها فارغة بدون تغيير)' : 'كلمة المرور'}</label><input class="inp" name="password" dir="ltr" type="text" autocomplete="new-password" ${u ? '' : 'required minlength="6"'}></div>
     ${self ? '<input type="hidden" name="role" value="admin">' : `<div class="fld"><label>الصلاحية</label><select class="inp" name="role" id="u-role"><option value="user" ${u?.role!=='admin'?'selected':''}>مستخدم محطة</option><option value="admin" ${u?.role==='admin'?'selected':''}>مدير</option></select></div>`}
-    <div class="fld" id="u-stw"><label>المحطة</label><select class="inp" name="station_id"><option value="">—</option>${S.stations.map(s => `<option value="${s.id}" ${u?.station_id==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div class="fld" id="u-stw"><label>المحطة</label><select class="inp" name="station_id"><option value="">—</option>${S.stations.filter(s => (s.province || 'muthanna') === S.region || s.id == u?.station_id).map(s => `<option value="${s.id}" ${u?.station_id==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
     ${u && !self ? `<div class="fld"><label class="chk"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> الحساب فعّال</label></div>` : ''}
     <button class="btn">حفظ</button>
     ${u && !self ? '<button type="button" class="btn danger" id="udel" style="margin-top:10px">حذف المستخدم</button>' : ''}</form>`, '--adm');

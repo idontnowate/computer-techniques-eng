@@ -42,6 +42,14 @@ create table if not exists public.entries (
   updated_at  timestamptz
 );
 create index if not exists ix_entries on public.entries(station_id, type, date);
+
+-- المحافظة: كل محطة تتبع المثنى أو ذي قار
+alter table public.stations add column if not exists province text not null default 'muthanna';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'stations_province_check') then
+    alter table public.stations add constraint stations_province_check check (province in ('muthanna','dhiqar'));
+  end if;
+end $$;
 create index if not exists ix_entries_date on public.entries(date desc, id desc);
 
 -- ------------------------------------------------------------ دوال مساعدة
@@ -144,7 +152,8 @@ create or replace view public.entries_v with (security_invoker = true) as
   join public.stations s on s.id = e.station_id
   left join public.profiles p on p.id = e.created_by;
 
-create or replace view public.stations_v with (security_invoker = true) as
+drop view if exists public.stations_v;
+create view public.stations_v with (security_invoker = true) as
   select s.*, (select count(*) from public.profiles u where u.station_id = s.id)::int as users
   from public.stations s;
 
