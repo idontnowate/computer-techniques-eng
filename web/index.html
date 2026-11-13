@@ -124,9 +124,22 @@ button{cursor:pointer;border:0;background:none}
 /* ---------- القوائم ---------- */
 .filters{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 10px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
+.filters.wrap{flex-wrap:wrap;overflow:visible}
 .seg{flex:none;padding:8px 15px;border-radius:999px;font-size:13px;font-weight:600;color:#e5e5ea;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .seg.on{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(139,92,246,.3));border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.fbar{display:flex;gap:8px;margin-bottom:10px}
+.fbar select{flex:1;min-width:0}
+.fbtn{flex:none;display:flex;align-items:center;gap:6px;padding:0 16px;min-height:50px;border-radius:14px;font-weight:700;font-size:14px;color:#e5e5ea;
+  background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 60%),rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.fbtn svg{width:18px;height:18px}
+.fbtn.on{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(139,92,246,.3));border-color:rgba(255,255,255,.28)}
+.fbtn b{min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:11px;background:#fff;color:#0b0d12;padding:0 5px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.fchips button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px 6px 12px;border-radius:999px;color:#fff;
+  background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(139,92,246,.22));border:1px solid rgba(255,255,255,.22)}
+.fchips button i{font-style:normal;font-size:11px;opacity:.75}
+.fchips .clr{background:transparent;border-color:transparent;color:var(--acc-t)}
 .sumbar{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:22px;margin-bottom:12px;
   background:radial-gradient(90% 120% at 0% 0%,color-mix(in srgb,var(--c,var(--acc)) 18%,transparent),transparent 65%),var(--glass-bg)}
 .sumbar .lbl{font-size:13px;color:var(--tx2)}
@@ -303,6 +316,7 @@ const ICONS = {
   home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
   back:'<path d="M9 6l6 6-6 6"/>',
   cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
@@ -339,7 +353,7 @@ function regionBar() {
 window.setRegion = k => {
   if (S.region === k) return;
   S.region = k; try { localStorage.setItem('wos-region', k); } catch(e) {}
-  LIST.station = ''; REP.station = ''; render();
+  F.station = ''; F.by = ''; render();
 };
 
 /* ======================= Supabase ======================= */
@@ -406,6 +420,14 @@ const DB = {
       else if (q.stations) x = x.in('station_id', q.stations);
       if (q.from) x = x.gte('date', q.from);
       if (q.to) x = x.lte('date', q.to);
+      if (q.cat) x = x.eq('category', q.cat);
+      if (q.status) x = x.eq('status', q.status);
+      if (q.by) x = x.eq('created_by', q.by);
+      if (q.min) x = x.gte('amount', q.min);
+      if (q.max) x = x.lte('amount', q.max);
+      if (q.img === 'with') x = x.neq('image', ''); else if (q.img === 'without') x = x.eq('image', '');
+      const t = String(q.search || '').replace(/[%,()*\\"'.:]/g, ' ').trim();
+      if (t) x = x.or(`category.ilike.*${t}*,party.ilike.*${t}*,notes.ilike.*${t}*`);
       return x;
     };
     if (q.limit) return ok(await build().limit(q.limit)).map(toNum);
@@ -606,39 +628,129 @@ function itemHtml(r) {
       ${r.type === 'approval' ? `<span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status] || ''}</span>` : ''}</span>
     <span class="amt num" style="color:var(${T.c})">${sign}${fmt(r.amount)}</span></button>`;
 }
-let LIST = {type: '', period: 'm0', station: ''};
+/* ======================= الفلاتر (مشتركة بين السجل والأقسام والتقارير) ======================= */
+const F = {period: 'm0', from: '', to: '', station: '', ftype: '', q: '', cat: '', status: '', by: '', min: '', max: '', img: ''};
+const ADV = ['q', 'cat', 'status', 'by', 'min', 'max', 'img'];
+const PERIODS = [['d','اليوم'], ['w','هذا الأسبوع'], ['m0','هذا الشهر'], ['m-1','الشهر الماضي'], ['y','هذه السنة'], ['all','الكل'], ['c','مخصص']];
+const STATUS = {pending: 'بانتظار الموافقة', approved: 'تمت الموافقة', rejected: 'مرفوضة'};
+const IMG = {with: 'بصورة مستند', without: 'بدون صورة'};
+let FUSERS = null;
+function fRange() {
+  switch (F.period) {
+    case 'd': return [today(), today()];
+    case 'w': { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 1) % 7); return [iso(d), today()]; } // الأسبوع يبدأ السبت
+    case 'm0': return monthRange(0);
+    case 'm-1': return monthRange(-1);
+    case 'y': return [new Date().getFullYear() + '-01-01', today()];
+    case 'c': return [F.from || monthRange(0)[0], F.to || today()];
+    default: return ['', ''];
+  }
+}
+function fQuery(type) {
+  const q = {}; const [from, to] = fRange();
+  if (from) q.from = from; if (to) q.to = to;
+  if (type) q.type = type;
+  if (isAdmin()) { if (F.station) q.station = F.station; else q.stations = rIds(); }
+  if (F.q) q.search = F.q; if (F.cat) q.cat = F.cat; if (F.by) q.by = F.by; if (F.img) q.img = F.img;
+  if (F.status && (!type || type === 'approval')) q.status = F.status;
+  const n = v => parseFloat(String(v).replace(/,/g, ''));
+  if (n(F.min) > 0) q.min = n(F.min); if (n(F.max) > 0) q.max = n(F.max);
+  return q;
+}
+const advActive = type => ADV.filter(k => F[k] && !(k === 'status' && type && type !== 'approval'));
+function advLabel(k) {
+  if (k === 'q') return `بحث: ${F.q}`;
+  if (k === 'cat') return `البند: ${F.cat}`;
+  if (k === 'status') return STATUS[F.status];
+  if (k === 'by') { const u = (FUSERS || []).find(x => x.id === F.by); return `المُدخل: ${u ? (u.full_name || u.username) : '…'}`; }
+  if (k === 'min') return `من ${fmt(String(F.min).replace(/,/g, ''))}`;
+  if (k === 'max') return `إلى ${fmt(String(F.max).replace(/,/g, ''))}`;
+  if (k === 'img') return IMG[F.img];
+}
+function filterBar(type) {
+  const act = advActive(type);
+  return `<div class="noprint">
+    <div class="filters wrap">${PERIODS.map(([k, l]) => `<button class="seg ${F.period === k ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+    ${F.period === 'c' ? `<div class="row2"><div class="fld"><label>من</label><input class="inp" type="date" id="f-from" value="${fRange()[0]}"></div><div class="fld"><label>إلى</label><input class="inp" type="date" id="f-to" value="${fRange()[1]}"></div></div>` : ''}
+    <div class="fbar">
+      ${isAdmin() ? `<select class="inp" id="f-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${F.station == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+      <button class="fbtn ${act.length ? 'on' : ''}" id="f-open">${ic('filter')}<span>فلاتر</span>${act.length ? `<b>${act.length}</b>` : ''}</button>
+    </div>
+    ${act.length ? `<div class="fchips">${act.map(k => `<button data-clr="${k}">${esc(advLabel(k))}<i>✕</i></button>`).join('')}<button class="clr" data-clr="*">مسح الكل</button></div>` : ''}
+  </div>`;
+}
+function bindFilters(type, rerender) {
+  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { F.period = b.dataset.p; rerender(); });
+  if ($('#f-st')) $('#f-st').onchange = e => { F.station = e.target.value; rerender(); };
+  ['#f-from', '#f-to'].forEach(id => { if ($(id)) $(id).onchange = () => { F.from = $('#f-from').value; F.to = $('#f-to').value; rerender(); }; });
+  app.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { (b.dataset.clr === '*' ? ADV : [b.dataset.clr]).forEach(k => F[k] = ''); rerender(); });
+  $('#f-open').onclick = () => openFilters(type, rerender);
+  if (F.by && !FUSERS) loadFUsers().then(() => app.querySelectorAll('[data-clr="by"]').forEach(b => b.firstChild.textContent = advLabel('by')));
+}
+async function loadFUsers() {
+  try { FUSERS = await DB.users(); } catch (e) { FUSERS = []; }
+  return FUSERS;
+}
+async function openFilters(type, rerender) {
+  const users = (await loadFUsers()).filter(u => !isAdmin() || u.role === 'admin' || rIds().includes(u.station_id));
+  const cats = type ? TYPES[type].cats : [...new Set(Object.values(TYPES).flatMap(t => t.cats))];
+  const showStatus = !type || type === 'approval';
+  const sh = sheet(`<h3><i></i>فلاتر</h3><form id="ff">
+    <div class="fld"><label>بحث</label><input class="inp" name="q" value="${esc(F.q)}" placeholder="الجهة، الملاحظات، البند..." autocomplete="off"></div>
+    <div class="fld"><label>البند</label><input class="inp" name="cat" value="${esc(F.cat)}" placeholder="كل البنود" list="fcats" autocomplete="off">
+      <datalist id="fcats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <div class="chips">${cats.map(c => `<button type="button" data-c="${esc(c)}" class="${F.cat === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div></div>
+    ${showStatus ? `<div class="fld"><label>حالة الموافقة</label><select class="inp" name="status"><option value="">الكل</option>${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${F.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+    <div class="fld"><label>أُدخل بواسطة</label><select class="inp" name="by"><option value="">الكل</option>${users.map(u => `<option value="${u.id}" ${F.by === u.id ? 'selected' : ''}>${esc(u.full_name || u.username)}${u.station_name ? ' — ' + esc(sn(u.station_name)) : ''}</option>`).join('')}</select></div>
+    <div class="row2"><div class="fld"><label>المبلغ من</label><input class="inp num-in" name="min" inputmode="decimal" value="${esc(F.min)}" placeholder="0"></div>
+      <div class="fld"><label>المبلغ إلى</label><input class="inp num-in" name="max" inputmode="decimal" value="${esc(F.max)}" placeholder="بلا حد"></div></div>
+    <div class="fld"><label>صورة المستند</label><div class="filters" style="margin:0">${[['', 'الكل'], ...Object.entries(IMG)].map(([k, l]) => `<button type="button" class="seg ${F.img === k ? 'on' : ''}" data-img-f="${k}">${l}</button>`).join('')}</div></div>
+    <div class="btns"><button class="btn">تطبيق</button><button type="button" class="btn ghost" id="ff-clr">مسح الفلاتر</button></div></form>`, '--rep');
+  let img = F.img;
+  const catIn = sh.querySelector('[name=cat]');
+  const markCat = () => sh.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x.dataset.c === catIn.value));
+  sh.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { catIn.value = catIn.value === b.dataset.c ? '' : b.dataset.c; markCat(); });
+  catIn.oninput = markCat;
+  sh.querySelectorAll('[data-img-f]').forEach(b => b.onclick = () => { img = b.dataset.imgF; sh.querySelectorAll('[data-img-f]').forEach(x => x.classList.toggle('on', x === b)); });
+  sh.querySelectorAll('.num-in').forEach(inp => inp.addEventListener('input', () => {
+    const raw = inp.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '');
+    const [i, d] = raw.split('.'); inp.value = (i ? fmt(i) : '') + (d !== undefined ? '.' + d.slice(0, 2) : '');
+  }));
+  sh.querySelector('#ff-clr').onclick = () => { ADV.forEach(k => F[k] = ''); closeSheet(); rerender(); };
+  sh.querySelector('#ff').onsubmit = e => {
+    e.preventDefault(); const b = Object.fromEntries(new FormData(e.target));
+    F.q = (b.q || '').trim(); F.cat = (b.cat || '').trim(); F.status = b.status || ''; F.by = b.by || '';
+    F.min = b.min || ''; F.max = b.max || ''; F.img = img;
+    closeSheet(); rerender();
+  };
+}
+
+/* ======================= list ======================= */
+let LIST = {type: ''};
 async function renderList(type) {
   LIST.type = type;
   const T = TYPES[type];
   const title = T ? T.ar : 'السجل';
-  const periods = [['m0','هذا الشهر'],['m-1','الشهر الماضي'],['d','اليوم'],['all','الكل']];
   app.innerHTML = `${sbar()}${header(title)}
-    <div class="filters">${periods.map(([k,l]) => `<button class="seg ${LIST.period===k?'on':''}" data-p="${k}">${l}</button>`).join('')}</div>
     ${regionBar()}
-    ${isAdmin() ? `<div class="fld"><select class="inp" id="lst-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${LIST.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
-    ${!T ? `<div class="filters" id="tf">${[['','الكل'],...Object.entries(TYPES).map(([k,v]) => [k, v.one])].map(([k,l]) => `<button class="seg ${LIST.ftype===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
+    ${filterBar(type)}
+    ${!T ? `<div class="filters" id="tf">${[['','كل الأنواع'],...Object.entries(TYPES).map(([k,v]) => [k, v.one])].map(([k,l]) => `<button class="seg ${F.ftype===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
     <div id="sum"></div><div id="lst"><div class="spin"></div></div>
     ${T ? `<button class="fab" onclick="openForm('${type}')">${ic('plus')}<span>${T.nw}</span></button>` : ''}
     ${dock(T ? '' : 'feed')}`;
-  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { LIST.period = b.dataset.p; renderList(type); });
-  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { LIST.ftype = b.dataset.t; renderList(type); });
-  if ($('#lst-st')) $('#lst-st').onchange = e => { LIST.station = e.target.value; renderList(type); };
+  bindFilters(type || F.ftype, () => renderList(type));
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { F.ftype = b.dataset.t; renderList(type); });
   loadList();
 }
 async function loadList() {
-  const q = {};
-  const t = LIST.type || LIST.ftype; if (t) q.type = t;
-  if (LIST.period === 'm0' || LIST.period === 'm-1') [q.from, q.to] = monthRange(LIST.period === 'm0' ? 0 : -1);
-  if (LIST.period === 'd') q.from = q.to = today();
-  if (isAdmin()) { if (LIST.station) q.station = LIST.station; else q.stations = rIds(); }
+  const t = LIST.type || F.ftype;
   try {
-    CACHE = await DB.entries(q);
-    const T = TYPES[LIST.type];
-    if (T) {
-      const tot = CACHE.filter(r => r.type !== 'approval' || r.status !== 'rejected').reduce((a, r) => a + r.amount, 0);
-      $('#sum').innerHTML = `<div class="sumbar"><div><div class="lbl">المجموع</div><div class="mini">${CACHE.length} قيد</div></div><div class="v num" style="color:var(${T.c})">${fmt(tot)}</div></div>`;
-    }
-    $('#lst').innerHTML = CACHE.length ? CACHE.map(itemHtml).join('') : `<div class="empty">لا توجد قيود في هذه الفترة${T ? '<br><br>اضغط «' + T.nw + '» للإضافة' : ''}</div>`;
+    CACHE = await DB.entries(fQuery(t));
+    const T = TYPES[t];
+    const tot = T ? CACHE.filter(r => r.type !== 'approval' || r.status !== 'rejected').reduce((a, r) => a + r.amount, 0) : null;
+    $('#sum').innerHTML = `<div class="sumbar" ${T ? `style="--c:var(${T.c})"` : ''}><div><div class="lbl">${T ? 'المجموع' : 'عدد القيود'}</div><div class="mini">${CACHE.length} قيد</div></div><div class="v num">${T ? fmt(tot) : CACHE.length}</div></div>`;
+    const filtered = advActive(t).length || F.station;
+    $('#lst').innerHTML = CACHE.length ? CACHE.map(itemHtml).join('') : `<div class="empty">${filtered ? 'لا توجد قيود تطابق الفلاتر' : 'لا توجد قيود في هذه الفترة'}${TYPES[LIST.type] && !filtered ? '<br><br>اضغط «' + TYPES[LIST.type].nw + '» للإضافة' : ''}</div>`;
   } catch(e) { $('#lst').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
@@ -707,7 +819,7 @@ window.openForm = (type, rec) => {
   const sh = sheet(`<h3><i></i>${edit ? 'تعديل' : 'إضافة'} ${T.one}</h3>
     <form id="ef">
       <div class="fld"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"></div>
-      ${isAdmin() ? `<div class="fld"><label>المحطة</label><select class="inp" name="station_id" required>${S.stations.filter(s => (rec && rec.station_id == s.id) || (s.active && RS().includes(s))).map(s => `<option value="${s.id}" ${(rec ? rec.station_id : LIST.station) == s.id ? 'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
+      ${isAdmin() ? `<div class="fld"><label>المحطة</label><select class="inp" name="station_id" required>${S.stations.filter(s => (rec && rec.station_id == s.id) || (s.active && RS().includes(s))).map(s => `<option value="${s.id}" ${(rec ? rec.station_id : F.station) == s.id ? 'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
       <div class="row2">
         <div class="fld"><label>التاريخ</label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
         <div class="fld"><label>البند</label><input class="inp" name="category" value="${esc(rec?.category || '')}" placeholder="${T.cats[0]}" list="cats"></div>
@@ -759,30 +871,17 @@ window.openForm = (type, rec) => {
 };
 
 /* ======================= reports (admin) ======================= */
-let REP = {period:'m0', station:'', from:'', to:''};
 async function renderReports() {
-  const periods = [['d','اليوم'],['m0','هذا الشهر'],['m-1','الشهر الماضي'],['y','هذه السنة'],['c','مخصص']];
   app.innerHTML = `${sbar()}${header('التقارير')}${regionBar()}
-    <div class="filters noprint">${periods.map(([k,l]) => `<button class="seg ${REP.period===k?'on':''}" data-p="${k}">${l}</button>`).join('')}</div>
-    ${REP.period === 'c' ? `<div class="row2 noprint"><div class="fld"><label>من</label><input class="inp" type="date" id="r-f" value="${REP.from || monthRange(0)[0]}"></div><div class="fld"><label>إلى</label><input class="inp" type="date" id="r-t" value="${REP.to || today()}"></div></div>` : ''}
-    <div class="fld noprint"><select class="inp" id="r-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${REP.station==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    ${filterBar('')}
     <div id="rep"><div class="spin"></div></div>${dock('reports')}`;
-  app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { REP.period = b.dataset.p; renderReports(); });
-  $('#r-st').onchange = e => { REP.station = e.target.value; renderReports(); };
-  ['#r-f','#r-t'].forEach(s => { if ($(s)) $(s).onchange = () => { REP.from = $('#r-f').value; REP.to = $('#r-t').value; loadReport(); }; });
+  bindFilters('', renderReports);
   loadReport();
 }
-function repRange() {
-  if (REP.period === 'd') return [today(), today()];
-  if (REP.period === 'm0') return monthRange(0);
-  if (REP.period === 'm-1') return monthRange(-1);
-  if (REP.period === 'y') return [new Date().getFullYear() + '-01-01', today()];
-  return [REP.from || monthRange(0)[0], REP.to || today()];
-}
 async function loadReport() {
-  const [from, to] = repRange();
+  const [from, to] = fRange();
   let rows;
-  try { rows = await DB.entries({from, to, station: REP.station, stations: rIds()}); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  try { rows = await DB.entries(fQuery('')); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   CACHE = rows;
   const sum = (arr, t) => arr.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
   const rev = sum(rows,'revenue'), exp = sum(rows,'expense'), wd = sum(rows,'withdrawal');
@@ -796,7 +895,7 @@ async function loadReport() {
   const tot = rev + exp + wd || 1;
   window._repRows = rows;
   $('#rep').innerHTML = `
-    <p class="mini" style="margin:0 0 10px">الفترة: <span class="num">${from}</span> → <span class="num">${to}</span> · ${REP.station ? '<span class="num">' + esc(stName(REP.station)) + '</span>' : 'كل محطات ' + REGIONS[S.region]}</p>
+    <p class="mini" style="margin:0 0 10px">الفترة: ${from ? `<span class="num">${from}</span> → <span class="num">${to}</span>` : 'كل الفترات'} · ${F.station ? '<span class="num">' + esc(stName(F.station)) + '</span>' : 'كل محطات ' + REGIONS[S.region]}${advActive('').map(k => ' · ' + esc(advLabel(k))).join('')}</p>
     <div class="widget hero"><div class="lbl">صافي الرصيد (الإيراد − الصرفيات − المسحوبات)</div>
       <div class="big num" style="color:${net < 0 ? 'var(--exp)' : 'var(--tx)'}">${fmt(net)}</div>
       <div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
@@ -831,7 +930,7 @@ window.exportCsv = () => {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [head, ...rows.map(r => [r.date, TYPES[r.type].one, r.station_name, r.category, r.party, r.amount, st[r.status] || '', r.notes, r.created_by_name])].map(a => a.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-  a.download = `report_${S.region}_${repRange().join('_')}.csv`; a.click();
+  a.download = `report_${S.region}_${fRange().filter(Boolean).join('_') || 'all'}.csv`; a.click();
 };
 
 /* ======================= stations (admin) ======================= */
