@@ -52,6 +52,66 @@ do $$ begin
 end $$;
 create index if not exists ix_entries_date on public.entries(date desc, id desc);
 
+-- رمز المحطة (يدخل بالرقم المرجعي): يتولّد من الاسم إذا تُرك فارغاً، مثل ISL
+alter table public.stations add column if not exists code text not null default '';
+
+-- فئات الصرفيات: رقم الفئة ثابت ويدخل بالرقم المرجعي
+create table if not exists public.categories (
+  id    int primary key,
+  name  text not null unique
+);
+insert into public.categories (id, name) values
+  (1, 'اثاث ومستلزمات السكن'),
+  (2, 'اجور الحفارة'),
+  (3, 'اجور اليات'),
+  (4, 'اجور عمل'),
+  (5, 'اجور فحص المختبر'),
+  (6, 'اجور نقل'),
+  (7, 'أجور سكن او فندق'),
+  (8, 'الطابعات'),
+  (9, 'المتعهدين'),
+  (10, 'المواد الانشائية'),
+  (11, 'المواد الكهربائية'),
+  (12, 'انترنت'),
+  (13, 'ايجار المعدات'),
+  (14, 'بانزين ودهن الطرق والجسور'),
+  (15, 'بنزين سيارات الشركة'),
+  (16, 'تجهيز كونكريت'),
+  (17, 'تنكر ماء'),
+  (18, 'دهن'),
+  (19, 'دهن المولدات'),
+  (20, 'رصيد الاتصال'),
+  (21, 'رواتب'),
+  (22, 'سندات تالفة'),
+  (23, 'صرف مباشر'),
+  (24, 'صرفيات لجنة السيطرة والتقييس'),
+  (25, 'صيانة'),
+  (26, 'صيانة المولدة'),
+  (27, 'ضيافة'),
+  (28, 'طعام'),
+  (29, 'عمولات التحويل و الإيداع'),
+  (30, 'فواتير الكهرباء'),
+  (31, 'قرطاسية ( مستلزمات مكتبيه)'),
+  (32, 'كاز'),
+  (33, 'ماء الشرب'),
+  (34, 'متفرقة'),
+  (35, 'مستلزمات اجهزة الحاسوب'),
+  (36, 'مستلزمات الإطعام والمطبخ'),
+  (37, 'مصاريف المعايشة'),
+  (38, 'مصاريف قسم المتابعة'),
+  (39, 'معايرة الموازين'),
+  (40, 'معدات السلامة'),
+  (41, 'مكافآت الغير'),
+  (42, 'مكتب ايفل للاستشارات الهندسية'),
+  (43, 'منظفات'),
+  (44, 'مواد البناء')
+on conflict (id) do update set name = excluded.name;
+
+-- أرقام الصرف التلقائية
+alter table public.entries add column if not exists ref_no text not null default '';
+alter table public.entries add column if not exists doc_no text not null default '';
+create table if not exists public.counters (key text primary key, n int not null);
+
 -- ------------------------------------------------------------ دوال مساعدة
 -- حساب معطّل = لا صلاحيات له إطلاقاً
 create or replace function public.is_admin() returns boolean
@@ -64,11 +124,43 @@ language sql stable security definer set search_path = public as $$
   select station_id from profiles where id = auth.uid() and active
 $$;
 
+-- رمز المحطة: 3 أحرف من الاسم بدون Al-، ويضاف رقم إذا تكرر
+create or replace function public.stations_before_write() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare base text; c text; i int := 1;
+begin
+  new.code := upper(regexp_replace(coalesce(new.code, ''), '[^A-Za-z0-9]', '', 'g'));
+  if new.code = '' then
+    base := upper(left(regexp_replace(regexp_replace(new.name, '^(Al[- ]|The )', '', 'i'), '[^A-Za-z0-9]', '', 'g'), 3));
+    c := base;
+    while exists (select 1 from stations where code = c and id is distinct from new.id) loop
+      i := i + 1; c := base || i;
+    end loop;
+    new.code := c;
+  elsif exists (select 1 from stations where code = new.code and id is distinct from new.id) then
+    raise exception 'رمز المحطة مستخدم لمحطة ثانية';
+  end if;
+  if length(new.code) > 6 then raise exception 'رمز المحطة 6 أحرف كحد أقصى'; end if;
+  return new;
+end $$;
+drop trigger if exists stations_bw on public.stations;
+create trigger stations_bw before insert or update on public.stations
+  for each row execute function public.stations_before_write();
+update public.stations set code = '' where code = '';   -- يولّد الرموز للمحطات الموجودة
+
+-- عدّاد آمن (ما يتكرر حتى لو انحفظ قيدين بنفس اللحظة)
+create or replace function public._next(p_key text) returns int
+language sql security definer set search_path = public as $$
+  insert into counters (key, n) values (p_key, 1)
+  on conflict (key) do update set n = counters.n + 1
+  returning n
+$$;
+
 -- ------------------------------------------------------------ قواعد القيود
 -- الموظف: المحطة والحالة والمُدخِل تُفرض من السيرفر مهما أرسل التطبيق
 create or replace function public.entries_before_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare p profiles;
+declare p profiles; cat_id int; st record; yr int;
 begin
   select * into p from profiles where id = auth.uid() and active;
   if p.id is null then raise exception 'يرجى تسجيل الدخول'; end if;
@@ -91,6 +183,18 @@ begin
   if not exists (select 1 from stations where id = new.station_id and active) then
     raise exception 'المحطة غير فعالة';
   end if;
+  -- الصرفيات: فئة من القائمة + رقم مرجعي (رمز المحطة-رقم الفئة-تسلسل) + رقم مستند (المحافظة-السنة-تسلسل)
+  new.ref_no := ''; new.doc_no := '';
+  if new.type = 'expense' then
+    select id into cat_id from categories where name = new.category;
+    if cat_id is null then raise exception 'اختر الفئة من القائمة'; end if;
+    select code, province into st from stations where id = new.station_id;
+    new.ref_no := st.code || '-' || lpad(cat_id::text, 2, '0') || '-'
+                  || lpad(_next('ref:' || new.station_id || ':' || cat_id)::text, 4, '0');
+    yr := extract(year from new.date)::int;
+    new.doc_no := case st.province when 'dhiqar' then 'DHQ' else 'MTH' end || '-' || yr || '-'
+                  || lpad(_next('doc:' || st.province || ':' || yr)::text, 5, '0');
+  end if;
   return new;
 end $$;
 
@@ -100,6 +204,8 @@ begin
   new.type := old.type;
   new.created_by := old.created_by;
   new.created_at := old.created_at;
+  new.ref_no := old.ref_no;
+  new.doc_no := old.doc_no;
   new.updated_by := auth.uid();
   new.updated_at := now();
   if new.type <> 'approval' then new.status := ''; end if;
@@ -117,6 +223,14 @@ create trigger entries_bu before update on public.entries
 alter table public.stations enable row level security;
 alter table public.profiles enable row level security;
 alter table public.entries  enable row level security;
+alter table public.categories enable row level security;
+alter table public.counters enable row level security;
+revoke all on public.categories, public.counters from anon;
+revoke all on public.counters from authenticated;
+revoke insert, update, delete on public.categories from authenticated;
+drop policy if exists cat_sel on public.categories;
+create policy cat_sel on public.categories for select to authenticated using (true);
+revoke execute on function public._next(text) from public, anon, authenticated;
 
 revoke all on public.stations, public.profiles, public.entries from anon;
 revoke insert, update, delete on public.profiles from authenticated;
@@ -146,7 +260,8 @@ create policy en_upd on public.entries for update to authenticated using (is_adm
 create policy en_del on public.entries for delete to authenticated using (is_admin());
 
 -- ------------------------------------------------------------ عروض للقراءة (تحترم RLS)
-create or replace view public.entries_v with (security_invoker = true) as
+drop view if exists public.entries_v;
+create view public.entries_v with (security_invoker = true) as
   select e.*, s.name as station_name, p.username as created_by_name
   from public.entries e
   join public.stations s on s.id = e.station_id
