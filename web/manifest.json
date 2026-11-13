@@ -1,7 +1,7 @@
 {
   "name": "Weigh OS — محطات الوزن",
   "short_name": "Weigh OS",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "dir": "rtl",
   "lang": "ar",
