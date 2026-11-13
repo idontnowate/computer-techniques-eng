@@ -213,6 +213,8 @@ select.inp option{background:#151927}
 <div id="root-ov"></div>
 <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="f-gal" accept="image/*" hidden>
+<script src="vendor/supabase-js-2.45.4.js"></script>
+<script src="config.js"></script>
 <script>
 /* ======================= config ======================= */
 const TYPES = {
@@ -243,8 +245,7 @@ const ICONS = {
 const ic = (n, s='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${s}>${ICONS[n]}</svg>`;
 
 /* ======================= state ======================= */
-const S = { token: null, user: null, station: null, stations: [] };
-try { S.token = localStorage.getItem('wos_token'); } catch(e) {}
+const S = { session: null, user: null, station: null, stations: [] };
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -254,28 +255,146 @@ const ym = (off=0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMont
 const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
 const monthRange = (off=0) => { const a = ym(off); const b = new Date(a.getFullYear(), a.getMonth()+1, 0); return [iso(a), iso(b)]; };
 const isAdmin = () => S.user?.role === 'admin';
-const imgUrl = name => `/files/${encodeURIComponent(name)}?t=${encodeURIComponent(S.token)}`;
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
 
-async function api(path, opts = {}) {
-  const r = await fetch(path, {
-    method: opts.method || 'GET',
-    headers: {'Content-Type': 'application/json', ...(S.token ? {Authorization: 'Bearer ' + S.token} : {})},
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
-  let data = {};
-  try { data = await r.json(); } catch(e) {}
-  if (r.status === 401 && S.token && !path.includes('/login')) { logout(); }
-  if (!r.ok) throw new Error(data.error || 'حدث خطأ');
-  return data;
+/* ======================= Supabase ======================= */
+const CFG = window.WOS_CONFIG || {};
+const CONFIGURED = /^https:\/\/.+\.supabase\.co\/?$/.test(CFG.url || '') && CFG.key && !/YOUR-/.test(CFG.key);
+const sb = CONFIGURED ? supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true, storageKey: 'wos-auth'}}) : null;
+const BUCKET = 'docs';
+const loginEmail = u => String(u || '').trim().toLowerCase() + '@users.weigh-os.app';
+
+function errText(e) {
+  const m = e?.message || String(e || '');
+  if (e?.code === '23505') return 'الاسم موجود مسبقاً';
+  if (e?.code === '23503') return 'لا يمكن الحذف لوجود قيود مرتبطة — يمكنك تعطيلها بدلاً من ذلك';
+  if (e?.code === '23514') return 'بيانات غير صالحة';
+  if (e?.code === '42501' || /row-level security|permission denied/i.test(m)) return 'غير مسموح';
+  if (/Invalid login credentials/i.test(m)) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
+  if (/banned/i.test(m)) return 'هذا الحساب معطّل';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'تعذر الاتصال — تحقق من الإنترنت';
+  if (/JWT|session/i.test(m)) { logout(); return 'انتهت الجلسة — سجّل الدخول مجدداً'; }
+  return m || 'حدث خطأ';
 }
+const ok = ({data, error}) => { if (error) throw new Error(errText(error)); return data; };
+const toNum = r => (r.amount = Number(r.amount), r);
+
+const DB = {
+  needsSetup: async () => ok(await sb.rpc('needs_setup')),
+  async login(username, password) {
+    ok(await sb.auth.signInWithPassword({email: loginEmail(username), password}));
+  },
+  async setup(b) {
+    ok(await sb.rpc('setup_admin', {p_username: b.username, p_password: b.password, p_full_name: b.full_name || ''}));
+    await DB.login(b.username, b.password);
+  },
+  async me() {
+    const uid = S.session.user.id;
+    const user = ok(await sb.from('profiles').select('*').eq('id', uid).maybeSingle());
+    if (!user || !user.active) { await sb.auth.signOut(); throw new Error('هذا الحساب معطّل'); }
+    const station = user.station_id ? ok(await sb.from('stations').select('*').eq('id', user.station_id).maybeSingle()) : null;
+    return {user, station};
+  },
+  stations: async () => ok(await sb.from('stations_v').select('*').order('name')),
+  async saveStation(id, b) {
+    const row = {name: b.name.trim(), location: b.location || '', active: b.active !== false};
+    if (!/^[A-Za-z0-9][A-Za-z0-9 .\-_/&()]{1,59}$/.test(row.name)) throw new Error('اسم المحطة يجب أن يكون بالإنكليزي');
+    ok(id ? await sb.from('stations').update(row).eq('id', id) : await sb.from('stations').insert(row));
+  },
+  deleteStation: async id => ok(await sb.from('stations').delete().eq('id', id)),
+  async users() {
+    const rows = ok(await sb.from('profiles').select('*, stations(name)').order('role').order('username'));
+    return rows.map(u => ({...u, station_name: u.stations?.name || null}));
+  },
+  saveUser: async (id, b) => ok(await sb.rpc('admin_save_user', {
+    p_id: id || null, p_username: b.username, p_full_name: b.full_name || '', p_password: b.password || '',
+    p_role: b.role === 'admin' ? 'admin' : 'user', p_station_id: b.station_id ? Number(b.station_id) : null, p_active: b.active !== false})),
+  deleteUser: async id => ok(await sb.rpc('admin_delete_user', {p_id: id})),
+  changePassword: async (o, n) => ok(await sb.rpc('change_password', {p_old: o, p_new: n})),
+  // القيود — بدون limit يجلب كل الصفحات (Supabase يرجّع 1000 صف كحد أقصى للطلب الواحد)
+  async entries(q = {}) {
+    const build = () => {
+      let x = sb.from('entries_v').select('*').order('date', {ascending: false}).order('id', {ascending: false});
+      if (q.type) x = x.eq('type', q.type);
+      if (q.station) x = x.eq('station_id', q.station);
+      if (q.from) x = x.gte('date', q.from);
+      if (q.to) x = x.lte('date', q.to);
+      return x;
+    };
+    if (q.limit) return ok(await build().limit(q.limit)).map(toNum);
+    const all = [], page = 1000;
+    for (let i = 0; ; i += page) {
+      const part = ok(await build().range(i, i + page - 1));
+      all.push(...part);
+      if (part.length < page) break;
+    }
+    return all.map(toNum);
+  },
+  entry: async id => toNum(ok(await sb.from('entries_v').select('*').eq('id', id).single())),
+  async upload(dataUrl, stationId) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = `${stationId}/${Date.now().toString(36)}-${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`;
+    ok(await sb.storage.from(BUCKET).upload(path, blob, {contentType: 'image/jpeg', upsert: false}));
+    return path;
+  },
+  removeImage: async path => { if (path) await sb.storage.from(BUCKET).remove([path]); },
+  async addEntry(b) {
+    const st = isAdmin() ? Number(b.station_id) : S.user.station_id;
+    if (!st) throw new Error('حسابك غير مرتبط بمحطة');
+    const image = b.image ? await DB.upload(b.image, st) : '';
+    const row = {type: b.type, station_id: st, amount: b.amount, date: b.date, category: (b.category || '').slice(0, 80),
+                 party: (b.party || '').slice(0, 120), notes: (b.notes || '').slice(0, 1000), image};
+    const res = await sb.from('entries').insert(row);
+    if (res.error) { DB.removeImage(image); ok(res); }
+  },
+  async updateEntry(rec, b) {
+    const row = {};
+    for (const k of ['amount', 'date', 'category', 'party', 'notes', 'status']) if (b[k] !== undefined) row[k] = b[k];
+    if (b.station_id) row.station_id = Number(b.station_id);
+    let newImg = null;
+    if (b.image) row.image = newImg = await DB.upload(b.image, row.station_id || rec.station_id);
+    else if (b.remove_image) row.image = '';
+    const res = await sb.from('entries').update(row).eq('id', rec.id).select('id');
+    if (res.error || !res.data?.length) { DB.removeImage(newImg); ok(res); throw new Error('غير مسموح'); }
+    if (row.image !== undefined && rec.image && row.image !== rec.image) DB.removeImage(rec.image);
+  },
+  async deleteEntry(rec) {
+    const res = await sb.from('entries').delete().eq('id', rec.id).select('id');
+    ok(res); if (!res.data?.length) throw new Error('غير مسموح');
+    DB.removeImage(rec.image);
+  },
+};
+
+/* صور المستندات خاصة: نولّد روابط موقّتة لكل <img data-img> يظهر بالصفحة */
+const SIGNED = new Map();
+let signQueue = new Set(), signTimer = null;
+function hydrateImages(root = document) {
+  root.querySelectorAll('[data-img]').forEach(el => {
+    const p = el.dataset.img; const c = SIGNED.get(p);
+    if (c && c.exp > Date.now()) applySigned(el, c.url); else signQueue.add(p);
+  });
+  if (signQueue.size && !signTimer) signTimer = setTimeout(flushSign, 30);
+}
+function applySigned(el, url) {
+  if (el.tagName === 'A') { if (el.href !== url) el.href = url; }
+  else if (el.getAttribute('src') !== url) el.src = url;
+}
+async function flushSign() {
+  const paths = [...signQueue]; signQueue = new Set(); signTimer = null;
+  if (!paths.length || !sb) return;
+  const {data} = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
+  (data || []).forEach(d => { if (d.signedUrl) SIGNED.set(d.path, {url: d.signedUrl, exp: Date.now() + 50 * 60 * 1000}); });
+  document.querySelectorAll('[data-img]').forEach(el => { const c = SIGNED.get(el.dataset.img); if (c) applySigned(el, c.url); });
+}
+new MutationObserver(() => hydrateImages()).observe(document.body, {childList: true, subtree: true});
+
 function toast(msg, err) {
   const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
-function logout() {
-  S.token = null; S.user = null;
-  try { localStorage.removeItem('wos_token'); } catch(e) {}
+async function logout() {
+  S.session = null; S.user = null;
+  try { await sb?.auth.signOut(); } catch(e) {}
   location.hash = ''; render();
 }
 
@@ -298,13 +417,15 @@ window.addEventListener('hashchange', render);
 
 async function render() {
   closeSheet();
-  if (!S.token) return renderLogin();
+  if (!sb) return renderNotConfigured();
+  if (!S.session) S.session = (await sb.auth.getSession()).data.session;
+  if (!S.session) return renderLogin();
   if (!S.user) {
     app.innerHTML = '<div class="spin"></div>';
     try {
-      const me = await api('/api/me'); S.user = me.user; S.station = me.station;
-      S.stations = await api('/api/stations');
-    } catch(e) { return renderLogin(); }
+      const me = await DB.me(); S.user = me.user; S.station = me.station;
+      S.stations = await DB.stations();
+    } catch(e) { S.session = null; toast(e.message, 1); return renderLogin(); }
   }
   const [route, arg] = (location.hash.slice(1) || 'home').split('/');
   const routes = {home: renderHome, t: () => renderList(arg), feed: () => renderList(''), reports: renderReports,
@@ -315,9 +436,14 @@ async function render() {
 }
 
 /* ======================= login / setup ======================= */
+function renderNotConfigured() {
+  app.innerHTML = `${sbar()}<div class="login"><div class="logo">${ic('gear')}</div>
+    <h2 style="margin:0 0 6px">البرنامج غير مربوط بعد</h2>
+    <p class="mini">أضف رابط مشروع Supabase والمفتاح العام في ملف <span class="num">config.js</span></p></div>`;
+}
 async function renderLogin() {
   let setup = false;
-  try { setup = (await api('/api/setup')).needs_setup; } catch(e) {}
+  try { setup = await DB.needsSetup(); } catch(e) {}
   app.innerHTML = `${sbar()}<div class="login">
     <div class="logo">${ic('scale')}</div>
     <h2 style="margin:0 0 4px;font-size:28px">${setup ? 'إعداد حساب المدير' : 'تسجيل الدخول'}</h2>
@@ -331,8 +457,8 @@ async function renderLogin() {
   $('#lf').onsubmit = async e => {
     e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button'); btn.disabled = true;
     try {
-      const r = await api(setup ? '/api/setup' : '/api/login', {method:'POST', body:b});
-      S.token = r.token; S.user = null; try { localStorage.setItem('wos_token', r.token); } catch(e) {}
+      if (setup) await DB.setup(b); else await DB.login(b.username, b.password);
+      S.session = null; S.user = null;
       location.hash = 'home'; render();
     } catch(err) { toast(err.message, 1); btn.disabled = false; }
   };
@@ -361,7 +487,7 @@ async function renderHome() {
     ${dock('home')}`;
   try {
     const [from, to] = monthRange(0);
-    const rows = await api(`/api/entries?from=${from}&to=${to}`);
+    const rows = await DB.entries({from, to});
     const pend = rows.filter(r => r.type === 'approval' && r.status === 'pending').length;
     if (pend) $('#tile-t-approval').insertAdjacentHTML('beforeend', `<span class="badge">${pend}</span>`);
     if (admin) {
@@ -376,7 +502,7 @@ async function renderHome() {
           <div class="kpi"><div class="lbl"><i style="background:var(--apr)"></i>موافقات معلّقة</div><div class="v num">${pend}</div></div>
         </div>`;
     }
-    const rec = (await api('/api/entries?limit=6'));
+    const rec = await DB.entries({limit: 6});
     $('#recent').innerHTML = rec.length ? rec.map(itemHtml).join('') : `<div class="empty">لا توجد قيود بعد</div>`;
   } catch(e) { $('#recent').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
@@ -385,7 +511,7 @@ async function renderHome() {
 let CACHE = [];
 function itemHtml(r) {
   const T = TYPES[r.type];
-  const thumb = r.image ? `<img src="${imgUrl(r.image)}" loading="lazy" alt="">` : ic(T.icon);
+  const thumb = r.image ? `<img data-img="${esc(r.image)}" alt="">` : ic(T.icon);
   const sign = r.type === 'revenue' ? '+' : r.type === 'approval' ? '' : '−';
   return `<button class="item" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
     <span class="av">${thumb}</span>
@@ -413,13 +539,13 @@ async function renderList(type) {
   loadList();
 }
 async function loadList() {
-  const p = new URLSearchParams();
-  const t = LIST.type || LIST.ftype; if (t) p.set('type', t);
-  if (LIST.period === 'm0' || LIST.period === 'm-1') { const [a,b] = monthRange(LIST.period === 'm0' ? 0 : -1); p.set('from', a); p.set('to', b); }
-  if (LIST.period === 'd') { p.set('from', today()); p.set('to', today()); }
-  if (LIST.station) p.set('station', LIST.station);
+  const q = {};
+  const t = LIST.type || LIST.ftype; if (t) q.type = t;
+  if (LIST.period === 'm0' || LIST.period === 'm-1') [q.from, q.to] = monthRange(LIST.period === 'm0' ? 0 : -1);
+  if (LIST.period === 'd') q.from = q.to = today();
+  if (isAdmin() && LIST.station) q.station = LIST.station;
   try {
-    CACHE = await api('/api/entries?' + p);
+    CACHE = await DB.entries(q);
     const T = TYPES[LIST.type];
     if (T) {
       const tot = CACHE.filter(r => r.type !== 'approval' || r.status !== 'rejected').reduce((a, r) => a + r.amount, 0);
@@ -442,13 +568,12 @@ window.closeSheet = closeSheet;
 
 window.openDetail = async id => {
   let r = CACHE.find(x => x.id === id);
-  if (!r) { const all = await api('/api/entries?limit=200'); r = all.find(x => x.id === id); CACHE = CACHE.concat(all); }
-  if (!r) return;
+  if (!r) { try { r = await DB.entry(id); CACHE.push(r); } catch(e) { return toast(e.message, 1); } }
   const T = TYPES[r.type];
-  const created = new Date(r.created_at * 1000).toLocaleString('en-GB');
+  const created = new Date(r.created_at).toLocaleString('en-GB');
   const sh = sheet(`<h3><i></i>${T.one}</h3>
     <div class="sumbar"><div class="lbl">المبلغ</div><div class="v num" style="color:var(${T.c})">${fmt(r.amount)}</div></div>
-    ${r.image ? `<a href="${imgUrl(r.image)}" target="_blank"><img class="docimg" src="${imgUrl(r.image)}" alt="صورة المستند"></a>` : '<p class="mini">لا توجد صورة مستند</p>'}
+    ${r.image ? `<a data-img="${esc(r.image)}" target="_blank" rel="noopener"><img class="docimg" data-img="${esc(r.image)}" alt="صورة المستند"></a>` : '<p class="mini">لا توجد صورة مستند</p>'}
     <dl class="dl">
       <dt>المحطة</dt><dd class="num" style="text-align:start">${esc(r.station_name)}</dd>
       <dt>التاريخ</dt><dd class="num" style="text-align:start">${r.date}</dd>
@@ -465,12 +590,12 @@ window.openDetail = async id => {
     <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">إغلاق</button>`, T.c);
   if (!isAdmin()) return;
   sh.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
-    try { await api('/api/entries/' + r.id, {method:'PUT', body:{...r, status:b.dataset.s}}); toast('تم تحديث الحالة'); closeSheet(); refresh(); } catch(e) { toast(e.message, 1); }
+    try { await DB.updateEntry(r, {status: b.dataset.s}); toast('تم تحديث الحالة'); closeSheet(); refresh(); } catch(e) { toast(e.message, 1); }
   });
   $('#d-edit').onclick = () => openForm(r.type, r);
   $('#d-del').onclick = async () => {
     if (!confirm('حذف هذا القيد نهائياً؟ لا يمكن التراجع.')) return;
-    try { await api('/api/entries/' + r.id, {method:'DELETE'}); toast('تم الحذف'); closeSheet(); refresh(); } catch(e) { toast(e.message, 1); }
+    try { await DB.deleteEntry(r); toast('تم الحذف'); closeSheet(); refresh(); } catch(e) { toast(e.message, 1); }
   };
 };
 function refresh() { const r = location.hash.slice(1).split('/')[0]; if (r === 't' || r === 'feed') loadList(); else render(); }
@@ -510,8 +635,8 @@ window.openForm = (type, rec) => {
     </form>`, T.c);
   const ph = sh.querySelector('#ph');
   const drawPh = () => {
-    const src = image || (rec?.image && !removeImg ? imgUrl(rec.image) : null);
-    ph.innerHTML = src ? `<div class="prev"><img src="${src}"><button type="button" class="x">إزالة</button></div>` :
+    const src = image ? `src="${image}"` : (rec?.image && !removeImg ? `data-img="${esc(rec.image)}"` : null);
+    ph.innerHTML = src ? `<div class="prev"><img ${src}><button type="button" class="x">إزالة</button></div>` :
       `<div class="photo"><button type="button" data-f="cam">${ic('cam')}تصوير المستند</button><button type="button" data-f="gal">${ic('img')}من المعرض</button></div>`;
     ph.querySelector('.x')?.addEventListener('click', () => { image = null; removeImg = true; drawPh(); });
     ph.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
@@ -532,11 +657,12 @@ window.openForm = (type, rec) => {
     e.preventDefault();
     const b = Object.fromEntries(new FormData(e.target));
     b.amount = parseFloat(String(b.amount).replace(/,/g, ''));
+    if (!(b.amount > 0)) return toast('المبلغ يجب أن يكون أكبر من صفر', 1);
     b.type = type; if (image) b.image = image; if (removeImg) b.remove_image = true;
     const btn = sh.querySelector('#sv'); btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
     try {
-      if (edit) await api('/api/entries/' + rec.id, {method:'PUT', body:{...b, status: rec.status}});
-      else await api('/api/entries', {method:'POST', body:b});
+      if (edit) await DB.updateEntry(rec, b);
+      else await DB.addEntry(b);
       toast('تم الحفظ'); closeSheet(); refresh();
     } catch(err) { toast(err.message, 1); btn.disabled = false; btn.textContent = 'حفظ'; }
   };
@@ -565,9 +691,8 @@ function repRange() {
 }
 async function loadReport() {
   const [from, to] = repRange();
-  const p = new URLSearchParams({from, to}); if (REP.station) p.set('station', REP.station);
   let rows;
-  try { rows = await api('/api/entries?' + p); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  try { rows = await DB.entries({from, to, station: REP.station}); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   CACHE = rows;
   const sum = (arr, t) => arr.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
   const rev = sum(rows,'revenue'), exp = sum(rows,'expense'), wd = sum(rows,'withdrawal');
@@ -621,7 +746,7 @@ window.exportCsv = () => {
 
 /* ======================= stations (admin) ======================= */
 async function renderStations() {
-  S.stations = await api('/api/stations');
+  try { S.stations = await DB.stations(); } catch(e) { return toast(e.message, 1); }
   app.innerHTML = `${sbar()}${header('المحطات')}
     ${S.stations.length ? S.stations.map(s => `<button class="item" style="--c:var(--adm)" onclick="editStation(${s.id})"><span class="av">${ic('st')}</span>
       <span class="mid"><div class="t num" style="text-align:start">${esc(s.name)}</div><div class="s">${esc(s.location || '')} · ${s.users} مستخدم ${s.active ? '' : '· <span style="color:var(--exp)">معطّلة</span>'}</div></span></button>`).join('') : '<div class="empty">لا توجد محطات — أضف أول محطة</div>'}
@@ -630,30 +755,30 @@ async function renderStations() {
 window.editStation = id => {
   const s = S.stations.find(x => x.id === id);
   const sh = sheet(`<h3><i></i>${s ? 'تعديل محطة' : 'محطة جديدة'}</h3><form id="sf">
-    <div class="fld"><label>اسم المحطة (بالإنكليزي)</label><input class="inp" name="name" dir="ltr" value="${esc(s?.name || '')}" placeholder="Basra North Station" required pattern="[A-Za-z0-9][A-Za-z0-9 .\\-_/&()]{1,59}"></div>
+    <div class="fld"><label>اسم المحطة (بالإنكليزي)</label><input class="inp" name="name" dir="ltr" value="${esc(s?.name || '')}" placeholder="Basra North Station" required pattern="[A-Za-z0-9][A-Za-z0-9 .\\-_\\/&\\(\\)]{1,59}"></div>
     <div class="fld"><label>الموقع (اختياري)</label><input class="inp" name="location" value="${esc(s?.location || '')}"></div>
     ${s ? `<div class="fld"><label><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> فعّالة</label></div>` : ''}
     <button class="btn">حفظ</button>
     ${s ? '<button type="button" class="btn danger" id="sdel" style="margin-top:10px">حذف المحطة</button>' : ''}</form>`, '--adm');
   sh.querySelector('#sf').onsubmit = async e => {
     e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); b.active = s ? !!b.active : true;
-    try { await api('/api/stations' + (s ? '/' + s.id : ''), {method: s ? 'PUT' : 'POST', body:b}); toast('تم الحفظ'); closeSheet(); renderStations(); } catch(err) { toast(err.message, 1); }
+    try { await DB.saveStation(s?.id, b); toast('تم الحفظ'); closeSheet(); renderStations(); } catch(err) { toast(err.message, 1); }
   };
   sh.querySelector('#sdel')?.addEventListener('click', async () => {
     if (!confirm('حذف المحطة؟')) return;
-    try { await api('/api/stations/' + s.id, {method:'DELETE'}); toast('تم الحذف'); closeSheet(); renderStations(); } catch(err) { toast(err.message, 1); }
+    try { await DB.deleteStation(s.id); toast('تم الحذف'); closeSheet(); renderStations(); } catch(err) { toast(err.message, 1); }
   });
 };
 
 /* ======================= users (admin) ======================= */
 let USERS = [];
 async function renderUsers() {
-  USERS = await api('/api/users');
+  try { USERS = await DB.users(); } catch(e) { return toast(e.message, 1); }
   const groups = {};
   USERS.forEach(u => { const k = u.role === 'admin' ? 'المدراء' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
   app.innerHTML = `${sbar()}${header('المستخدمين')}
     ${Object.entries(groups).map(([g, us]) => `<div class="sec-t"><span class="num">${esc(g)}</span><span>${us.length}</span></div>` +
-      us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':'--adm'})" onclick="editUser(${u.id})"><span class="av">${ic('users')}</span>
+      us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':'--adm'})" onclick="editUser('${u.id}')"><span class="av">${ic('users')}</span>
         <span class="mid"><div class="t">${esc(u.full_name || u.username)}</div><div class="s"><span class="num">@${esc(u.username)}</span>${u.active ? '' : ' · <span style="color:var(--exp)">معطّل</span>'}</div></span></button>`).join('')).join('')}
     <button class="fab" style="--c:var(--adm)" onclick="editUser()">${ic('plus')}</button>${dock('')}`;
 }
@@ -675,11 +800,11 @@ window.editUser = id => {
   sh.querySelector('#uf').onsubmit = async e => {
     e.preventDefault(); const b = Object.fromEntries(new FormData(e.target));
     b.active = u && !self ? !!b.active : true; if (b.role === 'admin') b.station_id = null;
-    try { await api('/api/users' + (u ? '/' + u.id : ''), {method: u ? 'PUT' : 'POST', body:b}); toast('تم الحفظ'); closeSheet(); renderUsers(); } catch(err) { toast(err.message, 1); }
+    try { await DB.saveUser(u?.id, b); toast('تم الحفظ'); closeSheet(); renderUsers(); } catch(err) { toast(err.message, 1); }
   };
   sh.querySelector('#udel')?.addEventListener('click', async () => {
     if (!confirm('حذف المستخدم؟ (إذا كان لديه قيود سيتم تعطيله فقط)')) return;
-    try { const r = await api('/api/users/' + u.id, {method:'DELETE'}); toast(r.deactivated ? 'تم تعطيل المستخدم (لديه قيود)' : 'تم الحذف'); closeSheet(); renderUsers(); } catch(err) { toast(err.message, 1); }
+    try { const r = await DB.deleteUser(u.id); toast(r === 'deactivated' ? 'تم تعطيل المستخدم (لديه قيود)' : 'تم الحذف'); closeSheet(); renderUsers(); } catch(err) { toast(err.message, 1); }
   });
 };
 
@@ -696,7 +821,8 @@ function renderSettings() {
     ${dock('settings')}`;
   $('#pf').onsubmit = async e => {
     e.preventDefault();
-    try { await api('/api/password', {method:'POST', body:Object.fromEntries(new FormData(e.target))}); toast('تم تحديث كلمة المرور'); e.target.reset(); } catch(err) { toast(err.message, 1); }
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await DB.changePassword(f.old, f.new); toast('تم تحديث كلمة المرور'); e.target.reset(); } catch(err) { toast(err.message, 1); }
   };
 }
 window.logout = logout;
