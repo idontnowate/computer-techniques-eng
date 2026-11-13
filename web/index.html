@@ -324,7 +324,7 @@ const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTim
 const monthRange = (off=0) => { const a = ym(off); const b = new Date(a.getFullYear(), a.getMonth()+1, 0); return [iso(a), iso(b)]; };
 const isAdmin = () => S.user?.role === 'admin';
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
-const sn = n => String(n || '').replace(/\s*Weigh Station$/i, '');
+const sn = n => String(n || '').replace(/\s*Weigh(ing)? Station$/i, '');
 /* المحافظات: المدير يبدّل بينها من الأعلى، وكل البيانات تنفلتر حسبها */
 const REGIONS = {muthanna: 'المثنى', dhiqar: 'ذي قار'};
 try { S.region = localStorage.getItem('wos-region'); } catch(e) {}
