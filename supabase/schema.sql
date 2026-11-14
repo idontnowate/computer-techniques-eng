@@ -19,7 +19,7 @@ create table if not exists public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   username    text not null unique check (username ~ '^[a-z0-9_.\-]{3,30}$'),
   full_name   text not null default '',
-  role        text not null check (role in ('admin','monitor','user')),
+  role        text not null check (role in ('admin','monitor','user','accountant','engineer')),
   station_id  bigint references public.stations(id) on delete set null,
   active      boolean not null default true,
   created_at  timestamptz not null default now()
@@ -47,17 +47,21 @@ create index if not exists ix_entries on public.entries(station_id, type, date);
 alter table public.stations drop constraint if exists stations_name_check;
 alter table public.stations add constraint stations_name_check check (length(btrim(name)) between 2 and 60);
 
--- الصلاحيات: admin مدير، monitor متابع (يشوف ويضيف لكل المحطات بدون موافقة/تعديل/حذف)، user موظف محطة
+-- الصلاحيات: admin مدير، monitor متابع (يشوف ويضيف لكل المحطات بدون موافقة/تعديل/حذف)،
+-- user موظف محطة، accountant محاسب محطة (مثل الموظف)، engineer مهندس محطة (طلبات موافقة فقط)
 alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('admin','monitor','user'));
+alter table public.profiles add constraint profiles_role_check check (role in ('admin','monitor','user','accountant','engineer'));
 
 -- المحافظة: كل محطة تتبع المثنى أو ذي قار
 alter table public.stations add column if not exists province text not null default 'muthanna';
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'stations_province_check') then
-    alter table public.stations add constraint stations_province_check check (province in ('muthanna','dhiqar'));
+    alter table public.stations add constraint stations_province_check check (province in ('muthanna','dhiqar','construction'));
   end if;
 end $$;
+-- المحطات الإنشائية: تبويب ثالث منفصل عن المثنى وذي قار
+alter table public.stations drop constraint if exists stations_province_check;
+alter table public.stations add constraint stations_province_check check (province in ('muthanna','dhiqar','construction'));
 create index if not exists ix_entries_date on public.entries(date desc, id desc);
 
 -- فئات الصرفيات: الصرفية لازم تكون من هاي القائمة
@@ -162,9 +166,15 @@ begin
   new.created_at := now();
   new.updated_by := null;
   new.updated_at := null;
-  if p.role = 'user' then
+  if p.role not in ('admin','monitor') then
     if p.station_id is null then raise exception 'حسابك غير مرتبط بمحطة'; end if;
     new.station_id := p.station_id;
+  end if;
+  if p.role = 'engineer' and new.type <> 'approval' then
+    raise exception 'حساب المهندس يضيف طلبات موافقة فقط';
+  end if;
+  if new.type = 'revenue' and exists (select 1 from stations where id = new.station_id and province = 'construction') then
+    raise exception 'المحطات الإنشائية ليس لها إيراد';
   end if;
   if p.role <> 'admin' then
     new.status := case when new.type = 'approval' then 'pending' else '' end;
@@ -185,7 +195,7 @@ begin
     if not exists (select 1 from categories where name = new.category) then raise exception 'اختر الفئة من القائمة'; end if;
     select province into st from stations where id = new.station_id;
     yr := extract(year from new.date)::int;
-    new.doc_no := case st.province when 'dhiqar' then 'DHQ' else 'MTH' end || '-' || yr || '-'
+    new.doc_no := case st.province when 'dhiqar' then 'DHQ' when 'construction' then 'CON' else 'MTH' end || '-' || yr || '-'
                   || lpad(_next('doc:' || st.province || ':' || yr)::text, 5, '0');
   end if;
   return new;
@@ -342,14 +352,14 @@ returns uuid language plpgsql security definer set search_path = public, extensi
 declare
   uid  uuid := p_id;
   un   text := lower(trim(coalesce(p_username,'')));
-  rl   text := case when p_role in ('admin','monitor') then p_role else 'user' end;
+  rl   text := case when p_role in ('admin','monitor','accountant','engineer') then p_role else 'user' end;
   st   bigint := case when p_role in ('admin','monitor') then null else p_station_id end;
   act  boolean := coalesce(p_active, true);
 begin
   if not is_admin() then raise exception 'صلاحية المدير فقط'; end if;
   perform _check_user_input(un, p_password, p_id is null);
   if uid = auth.uid() then rl := 'admin'; st := null; act := true; end if;
-  if rl = 'user' and st is null then raise exception 'اختر المحطة للمستخدم'; end if;
+  if rl not in ('admin','monitor') and st is null then raise exception 'اختر المحطة للمستخدم'; end if;
   if exists (select 1 from profiles where username = un and id is distinct from uid) then
     raise exception 'اسم المستخدم موجود مسبقاً';
   end if;
