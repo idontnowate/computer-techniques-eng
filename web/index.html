@@ -159,6 +159,24 @@ button{cursor:pointer;border:0;background:none}
 .st.pending{background:rgba(251,191,36,.13);color:#fcd34d;border-color:rgba(251,191,36,.3)}
 .st.approved{background:rgba(52,211,153,.13);color:#6ee7b7;border-color:rgba(52,211,153,.3)}
 .st.rejected{background:rgba(248,113,113,.14);color:var(--danger-t);border-color:rgba(248,113,113,.3)}
+/* الختم */
+.stamp{--s:#34d399;position:relative;pointer-events:none;display:inline-flex;flex-direction:column;align-items:center;gap:1px;
+  margin:8px 4px 2px;padding:5px 16px 4px;border-radius:12px;transform:rotate(-6deg);
+  border:3px double var(--s);color:var(--s);background:color-mix(in srgb,var(--s) 10%,transparent);
+  box-shadow:0 0 18px color-mix(in srgb,var(--s) 30%,transparent),inset 0 0 12px color-mix(in srgb,var(--s) 18%,transparent);
+  text-shadow:0 0 10px color-mix(in srgb,var(--s) 60%,transparent)}
+.stamp.rejected{--s:#f87171}
+.stamp b{font-size:16px;font-weight:900;white-space:nowrap}
+.stamp small{font-size:10px;font-weight:700;opacity:.85}
+.stamp-row{display:flex;justify-content:center;margin:0 0 16px}
+.stamp.big{margin:4px 0;padding:10px 30px 8px;border-width:4px;border-radius:16px;transform:rotate(-5deg)}
+.stamp.big b{font-size:28px}
+.stamp.big small{font-size:13px}
+/* الإيراد: التاريخ كبير */
+.item.rev{padding:14px 12px}
+.item.rev .rev-date{font-size:21px;font-weight:800;letter-spacing:.01em;text-align:start}
+.item.rev .s{font-size:13px;color:var(--tx2);margin-top:4px}
+.item.rev .amt{font-size:17px}
 .empty{text-align:center;color:var(--tx3);padding:44px 16px;font-size:14px;border-radius:22px;background:var(--glass-bg);border:1px solid var(--edge);box-shadow:var(--shine)}
 .fab{position:fixed;z-index:31;bottom:calc(90px + var(--safe-b));left:max(18px,calc(50% - 262px));height:52px;padding:0 20px 0 22px;border-radius:999px;display:flex;align-items:center;gap:6px;color:#fff;font-weight:700;font-size:15px;
   background:var(--grad);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(139,92,246,.4)}
@@ -167,7 +185,7 @@ button{cursor:pointer;border:0;background:none}
 /* ---------- النوافذ المنبثقة ---------- */
 .ov{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fd .2s;
   background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:10px 18px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;
+.sheet{position:relative;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:10px 18px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;
   background:var(--glass-strong);border:1px solid rgba(255,255,255,.22);border-bottom:0;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 -20px 60px rgba(0,0,0,.55);
   -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
@@ -669,15 +687,27 @@ async function renderHome() {
 
 /* ======================= list ======================= */
 let CACHE = [];
+/* ختم الموافقة/الرفض: يبين على الطلب مثل الختم الورقي، ويا تاريخ القرار */
+const STAMP = {approved: 'تمت الموافقة', rejected: 'مرفوض'};
+const dmy = d => { const [y, m, dd] = String(d || '').slice(0, 10).split('-'); return y ? `${dd}/${m}/${y}` : ''; };
+const dayName = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-IQ', {weekday: 'long'}); } catch (e) { return ''; } };
+const stampHtml = (r, big) => STAMP[r.status] && r.type === 'approval'
+  ? `<span class="stamp ${r.status}${big ? ' big' : ''}" aria-label="${STAMP[r.status]}"><b>${STAMP[r.status]}</b>${r.updated_at ? `<small class="num">${dmy(r.updated_at.slice(0, 10))}</small>` : ''}</span>` : '';
+
 function itemHtml(r) {
   const T = TYPES[r.type];
   const thumb = r.image ? `<img data-img="${esc(r.image)}" alt="">` : ic(T.icon);
   const sign = r.type === 'revenue' ? '+' : r.type === 'approval' ? '' : '−';
+  if (r.type === 'revenue') return `<button class="item rev" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
+    <span class="av">${thumb}</span>
+    <span class="mid"><div class="t rev-date"><bdi class="num">${dmy(r.date)}</bdi></div>
+      <div class="s">${dayName(r.date)} · <bdi>${esc(r.station_name || S.station?.name || '')}</bdi></div></span>
+    <span class="amt num" style="color:var(${T.c})">${sign}${fmt(r.amount)}</span></button>`;
   return `<button class="item" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
     <span class="av">${thumb}</span>
     <span class="mid"><div class="t">${esc(r.category || T.one)}${r.party ? ' · ' + esc(r.party) : ''}</div>
       <div class="s">${r.doc_no ? '<span class="num">' + esc(r.doc_no) + '</span> · ' : ''}<span class="num">${r.date}</span>${seesAll() ? ' · <bdi>' + esc(sn(r.station_name)) + '</bdi>' : ''}${r.doc_no ? '' : ' · ' + T.one}</div>
-      ${r.type === 'approval' ? `<span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status] || ''}</span>` : ''}</span>
+      ${r.type === 'approval' && r.status === 'pending' ? `<span class="st pending">بانتظار الموافقة</span>` : stampHtml(r)}</span>
     <span class="amt num" style="color:var(${T.c})">${sign}${fmt(r.amount)}</span></button>`;
 }
 /* ======================= الفلاتر (مشتركة بين السجل والأقسام والتقارير) ======================= */
@@ -749,7 +779,7 @@ async function openFilters(type, rerender) {
   const showStatus = !type || type === 'approval';
   const sh = sheet(`<h3><i></i>فلاتر</h3><form id="ff">
     <div class="fld"><label>بحث</label><input class="inp" name="q" value="${esc(F.q)}" placeholder="رقم المستند، الجهة، الوصف، الفئة..." autocomplete="off"></div>
-    <div class="fld"><label>الفئة / البند</label><select class="inp" name="cat"><option value="">الكل</option>${(F.cat && !cats.includes(F.cat) ? [F.cat] : []).concat(cats).map(c => `<option ${F.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    ${type === 'revenue' ? '' : `<div class="fld"><label>الفئة / البند</label><select class="inp" name="cat"><option value="">الكل</option>${(F.cat && !cats.includes(F.cat) ? [F.cat] : []).concat(cats).map(c => `<option ${F.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`}
     ${showStatus ? `<div class="fld"><label>حالة الموافقة</label><select class="inp" name="status"><option value="">الكل</option>${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${F.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
     <div class="fld"><label>أُدخل بواسطة</label><select class="inp" name="by"><option value="">الكل</option>${users.map(u => `<option value="${u.id}" ${F.by === u.id ? 'selected' : ''}>${esc(u.full_name || u.username)}${u.station_name ? ' — ' + esc(sn(u.station_name)) : ''}</option>`).join('')}</select></div>
     <div class="row2"><div class="fld"><label>المبلغ من</label><input class="inp num-in" name="min" inputmode="decimal" value="${esc(F.min)}" placeholder="0"></div>
@@ -816,7 +846,7 @@ window.openDetail = async id => {
   if (!r) { try { r = await DB.entry(id); CACHE.push(r); } catch(e) { return toast(e.message, 1); } }
   const T = TYPES[r.type];
   const created = new Date(r.created_at).toLocaleString('en-GB');
-  const sh = sheet(`<h3><i></i>${T.one}</h3>
+  const sh = sheet(`<h3><i></i>${T.one}</h3>${stampHtml(r) ? `<div class="stamp-row">${stampHtml(r, true)}</div>` : ''}
     <div class="sumbar"><div class="lbl">المبلغ</div><div class="v num" style="color:var(${T.c})">${fmt(r.amount)}</div></div>
     ${r.image ? `<a data-img="${esc(r.image)}" target="_blank" rel="noopener"><img class="docimg" data-img="${esc(r.image)}" alt="صورة المستند"></a>` : '<p class="mini">لا توجد صورة مستند</p>'}
     <dl class="dl">
@@ -824,9 +854,9 @@ window.openDetail = async id => {
       <dt>${r.type === 'expense' ? 'صرف من' : 'المحطة'}</dt><dd><bdi>${esc(r.station_name)}</bdi></dd>
       ${r.type === 'expense' ? `<dt>المدينة</dt><dd>${REGIONS[(S.stations.find(s => s.id == r.station_id) || S.station || {}).province || 'muthanna']}</dd>` : ''}
       <dt>${r.type === 'expense' ? 'تاريخ الصرف' : r.type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
-      <dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>
-      ${(r.type === 'expense' || r.type === 'approval') && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
-      ${r.type === 'approval' ? `<dt>الحالة</dt><dd><span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status]}</span></dd>` : ''}
+      ${r.type === 'revenue' && !r.category ? '' : `<dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>`}
+      ${(r.type === 'expense' || r.type === 'approval' || r.type === 'revenue') && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
+      ${r.type === 'approval' && r.status === 'pending' ? `<dt>الحالة</dt><dd><span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status]}</span></dd>` : ''}
       <dt>${r.type === 'expense' ? 'الوصف' : 'ملاحظات'}</dt><dd>${esc(r.notes || '—')}</dd>
       ${Object.keys(r.details || {}).length ? catFields(r.type, r.category).map(f => { const v = fieldVal(f, r.details || {}); return `<dt>${f.l}</dt><dd class="${f.t === 'calc' ? 'xcalc' : ''}"><span class="${f.t === 'date' ? 'num' : ''}">${esc(fieldText(f, v))}</span>${f.t === 'date' && v ? `<span class="mini">${daysAgo(v, r.date)}</span>` : ''}</dd>`; }).join('') : ''}
       <dt>أُدخل بواسطة</dt><dd><span class="num">${esc(r.created_by_name || '')}</span> · <span class="num mini">${created}</span></dd>
@@ -879,13 +909,13 @@ window.openForm = (type, rec) => {
       <div class="fld"><label>${isExp ? 'صرف من' : 'المحطة'} <em>*</em></label>
         ${seesAll() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
           : `<input class="inp auto" dir="auto" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
-      <div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>
+      ${type === 'revenue' ? '' : `<div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>`}
       <div id="xf"></div>
       ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(seesAll() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
       ${isExp ? auto('رقم مستند الصرف', rec?.doc_no, 'سيتم تعبئته تلقائياً', 'يُعيَّن الرقم التسلسلي تلقائياً بناءً على المدينة') : ''}
       <div class="fld"><label>${isExp ? 'تاريخ الصرف' : type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'} <em>*</em></label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
-      ${isExp || type === 'approval' ? '' : `<div class="fld"><label>${PARTY[type]}</label><input class="inp" name="party" value="${esc(rec?.party || '')}"></div>`}
+      ${isExp || type === 'approval' || type === 'revenue' ? '' : `<div class="fld"><label>${PARTY[type]}</label><input class="inp" name="party" value="${esc(rec?.party || '')}"></div>`}
       <div class="fld"><label>${isExp ? 'الوصف' : 'ملاحظات'}</label><textarea class="inp" name="notes" placeholder="${isExp ? 'أدخل وصف المعاملة' : ''}">${esc(rec?.notes || '')}</textarea></div>
       <div class="fld"><label>صورة المستند</label><div id="ph"></div></div>
       <button class="btn" id="sv">حفظ</button>
@@ -895,9 +925,9 @@ window.openForm = (type, rec) => {
   const xf = sh.querySelector('#xf'); const catSel = sh.querySelector('[name=category]');
   const numClean = v => v.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '');
   const readX = () => { const d = {}; xf.querySelectorAll('[data-x]').forEach(i => { const f = i.dataset.t; const v = i.value; d[i.dataset.x] = f === 'num' ? (v === '' ? '' : parseFloat(numClean(v))) : v; }); return d; };
-  const calcX = () => { const d = readX(); catFields(type, catSel.value).filter(f => f.t === 'calc').forEach(f => { const v = f.f(d); const el = xf.querySelector(`[data-c-out="${f.k}"]`); if (el) el.value = Number.isFinite(v) ? fmt(v) + ' ' + f.u : ''; el?.classList.toggle('bad', Number.isFinite(v) && v < 0); }); };
+  const calcX = () => { if (!catSel) return; const d = readX(); catFields(type, catSel.value).filter(f => f.t === 'calc').forEach(f => { const v = f.f(d); const el = xf.querySelector(`[data-c-out="${f.k}"]`); if (el) el.value = Number.isFinite(v) ? fmt(v) + ' ' + f.u : ''; el?.classList.toggle('bad', Number.isFinite(v) && v < 0); }); };
   const drawX = () => {
-    const fs = catFields(type, catSel.value); const d = rec?.details || {};
+    if (!catSel) return; const fs = catFields(type, catSel.value); const d = rec?.details || {};
     xf.innerHTML = fs.length ? `<div class="xbox"><div class="xh">${ic('list')}تفاصيل ${esc(catSel.value)}</div><div class="xgrid">${fs.map(f => f.t === 'calc'
       ? `<div class="fld"><label>${f.l} <small>تلقائي</small></label><input class="inp auto" data-c-out="${f.k}" placeholder="يُحسب من العدادين" readonly tabindex="-1"></div>`
       : f.t === 'sel' ? `<div class="fld"><label>${f.l} <em>*</em></label><select class="inp" data-x="${f.k}" data-t="sel" required><option value="">اختر</option>${f.opts.map(o => `<option ${d[f.k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`
@@ -905,7 +935,7 @@ window.openForm = (type, rec) => {
     xf.querySelectorAll('[data-t=num]').forEach(i => i.addEventListener('input', () => { const [a, b] = numClean(i.value).split('.'); i.value = (a ? fmt(a) : '') + (b !== undefined ? '.' + b.slice(0, 2) : ''); calcX(); }));
     calcX();
   };
-  catSel.addEventListener('change', drawX); drawX();
+  if (catSel) { catSel.addEventListener('change', drawX); drawX(); }
   const stSel = sh.querySelector('select[name=station_id]');
   if (stSel && sh.querySelector('#ef-city')) stSel.onchange = () => { sh.querySelector('#ef-city').value = provOf(stSel.value); };
   const ph = sh.querySelector('#ph');
@@ -924,7 +954,7 @@ window.openForm = (type, rec) => {
   const catIn = sh.querySelector('[name=category]');
   const markCat = () => sh.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x.dataset.c === catIn.value));
   sh.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { catIn.value = b.dataset.c; markCat(); });
-  catIn.addEventListener('input', markCat); markCat();
+  catIn?.addEventListener('input', markCat); if (catIn) markCat();
   const amt = sh.querySelector('[name=amount]');
   amt.addEventListener('input', () => {
     const raw = amt.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '');
