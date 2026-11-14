@@ -173,8 +173,8 @@ begin
   if p.role = 'engineer' and new.type <> 'approval' then
     raise exception 'حساب المهندس يضيف طلبات موافقة فقط';
   end if;
-  if new.type = 'revenue' and exists (select 1 from stations where id = new.station_id and province = 'construction') then
-    raise exception 'المحطات الإنشائية ليس لها إيراد';
+  if new.type in ('revenue','withdrawal') and exists (select 1 from stations where id = new.station_id and province = 'construction') then
+    raise exception 'المحطات الإنشائية ليس لها إيراد ولا مسحوب';
   end if;
   if p.role <> 'admin' then
     new.status := case when new.type = 'approval' then 'pending' else '' end;
