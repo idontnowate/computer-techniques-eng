@@ -252,7 +252,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .scroll-x{overflow-x:auto}
 .station-card{border-radius:22px;padding:16px;margin-bottom:10px}
 .station-card .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
-.station-card .nm{font-weight:800;font-size:15px;direction:ltr;unicode-bidi:isolate}
+.station-card .nm{font-weight:800;font-size:15px;unicode-bidi:plaintext}
 .station-card .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:var(--tx3)}
 .station-card .g b{display:block;color:#fff;font-size:14px;margin-top:3px}
 
@@ -346,7 +346,8 @@ const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTim
 const monthRange = (off=0) => { const a = ym(off); const b = new Date(a.getFullYear(), a.getMonth()+1, 0); return [iso(a), iso(b)]; };
 const isAdmin = () => S.user?.role === 'admin';
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
-const sn = n => String(n || '').replace(/\s*Weigh(ing)? Station$/i, '');
+// اسم مختصر للقوائم الضيقة: «محطة وزن الإصلاح» ← «الإصلاح»
+const sn = n => String(n || '').replace(/^محطة\s+(وزن|الوزن)\s+/, '').replace(/\s*Weigh(ing)? Station$/i, '');
 /* المحافظات: المدير يبدّل بينها من الأعلى، وكل البيانات تنفلتر حسبها */
 const REGIONS = {muthanna: 'المثنى', dhiqar: 'ذي قار'};
 try { S.region = localStorage.getItem('wos-region'); } catch(e) {}
@@ -405,7 +406,7 @@ const DB = {
   stations: async () => ok(await sb.from('stations_v').select('*').order('name')),
   async saveStation(id, b) {
     const row = {name: b.name.trim(), location: b.location || '', active: b.active !== false, province: REGIONS[b.province] ? b.province : 'muthanna'};
-    if (!/^[A-Za-z0-9][A-Za-z0-9 .\-_/&()]{1,59}$/.test(row.name)) throw new Error('اسم المحطة يجب أن يكون بالإنكليزي');
+    if (row.name.length < 2 || row.name.length > 60) throw new Error('اسم المحطة من 2 إلى 60 حرف');
     ok(id ? await sb.from('stations').update(row).eq('id', id) : await sb.from('stations').insert(row));
   },
   deleteStation: async id => ok(await sb.from('stations').delete().eq('id', id)),
@@ -594,7 +595,7 @@ async function renderHome() {
     ${regionBar()}
     <div class="hello"><span>${greet}، <b>${esc(S.user.full_name || S.user.username)}</b></span>
       ${admin ? `<span class="chip">${ic('st','width="14" height="14"')} مدير · <b>${RS().length}</b> محطة</span>` :
-        `<span class="chip">${ic('st','width="14" height="14"')} <b class="num">${esc(S.station?.name || '—')}</b></span>`}</div>
+        `<span class="chip">${ic('st','width="14" height="14"')} <b><bdi>${esc(S.station?.name || '—')}</bdi></b></span>`}</div>
     <div id="wg"></div>
     <div class="sec-t"><span>الأقسام</span></div>
     <div class="grid">${tiles.map(([r,l,i,c]) => `<button class="appi" onclick="go('${r}')" style="--c:var(${c})"><span class="ic" id="tile-${r.replace('/','-')}">${ic(i)}</span><span>${l}</span></button>`).join('')}</div>
@@ -633,7 +634,7 @@ function itemHtml(r) {
   return `<button class="item" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
     <span class="av">${thumb}</span>
     <span class="mid"><div class="t">${esc(r.category || T.one)}${r.party ? ' · ' + esc(r.party) : ''}</div>
-      <div class="s">${r.doc_no ? '<span class="num">' + esc(r.doc_no) + '</span> · ' : ''}<span class="num">${r.date}</span>${isAdmin() ? ' · <span class="num">' + esc(sn(r.station_name)) + '</span>' : ''}${r.doc_no ? '' : ' · ' + T.one}</div>
+      <div class="s">${r.doc_no ? '<span class="num">' + esc(r.doc_no) + '</span> · ' : ''}<span class="num">${r.date}</span>${isAdmin() ? ' · <bdi>' + esc(sn(r.station_name)) + '</bdi>' : ''}${r.doc_no ? '' : ' · ' + T.one}</div>
       ${r.type === 'approval' ? `<span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status] || ''}</span>` : ''}</span>
     <span class="amt num" style="color:var(${T.c})">${sign}${fmt(r.amount)}</span></button>`;
 }
@@ -778,7 +779,7 @@ window.openDetail = async id => {
     ${r.image ? `<a data-img="${esc(r.image)}" target="_blank" rel="noopener"><img class="docimg" data-img="${esc(r.image)}" alt="صورة المستند"></a>` : '<p class="mini">لا توجد صورة مستند</p>'}
     <dl class="dl">
       ${r.doc_no ? `<dt>رقم المستند</dt><dd class="num" style="text-align:start;font-weight:700">${esc(r.doc_no)}</dd>` : ''}
-      <dt>${r.type === 'expense' ? 'صرف من' : 'المحطة'}</dt><dd class="num" style="text-align:start">${esc(r.station_name)}</dd>
+      <dt>${r.type === 'expense' ? 'صرف من' : 'المحطة'}</dt><dd><bdi>${esc(r.station_name)}</bdi></dd>
       ${r.type === 'expense' ? `<dt>المدينة</dt><dd>${REGIONS[(S.stations.find(s => s.id == r.station_id) || S.station || {}).province || 'muthanna']}</dd>` : ''}
       <dt>${r.type === 'expense' ? 'تاريخ الصرف' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
       <dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>
@@ -834,7 +835,7 @@ window.openForm = (type, rec) => {
     <form id="ef">
       <div class="fld"><label>${isExp ? 'صرف من' : 'المحطة'} <em>*</em></label>
         ${isAdmin() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
-          : `<input class="inp auto num" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
+          : `<input class="inp auto" dir="auto" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
       <div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>
       ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(isAdmin() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
@@ -911,7 +912,7 @@ async function loadReport() {
   const tot = rev + exp + wd || 1;
   window._repRows = rows;
   $('#rep').innerHTML = `
-    <p class="mini" style="margin:0 0 10px">الفترة: ${from ? `<span class="num">${from}</span> → <span class="num">${to}</span>` : 'كل الفترات'} · ${F.station ? '<span class="num">' + esc(stName(F.station)) + '</span>' : 'كل محطات ' + REGIONS[S.region]}${advActive('').map(k => ' · ' + esc(advLabel(k))).join('')}</p>
+    <p class="mini" style="margin:0 0 10px">الفترة: ${from ? `<span class="num">${from}</span> → <span class="num">${to}</span>` : 'كل الفترات'} · ${F.station ? '<bdi>' + esc(stName(F.station)) + '</bdi>' : 'كل محطات ' + REGIONS[S.region]}${advActive('').map(k => ' · ' + esc(advLabel(k))).join('')}</p>
     <div class="widget hero"><div class="lbl">صافي الرصيد (الإيراد − الصرفيات − المسحوبات)</div>
       <div class="big num" style="color:${net < 0 ? 'var(--exp)' : 'var(--tx)'}">${fmt(net)}</div>
       <div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
@@ -935,7 +936,7 @@ async function loadReport() {
     </div>
     <div class="sec-t"><span>تفاصيل القيود (${rows.length})</span></div>
     <div class="widget scroll-x" style="padding:8px 10px"><table class="tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>المحطة</th><th>المبلغ</th></tr></thead><tbody>
-      ${rows.map(r => `<tr onclick="openDetail(${r.id})"><td class="num">${r.date.slice(5)}</td><td style="color:var(${TYPES[r.type].c})">${TYPES[r.type].one}</td><td class="st-cell"><span class="num">${esc(sn(r.station_name))}</span></td><td class="n num">${fmt(r.amount)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr onclick="openDetail(${r.id})"><td class="num">${r.date.slice(5)}</td><td style="color:var(${TYPES[r.type].c})">${TYPES[r.type].one}</td><td class="st-cell"><bdi>${esc(sn(r.station_name))}</bdi></td><td class="n num">${fmt(r.amount)}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="btns noprint" style="margin-top:14px"><button class="btn" style="--c:var(--rep)" onclick="exportCsv()">تصدير Excel (CSV)</button><button class="btn ghost" onclick="print()">طباعة / PDF</button></div>`;
 }
@@ -954,13 +955,13 @@ async function renderStations() {
   try { S.stations = await DB.stations(); } catch(e) { return toast(e.message, 1); }
   app.innerHTML = `${sbar()}${header('المحطات')}${regionBar()}
     ${RS().length ? RS().map(s => `<button class="item" style="--c:var(--adm)" onclick="editStation(${s.id})"><span class="av">${ic('st')}</span>
-      <span class="mid"><div class="t num" style="text-align:start">${esc(s.name)}</div><div class="s">${esc(s.location || '')}${s.location ? ' · ' : ''}${s.users} مستخدم ${s.active ? '' : '· <span style="color:var(--exp)">معطّلة</span>'}</div></span></button>`).join('') : `<div class="empty">لا توجد محطات في ${REGIONS[S.region]} — أضف أول محطة</div>`}
+      <span class="mid"><div class="t"><bdi>${esc(s.name)}</bdi></div><div class="s">${esc(s.location || '')}${s.location ? ' · ' : ''}${s.users} مستخدم ${s.active ? '' : '· <span style="color:var(--exp)">معطّلة</span>'}</div></span></button>`).join('') : `<div class="empty">لا توجد محطات في ${REGIONS[S.region]} — أضف أول محطة</div>`}
     <button class="fab" onclick="editStation()">${ic('plus')}<span>محطة جديدة</span></button>${dock('')}`;
 }
 window.editStation = id => {
   const s = S.stations.find(x => x.id === id);
   const sh = sheet(`<h3><i></i>${s ? 'تعديل محطة' : 'محطة جديدة'}</h3><form id="sf">
-    <div class="fld"><label>اسم المحطة (بالإنكليزي)</label><input class="inp" name="name" dir="ltr" value="${esc(s?.name || '')}" placeholder="Basra North Station" required pattern="[A-Za-z0-9][A-Za-z0-9 .\\-_\\/&\\(\\)]{1,59}"></div>
+    <div class="fld"><label>اسم المحطة</label><input class="inp" name="name" dir="auto" value="${esc(s?.name || '')}" placeholder="محطة وزن ..." required minlength="2" maxlength="60"></div>
     <div class="fld"><label>المحافظة</label><select class="inp" name="province">${Object.entries(REGIONS).map(([k, l]) => `<option value="${k}" ${(s?.province || S.region) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="fld"><label>الموقع (اختياري)</label><input class="inp" name="location" value="${esc(s?.location || '')}"></div>
     ${s ? `<div class="fld"><label class="chk"><input type="checkbox" name="active" ${s.active ? 'checked' : ''}> المحطة فعّالة</label></div>` : ''}
@@ -985,7 +986,7 @@ async function renderUsers() {
   USERS.filter(u => u.role === 'admin' || !u.station_id || ids.includes(u.station_id))
     .forEach(u => { const k = u.role === 'admin' ? 'المدراء' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
   app.innerHTML = `${sbar()}${header('المستخدمين')}${regionBar()}
-    ${Object.entries(groups).map(([g, us]) => `<div class="sec-t"><span class="num">${esc(g)}</span><span>${us.length}</span></div>` +
+    ${Object.entries(groups).map(([g, us]) => `<div class="sec-t"><span><bdi>${esc(g)}</bdi></span><span>${us.length}</span></div>` +
       us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':'--adm'})" onclick="editUser('${u.id}')"><span class="av">${ic('users')}</span>
         <span class="mid"><div class="t">${esc(u.full_name || u.username)}</div><div class="s"><span class="num">@${esc(u.username)}</span>${u.active ? '' : ' · <span style="color:var(--exp)">معطّل</span>'}</div></span></button>`).join('')).join('')}
     <button class="fab" onclick="editUser()">${ic('plus')}<span>مستخدم جديد</span></button>${dock('')}`;
@@ -1020,7 +1021,7 @@ window.editUser = id => {
 function renderSettings() {
   app.innerHTML = `${sbar()}${header('الإعدادات')}
     <div class="widget"><div class="lbl">الحساب</div><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(S.user.full_name || S.user.username)}</div>
-      <div class="mini"><span class="num">@${esc(S.user.username)}</span> · ${isAdmin() ? 'مدير' : 'مستخدم محطة <span class="num">' + esc(S.station?.name || '') + '</span>'}</div></div>
+      <div class="mini"><span class="num">@${esc(S.user.username)}</span> · ${isAdmin() ? 'مدير' : 'مستخدم محطة <bdi>' + esc(S.station?.name || '') + '</bdi>'}</div></div>
     <div class="sec-t"><span>تغيير كلمة المرور</span></div>
     <form id="pf"><div class="fld"><input class="inp" name="old" type="password" placeholder="كلمة المرور الحالية" dir="ltr" required></div>
       <div class="fld"><input class="inp" name="new" type="password" placeholder="كلمة المرور الجديدة" dir="ltr" required minlength="6"></div>
