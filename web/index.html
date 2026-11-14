@@ -19,7 +19,7 @@
   --bg:#070912;
   --tx:#eef2ff; --tx2:#a3b0c7; --tx3:#7d8aa3;
   /* ألوان الأقسام */
-  --exp:#fb7185; --wd:#fbbf24; --apr:#a78bfa; --rev:#34d399; --rep:#22d3ee; --adm:#f472b6; --usr:#60a5fa; --set:#94a3b8;
+  --exp:#fb7185; --wd:#fbbf24; --adv:#2dd4bf; --box:#facc15; --apr:#a78bfa; --rev:#34d399; --rep:#22d3ee; --adm:#f472b6; --usr:#60a5fa; --set:#94a3b8;
   --acc:#22d3ee; --acc-t:#67e8f9; --vio:#8b5cf6; --danger:#f87171; --danger-t:#fca5a5;
   /* وصفة الزجاج */
   --glass-bg:linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.03) 100%),rgba(120,140,255,.04);
@@ -263,6 +263,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .tbl tbody tr:active td{background:rgba(34,211,238,.06)}
 .tbl td.n{text-align:left;font-weight:700}
 .tbl{table-layout:fixed}
+.ledger th:nth-child(1){width:48px}.ledger th:nth-child(2){width:auto;text-align:start}.ledger th:nth-child(3),.ledger th:nth-child(4){width:92px;text-align:left}
 .tbl th:nth-child(1){width:52px}.tbl th:nth-child(2){width:58px}.tbl th:nth-child(4){width:96px;text-align:left}
 .tbl td.st-cell{overflow:hidden;text-overflow:ellipsis;max-width:0}
 .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:8px}
@@ -364,10 +365,15 @@ const TYPES = {
   expense:   {ar:'الصرفيات', one:'صرفية', nw:'صرفية جديدة', c:'--exp', icon:'out',  cats:EXP_CATS, pick:true},
   withdrawal:{ar:'مسحوب من الإيراد', one:'مسحوب', nw:'مسحوب جديد', c:'--wd', icon:'wd', cats:['تسليم للإدارة','إيداع مصرفي','سلفة','تحويل']},
   approval:  {ar:'موافقات الصرفيات', one:'موافقة', nw:'طلب موافقة', c:'--apr', icon:'ok', cats:EXP_CATS, pick:true},
-  revenue:   {ar:'الإيراد', one:'إيراد', nw:'إيراد جديد', c:'--rev', icon:'in', cats:['أجور وزن','إيراد يومي','إيراد شهري','أخرى']},
+  revenue:   {ar:'الإيراد', one:'إيراد', nw:'إيراد جديد', c:'--rev', icon:'in', cats:['أجور وزن','إيراد يومي','إيراد شهري','أخرى'], nocat:true},
+  advance:   {ar:'السلفة', one:'سلفة', nw:'سلفة جديدة', c:'--adv', icon:'cash', cats:[], nocat:true},
 };
-const PARTY = {expense:'الجهة / المستلم', withdrawal:'المستلم', approval:'الجهة الموافِقة', revenue:'المصدر'};
+// أنواع حسب المحطة: الإنشائية ما بيها إيراد ولا مسحوب، والسلفة إلها بس
+const typeShown = t => noRevenue() ? (t !== 'revenue' && t !== 'withdrawal') : t !== 'advance';
+const PARTY = {expense:'الجهة / المستلم', withdrawal:'المستلم', approval:'الجهة الموافِقة', revenue:'المصدر', advance:'استُلمت من'};
 const ICONS = {
+  cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>',
+  box:'<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
   out:'<path d="M12 4v13M6 11l6 6 6-6M5 20h14"/>',
   in:'<path d="M12 20V7M6 13l6-6 6 6M5 4h14"/>',
   wd:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/>',
@@ -407,7 +413,7 @@ const stationRole = r => r === 'user' || r === 'accountant' || r === 'engineer';
 // المحطات الإنشائية ما إلها إيراد ولا مسحوب من الإيراد
 const noRevenue = () => seesAll() ? S.region === 'construction' : S.station?.province === 'construction';
 // المهندس يضيف طلبات موافقة بس
-const canAdd = type => !(S.user?.role === 'engineer' && type !== 'approval') && !((type === 'revenue' || type === 'withdrawal') && noRevenue());
+const canAdd = type => !(S.user?.role === 'engineer' && type !== 'approval') && typeShown(type);
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
 // اسم مختصر للقوائم الضيقة: «محطة وزن الإصلاح» ← «الإصلاح»
 const sn = n => String(n || '').replace(/^محطة\s+(وزن|الوزن)\s+/, '').replace(/\s*Weigh(ing)? Station$/i, '');
@@ -488,6 +494,7 @@ const DB = {
     const build = () => {
       let x = sb.from('entries_v').select('*').order('date', {ascending: false}).order('id', {ascending: false});
       if (q.type) x = x.eq('type', q.type);
+      else if (q.types) x = x.in('type', q.types);
       if (q.station) x = x.eq('station_id', q.station);
       else if (q.stations) x = x.in('station_id', q.stations);
       if (q.from) x = x.gte('date', q.from);
@@ -608,7 +615,7 @@ async function render() {
     } catch(e) { S.session = null; toast(e.message, 1); return renderLogin(); }
   }
   const [route, arg] = (location.hash.slice(1) || 'home').split('/');
-  const routes = {home: renderHome, t: () => renderList(arg), feed: () => renderList(''), reports: renderReports,
+  const routes = {home: renderHome, t: () => renderList(arg), feed: () => renderList(''), reports: renderReports, box: renderBox,
                   stations: renderStations, users: renderUsers, settings: renderSettings};
   if (route === 'reports' && !seesAll()) return go('home');
   if ((route === 'stations' || route === 'users') && !isAdmin()) return go('home');
@@ -651,7 +658,8 @@ async function renderHome() {
   const tiles = [
     ['t/expense','الصرفيات','out','--exp'], ['t/withdrawal','مسحوب الإيراد','wd','--wd'],
     ['t/approval','الموافقات','ok','--apr'], ['t/revenue','الإيراد','in','--rev'],
-  ].filter(([r]) => !((r === 't/revenue' || r === 't/withdrawal') && noRevenue()));
+    ['t/advance','السلفة','cash','--adv'], ['box','الصندوق','box','--box'],
+  ].filter(([r]) => r === 'box' ? noRevenue() : typeShown(r.slice(2)));
   if (admin) tiles.push(['reports','التقارير','rep','--rep']);
   if (isAdmin()) tiles.push(['stations','المحطات','st','--adm'], ['users','المستخدمين','users','--usr']);
   const hr = new Date().getHours();
@@ -687,6 +695,12 @@ async function renderHome() {
           <div class="kpi" style="--c:var(--apr)"><div class="lbl">موافقات معلّقة</div><div class="v num">${pend}</div></div>
         </div>`;
     }
+    if (noRevenue()) {
+      const all = await DB.entries({types: ['advance', 'expense'], ...scope});
+      const adv = all.filter(r => r.type === 'advance').reduce((a, r) => a + r.amount, 0), ex = all.filter(r => r.type === 'expense').reduce((a, r) => a + r.amount, 0);
+      $('#wg').insertAdjacentHTML('afterbegin', `<button class="widget hero boxw" onclick="go('box')" style="width:100%;text-align:start"><div class="lbl">رصيد الصندوق${admin ? ' — كل محطات ' + REGIONS[S.region] : ''}</div>
+        <div class="big num" style="${adv - ex < 0 ? 'color:var(--exp)' : ''}">${fmt(adv - ex)}</div><div class="sub">السلف <span class="num">${fmt(adv)}</span> − الصرفيات <span class="num">${fmt(ex)}</span> · منذ البداية</div></button>`);
+    }
     const rec = await DB.entries({limit: 6, ...scope});
     $('#recent').innerHTML = rec.length ? rec.map(itemHtml).join('') : `<div class="empty">لا توجد قيود بعد</div>`;
   } catch(e) { $('#recent').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
@@ -704,7 +718,7 @@ const stampHtml = (r, big) => STAMP[r.status] && r.type === 'approval'
 function itemHtml(r) {
   const T = TYPES[r.type];
   const thumb = r.image ? `<img data-img="${esc(r.image)}" alt="">` : ic(T.icon);
-  const sign = r.type === 'revenue' ? '+' : r.type === 'approval' ? '' : '−';
+  const sign = r.type === 'revenue' || r.type === 'advance' ? '+' : r.type === 'approval' ? '' : '−';
   if (r.type === 'revenue') return `<button class="item rev" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
     <span class="av">${thumb}</span>
     <span class="mid"><div class="t rev-date"><bdi class="num">${dmy(r.date)}</bdi></div>
@@ -786,7 +800,7 @@ async function openFilters(type, rerender) {
   const showStatus = !type || type === 'approval';
   const sh = sheet(`<h3><i></i>فلاتر</h3><form id="ff">
     <div class="fld"><label>بحث</label><input class="inp" name="q" value="${esc(F.q)}" placeholder="رقم المستند، الجهة، الوصف، الفئة..." autocomplete="off"></div>
-    ${type === 'revenue' ? '' : `<div class="fld"><label>الفئة / البند</label><select class="inp" name="cat"><option value="">الكل</option>${(F.cat && !cats.includes(F.cat) ? [F.cat] : []).concat(cats).map(c => `<option ${F.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`}
+    ${TYPES[type]?.nocat ? '' : `<div class="fld"><label>الفئة / البند</label><select class="inp" name="cat"><option value="">الكل</option>${(F.cat && !cats.includes(F.cat) ? [F.cat] : []).concat(cats).map(c => `<option ${F.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`}
     ${showStatus ? `<div class="fld"><label>حالة الموافقة</label><select class="inp" name="status"><option value="">الكل</option>${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${F.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
     <div class="fld"><label>أُدخل بواسطة</label><select class="inp" name="by"><option value="">الكل</option>${users.map(u => `<option value="${u.id}" ${F.by === u.id ? 'selected' : ''}>${esc(u.full_name || u.username)}${u.station_name ? ' — ' + esc(sn(u.station_name)) : ''}</option>`).join('')}</select></div>
     <div class="row2"><div class="fld"><label>المبلغ من</label><input class="inp num-in" name="min" inputmode="decimal" value="${esc(F.min)}" placeholder="0"></div>
@@ -817,7 +831,7 @@ async function renderList(type) {
   app.innerHTML = `${sbar()}${header(title)}
     ${regionBar()}
     ${filterBar(type)}
-    ${!T ? `<div class="filters" id="tf">${[['','كل الأنواع'],...Object.entries(TYPES).map(([k,v]) => [k, v.one])].map(([k,l]) => `<button class="seg ${F.ftype===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
+    ${!T ? `<div class="filters" id="tf">${[['','كل الأنواع'],...Object.entries(TYPES).filter(([k]) => typeShown(k)).map(([k,v]) => [k, v.one])].map(([k,l]) => `<button class="seg ${F.ftype===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
     <div id="sum"></div><div id="lst"><div class="spin"></div></div>
     ${T && canAdd(type) ? `<button class="fab" onclick="openForm('${type}')">${ic('plus')}<span>${T.nw}</span></button>` : ''}
     ${dock(T ? '' : 'feed')}`;
@@ -861,7 +875,7 @@ window.openDetail = async id => {
       <dt>${r.type === 'expense' ? 'صرف من' : 'المحطة'}</dt><dd><bdi>${esc(r.station_name)}</bdi></dd>
       ${r.type === 'expense' ? `<dt>المدينة</dt><dd>${REGIONS[(S.stations.find(s => s.id == r.station_id) || S.station || {}).province || 'muthanna']}</dd>` : ''}
       <dt>${r.type === 'expense' ? 'تاريخ الصرف' : r.type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
-      ${r.type === 'revenue' && !r.category ? '' : `<dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>`}
+      ${TYPES[r.type].nocat && !r.category ? '' : `<dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>`}
       ${(r.type === 'expense' || r.type === 'approval' || r.type === 'revenue') && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
       ${r.type === 'approval' && r.status === 'pending' ? `<dt>الحالة</dt><dd><span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status]}</span></dd>` : ''}
       <dt>${r.type === 'expense' ? 'الوصف' : 'ملاحظات'}</dt><dd>${esc(r.notes || '—')}</dd>
@@ -916,7 +930,7 @@ window.openForm = (type, rec) => {
       <div class="fld"><label>${isExp ? 'صرف من' : 'المحطة'} <em>*</em></label>
         ${seesAll() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
           : `<input class="inp auto" dir="auto" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
-      ${type === 'revenue' ? '' : `<div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>`}
+      ${T.nocat ? '' : `<div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>`}
       <div id="xf"></div>
       ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(seesAll() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
@@ -989,6 +1003,38 @@ window.openForm = (type, rec) => {
   };
 };
 
+/* ======================= الصندوق (المحطات الإنشائية) ======================= */
+async function renderBox() {
+  if (!noRevenue()) return go('home');
+  app.innerHTML = `${sbar()}${header('الصندوق')}${regionBar()}<div id="bx"><div class="spin"></div></div>
+    ${canAdd('advance') ? `<button class="fab" onclick="openForm('advance')">${ic('plus')}<span>سلفة جديدة</span></button>` : ''}${dock('')}`;
+  let rows;
+  try { rows = await DB.entries({types: ['advance', 'expense'], ...(seesAll() ? {stations: rIds()} : {})}); }
+  catch (e) { $('#bx').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  CACHE = rows;
+  const tot = t => rows.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
+  const adv = tot('advance'), ex = tot('expense'), bal = adv - ex;
+  // الرصيد بعد كل حركة: من الأقدم للأحدث، ونعرض الأحدث أولاً
+  const asc = rows.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
+  const run = new Map(); asc.reduce((b, r) => { const v = b + (r.type === 'advance' ? r.amount : -r.amount); run.set(r.id, v); return v; }, 0);
+  const ids = [...new Set(rows.map(r => r.station_id))];
+  $('#bx').innerHTML = `
+    <div class="widget hero"><div class="lbl">رصيد الصندوق${seesAll() ? ' — كل محطات ' + REGIONS[S.region] : ''}</div>
+      <div class="big num" style="${bal < 0 ? 'color:var(--exp)' : ''}">${fmt(bal)}</div>
+      <div class="sub">مجموع السلف − مجموع الصرفيات · منذ البداية</div></div>
+    <div class="kpis">
+      <div class="kpi" style="--c:var(--adv)"><div class="lbl">السلف المستلمة</div><div class="v num">${fmt(adv)}</div><div class="mini">${rows.filter(r => r.type === 'advance').length} سلفة</div></div>
+      <div class="kpi" style="--c:var(--exp)"><div class="lbl">الصرفيات</div><div class="v num">${fmt(ex)}</div><div class="mini">${rows.filter(r => r.type === 'expense').length} صرفية</div></div>
+    </div>
+    ${seesAll() && ids.length > 1 ? `<div class="sec-t"><span>حسب المحطة</span></div>${ids.map(id => { const a = rows.filter(r => r.station_id === id); const ad = a.filter(r => r.type === 'advance').reduce((x, r) => x + r.amount, 0), e = a.filter(r => r.type === 'expense').reduce((x, r) => x + r.amount, 0);
+      return `<div class="station-card"><div class="top"><span class="nm">${esc(a[0].station_name)}</span><span class="num" style="font-weight:700;color:${ad - e < 0 ? 'var(--exp)' : 'var(--adv)'}">${fmt(ad - e)}</span></div><div class="g"><div>سلف<b class="num">${fmt(ad)}</b></div><div>صرفيات<b class="num">${fmt(e)}</b></div><div></div></div></div>`; }).join('')}` : ''}
+    <div class="sec-t"><span>كشف الحركات</span><span>${rows.length}</span></div>
+    ${rows.length ? `<div class="widget scroll-x" style="padding:8px 10px"><table class="tbl ledger"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>الرصيد</th></tr></thead><tbody>
+      ${rows.map(r => { const a = r.type === 'advance'; const b = run.get(r.id);
+        return `<tr onclick="openDetail(${r.id})"><td class="num">${dmy(r.date).slice(0, 5)}</td><td class="st-cell"><span style="color:var(${a ? '--adv' : '--exp'})">${a ? 'سلفة' : esc(r.category || 'صرفية')}</span></td><td class="n num" style="color:var(${a ? '--adv' : '--exp'})">${a ? '+' : '−'}${fmt(r.amount)}</td><td class="n num" style="${b < 0 ? 'color:var(--exp)' : ''}">${fmt(b)}</td></tr>`; }).join('')}
+    </tbody></table></div>` : '<div class="empty">ما أكو حركات بعد — سجّل أول سلفة</div>'}`;
+}
+
 /* ======================= reports (admin) ======================= */
 async function renderReports() {
   app.innerHTML = `${sbar()}${header('التقارير')}${regionBar()}
@@ -1003,7 +1049,7 @@ async function loadReport() {
   try { rows = await DB.entries(fQuery('')); } catch(e) { $('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   CACHE = rows;
   const sum = (arr, t) => arr.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
-  const rev = sum(rows,'revenue'), exp = sum(rows,'expense'), wd = sum(rows,'withdrawal');
+  const rev = sum(rows,'revenue'), exp = sum(rows,'expense'), wd = sum(rows,'withdrawal'), adv = sum(rows,'advance');
   const apr = rows.filter(r => r.type === 'approval');
   const aprC = s => apr.filter(r => r.status === s);
   const net = rev - exp - wd;
@@ -1021,7 +1067,7 @@ async function loadReport() {
 ${noRevenue() ? '' : `<div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
       <div class="legend"><span><i style="background:var(--rev)"></i>إيراد</span><span><i style="background:var(--exp)"></i>صرفيات</span><span><i style="background:var(--wd)"></i>مسحوبات</span></div>`}</div>
     <div class="kpis">
-      ${noRevenue() ? '' : `<div class="kpi" style="--c:var(--rev)"><div class="lbl">الإيراد</div><div class="v num">${fmt(rev)}</div></div>`}
+      ${noRevenue() ? `<div class="kpi" style="--c:var(--adv)"><div class="lbl">السلف</div><div class="v num">${fmt(adv)}</div></div>` : `<div class="kpi" style="--c:var(--rev)"><div class="lbl">الإيراد</div><div class="v num">${fmt(rev)}</div></div>`}
       <div class="kpi" style="--c:var(--exp)"><div class="lbl">الصرفيات</div><div class="v num">${fmt(exp)}</div></div>
       ${noRevenue() ? '' : `<div class="kpi" style="--c:var(--wd)"><div class="lbl">المسحوبات</div><div class="v num">${fmt(wd)}</div></div>`}
       <div class="kpi" style="--c:var(--apr)"><div class="lbl">الموافقات</div><div class="v"><span class="num">${apr.length}</span> <span class="mini">· ${aprC('pending').length} معلّقة</span></div></div>
