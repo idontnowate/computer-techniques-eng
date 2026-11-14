@@ -27,3 +27,8 @@ insert into public.stations (name, province) values
   ('محطة وزن الوركاء',       'muthanna'),
   ('صرفيات المثنى المشتركة', 'muthanna')
 on conflict (name) do update set province = excluded.province;
+
+-- 3) المحطة الإنشائية (تبويب منفصل، بدون إيراد)
+insert into public.stations (name, province) values
+  ('محطة ط6 الإنشائية', 'construction')
+on conflict (name) do update set province = excluded.province;
