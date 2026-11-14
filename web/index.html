@@ -193,6 +193,13 @@ textarea.inp{min-height:80px;resize:vertical}
 .fld label em{color:var(--exp);font-style:normal}
 .inp.auto{background:rgba(255,255,255,.04);border-style:dashed;color:var(--tx2)}
 .inp.auto:not(:placeholder-shown){color:#fff;font-weight:700;border-style:solid}
+.xbox{margin:0 0 12px;padding:14px 14px 4px;border-radius:18px;background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(167,139,250,.03));border:1px solid rgba(167,139,250,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.xh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#c4b5fd;margin-bottom:12px}
+.xh svg{width:16px;height:16px}
+.xgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.xgrid .fld label small{color:var(--acc-t);font-weight:600}
+.inp.auto.bad{color:var(--danger-t);border-color:rgba(248,113,113,.5)}
+.dl dd.xcalc{color:var(--acc-t);font-weight:700}
 .hint{font-size:11.5px;color:var(--tx3);margin-top:5px}
 .amt-wrap{position:relative}
 .amt-wrap span{position:absolute;top:50%;left:16px;transform:translateY(-50%);color:var(--tx3);font-weight:700;font-size:15px;pointer-events:none}
@@ -306,6 +313,33 @@ textarea.inp{min-height:80px;resize:vertical}
 /* ======================= config ======================= */
 // فئات الصرفيات (نفس ترتيب وأرقام جدول categories بقاعدة البيانات)
 const EXP_CATS = ['اثاث ومستلزمات السكن','اجور الحفارة','اجور اليات','اجور عمل','اجور فحص المختبر','اجور نقل','أجور سكن او فندق','الطابعات','المتعهدين','المواد الانشائية','المواد الكهربائية','انترنت','ايجار المعدات','بانزين ودهن الطرق والجسور','بنزين سيارات الشركة','تجهيز كونكريت','تنكر ماء','دهن','دهن المولدات','رصيد الاتصال','رواتب','سندات تالفة','صرف مباشر','صرفيات لجنة السيطرة والتقييس','صيانة','صيانة المولدة','ضيافة','طعام','عمولات التحويل و الإيداع','فواتير الكهرباء','قرطاسية ( مستلزمات مكتبيه)','كاز','ماء الشرب','متفرقة','مستلزمات اجهزة الحاسوب','مستلزمات الإطعام والمطبخ','مصاريف المعايشة','مصاريف قسم المتابعة','معايرة الموازين','معدات السلامة','مكافآت الغير','مكتب ايفل للاستشارات الهندسية','منظفات','مواد البناء'];
+/* خانات الطلب حسب الفئة. t: num (رقم)، date (تاريخ)، calc (يُحسب تلقائياً) */
+const METERS = u => [
+  {k: 'meter_prev', l: 'العداد السابق', t: 'num', u},
+  {k: 'meter_now', l: 'العداد الحالي', t: 'num', u},
+];
+const CAT_FIELDS = [
+  {match: c => /بنزين|بانزين/.test(c), fields: [...METERS('كم'),
+    {k: 'last_fill', l: 'التعبئة السابقة', t: 'date'},
+    {k: 'distance', l: 'المسافة المقطوعة', t: 'calc', u: 'كم', f: d => d.meter_now - d.meter_prev}]},
+  {match: c => /دهن/.test(c), fields: [...METERS('ساعة'),
+    {k: 'last_fill', l: 'تاريخ التعبئة السابق', t: 'date'},
+    {k: 'hours', l: 'عدد ساعات التشغيل', t: 'calc', u: 'ساعة', f: d => d.meter_now - d.meter_prev}]},
+  {match: c => /كاز/.test(c), fields: [...METERS('ساعة'),
+    {k: 'last_fill', l: 'التاريخ السابق', t: 'date'},
+    {k: 'hours', l: 'عدد ساعات التشغيل', t: 'calc', u: 'ساعة', f: d => d.meter_now - d.meter_prev}]},
+  {match: c => /انترنت/.test(c), fields: [
+    {k: 'last_date', l: 'التاريخ السابق', t: 'date'}]},
+  {match: c => /ماء الشرب|تنكر ماء/.test(c), fields: [
+    {k: 'tank_cap', l: 'سعة خزانات المحطة', t: 'num', u: 'لتر'},
+    {k: 'last_fill', l: 'التعبئة السابقة', t: 'date'},
+    {k: 'tanker_cap', l: 'سعة التنكر', t: 'num', u: 'لتر'}]},
+];
+const catFields = (type, cat) => type === 'approval' ? (CAT_FIELDS.find(x => x.match(cat || ''))?.fields || []) : [];
+const fieldVal = (f, d) => f.t === 'calc' ? f.f(d) : d[f.k];
+const fieldText = (f, v) => v === undefined || v === null || v === '' || Number.isNaN(v) ? '—' : f.t === 'date' ? v : fmt(v) + (f.u ? ' ' + f.u : '');
+function daysAgo(dt, ref) { const n = Math.round((new Date(ref) - new Date(dt)) / 864e5); return Number.isFinite(n) && n >= 0 ? ` (قبل ${n} يوم)` : ''; }
+
 const TYPES = {
   expense:   {ar:'الصرفيات', one:'صرفية', nw:'صرفية جديدة', c:'--exp', icon:'out',  cats:EXP_CATS, pick:true},
   withdrawal:{ar:'مسحوب من الإيراد', one:'مسحوب', nw:'مسحوب جديد', c:'--wd', icon:'wd', cats:['تسليم للإدارة','إيداع مصرفي','سلفة','تحويل']},
@@ -461,14 +495,14 @@ const DB = {
     if (!st) throw new Error('حسابك غير مرتبط بمحطة');
     const image = b.image ? await DB.upload(b.image, st) : '';
     const row = {type: b.type, station_id: st, amount: b.amount, date: b.date, category: (b.category || '').slice(0, 80),
-                 party: (b.party || '').slice(0, 120), notes: (b.notes || '').slice(0, 1000), image};
+                 party: (b.party || '').slice(0, 120), notes: (b.notes || '').slice(0, 1000), image, details: b.details || {}};
     const res = await sb.from('entries').insert(row).select('doc_no').maybeSingle();
     if (res.error) { DB.removeImage(image); ok(res); }
     return res.data;
   },
   async updateEntry(rec, b) {
     const row = {};
-    for (const k of ['amount', 'date', 'category', 'party', 'notes', 'status']) if (b[k] !== undefined) row[k] = b[k];
+    for (const k of ['amount', 'date', 'category', 'party', 'notes', 'status', 'details']) if (b[k] !== undefined) row[k] = b[k];
     if (b.station_id) row.station_id = Number(b.station_id);
     let newImg = null;
     if (b.image) row.image = newImg = await DB.upload(b.image, row.station_id || rec.station_id);
@@ -508,6 +542,7 @@ async function flushSign() {
 new MutationObserver(() => hydrateImages()).observe(document.body, {childList: true, subtree: true});
 
 function toast(msg, err) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
@@ -781,11 +816,12 @@ window.openDetail = async id => {
       ${r.doc_no ? `<dt>رقم المستند</dt><dd class="num" style="text-align:start;font-weight:700">${esc(r.doc_no)}</dd>` : ''}
       <dt>${r.type === 'expense' ? 'صرف من' : 'المحطة'}</dt><dd><bdi>${esc(r.station_name)}</bdi></dd>
       ${r.type === 'expense' ? `<dt>المدينة</dt><dd>${REGIONS[(S.stations.find(s => s.id == r.station_id) || S.station || {}).province || 'muthanna']}</dd>` : ''}
-      <dt>${r.type === 'expense' ? 'تاريخ الصرف' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
+      <dt>${r.type === 'expense' ? 'تاريخ الصرف' : r.type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
       <dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>
       ${r.type === 'expense' && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
       ${r.type === 'approval' ? `<dt>الحالة</dt><dd><span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status]}</span></dd>` : ''}
       <dt>${r.type === 'expense' ? 'الوصف' : 'ملاحظات'}</dt><dd>${esc(r.notes || '—')}</dd>
+      ${Object.keys(r.details || {}).length ? catFields(r.type, r.category).map(f => { const v = fieldVal(f, r.details || {}); return `<dt>${f.l}</dt><dd class="${f.t === 'calc' ? 'xcalc' : ''}"><span class="${f.t === 'date' ? 'num' : ''}">${esc(fieldText(f, v))}</span>${f.t === 'date' && v ? `<span class="mini">${daysAgo(v, r.date)}</span>` : ''}</dd>`; }).join('') : ''}
       <dt>أُدخل بواسطة</dt><dd><span class="num">${esc(r.created_by_name || '')}</span> · <span class="num mini">${created}</span></dd>
     </dl>
     ${isAdmin() ? `
@@ -837,16 +873,31 @@ window.openForm = (type, rec) => {
         ${isAdmin() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
           : `<input class="inp auto" dir="auto" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
       <div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>
+      <div id="xf"></div>
       ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(isAdmin() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
       ${isExp ? auto('رقم مستند الصرف', rec?.doc_no, 'سيتم تعبئته تلقائياً', 'يُعيَّن الرقم التسلسلي تلقائياً بناءً على المدينة') : ''}
-      <div class="fld"><label>${isExp ? 'تاريخ الصرف' : 'التاريخ'} <em>*</em></label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
+      <div class="fld"><label>${isExp ? 'تاريخ الصرف' : type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'} <em>*</em></label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
       ${isExp ? '' : `<div class="fld"><label>${PARTY[type]}</label><input class="inp" name="party" value="${esc(rec?.party || '')}"></div>`}
       <div class="fld"><label>${isExp ? 'الوصف' : 'ملاحظات'}</label><textarea class="inp" name="notes" placeholder="${isExp ? 'أدخل وصف المعاملة' : ''}">${esc(rec?.notes || '')}</textarea></div>
       <div class="fld"><label>صورة المستند</label><div id="ph"></div></div>
       <button class="btn" id="sv">حفظ</button>
       ${!isAdmin() ? '<p class="mini" style="text-align:center;margin-top:10px">تنبيه: بعد الحفظ لا يمكن التعديل أو الحذف إلا من قبل المدير</p>' : ''}
     </form>`, T.c);
+  // خانات الفئة: تتبدل حسب الفئة المختارة، والقيم المحسوبة تتحدث وقت الكتابة
+  const xf = sh.querySelector('#xf'); const catSel = sh.querySelector('[name=category]');
+  const numClean = v => v.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, '');
+  const readX = () => { const d = {}; xf.querySelectorAll('[data-x]').forEach(i => { const f = i.dataset.t; const v = i.value; d[i.dataset.x] = f === 'num' ? (v === '' ? '' : parseFloat(numClean(v))) : v; }); return d; };
+  const calcX = () => { const d = readX(); catFields(type, catSel.value).filter(f => f.t === 'calc').forEach(f => { const v = f.f(d); const el = xf.querySelector(`[data-c-out="${f.k}"]`); if (el) el.value = Number.isFinite(v) ? fmt(v) + ' ' + f.u : ''; el?.classList.toggle('bad', Number.isFinite(v) && v < 0); }); };
+  const drawX = () => {
+    const fs = catFields(type, catSel.value); const d = rec?.details || {};
+    xf.innerHTML = fs.length ? `<div class="xbox"><div class="xh">${ic('list')}تفاصيل ${esc(catSel.value)}</div><div class="xgrid">${fs.map(f => f.t === 'calc'
+      ? `<div class="fld"><label>${f.l} <small>تلقائي</small></label><input class="inp auto" data-c-out="${f.k}" placeholder="يُحسب من العدادين" readonly tabindex="-1"></div>`
+      : `<div class="fld"><label>${f.l}${f.u ? ` (${f.u})` : ''} <em>*</em></label><input class="inp${f.t === 'num' ? ' num' : ''}" data-x="${f.k}" data-t="${f.t}" ${f.t === 'date' ? 'type="date"' : 'inputmode="decimal" autocomplete="off"'} value="${esc(d[f.k] === undefined ? '' : f.t === 'num' ? fmt(d[f.k]) : d[f.k])}" required></div>`).join('')}</div></div>` : '';
+    xf.querySelectorAll('[data-t=num]').forEach(i => i.addEventListener('input', () => { const [a, b] = numClean(i.value).split('.'); i.value = (a ? fmt(a) : '') + (b !== undefined ? '.' + b.slice(0, 2) : ''); calcX(); }));
+    calcX();
+  };
+  catSel.addEventListener('change', drawX); drawX();
   const stSel = sh.querySelector('select[name=station_id]');
   if (stSel && sh.querySelector('#ef-city')) stSel.onchange = () => { sh.querySelector('#ef-city').value = provOf(stSel.value); };
   const ph = sh.querySelector('#ph');
@@ -878,6 +929,12 @@ window.openForm = (type, rec) => {
     b.amount = parseFloat(String(b.amount).replace(/,/g, ''));
     if (!(b.amount > 0)) return toast('المبلغ يجب أن يكون أكبر من صفر', 1);
     b.type = type; if (image) b.image = image; if (removeImg) b.remove_image = true;
+    const fs = catFields(type, b.category);
+    if (fs.length || (edit && rec.details && Object.keys(rec.details).length)) {
+      const d = readX(); fs.filter(f => f.t === 'calc').forEach(f => { d[f.k] = f.f(d); });
+      if ('meter_now' in d && d.meter_now < d.meter_prev) return toast('العداد الحالي لازم يكون أكبر من العداد السابق', 1);
+      b.details = d;
+    }
     const btn = sh.querySelector('#sv'); btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
     try {
       if (edit) await DB.updateEntry(rec, b);
@@ -942,10 +999,10 @@ async function loadReport() {
 }
 window.exportCsv = () => {
   const rows = window._repRows || [];
-  const head = ['رقم المستند','التاريخ','النوع','المحطة','المدينة','الفئة / البند','الجهة','المبلغ','الحالة','الوصف / ملاحظات','أُدخل بواسطة'];
+  const head = ['رقم المستند','التاريخ','النوع','المحطة','المدينة','الفئة / البند','الجهة','المبلغ','الحالة','الوصف / ملاحظات','تفاصيل الطلب','أُدخل بواسطة'];
   const st = {pending:'معلقة',approved:'موافق عليها',rejected:'مرفوضة'};
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = '﻿' + [head, ...rows.map(r => [r.doc_no, r.date, TYPES[r.type].one, r.station_name, REGIONS[(S.stations.find(s => s.id == r.station_id) || {}).province] || '', r.category, r.party, r.amount, st[r.status] || '', r.notes, r.created_by_name])].map(a => a.map(q).join(',')).join('\r\n');
+  const csv = '﻿' + [head, ...rows.map(r => [r.doc_no, r.date, TYPES[r.type].one, r.station_name, REGIONS[(S.stations.find(s => s.id == r.station_id) || {}).province] || '', r.category, r.party, r.amount, st[r.status] || '', r.notes, catFields(r.type, r.category).map(f => f.l + ': ' + fieldText(f, fieldVal(f, r.details || {}))).join(' | '), r.created_by_name])].map(a => a.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
   a.download = `report_${S.region}_${fRange().filter(Boolean).join('_') || 'all'}.csv`; a.click();
 };
