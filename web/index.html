@@ -818,7 +818,7 @@ window.openDetail = async id => {
       ${r.type === 'expense' ? `<dt>المدينة</dt><dd>${REGIONS[(S.stations.find(s => s.id == r.station_id) || S.station || {}).province || 'muthanna']}</dd>` : ''}
       <dt>${r.type === 'expense' ? 'تاريخ الصرف' : r.type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'}</dt><dd class="num" style="text-align:start">${r.date}</dd>
       <dt>${TYPES[r.type].pick ? 'الفئة' : 'البند'}</dt><dd>${esc(r.category || '—')}</dd>
-      ${r.type === 'expense' && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
+      ${(r.type === 'expense' || r.type === 'approval') && !r.party ? '' : `<dt>${PARTY[r.type]}</dt><dd>${esc(r.party || '—')}</dd>`}
       ${r.type === 'approval' ? `<dt>الحالة</dt><dd><span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status]}</span></dd>` : ''}
       <dt>${r.type === 'expense' ? 'الوصف' : 'ملاحظات'}</dt><dd>${esc(r.notes || '—')}</dd>
       ${Object.keys(r.details || {}).length ? catFields(r.type, r.category).map(f => { const v = fieldVal(f, r.details || {}); return `<dt>${f.l}</dt><dd class="${f.t === 'calc' ? 'xcalc' : ''}"><span class="${f.t === 'date' ? 'num' : ''}">${esc(fieldText(f, v))}</span>${f.t === 'date' && v ? `<span class="mini">${daysAgo(v, r.date)}</span>` : ''}</dd>`; }).join('') : ''}
@@ -878,7 +878,7 @@ window.openForm = (type, rec) => {
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
       ${isExp ? auto('رقم مستند الصرف', rec?.doc_no, 'سيتم تعبئته تلقائياً', 'يُعيَّن الرقم التسلسلي تلقائياً بناءً على المدينة') : ''}
       <div class="fld"><label>${isExp ? 'تاريخ الصرف' : type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'} <em>*</em></label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
-      ${isExp ? '' : `<div class="fld"><label>${PARTY[type]}</label><input class="inp" name="party" value="${esc(rec?.party || '')}"></div>`}
+      ${isExp || type === 'approval' ? '' : `<div class="fld"><label>${PARTY[type]}</label><input class="inp" name="party" value="${esc(rec?.party || '')}"></div>`}
       <div class="fld"><label>${isExp ? 'الوصف' : 'ملاحظات'}</label><textarea class="inp" name="notes" placeholder="${isExp ? 'أدخل وصف المعاملة' : ''}">${esc(rec?.notes || '')}</textarea></div>
       <div class="fld"><label>صورة المستند</label><div id="ph"></div></div>
       <button class="btn" id="sv">حفظ</button>
