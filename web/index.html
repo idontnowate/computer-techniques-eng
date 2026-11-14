@@ -404,10 +404,10 @@ const seesAll = () => S.user?.role === 'admin' || S.user?.role === 'monitor';
 const ROLES = {admin: 'مدير', monitor: 'متابع', user: 'مستخدم محطة', accountant: 'محاسب', engineer: 'مهندس'};
 // صلاحيات مربوطة بمحطة وحدة
 const stationRole = r => r === 'user' || r === 'accountant' || r === 'engineer';
-// المحطات الإنشائية ما إلها إيراد
+// المحطات الإنشائية ما إلها إيراد ولا مسحوب من الإيراد
 const noRevenue = () => seesAll() ? S.region === 'construction' : S.station?.province === 'construction';
 // المهندس يضيف طلبات موافقة بس
-const canAdd = type => !(S.user?.role === 'engineer' && type !== 'approval') && !(type === 'revenue' && noRevenue());
+const canAdd = type => !(S.user?.role === 'engineer' && type !== 'approval') && !((type === 'revenue' || type === 'withdrawal') && noRevenue());
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
 // اسم مختصر للقوائم الضيقة: «محطة وزن الإصلاح» ← «الإصلاح»
 const sn = n => String(n || '').replace(/^محطة\s+(وزن|الوزن)\s+/, '').replace(/\s*Weigh(ing)? Station$/i, '');
@@ -651,7 +651,7 @@ async function renderHome() {
   const tiles = [
     ['t/expense','الصرفيات','out','--exp'], ['t/withdrawal','مسحوب الإيراد','wd','--wd'],
     ['t/approval','الموافقات','ok','--apr'], ['t/revenue','الإيراد','in','--rev'],
-  ].filter(([r]) => !(r === 't/revenue' && noRevenue()));
+  ].filter(([r]) => !((r === 't/revenue' || r === 't/withdrawal') && noRevenue()));
   if (admin) tiles.push(['reports','التقارير','rep','--rep']);
   if (isAdmin()) tiles.push(['stations','المحطات','st','--adm'], ['users','المستخدمين','users','--usr']);
   const hr = new Date().getHours();
@@ -678,12 +678,12 @@ async function renderHome() {
       const sum = t => rows.filter(r => r.type === t).reduce((a, r) => a + r.amount, 0);
       const rev = sum('revenue'), exp = sum('expense'), wd = sum('withdrawal');
       const nr = noRevenue();
-      $('#wg').innerHTML = `<div class="widget hero"><div class="lbl">${nr ? `إجمالي صرف ${REGIONS[S.region]}` : `صافي رصيد محطات ${REGIONS[S.region]}`} — هذا الشهر</div>
-        <div class="big num">${fmt(nr ? exp + wd : rev - exp - wd)}</div><div class="sub">${nr ? 'الصرفيات + المسحوبات' : 'الإيراد − الصرفيات − المسحوبات'} · كل محطات ${REGIONS[S.region]}</div></div>
+      $('#wg').innerHTML = `<div class="widget hero"><div class="lbl">${nr ? `إجمالي صرفيات ${REGIONS[S.region]}` : `صافي رصيد محطات ${REGIONS[S.region]}`} — هذا الشهر</div>
+        <div class="big num">${fmt(nr ? exp : rev - exp - wd)}</div><div class="sub">${nr ? 'مجموع الصرفيات' : 'الإيراد − الصرفيات − المسحوبات'} · كل محطات ${REGIONS[S.region]}</div></div>
         <div class="kpis">
           ${nr ? '' : `<div class="kpi" style="--c:var(--rev)"><div class="lbl">الإيراد</div><div class="v num">${fmt(rev)}</div></div>`}
           <div class="kpi" style="--c:var(--exp)"><div class="lbl">الصرفيات</div><div class="v num">${fmt(exp)}</div></div>
-          <div class="kpi" style="--c:var(--wd)"><div class="lbl">المسحوبات</div><div class="v num">${fmt(wd)}</div></div>
+          ${nr ? '' : `<div class="kpi" style="--c:var(--wd)"><div class="lbl">المسحوبات</div><div class="v num">${fmt(wd)}</div></div>`}
           <div class="kpi" style="--c:var(--apr)"><div class="lbl">موافقات معلّقة</div><div class="v num">${pend}</div></div>
         </div>`;
     }
@@ -1015,15 +1015,15 @@ async function loadReport() {
   window._repRows = rows;
   $('#rep').innerHTML = `
     <p class="mini" style="margin:0 0 10px">الفترة: ${from ? `<span class="num">${from}</span> → <span class="num">${to}</span>` : 'كل الفترات'} · ${F.station ? '<bdi>' + esc(stName(F.station)) + '</bdi>' : 'كل محطات ' + REGIONS[S.region]}${advActive('').map(k => ' · ' + esc(advLabel(k))).join('')}</p>
-    ${noRevenue() ? `<div class="widget hero"><div class="lbl">إجمالي الصرف (الصرفيات + المسحوبات)</div>
-      <div class="big num">${fmt(exp + wd)}</div>` : `<div class="widget hero"><div class="lbl">صافي الرصيد (الإيراد − الصرفيات − المسحوبات)</div>
+    ${noRevenue() ? `<div class="widget hero"><div class="lbl">إجمالي الصرفيات</div>
+      <div class="big num">${fmt(exp)}</div>` : `<div class="widget hero"><div class="lbl">صافي الرصيد (الإيراد − الصرفيات − المسحوبات)</div>
       <div class="big num" style="color:${net < 0 ? 'var(--exp)' : 'var(--tx)'}">${fmt(net)}</div>`}
-      <div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
-      <div class="legend"><span><i style="background:var(--rev)"></i>إيراد</span><span><i style="background:var(--exp)"></i>صرفيات</span><span><i style="background:var(--wd)"></i>مسحوبات</span></div></div>
+${noRevenue() ? '' : `<div class="stack"><i style="width:${rev/tot*100}%;background:var(--rev)"></i><i style="width:${exp/tot*100}%;background:var(--exp)"></i><i style="width:${wd/tot*100}%;background:var(--wd)"></i></div>
+      <div class="legend"><span><i style="background:var(--rev)"></i>إيراد</span><span><i style="background:var(--exp)"></i>صرفيات</span><span><i style="background:var(--wd)"></i>مسحوبات</span></div>`}</div>
     <div class="kpis">
       ${noRevenue() ? '' : `<div class="kpi" style="--c:var(--rev)"><div class="lbl">الإيراد</div><div class="v num">${fmt(rev)}</div></div>`}
       <div class="kpi" style="--c:var(--exp)"><div class="lbl">الصرفيات</div><div class="v num">${fmt(exp)}</div></div>
-      <div class="kpi" style="--c:var(--wd)"><div class="lbl">المسحوبات</div><div class="v num">${fmt(wd)}</div></div>
+      ${noRevenue() ? '' : `<div class="kpi" style="--c:var(--wd)"><div class="lbl">المسحوبات</div><div class="v num">${fmt(wd)}</div></div>`}
       <div class="kpi" style="--c:var(--apr)"><div class="lbl">الموافقات</div><div class="v"><span class="num">${apr.length}</span> <span class="mini">· ${aprC('pending').length} معلّقة</span></div></div>
     </div>
     <div class="sec-t"><span>حسب المحطة</span></div>
