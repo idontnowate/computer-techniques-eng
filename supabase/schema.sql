@@ -110,6 +110,14 @@ on conflict (id) do update set name = excluded.name;
 
 -- أرقام الصرف التلقائية
 alter table public.entries add column if not exists doc_no text not null default '';
+-- خانات إضافية حسب الفئة (عدادات، تواريخ سابقة، سعات...) — للطلبات
+alter table public.entries add column if not exists details jsonb not null default '{}'::jsonb;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'entries_details_check') then
+    alter table public.entries add constraint entries_details_check
+      check (jsonb_typeof(details) = 'object' and length(details::text) <= 4000);
+  end if;
+end $$;
 create table if not exists public.counters (key text primary key, n int not null);
 
 -- ------------------------------------------------------------ دوال مساعدة
