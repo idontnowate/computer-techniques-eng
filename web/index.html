@@ -313,7 +313,7 @@ textarea.inp{min-height:80px;resize:vertical}
 /* ======================= config ======================= */
 // فئات الصرفيات (نفس ترتيب وأرقام جدول categories بقاعدة البيانات)
 const EXP_CATS = ['اثاث ومستلزمات السكن','اجور الحفارة','اجور اليات','اجور عمل','اجور فحص المختبر','اجور نقل','أجور سكن او فندق','الطابعات','المتعهدين','المواد الانشائية','المواد الكهربائية','انترنت','ايجار المعدات','بانزين ودهن الطرق والجسور','بنزين سيارات الشركة','تجهيز كونكريت','تنكر ماء','دهن','دهن المولدات','رصيد الاتصال','رواتب','سندات تالفة','صرف مباشر','صرفيات لجنة السيطرة والتقييس','صيانة','صيانة المولدة','ضيافة','طعام','عمولات التحويل و الإيداع','فواتير الكهرباء','قرطاسية ( مستلزمات مكتبيه)','كاز','ماء الشرب','متفرقة','مستلزمات اجهزة الحاسوب','مستلزمات الإطعام والمطبخ','مصاريف المعايشة','مصاريف قسم المتابعة','معايرة الموازين','معدات السلامة','مكافآت الغير','مكتب ايفل للاستشارات الهندسية','منظفات','مواد البناء'];
-/* خانات الطلب حسب الفئة. t: num (رقم)، date (تاريخ)، calc (يُحسب تلقائياً) */
+/* خانات الطلب حسب الفئة. t: num (رقم)، date (تاريخ)، sel (اختيار)، calc (يُحسب تلقائياً) */
 const METERS = u => [
   {k: 'meter_prev', l: 'العداد السابق', t: 'num', u},
   {k: 'meter_now', l: 'العداد الحالي', t: 'num', u},
@@ -321,7 +321,9 @@ const METERS = u => [
 const CAT_FIELDS = [
   {match: c => /بنزين|بانزين/.test(c), fields: [...METERS('كم'),
     {k: 'last_fill', l: 'التعبئة السابقة', t: 'date'},
-    {k: 'distance', l: 'المسافة المقطوعة', t: 'calc', u: 'كم', f: d => d.meter_now - d.meter_prev}]},
+    {k: 'distance', l: 'المسافة المقطوعة', t: 'calc', u: 'كم', f: d => d.meter_now - d.meter_prev},
+    {k: 'liters', l: 'عدد اللترات', t: 'num', u: 'لتر'},
+    {k: 'fuel', l: 'نوع البنزين', t: 'sel', opts: ['عادي', 'محسن', 'سوبر']}]},
   {match: c => /دهن/.test(c), fields: [...METERS('ساعة'),
     {k: 'last_fill', l: 'تاريخ التعبئة السابق', t: 'date'},
     {k: 'hours', l: 'عدد ساعات التشغيل', t: 'calc', u: 'ساعة', f: d => d.meter_now - d.meter_prev}]},
@@ -337,7 +339,7 @@ const CAT_FIELDS = [
 ];
 const catFields = (type, cat) => type === 'approval' ? (CAT_FIELDS.find(x => x.match(cat || ''))?.fields || []) : [];
 const fieldVal = (f, d) => f.t === 'calc' ? f.f(d) : d[f.k];
-const fieldText = (f, v) => v === undefined || v === null || v === '' || Number.isNaN(v) ? '—' : f.t === 'date' ? v : fmt(v) + (f.u ? ' ' + f.u : '');
+const fieldText = (f, v) => v === undefined || v === null || v === '' || Number.isNaN(v) ? '—' : f.t === 'date' || f.t === 'sel' ? v : fmt(v) + (f.u ? ' ' + f.u : '');
 function daysAgo(dt, ref) { const n = Math.round((new Date(ref) - new Date(dt)) / 864e5); return Number.isFinite(n) && n >= 0 ? ` (قبل ${n} يوم)` : ''; }
 
 const TYPES = {
@@ -893,6 +895,7 @@ window.openForm = (type, rec) => {
     const fs = catFields(type, catSel.value); const d = rec?.details || {};
     xf.innerHTML = fs.length ? `<div class="xbox"><div class="xh">${ic('list')}تفاصيل ${esc(catSel.value)}</div><div class="xgrid">${fs.map(f => f.t === 'calc'
       ? `<div class="fld"><label>${f.l} <small>تلقائي</small></label><input class="inp auto" data-c-out="${f.k}" placeholder="يُحسب من العدادين" readonly tabindex="-1"></div>`
+      : f.t === 'sel' ? `<div class="fld"><label>${f.l} <em>*</em></label><select class="inp" data-x="${f.k}" data-t="sel" required><option value="">اختر</option>${f.opts.map(o => `<option ${d[f.k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`
       : `<div class="fld"><label>${f.l}${f.u ? ` (${f.u})` : ''} <em>*</em></label><input class="inp${f.t === 'num' ? ' num' : ''}" data-x="${f.k}" data-t="${f.t}" ${f.t === 'date' ? 'type="date"' : 'inputmode="decimal" autocomplete="off"'} value="${esc(d[f.k] === undefined ? '' : f.t === 'num' ? fmt(d[f.k]) : d[f.k])}" required></div>`).join('')}</div></div>` : '';
     xf.querySelectorAll('[data-t=num]').forEach(i => i.addEventListener('input', () => { const [a, b] = numClean(i.value).split('.'); i.value = (a ? fmt(a) : '') + (b !== undefined ? '.' + b.slice(0, 2) : ''); calcX(); }));
     calcX();
