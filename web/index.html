@@ -355,7 +355,7 @@ const CAT_FIELDS = [
     {k: 'last_fill', l: 'التعبئة السابقة', t: 'date'},
     {k: 'tanker_cap', l: 'سعة التنكر', t: 'num', u: 'لتر'}]},
 ];
-const catFields = (type, cat) => type === 'approval' ? (CAT_FIELDS.find(x => x.match(cat || ''))?.fields || []) : [];
+const catFields = (type, cat) => (type === 'approval' || type === 'expense') ? (CAT_FIELDS.find(x => x.match(cat || ''))?.fields || []) : [];
 const fieldVal = (f, d) => f.t === 'calc' ? f.f(d) : d[f.k];
 const fieldText = (f, v) => v === undefined || v === null || v === '' || Number.isNaN(v) ? '—' : f.t === 'date' || f.t === 'sel' ? v : fmt(v) + (f.u ? ' ' + f.u : '');
 function daysAgo(dt, ref) { const n = Math.round((new Date(ref) - new Date(dt)) / 864e5); return Number.isFinite(n) && n >= 0 ? ` (قبل ${n} يوم)` : ''; }
@@ -1037,7 +1037,7 @@ async function loadReport() {
 }
 window.exportCsv = () => {
   const rows = window._repRows || [];
-  const head = ['رقم المستند','التاريخ','النوع','المحطة','المدينة','الفئة / البند','الجهة','المبلغ','الحالة','الوصف / ملاحظات','تفاصيل الطلب','أُدخل بواسطة'];
+  const head = ['رقم المستند','التاريخ','النوع','المحطة','المدينة','الفئة / البند','الجهة','المبلغ','الحالة','الوصف / ملاحظات','التفاصيل','أُدخل بواسطة'];
   const st = {pending:'معلقة',approved:'موافق عليها',rejected:'مرفوضة'};
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [head, ...rows.map(r => [r.doc_no, r.date, TYPES[r.type].one, r.station_name, REGIONS[(S.stations.find(s => s.id == r.station_id) || {}).province] || '', r.category, r.party, r.amount, st[r.status] || '', r.notes, catFields(r.type, r.category).map(f => f.l + ': ' + fieldText(f, fieldVal(f, r.details || {}))).join(' | '), r.created_by_name])].map(a => a.map(q).join(',')).join('\r\n');

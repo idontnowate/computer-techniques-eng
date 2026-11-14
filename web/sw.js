@@ -1,5 +1,5 @@
 // Service worker: يخزّن واجهة البرنامج حتى تفتح بسرعة. طلبات Supabase تروح دائماً للشبكة.
-const C = 'wos-v16';
+const C = 'wos-v17';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'favicon.png', 'vendor/supabase-js-2.45.4.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
