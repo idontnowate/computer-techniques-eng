@@ -381,6 +381,9 @@ const ym = (off=0) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMont
 const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
 const monthRange = (off=0) => { const a = ym(off); const b = new Date(a.getFullYear(), a.getMonth()+1, 0); return [iso(a), iso(b)]; };
 const isAdmin = () => S.user?.role === 'admin';
+// مدير أو متابع: يشوف ويضيف على كل المحطات (المتابع ما يوافق ولا يعدّل ولا يحذف)
+const seesAll = () => S.user?.role === 'admin' || S.user?.role === 'monitor';
+const ROLES = {admin: 'مدير', monitor: 'متابع', user: 'مستخدم محطة'};
 const stName = id => (S.stations.find(s => s.id == id) || {}).name || '—';
 // اسم مختصر للقوائم الضيقة: «محطة وزن الإصلاح» ← «الإصلاح»
 const sn = n => String(n || '').replace(/^محطة\s+(وزن|الوزن)\s+/, '').replace(/\s*Weigh(ing)? Station$/i, '');
@@ -388,10 +391,10 @@ const sn = n => String(n || '').replace(/^محطة\s+(وزن|الوزن)\s+/, ''
 const REGIONS = {muthanna: 'المثنى', dhiqar: 'ذي قار'};
 try { S.region = localStorage.getItem('wos-region'); } catch(e) {}
 if (!REGIONS[S.region]) S.region = 'muthanna';
-const RS = () => isAdmin() ? S.stations.filter(s => (s.province || 'muthanna') === S.region) : S.stations;
+const RS = () => seesAll() ? S.stations.filter(s => (s.province || 'muthanna') === S.region) : S.stations;
 const rIds = () => RS().map(s => s.id);
 function regionBar() {
-  if (!isAdmin()) return '';
+  if (!seesAll()) return '';
   return `<div class="region noprint" role="tablist">${Object.entries(REGIONS).map(([k, l]) =>
     `<button role="tab" class="${S.region === k ? 'on' : ''}" aria-selected="${S.region === k}" onclick="setRegion('${k}')">${l}</button>`).join('')}</div>`;
 }
@@ -452,7 +455,7 @@ const DB = {
   },
   saveUser: async (id, b) => ok(await sb.rpc('admin_save_user', {
     p_id: id || null, p_username: b.username, p_full_name: b.full_name || '', p_password: b.password || '',
-    p_role: b.role === 'admin' ? 'admin' : 'user', p_station_id: b.station_id ? Number(b.station_id) : null, p_active: b.active !== false})),
+    p_role: ROLES[b.role] ? b.role : 'user', p_station_id: b.station_id ? Number(b.station_id) : null, p_active: b.active !== false})),
   deleteUser: async id => ok(await sb.rpc('admin_delete_user', {p_id: id})),
   changePassword: async (o, n) => ok(await sb.rpc('change_password', {p_old: o, p_new: n})),
   // القيود — بدون limit يجلب كل الصفحات (Supabase يرجّع 1000 صف كحد أقصى للطلب الواحد)
@@ -493,7 +496,7 @@ const DB = {
   },
   removeImage: async path => { if (path) await sb.storage.from(BUCKET).remove([path]); },
   async addEntry(b) {
-    const st = isAdmin() ? Number(b.station_id) : S.user.station_id;
+    const st = seesAll() ? Number(b.station_id) : S.user.station_id;
     if (!st) throw new Error('حسابك غير مرتبط بمحطة');
     const image = b.image ? await DB.upload(b.image, st) : '';
     const row = {type: b.type, station_id: st, amount: b.amount, date: b.date, category: (b.category || '').slice(0, 80),
@@ -558,7 +561,7 @@ async function logout() {
 function sbar() { return ''; }
 function dock(active) {
   const items = [['home','الرئيسية','home','#22d3ee'], ['list','السجل','feed','#a78bfa']];
-  if (isAdmin()) items.push(['rep','التقارير','reports','#60a5fa']);
+  if (seesAll()) items.push(['rep','التقارير','reports','#60a5fa']);
   items.push(['gear','الإعدادات','settings','#f472b6']);
   return `<nav class="dock">${items.map(([i,l,r,t]) => `<button class="${active===r?'on':''}" style="--t:${t}" onclick="go('${r}')" ${active===r?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
 }
@@ -583,7 +586,8 @@ async function render() {
   const [route, arg] = (location.hash.slice(1) || 'home').split('/');
   const routes = {home: renderHome, t: () => renderList(arg), feed: () => renderList(''), reports: renderReports,
                   stations: renderStations, users: renderUsers, settings: renderSettings};
-  if ((route === 'reports' || route === 'stations' || route === 'users') && !isAdmin()) return go('home');
+  if (route === 'reports' && !seesAll()) return go('home');
+  if ((route === 'stations' || route === 'users') && !isAdmin()) return go('home');
   (routes[route] || renderHome)();
   window.scrollTo(0,0);
 }
@@ -619,19 +623,20 @@ async function renderLogin() {
 
 /* ======================= home ======================= */
 async function renderHome() {
-  const admin = isAdmin();
+  const admin = seesAll();
   const tiles = [
     ['t/expense','الصرفيات','out','--exp'], ['t/withdrawal','مسحوب الإيراد','wd','--wd'],
     ['t/approval','الموافقات','ok','--apr'], ['t/revenue','الإيراد','in','--rev'],
   ];
-  if (admin) tiles.push(['reports','التقارير','rep','--rep'], ['stations','المحطات','st','--adm'], ['users','المستخدمين','users','--usr']);
+  if (admin) tiles.push(['reports','التقارير','rep','--rep']);
+  if (isAdmin()) tiles.push(['stations','المحطات','st','--adm'], ['users','المستخدمين','users','--usr']);
   const hr = new Date().getHours();
   const greet = hr < 12 ? 'صباح الخير' : 'مساء الخير';
   app.innerHTML = `${sbar()}
     <div class="home-top"><img src="icon-192.png" alt=""><h1>محطات الوزن</h1></div>
     ${regionBar()}
     <div class="hello"><span>${greet}، <b>${esc(S.user.full_name || S.user.username)}</b></span>
-      ${admin ? `<span class="chip">${ic('st','width="14" height="14"')} مدير · <b>${RS().length}</b> محطة</span>` :
+      ${admin ? `<span class="chip">${ic('st','width="14" height="14"')} ${ROLES[S.user.role]} · <b>${RS().length}</b> محطة</span>` :
         `<span class="chip">${ic('st','width="14" height="14"')} <b><bdi>${esc(S.station?.name || '—')}</bdi></b></span>`}</div>
     <div id="wg"></div>
     <div class="sec-t"><span>الأقسام</span></div>
@@ -671,7 +676,7 @@ function itemHtml(r) {
   return `<button class="item" style="--c:var(${T.c})" onclick="openDetail(${r.id})">
     <span class="av">${thumb}</span>
     <span class="mid"><div class="t">${esc(r.category || T.one)}${r.party ? ' · ' + esc(r.party) : ''}</div>
-      <div class="s">${r.doc_no ? '<span class="num">' + esc(r.doc_no) + '</span> · ' : ''}<span class="num">${r.date}</span>${isAdmin() ? ' · <bdi>' + esc(sn(r.station_name)) + '</bdi>' : ''}${r.doc_no ? '' : ' · ' + T.one}</div>
+      <div class="s">${r.doc_no ? '<span class="num">' + esc(r.doc_no) + '</span> · ' : ''}<span class="num">${r.date}</span>${seesAll() ? ' · <bdi>' + esc(sn(r.station_name)) + '</bdi>' : ''}${r.doc_no ? '' : ' · ' + T.one}</div>
       ${r.type === 'approval' ? `<span class="st ${r.status}">${{pending:'بانتظار الموافقة',approved:'تمت الموافقة',rejected:'مرفوضة'}[r.status] || ''}</span>` : ''}</span>
     <span class="amt num" style="color:var(${T.c})">${sign}${fmt(r.amount)}</span></button>`;
 }
@@ -697,7 +702,7 @@ function fQuery(type) {
   const q = {}; const [from, to] = fRange();
   if (from) q.from = from; if (to) q.to = to;
   if (type) q.type = type;
-  if (isAdmin()) { if (F.station) q.station = F.station; else q.stations = rIds(); }
+  if (seesAll()) { if (F.station) q.station = F.station; else q.stations = rIds(); }
   if (F.q) q.search = F.q; if (F.cat) q.cat = F.cat; if (F.by) q.by = F.by; if (F.img) q.img = F.img;
   if (F.status && (!type || type === 'approval')) q.status = F.status;
   const n = v => parseFloat(String(v).replace(/,/g, ''));
@@ -720,7 +725,7 @@ function filterBar(type) {
     <div class="filters wrap">${PERIODS.map(([k, l]) => `<button class="seg ${F.period === k ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
     ${F.period === 'c' ? `<div class="row2"><div class="fld"><label>من</label><input class="inp" type="date" id="f-from" value="${fRange()[0]}"></div><div class="fld"><label>إلى</label><input class="inp" type="date" id="f-to" value="${fRange()[1]}"></div></div>` : ''}
     <div class="fbar">
-      ${isAdmin() ? `<select class="inp" id="f-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${F.station == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+      ${seesAll() ? `<select class="inp" id="f-st"><option value="">كل محطات ${REGIONS[S.region]}</option>${RS().map(s => `<option value="${s.id}" ${F.station == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
       <button class="fbtn ${act.length ? 'on' : ''}" id="f-open">${ic('filter')}<span>فلاتر</span>${act.length ? `<b>${act.length}</b>` : ''}</button>
     </div>
     ${act.length ? `<div class="fchips">${act.map(k => `<button data-clr="${k}">${esc(advLabel(k))}<i>✕</i></button>`).join('')}<button class="clr" data-clr="*">مسح الكل</button></div>` : ''}
@@ -739,7 +744,7 @@ async function loadFUsers() {
   return FUSERS;
 }
 async function openFilters(type, rerender) {
-  const users = (await loadFUsers()).filter(u => !isAdmin() || u.role === 'admin' || rIds().includes(u.station_id));
+  const users = (await loadFUsers()).filter(u => !seesAll() || u.role !== 'user' || rIds().includes(u.station_id));
   const cats = type ? TYPES[type].cats : [...new Set(Object.values(TYPES).flatMap(t => t.cats))];
   const showStatus = !type || type === 'approval';
   const sh = sheet(`<h3><i></i>فلاتر</h3><form id="ff">
@@ -829,7 +834,7 @@ window.openDetail = async id => {
     ${isAdmin() ? `
       ${r.type === 'approval' ? `<div class="btns" style="margin-bottom:10px"><button class="btn ok" data-s="approved">موافقة</button><button class="btn danger" data-s="rejected">رفض</button></div>` : ''}
       <div class="btns"><button class="btn ghost" id="d-edit">تعديل</button><button class="btn danger" id="d-del">حذف</button></div>` :
-      `<p class="mini" style="text-align:center">التعديل والحذف من صلاحية المدير فقط</p>`}
+      `<p class="mini" style="text-align:center">${r.type === 'approval' ? 'الموافقة و' : ''}التعديل والحذف من صلاحية المدير فقط</p>`}
     <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">إغلاق</button>`, T.c);
   if (!isAdmin()) return;
   sh.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
@@ -872,11 +877,11 @@ window.openForm = (type, rec) => {
   const sh = sheet(`<h3><i></i>${edit ? 'تعديل' : 'إضافة'} ${T.one}</h3>
     <form id="ef">
       <div class="fld"><label>${isExp ? 'صرف من' : 'المحطة'} <em>*</em></label>
-        ${isAdmin() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
+        ${seesAll() ? `<select class="inp" name="station_id" required>${stOpts.map(s => `<option value="${s.id}" ${selSt == s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
           : `<input class="inp auto" dir="auto" value="${esc(S.station?.name || '')}" readonly tabindex="-1">`}</div>
       <div class="fld"><label>${T.pick ? 'الفئة' : 'البند'}${T.pick ? ' <em>*</em>' : ''}</label>${catField}</div>
       <div id="xf"></div>
-      ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(isAdmin() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
+      ${isExp ? `<div class="fld"><label>المدينة</label><input class="inp auto" id="ef-city" value="${provOf(seesAll() ? selSt : S.user.station_id)}" readonly tabindex="-1"></div>` : ''}
       <div class="fld"><label>المبلغ (د.ع) <em>*</em></label><div class="amt-wrap"><input class="inp amt-in" name="amount" inputmode="decimal" placeholder="0" value="${rec ? rec.amount : ''}" required autocomplete="off"><span>د.ع</span></div></div>
       ${isExp ? auto('رقم مستند الصرف', rec?.doc_no, 'سيتم تعبئته تلقائياً', 'يُعيَّن الرقم التسلسلي تلقائياً بناءً على المدينة') : ''}
       <div class="fld"><label>${isExp ? 'تاريخ الصرف' : type === 'approval' ? 'تاريخ الطلب' : 'التاريخ'} <em>*</em></label><input class="inp" type="date" name="date" value="${rec ? rec.date : today()}" required></div>
@@ -1043,11 +1048,11 @@ async function renderUsers() {
   try { USERS = await DB.users(); } catch(e) { return toast(e.message, 1); }
   const groups = {};
   const ids = rIds();
-  USERS.filter(u => u.role === 'admin' || !u.station_id || ids.includes(u.station_id))
-    .forEach(u => { const k = u.role === 'admin' ? 'المدراء' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
+  USERS.filter(u => u.role !== 'user' || !u.station_id || ids.includes(u.station_id))
+    .forEach(u => { const k = u.role === 'admin' ? 'المدراء' : u.role === 'monitor' ? 'المتابعين — كل المحطات' : (u.station_name || 'بدون محطة'); (groups[k] = groups[k] || []).push(u); });
   app.innerHTML = `${sbar()}${header('المستخدمين')}${regionBar()}
     ${Object.entries(groups).map(([g, us]) => `<div class="sec-t"><span><bdi>${esc(g)}</bdi></span><span>${us.length}</span></div>` +
-      us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':'--adm'})" onclick="editUser('${u.id}')"><span class="av">${ic('users')}</span>
+      us.map(u => `<button class="item" style="--c:var(${u.role==='admin'?'--rep':u.role==='monitor'?'--usr':'--adm'})" onclick="editUser('${u.id}')"><span class="av">${ic('users')}</span>
         <span class="mid"><div class="t">${esc(u.full_name || u.username)}</div><div class="s"><span class="num">@${esc(u.username)}</span>${u.active ? '' : ' · <span style="color:var(--exp)">معطّل</span>'}</div></span></button>`).join('')).join('')}
     <button class="fab" onclick="editUser()">${ic('plus')}<span>مستخدم جديد</span></button>${dock('')}`;
 }
@@ -1058,17 +1063,17 @@ window.editUser = id => {
     <div class="fld"><label>الاسم الكامل</label><input class="inp" name="full_name" value="${esc(u?.full_name || '')}"></div>
     <div class="fld"><label>اسم المستخدم (بالإنكليزي)</label><input class="inp" name="username" dir="ltr" value="${esc(u?.username || '')}" required autocomplete="off"></div>
     <div class="fld"><label>${u ? 'كلمة مرور جديدة (اتركها فارغة بدون تغيير)' : 'كلمة المرور'}</label><input class="inp" name="password" dir="ltr" type="text" autocomplete="new-password" ${u ? '' : 'required minlength="6"'}></div>
-    ${self ? '<input type="hidden" name="role" value="admin">' : `<div class="fld"><label>الصلاحية</label><select class="inp" name="role" id="u-role"><option value="user" ${u?.role!=='admin'?'selected':''}>مستخدم محطة</option><option value="admin" ${u?.role==='admin'?'selected':''}>مدير</option></select></div>`}
+    ${self ? '<input type="hidden" name="role" value="admin">' : `<div class="fld"><label>الصلاحية</label><select class="inp" name="role" id="u-role">${[['user', 'مستخدم محطة — يضيف لمحطته فقط'], ['monitor', 'متابع — يشوف ويضيف لكل المحطات، بدون موافقة أو تعديل'], ['admin', 'مدير — كل الصلاحيات']].map(([k, l]) => `<option value="${k}" ${(u?.role || 'user') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`}
     <div class="fld" id="u-stw"><label>المحطة</label><select class="inp" name="station_id"><option value="">—</option>${S.stations.filter(s => (s.province || 'muthanna') === S.region || s.id == u?.station_id).map(s => `<option value="${s.id}" ${u?.station_id==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
     ${u && !self ? `<div class="fld"><label class="chk"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> الحساب فعّال</label></div>` : ''}
     <button class="btn">حفظ</button>
     ${u && !self ? '<button type="button" class="btn danger" id="udel" style="margin-top:10px">حذف المستخدم</button>' : ''}</form>`, '--adm');
   const role = sh.querySelector('#u-role'); const stw = sh.querySelector('#u-stw');
-  const sync = () => { stw.style.display = (role ? role.value : 'admin') === 'admin' ? 'none' : ''; };
+  const sync = () => { stw.style.display = (role ? role.value : 'admin') === 'user' ? '' : 'none'; };
   role && (role.onchange = sync); sync();
   sh.querySelector('#uf').onsubmit = async e => {
     e.preventDefault(); const b = Object.fromEntries(new FormData(e.target));
-    b.active = u && !self ? !!b.active : true; if (b.role === 'admin') b.station_id = null;
+    b.active = u && !self ? !!b.active : true; if (b.role !== 'user') b.station_id = null;
     try { await DB.saveUser(u?.id, b); toast('تم الحفظ'); closeSheet(); renderUsers(); } catch(err) { toast(err.message, 1); }
   };
   sh.querySelector('#udel')?.addEventListener('click', async () => {
@@ -1081,7 +1086,7 @@ window.editUser = id => {
 function renderSettings() {
   app.innerHTML = `${sbar()}${header('الإعدادات')}
     <div class="widget"><div class="lbl">الحساب</div><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(S.user.full_name || S.user.username)}</div>
-      <div class="mini"><span class="num">@${esc(S.user.username)}</span> · ${isAdmin() ? 'مدير' : 'مستخدم محطة <bdi>' + esc(S.station?.name || '') + '</bdi>'}</div></div>
+      <div class="mini"><span class="num">@${esc(S.user.username)}</span> · ${S.user.role === 'user' ? 'مستخدم محطة <bdi>' + esc(S.station?.name || '') + '</bdi>' : ROLES[S.user.role]}</div></div>
     <div class="sec-t"><span>تغيير كلمة المرور</span></div>
     <form id="pf"><div class="fld"><input class="inp" name="old" type="password" placeholder="كلمة المرور الحالية" dir="ltr" required></div>
       <div class="fld"><input class="inp" name="new" type="password" placeholder="كلمة المرور الجديدة" dir="ltr" required minlength="6"></div>

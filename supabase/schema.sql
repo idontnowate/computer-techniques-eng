@@ -19,7 +19,7 @@ create table if not exists public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   username    text not null unique check (username ~ '^[a-z0-9_.\-]{3,30}$'),
   full_name   text not null default '',
-  role        text not null check (role in ('admin','user')),
+  role        text not null check (role in ('admin','monitor','user')),
   station_id  bigint references public.stations(id) on delete set null,
   active      boolean not null default true,
   created_at  timestamptz not null default now()
@@ -46,6 +46,10 @@ create index if not exists ix_entries on public.entries(station_id, type, date);
 -- اسم المحطة: عربي أو إنكليزي (2–60 حرف)
 alter table public.stations drop constraint if exists stations_name_check;
 alter table public.stations add constraint stations_name_check check (length(btrim(name)) between 2 and 60);
+
+-- الصلاحيات: admin مدير، monitor متابع (يشوف ويضيف لكل المحطات بدون موافقة/تعديل/حذف)، user موظف محطة
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('admin','monitor','user'));
 
 -- المحافظة: كل محطة تتبع المثنى أو ذي قار
 alter table public.stations add column if not exists province text not null default 'muthanna';
@@ -127,6 +131,12 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select role = 'admin' from profiles where id = auth.uid() and active), false)
 $$;
 
+-- مدير أو متابع: يشوف ويضيف على كل المحطات
+create or replace function public.sees_all() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role in ('admin','monitor') from profiles where id = auth.uid() and active), false)
+$$;
+
 create or replace function public.my_station() returns bigint
 language sql stable security definer set search_path = public as $$
   select station_id from profiles where id = auth.uid() and active
@@ -152,11 +162,13 @@ begin
   new.created_at := now();
   new.updated_by := null;
   new.updated_at := null;
-  if p.role <> 'admin' then
+  if p.role = 'user' then
     if p.station_id is null then raise exception 'حسابك غير مرتبط بمحطة'; end if;
     new.station_id := p.station_id;
+  end if;
+  if p.role <> 'admin' then
     new.status := case when new.type = 'approval' then 'pending' else '' end;
-    if new.image <> '' and split_part(new.image, '/', 1) <> p.station_id::text then
+    if new.image <> '' and split_part(new.image, '/', 1) <> new.station_id::text then
       raise exception 'صورة غير صالحة';
     end if;
   elsif new.type = 'approval' then
@@ -219,7 +231,7 @@ drop policy if exists st_sel on public.stations;
 drop policy if exists st_ins on public.stations;
 drop policy if exists st_upd on public.stations;
 drop policy if exists st_del on public.stations;
-create policy st_sel on public.stations for select to authenticated using (is_admin() or id = my_station());
+create policy st_sel on public.stations for select to authenticated using (sees_all() or id = my_station());
 create policy st_ins on public.stations for insert to authenticated with check (is_admin());
 create policy st_upd on public.stations for update to authenticated using (is_admin()) with check (is_admin());
 create policy st_del on public.stations for delete to authenticated using (is_admin());
@@ -227,15 +239,15 @@ create policy st_del on public.stations for delete to authenticated using (is_ad
 -- الملفات الشخصية: تُقرأ فقط (الكتابة عبر دوال المدير بالأسفل)
 drop policy if exists pr_sel on public.profiles;
 create policy pr_sel on public.profiles for select to authenticated
-  using (id = auth.uid() or is_admin() or (station_id is not null and station_id = my_station()));
+  using (id = auth.uid() or sees_all() or (station_id is not null and station_id = my_station()));
 
 -- القيود: الموظف يضيف ويشوف محطته فقط — التعديل والحذف للمدير فقط
 drop policy if exists en_sel on public.entries;
 drop policy if exists en_ins on public.entries;
 drop policy if exists en_upd on public.entries;
 drop policy if exists en_del on public.entries;
-create policy en_sel on public.entries for select to authenticated using (is_admin() or station_id = my_station());
-create policy en_ins on public.entries for insert to authenticated with check (is_admin() or station_id = my_station());
+create policy en_sel on public.entries for select to authenticated using (sees_all() or station_id = my_station());
+create policy en_ins on public.entries for insert to authenticated with check (sees_all() or station_id = my_station());
 create policy en_upd on public.entries for update to authenticated using (is_admin()) with check (is_admin());
 create policy en_del on public.entries for delete to authenticated using (is_admin());
 
@@ -330,8 +342,8 @@ returns uuid language plpgsql security definer set search_path = public, extensi
 declare
   uid  uuid := p_id;
   un   text := lower(trim(coalesce(p_username,'')));
-  rl   text := case when p_role = 'admin' then 'admin' else 'user' end;
-  st   bigint := case when p_role = 'admin' then null else p_station_id end;
+  rl   text := case when p_role in ('admin','monitor') then p_role else 'user' end;
+  st   bigint := case when p_role in ('admin','monitor') then null else p_station_id end;
   act  boolean := coalesce(p_active, true);
 begin
   if not is_admin() then raise exception 'صلاحية المدير فقط'; end if;
@@ -413,8 +425,8 @@ drop policy if exists wos_docs_sel on storage.objects;
 drop policy if exists wos_docs_ins on storage.objects;
 drop policy if exists wos_docs_del on storage.objects;
 create policy wos_docs_sel on storage.objects for select to authenticated
-  using (bucket_id = 'docs' and (public.is_admin() or (storage.foldername(name))[1] = public.my_station()::text));
+  using (bucket_id = 'docs' and (public.sees_all() or (storage.foldername(name))[1] = public.my_station()::text));
 create policy wos_docs_ins on storage.objects for insert to authenticated
-  with check (bucket_id = 'docs' and (public.is_admin() or (storage.foldername(name))[1] = public.my_station()::text));
+  with check (bucket_id = 'docs' and (public.sees_all() or (storage.foldername(name))[1] = public.my_station()::text));
 create policy wos_docs_del on storage.objects for delete to authenticated
   using (bucket_id = 'docs' and public.is_admin());
