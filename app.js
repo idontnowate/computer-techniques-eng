@@ -110,7 +110,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=16';
+        const s = document.createElement('script'); s.src = 'admin.js?v=17';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -165,7 +165,7 @@
 
     // ===== الصفحات =====
     function home() {
-        setTab('home'); setHead(CFG.appName || 'محاضرات الدفعة');
+        setTab('home'); setHead(CFG.appName || 'CTE');
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 3);
         const g = myGroup(), today = new Date().getDay(), todays = classesOf(today, g && g.id);
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
@@ -301,7 +301,7 @@
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
     function login() {
-        setTab(''); setHead(CFG.appName || 'محاضرات الدفعة');
+        setTab(''); setHead(CFG.appName || 'CTE');
         document.body.classList.add('gated');
         $view.innerHTML = `
             <section class="hero login-hero">
@@ -362,7 +362,7 @@
         const ua = navigator.userAgent;
         const device = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
         const v = (document.querySelector('script[src*="app.js"]') || {}).src || '';
-        const msg = ['مرحبًا، عندي مشكلة/اقتراح بتطبيق محاضرات الدفعة:', '', '…', '',
+        const msg = ['مرحبًا، عندي مشكلة/اقتراح بتطبيق CTE:', '', '…', '',
             '— معلومات تساعد بالحل —',
             `الاسم: ${st ? st.name : '-'}`, `الكروب: ${g ? g.name : '-'}`,
             `الجهاز: ${device}${matchMedia('(display-mode: standalone)').matches ? ' (مثبّت)' : ''}`,
@@ -484,7 +484,7 @@
         // نسخ رسالة الدخول لطالب
         $view.addEventListener('click', async e => {
             const b = e.target.closest('button.code'); if (!b) return;
-            const msg = `أهلًا ${b.dataset.n.split(' ')[0]}\nرابط تطبيق محاضرات الدفعة: ${location.origin}${location.pathname}\nادخل باسمك: ${b.dataset.n}\nورمزك الشخصي: ${b.dataset.c}\nلا تنطي الرمز لأحد.`;
+            const msg = `أهلًا ${b.dataset.n.split(' ')[0]}\nرابط تطبيق CTE: ${location.origin}${location.pathname}\nادخل باسمك: ${b.dataset.n}\nورمزك الشخصي: ${b.dataset.c}\nلا تنطي الرمز لأحد.`;
             try { await navigator.clipboard.writeText(msg); toast('تم نسخ رسالة ' + b.dataset.n.split(' ')[0]); }
             catch (err) { prompt('انسخ الرسالة:', msg); }
         });
