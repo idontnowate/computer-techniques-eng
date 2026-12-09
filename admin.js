@@ -5,6 +5,7 @@
  */
 (function () {
     const { esc, toast } = window.App;
+    const I = (n, size) => window.Icons.svg(n, size);
     const A = window.AppData.admin;
     let $root, DB, reload, tab = 'lectures';
 
@@ -67,7 +68,7 @@ Q: What is the unit of current?
     const subjectOpts = (empty) => (empty ? [['', empty]] : []).concat(DB.subjects.map(s => [s.id, s.name]));
     const SECTIONS = {
         lectures: {
-            label: 'المحاضرات', table: 'lectures', icon: '📄',
+            label: 'المحاضرات', table: 'lectures', icon: 'file',
             list: () => [...DB.lectures].sort((a, b) => String(a.subject_id).localeCompare(String(b.subject_id)) || (a.num || 0) - (b.num || 0)),
             line: l => [`${l.num != null ? l.num + '. ' : ''}${l.title}`, `${(DB.subjects.find(s => s.id === l.subject_id) || {}).name || ''} · ${l.files.length} ملف · ${l.quiz.length} سؤال`],
             fields: () => [
@@ -81,21 +82,21 @@ Q: What is the unit of current?
             ]
         },
         subjects: {
-            label: 'المواد', table: 'subjects', icon: '📚',
+            label: 'المواد', table: 'subjects', icon: 'book',
             list: () => DB.subjects,
-            line: s => [`${s.emoji || ''} ${s.name}`, `${s.name_en || ''}${s.teacher ? ' · ' + s.teacher : ''}`],
+            line: s => [s.name, `${s.name_en || ''}${s.teacher ? ' · ' + s.teacher : ''}`],
             fields: () => [
                 { k: 'name', label: 'اسم المادة', req: true },
                 { k: 'name_en', label: 'الاسم بالإنجليزي', ltr: true },
                 { k: 'teacher', label: 'التدريسي (اختياري)' },
-                { k: 'emoji', label: 'رمز تعبيري (مثل ⚡ أو 💻)' },
+                { k: 'icon', t: 'icon', label: 'أيقونة المادة' },
                 { k: 'sort', t: 'number', label: 'الترتيب' }
             ]
         },
         announcements: {
-            label: 'الإعلانات', table: 'announcements', icon: '📢',
+            label: 'الإعلانات', table: 'announcements', icon: 'mega',
             list: () => DB.announcements,
-            line: a => [`${a.pinned ? '📌 ' : ''}${a.title}`, a.body],
+            line: a => [`${a.pinned ? '[مثبّت] ' : ''}${a.title}`, a.body],
             fields: () => [
                 { k: 'title', label: 'العنوان', req: true },
                 { k: 'body', t: 'textarea', label: 'النص (**كلمة** تصبح غامقة)', req: true },
@@ -103,7 +104,7 @@ Q: What is the unit of current?
             ]
         },
         groups: {
-            label: 'الكروبات', table: 'groups', icon: '👥',
+            label: 'الكروبات', table: 'groups', icon: 'users',
             list: () => [...DB.groups].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999)),
             line: g => [g.name, `${(g.members || []).length} طالب`],
             fields: () => [
@@ -114,7 +115,7 @@ Q: What is the unit of current?
             ]
         },
         halls: {
-            label: 'القاعات', table: 'halls', icon: '📍',
+            label: 'القاعات', table: 'halls', icon: 'pin',
             list: () => [...DB.halls].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999)),
             line: h => [h.name, [h.building, h.floor].filter(Boolean).join(' · ')],
             fields: () => [
@@ -128,7 +129,7 @@ Q: What is the unit of current?
             ]
         },
         timetable: {
-            label: 'الجدول', table: 'timetable', icon: '🗓️',
+            label: 'الجدول', table: 'timetable', icon: 'cal',
             list: () => [...DB.timetable].sort((a, b) => DAY_ORDER.indexOf(+a.day) - DAY_ORDER.indexOf(+b.day) || String(a.start_time).localeCompare(String(b.start_time))),
             line: c => [`${DAY_NAMES[c.day] || ''} ${String(c.start_time || '').slice(0, 5)}–${String(c.end_time || '').slice(0, 5)} · ${(DB.subjects.find(s => s.id === c.subject_id) || {}).name || c.title || ''}`,
                 `${(DB.halls.find(h => h.id === c.hall_id) || {}).name || 'بدون قاعة'} · ${(DB.groups.find(g => g.id === c.group_id) || {}).name || 'كل الدفعة'}${c.kind ? ' · ' + c.kind : ''}`],
@@ -204,8 +205,8 @@ Q: What is the unit of current?
             <div class="card" style="display:flex;align-items:center;gap:10px">
                 <div style="flex:1;min-width:0"><b>المشرف</b><div class="faint ltr" style="text-align:right">${esc(session.user.email)}</div></div>
                 <button class="btn sm ghost" id="out">خروج</button></div>
-            <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${s.icon} ${s.label}</button>`).join('')}</div>
-            <div class="section-title"><h3>${sec.icon} ${sec.label} (${items.length})</h3><button class="btn sm" id="add">+ إضافة</button></div>
+            <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${I(s.icon)} ${s.label}</button>`).join('')}</div>
+            <div class="section-title"><h3>${I(sec.icon)} ${sec.label} (${items.length})</h3><button class="btn sm" id="add">+ إضافة</button></div>
             ${items.length ? `<div class="stack">${items.map(it => {
                 const [a, b] = sec.line(it);
                 return `<div class="admin-item"><div class="body"><div style="font-weight:600">${esc(a)}</div><div class="faint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b)}</div></div>
@@ -251,14 +252,15 @@ Q: What is the unit of current?
             if (f.t === 'select') return `<select class="inp" name="${f.k}" ${req}>${f.opts.map(([val, t]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
             if (f.t === 'textarea') return `<textarea class="inp" name="${f.k}" ${req}>${esc(v)}</textarea>`;
             if (f.t === 'check') return '';
+            if (f.t === 'icon') return `<div class="icon-pick">${window.Icons.SUBJECT.map(([n, t]) => `<label title="${t}"><input type="radio" name="${f.k}" value="${n}" ${(v || 'book') === n ? 'checked' : ''}><span>${I(n, 24)}<small>${t}</small></span></label>`).join('')}</div>`;
             if (f.t === 'lines') return `<textarea class="inp" name="${f.k}" style="min-height:200px" placeholder="علي حسين كاظم\nفاطمة محمد جاسم">${esc((row[f.k] || []).join('\n'))}</textarea>
                 <div class="faint" style="margin-top:4px">تكدر تنسخ الأسماء من ملف Excel أو Word وتلصقها مباشرة.</div>`;
             if (f.t === 'image') return `<input class="inp ltr" name="${f.k}" value="${esc(v)}" placeholder="https://…">
-                <label class="btn sm ghost" style="margin-top:8px">📷 رفع صورة<input type="file" data-img="${f.k}" hidden accept="image/*"></label>`;
+                <label class="btn sm ghost" style="margin-top:8px">${I('image')} رفع صورة<input type="file" data-img="${f.k}" hidden accept="image/*"></label>`;
             if (f.t === 'time') return `<input class="inp ltr" name="${f.k}" type="time" value="${esc(String(v).slice(0, 5))}" ${req}>`;
             if (f.t === 'files') return `<div id="files" class="stack"></div>
-                <div class="btns" style="margin-top:8px"><label class="btn sm ghost">📎 رفع ملف<input type="file" id="up" multiple hidden accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg"></label>
-                <button type="button" class="btn sm ghost" id="link">🔗 إضافة رابط</button></div>`;
+                <div class="btns" style="margin-top:8px"><label class="btn sm ghost">${I('clip')} رفع ملف<input type="file" id="up" multiple hidden accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg"></label>
+                <button type="button" class="btn sm ghost" id="link">${I('link')} إضافة رابط</button></div>`;
             if (f.t === 'quiz') return `<textarea class="inp ltr" name="quiz" style="min-height:220px;direction:rtl;text-align:right" placeholder="${esc(QUIZ_HELP)}">${esc(quizToText(row.quiz))}</textarea>
                 <details class="faint" style="margin-top:6px"><summary>طريقة الكتابة</summary><pre style="white-space:pre-wrap;font-family:inherit">${esc(QUIZ_HELP)}</pre>
                 سطر فارغ بين كل سؤال والذي بعده. السؤال والترجمة الإنجليزية اختياريان بعد <span dir="ltr">Q:</span> وبعد <span dir="ltr">|</span>.</details>`;
@@ -286,7 +288,7 @@ Q: What is the unit of current?
             if (!$files) return;
             $files.innerHTML = row.files.length ? row.files.map((f, i) => `<div class="admin-item">
                 <div class="body"><input class="inp" data-label="${i}" value="${esc(f.label || '')}" placeholder="اسم الملف (مثل: المحاضرة مع الشرح)"><div class="faint ltr" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px">${esc(f.url)}</div></div>
-                <button type="button" class="btn sm danger" data-rm="${i}">✕</button></div>`).join('') : '<div class="faint">لا توجد ملفات بعد</div>';
+                <button type="button" class="btn sm danger" data-rm="${i}" aria-label="حذف الملف">${I('x')}</button></div>`).join('') : '<div class="faint">لا توجد ملفات بعد</div>';
             $files.querySelectorAll('[data-label]').forEach(inp => inp.oninput = () => { row.files[+inp.dataset.label].label = inp.value; });
             $files.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { row.files.splice(+b.dataset.rm, 1); drawFiles(); });
         }
@@ -333,7 +335,7 @@ Q: What is the unit of current?
                     out.quiz = quiz; continue;
                 }
                 const el = $f.elements[f.k];
-                let v = f.t === 'check' ? el.checked : el.value.trim();
+                let v = f.t === 'check' ? el.checked : f.t === 'icon' ? ($f.querySelector(`[name="${f.k}"]:checked`) || {}).value || 'book' : el.value.trim();
                 if (f.t === 'lines') { out[f.k] = v.split('\n').map(x => x.replace(/^\s*\d+[.)\-]?\s*/, '').trim()).filter(Boolean); continue; }
                 if (f.k === 'day') v = Number(v);
                 if (f.req && v === '') return toast(`أكمل حقل: ${f.label}`);

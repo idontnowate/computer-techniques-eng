@@ -18,6 +18,8 @@
     let offline = false;
 
     // ===== أدوات =====
+    const I = (n, size) => window.Icons.svg(n, size);
+    const subIcon = (s, size) => I(window.Icons.has(s.icon) ? s.icon : 'book', size);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // نص الملاحظات: **غامق** وأسطر جديدة
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -75,7 +77,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=2';
+        const s = document.createElement('script'); s.src = 'admin.js?v=3';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -85,7 +87,7 @@
         const n = lecturesOf(s.id).length;
         return `<a class="subject" href="#/s/${esc(s.id)}" style="--glow:${glow(s)}">
             <span class="count">${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 && n ? 'محاضرات' : 'محاضرة'}</span>
-            <div class="emoji">${esc(s.emoji || '📘')}</div>
+            <div class="emoji">${subIcon(s, 30)}</div>
             <h4>${esc(s.name)}</h4>
             ${s.name_en ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
         </a>`;
@@ -105,13 +107,13 @@
         const tag = h ? `a href="#/hall/${esc(h.id)}"` : 'div';
         return `<${tag} class="row">
             <span class="date-box time"><div class="dd">${esc(fmtTime(c.start_time))}</div><div class="mm">${esc(fmtTime(c.end_time))}</div></span>
-            <span class="body"><span class="title">${esc(s.emoji || '')} ${esc(s.name || c.title || 'محاضرة')}</span>
-            <span class="sub">${h ? `📍 ${esc(h.name)}` : 'القاعة غير محددة'}${g ? ' · ' + esc(g.name) : ''}${c.teacher ? ' · ' + esc(c.teacher) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span></span>
+            <span class="body"><span class="title">${esc(s.name || c.title || 'محاضرة')}</span>
+            <span class="sub">${h ? `${I('pin')} ${esc(h.name)}` : 'القاعة غير محددة'}${g ? ' · ' + esc(g.name) : ''}${c.teacher ? ' · ' + esc(c.teacher) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span></span>
             ${c.kind ? `<span class="badge ${c.kind === 'عملي' ? 'warn' : ''}">${esc(c.kind)}</span>` : ''}
             ${h ? ICON.chev : ''}</${h ? 'a' : 'div'}>`;
     };
     const annCard = a => `<div class="card ann">
-        <div class="t">${a.pinned ? '📌 ' : ''}${esc(a.title)}</div>
+        <div class="t">${a.pinned ? I('tack') + ' ' : ''}${esc(a.title)}</div>
         <div class="d">${esc(fmtDate(a.created_at))}</div>
         <div class="b">${rich(a.body)}</div></div>`;
 
@@ -122,14 +124,14 @@
         const g = myGroup(), today = new Date().getDay(), todays = classesOf(today, g && g.id);
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
         $view.innerHTML = `
-            <section class="hero"><h2>أهلًا بك 👋</h2>
+            <section class="hero"><h2>أهلًا بك</h2>
             <p>محاضرات الدفعة مع الشرح بالعربي، واختبارات المراجعة، والجدول ومواقع القاعات.</p></section>
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
-            ${anns.length ? `<div class="section-title"><h3>📢 الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
-            ${DB.timetable.length ? `<div class="section-title"><h3>🗓️ محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
+            ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
+            ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
             ${!g && DB.groups.length > 1 ? '<a class="note" href="#/groups" style="display:block;margin-bottom:8px">اختر كروبك ليظهر جدولك أنت فقط ←</a>' : ''}
-            ${todays.length ? `<div class="list">${todays.map(classRow).join('')}</div>` : `<div class="card empty">${DAYS.some(d => d[0] === today) ? 'لا توجد محاضرات اليوم' : 'اليوم عطلة 🌿'}</div>`}` : ''}
-            <div class="section-title"><h3>📚 المواد</h3><a href="#/subjects">الكل</a></div>
+            ${todays.length ? `<div class="list">${todays.map(classRow).join('')}</div>` : `<div class="card empty">${DAYS.some(d => d[0] === today) ? 'لا توجد محاضرات اليوم' : 'اليوم عطلة'}</div>`}` : ''}
+            <div class="section-title"><h3>${I('book')} المواد</h3><a href="#/subjects">الكل</a></div>
             ${DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>'}
             ${latest.length ? `<div class="section-title"><h3>🆕 آخر المحاضرات</h3></div><div class="list">${latest.map(lectureRow).join('')}</div>` : ''}`;
     }
@@ -147,7 +149,7 @@
         const lec = lecturesOf(id);
         $view.innerHTML = `
             <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
-                <div style="font-size:34px;line-height:1">${esc(s.emoji || '📘')}</div>
+                <div class="hero-ic">${subIcon(s, 34)}</div>
                 <h2 style="margin-top:8px">${esc(s.name)}</h2>
                 ${s.name_en ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
@@ -175,7 +177,7 @@
         const s = subjectOf(l);
         setHead(l.title, `#/s/${s.id}`);
         tab = tab || 'files';
-        const tabs = [['files', '📄 الملفات'], ['quiz', `📝 الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]];
+        const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]];
         $view.innerHTML = `
             <div class="card">
                 <span class="badge">${esc(s.name || '')}</span>
@@ -231,7 +233,7 @@
             });
             const ex = text(q, 'explain');
             $t.querySelector('#after').innerHTML = `
-                ${ex ? `<div class="note explain">${ok ? '✅' : '💡'} ${rich(ex)}</div>` : ''}
+                ${ex ? `<div class="note explain">${I(ok ? 'check' : 'bulb')} ${rich(ex)}</div>` : ''}
                 <button class="btn block" style="margin-top:12px" id="next">${i + 1 < qs.length ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
             $t.querySelector('#next').onclick = () => { i++; i < qs.length ? show() : done(); };
             $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -239,7 +241,7 @@
         function done() {
             const pct = Math.round(right / qs.length * 100);
             saveBest(l.id, pct);
-            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة 🎉' : pct >= 80 ? 'أداء رائع 👏' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : 'راجع شرح المحاضرة ثم أعد المحاولة 💪';
+            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : 'راجع شرح المحاضرة ثم أعد المحاولة';
             $t.innerHTML = `<div class="card score">
                 <div class="big">${pct}%</div>
                 <div>${right} من ${qs.length} إجابات صحيحة</div>
@@ -260,7 +262,7 @@
         $view.innerHTML = `
             <div class="search">${ICON.search}<input id="q" type="search" placeholder="اكتب اسمك لتعرف كروبك…" autocomplete="off"></div>
             <div id="res"></div>
-            <div class="section-title"><h3>👥 الكروبات (${list.length})</h3><span class="faint">${list.reduce((n, g) => n + (g.members || []).length, 0)} طالب</span></div>
+            <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${list.reduce((n, g) => n + (g.members || []).length, 0)} طالب</span></div>
             <div id="groups" class="stack"></div>`;
         const $res = document.getElementById('res'), $groups = document.getElementById('groups');
         function drawGroups() {
@@ -275,7 +277,7 @@
                     ${m.length ? `<ol class="names">${m.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء بعد</p>'}
                     <div class="btns" style="margin-top:10px">
                         ${isMine ? '<button class="btn sm ghost" data-unset="1">إلغاء الاختيار</button>' : `<button class="btn sm" data-set="${esc(g.id)}">هذا كروبي</button>`}
-                        <a class="btn sm ghost" href="#/timetable/${esc(g.id)}">🗓️ جدوله</a></div>
+                        <a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
                 </details>`;
             }).join('');
             bind($groups);
@@ -313,7 +315,7 @@
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
             <div class="seg days" id="days"></div>
             <div id="classes"></div>
-            <div class="section-title"><h3>📍 القاعات</h3></div>
+            <div class="section-title"><h3>${I('pin')} القاعات</h3></div>
             ${DB.halls.length ? `<div class="list">${sortHalls().map(h => `<a class="row" href="#/hall/${esc(h.id)}">
                 <span class="hall-ic">${ICON.pin}</span>
                 <span class="body"><span class="title">${esc(h.name)}</span><span class="sub">${esc([h.building, h.floor].filter(Boolean).join(' · ') || h.location || '')}</span></span>
@@ -343,13 +345,13 @@
             .sort((a, b) => DAYS.findIndex(d => d[0] === +a.day) - DAYS.findIndex(d => d[0] === +b.day) || String(a.start_time).localeCompare(String(b.start_time)));
         const byDay = DAYS.map(([d, n]) => [n, here.filter(c => +c.day === d)]).filter(x => x[1].length);
         $view.innerHTML = `
-            <section class="hero"><div style="font-size:34px;line-height:1">📍</div>
+            <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
                 <h2 style="margin-top:8px">${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
             ${h.photo_url ? `<img class="hall-photo" src="${esc(h.photo_url)}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
-            ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(h.map_url)}" target="_blank" rel="noopener">🗺️ فتح الموقع على الخريطة</a>` : ''}
-            ${byDay.length ? `<div class="section-title"><h3>🗓️ المحاضرات في هذه القاعة</h3></div>
+            ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(h.map_url)}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
+            ${byDay.length ? `<div class="section-title"><h3>${I('cal')} المحاضرات في هذه القاعة</h3></div>
                 ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}`;
     }
 

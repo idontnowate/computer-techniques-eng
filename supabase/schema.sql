@@ -8,7 +8,7 @@ create table if not exists subjects (
     name       text not null,
     name_en    text,
     teacher    text,
-    emoji      text,
+    icon       text,      -- اسم الأيقونة من icons.js (مثل cpu أو zap)
     color      text,
     sort       numeric,
     created_at timestamptz not null default now()

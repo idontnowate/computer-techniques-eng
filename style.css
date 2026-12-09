@@ -118,7 +118,7 @@ button, input, select, textarea { font: inherit; color: inherit }
     background: radial-gradient(90% 80% at 100% 0%, rgba(var(--glow), .24), transparent 65%), var(--glass-bg);
     border: 1px solid var(--border); box-shadow: var(--glass-shine), var(--shadow);
 }
-.subject .emoji { font-size: 28px; line-height: 1 }
+.subject .emoji { line-height: 1; color: #fff }
 .subject h4 { margin: 10px 0 2px; font-size: 16px; line-height: 1.4 }
 .subject .faint { display: block }
 .subject .count { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 700; color: rgb(var(--glow)); text-shadow: 0 0 16px rgba(var(--glow), .6) }
@@ -265,3 +265,21 @@ select.inp option { background: #121628 }
 .date-box.time .dd { font-size: 16px }
 .hall-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, rgba(34, 211, 238, .35), rgba(139, 92, 246, .35)); border: 1px solid var(--border) }
 .hall-photo { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 20px; margin-top: 12px; border: 1px solid var(--border) }
+
+/* الأيقونات (خطوط بيضاء) */
+svg.i { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none }
+.section-title h3 { display: flex; align-items: center; gap: 8px }
+.section-title h3 svg.i { color: #fff }
+.ann .t svg.i, .row .sub svg.i { color: #fff; opacity: .85 }
+.seg button { display: flex; align-items: center; justify-content: center; gap: 6px }
+.btn svg.i { width: 1.1em; height: 1.1em }
+.hero-ic { line-height: 1; color: #fff }
+.note.explain { display: flex; gap: 8px; align-items: flex-start }
+.note.explain svg.i { margin-top: 3px }
+.chips button svg.i { margin-inline-end: 2px }
+/* اختيار أيقونة المادة في لوحة المشرف */
+.icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px }
+.icon-pick input { position: absolute; opacity: 0; pointer-events: none }
+.icon-pick span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--muted); cursor: pointer; text-align: center }
+.icon-pick small { font-size: 10.5px; line-height: 1.3 }
+.icon-pick input:checked + span { color: #fff; border-color: rgba(34, 211, 238, .6); background: var(--accent-soft) }
