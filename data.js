@@ -52,6 +52,9 @@
         }));
         const out = {};
         TABLES.forEach((t, i) => { out[t] = check(parts[i]) || []; });
+        // بصمات المشرفين من جدول الإعدادات
+        const st = check(await c.from('settings').select('*').eq('key', 'admins'));
+        out.admins = (st && st[0] && st[0].value) || [];
         return out;
     }
 
@@ -108,6 +111,7 @@
                 if (!d[t].length) continue;
                 check(await c.from(t).upsert(d[t]));
             }
+            if (d.admins.length) check(await c.from('settings').upsert({ key: 'admins', value: d.admins }));
             localStorage.removeItem(CACHE_KEY);
         },
         refresh() { localStorage.removeItem(CACHE_KEY); }

@@ -35,12 +35,12 @@ create table if not exists announcements (
     created_at timestamptz not null default now()
 );
 
--- الكروبات: الأسماء لا تُخزَّن كنص. keys = بصمات الأسماء لتسجيل دخول الطلاب (names.js)،
--- و names_enc = قائمة الأسماء مشفرة بكلمة مرور المشرف (لا يقرأها غيره)
+-- الكروبات: الأسماء لا تُخزَّن كنص. keys = بصمات «الاسم + الرمز الشخصي» لتسجيل دخول الطلاب (names.js)،
+-- و names_enc = قائمة الأسماء ورموزها مشفرة بكلمة مرور المشرف (لا يقرأها غيره)
 create table if not exists groups (
     id         text primary key default gen_random_uuid()::text,
     name       text not null,
-    keys       jsonb not null default '[]',   -- [[بصمة الاسم الكامل, بصمة الثلاثي], ...]
+    keys       jsonb not null default '[]',   -- [[بصمة الاسم الكامل+الرمز, بصمة الثلاثي+الرمز], ...]
     names_enc  text,
     note       text,
     sort       numeric,
@@ -75,6 +75,13 @@ create table if not exists timetable (
     created_at timestamptz not null default now()
 );
 
+-- إعدادات عامة. key = 'admins': بصمات (الاسم + الرمز) للمشرفين، حتى يطلعلهم زر المشرف عند الدخول
+create table if not exists settings (
+    key        text primary key,
+    value      jsonb,
+    created_at timestamptz not null default now()
+);
+
 -- ===== المشرفون =====
 create table if not exists admins (
     user_id uuid primary key references auth.users(id) on delete cascade
@@ -91,7 +98,7 @@ grant execute on function is_admin() to anon, authenticated;
 do $$
 declare t text;
 begin
-    foreach t in array array['subjects', 'lectures', 'announcements', 'groups', 'halls', 'timetable'] loop
+    foreach t in array array['subjects', 'lectures', 'announcements', 'groups', 'halls', 'timetable', 'settings'] loop
         execute format('alter table %I enable row level security', t);
         execute format('drop policy if exists "read all" on %I', t);
         execute format('drop policy if exists "admin write" on %I', t);
