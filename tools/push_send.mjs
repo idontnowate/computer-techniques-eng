@@ -1,5 +1,6 @@
 // tools/push_send.mjs — يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد.
-// يشتغل من GitHub Actions كل ~5 دقائق (.github/workflows/push.yml).
+// احتياط: الإرسال الأساسي من دالة Supabase (supabase/functions/push) خلال ثواني.
+// هذا يشتغل من GitHub Actions كل ~15 دقيقة (.github/workflows/push.yml).
 // يحتاج: SUPABASE_SECRET_KEY (سر بالـ GitHub). مفتاح VAPID الخاص محفوظ بجدول secrets بقاعدة البيانات.
 // npm i --no-save web-push && SUPABASE_SECRET_KEY=... node tools/push_send.mjs [--dry]
 import fs from 'node:fs';
@@ -36,6 +37,8 @@ const q = encodeURIComponent(since);
 const lectures = await rest(`lectures?select=id,num,title,title_en,subject_id,created_at&created_at=gt.${q}&order=created_at`);
 const anns = await rest(`announcements?select=id,title,body,created_at&created_at=gt.${q}&order=created_at`);
 if (!lectures.length && !anns.length) { console.log('ماكو جديد.'); process.exit(0); }
+// نحجز الجديد أول (نفس دالة Supabase) حتى ما ينرسل الإشعار مرتين
+await setState([...lectures, ...anns].map(x => x.created_at).sort().pop());
 const subjects = Object.fromEntries((await rest('subjects?select=id,name,name_en')).map(s => [s.id, s]));
 
 // الرسائل بالعربي والإنكليزي حسب لغة الطالب
@@ -76,6 +79,4 @@ for (const s of subs) {
         }
     }
 }
-const last = [...lectures, ...anns].map(x => x.created_at).sort().pop();
-await setState(last);
 console.log(`جديد: ${lectures.length} محاضرة، ${anns.length} إعلان · مشتركين: ${subs.length} · انرسل: ${sent} · محذوف: ${gone} · فشل: ${failed}${DRY ? ' (تجربة)' : ''}`);
