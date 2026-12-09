@@ -1,8 +1,8 @@
 /* style.css — مظهر «زجاجي ملوّن»: زجاج داكن فوق إضاءة فيروزية وبنفسجية (نفس ألوان store-app) */
 
-@font-face { font-family: Plex; src: url(fonts/plex-arabic-400.woff2) format('woff2'); font-weight: 400; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E; font-display: swap }
-@font-face { font-family: Plex; src: url(fonts/plex-arabic-600.woff2) format('woff2'); font-weight: 600; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E; font-display: swap }
-@font-face { font-family: Plex; src: url(fonts/plex-arabic-700.woff2) format('woff2'); font-weight: 700; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E; font-display: swap }
+@font-face { font-family: Plex; src: url(fonts/plex-arabic-400.woff2) format('woff2'); font-weight: 400; unicode-range: U+0600-06FF, U+200C-200F, U+FD3E-FD3F; font-display: swap }
+@font-face { font-family: Plex; src: url(fonts/plex-arabic-600.woff2) format('woff2'); font-weight: 600; unicode-range: U+0600-06FF, U+200C-200F, U+FD3E-FD3F; font-display: swap }
+@font-face { font-family: Plex; src: url(fonts/plex-arabic-700.woff2) format('woff2'); font-weight: 700; unicode-range: U+0600-06FF, U+200C-200F, U+FD3E-FD3F; font-display: swap }
 @font-face { font-family: Plex; src: url(fonts/plex-latin-400.woff2) format('woff2'); font-weight: 400; font-display: swap }
 @font-face { font-family: Plex; src: url(fonts/plex-latin-600.woff2) format('woff2'); font-weight: 600; font-display: swap }
 @font-face { font-family: Plex; src: url(fonts/plex-latin-700.woff2) format('woff2'); font-weight: 700; font-display: swap }
@@ -90,7 +90,8 @@ button, input, select, textarea { font: inherit; color: inherit }
 /* ===== الأسطح الزجاجية ===== */
 .card {
     background: var(--glass-bg); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: var(--glass-shine), var(--shadow); padding: 16px; backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shine), var(--shadow); padding: 16px;
+    /* بدون blur على البطاقات: الخلفية تدرّج ناعم فالفرق ما يبين، والـ blur على كل بطاقة يثقّل التمرير بالموبايل */
 }
 .card + .card, .stack > * + * { margin-top: 12px }
 .hero {

@@ -44,16 +44,20 @@
         return r.json();
     }
 
+    // القراءة للطلاب: طلبات مباشرة لـ REST (بدون تحميل مكتبة Supabase الكبيرة)، وكلها بنفس الوقت
+    async function rest(path) {
+        const r = await fetch(`${CFG.supabaseUrl}/rest/v1/${path}`, { headers: { apikey: CFG.supabaseKey, Accept: 'application/json' } });
+        if (!r.ok) throw new Error(`تعذر تحميل البيانات (${r.status})`);
+        return r.json();
+    }
     async function fetchRemote() {
-        const c = await client();
-        const parts = await Promise.all(TABLES.map(t => {
-            const [col, asc] = ORDER[t];
-            return c.from(t).select('*').order(col, { ascending: asc, nullsFirst: false });
-        }));
+        const parts = await Promise.all([
+            ...TABLES.map(t => { const [col, asc] = ORDER[t]; return rest(`${t}?select=*&order=${col}.${asc ? 'asc' : 'desc'}.nullslast`); }),
+            rest('settings?select=value&key=eq.admins')   // بصمات المشرفين
+        ]);
         const out = {};
-        TABLES.forEach((t, i) => { out[t] = check(parts[i]) || []; });
-        // بصمات المشرفين من جدول الإعدادات
-        const st = check(await c.from('settings').select('*').eq('key', 'admins'));
+        TABLES.forEach((t, i) => { out[t] = parts[i] || []; });
+        const st = parts[TABLES.length];
         out.admins = (st && st[0] && st[0].value) || [];
         return out;
     }
@@ -79,9 +83,14 @@
         const fresh = src.then(d => {
             d = normalize(d); writeCache(d); return d;
         });
-        if (cached) {
-            fresh.then(d => { if (JSON.stringify(d) !== JSON.stringify(cached)) onFresh && onFresh(d); }).catch(() => { /* بدون إنترنت: تبقى النسخة المحفوظة */ });
-            return { data: normalize(cached), offline: false };
+        const update = base => fresh.then(d => { if (JSON.stringify(d) !== JSON.stringify(base)) onFresh && onFresh(d); }).catch(() => { /* بدون إنترنت: تبقى النسخة المحفوظة */ });
+        if (cached) { update(cached); return { data: normalize(cached), offline: false }; }
+        // أول زيارة: ننتظر قاعدة البيانات 2.5 ثانية بالأكثر، وإذا تأخرت نعرض المحتوى المرفق ويتحدث لمن توصل
+        if (configured()) {
+            const slow = new Promise(ok => setTimeout(() => ok(null), 2500));
+            const first = await Promise.race([fresh.catch(() => null), slow]);
+            if (first) return { data: first, offline: false };
+            try { const s = normalize({ ...(await fetchSeed()), fromSeed: true }); update(s); return { data: s, offline: false }; } catch (e) { /* نكمل للانتظار */ }
         }
         try { return { data: await fresh, offline: false }; }
         catch (e) { return { data: normalize(null), offline: true, error: e.message }; }

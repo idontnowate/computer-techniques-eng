@@ -147,6 +147,20 @@ Q: What is the unit of current?
         }
     };
 
+    // تصغير الصور قبل الرفع (أقصى ضلع 1600px، JPEG) حتى تفتح بسرعة على الموبايل
+    async function shrinkImage(file, max = 1600) {
+        if (!/^image\/(jpeg|png|webp)/.test(file.type) || file.size < 300 * 1024) return file;
+        try {
+            const bmp = await createImageBitmap(file);
+            const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+            const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+            c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+            const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+            if (!blob || blob.size >= file.size) return file;
+            return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+        } catch (e) { return file; }
+    }
+
     // ===== الواجهة =====
     async function render($el, db, reloadFn) {
         $root = $el; DB = db; reload = reloadFn;
@@ -321,7 +335,7 @@ Q: What is the unit of current?
         bg.querySelectorAll('[data-img]').forEach(inp => inp.onchange = async () => {
             const file = inp.files[0]; inp.value = ''; if (!file) return;
             toast('جارٍ رفع الصورة…');
-            try { $f.elements[inp.dataset.img].value = await A.upload(file, 'halls'); toast('تم رفع الصورة'); } catch (e) { toast('فشل الرفع: ' + e.message); }
+            try { $f.elements[inp.dataset.img].value = await A.upload(await shrinkImage(file), 'halls'); toast('تم رفع الصورة'); } catch (e) { toast('فشل الرفع: ' + e.message); }
         });
 
         const $show = bg.querySelector('#showNames');
