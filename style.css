@@ -300,3 +300,13 @@ button.code {
     padding: 3px 8px; border-radius: 8px; color: #a5f3fc; background: rgba(34, 211, 238, .1); border: 1px solid rgba(34, 211, 238, .3);
 }
 button.code:active { transform: scale(.96) }
+
+/* الترحيب */
+.hero.welcome { padding: 22px 18px }
+.hero.welcome h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 24px; margin: 0 }
+.hero.welcome h2 b {
+    background: linear-gradient(90deg, #67e8f9, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.helmet { width: 42px; height: 30px; flex: none; filter: drop-shadow(0 4px 10px rgba(245, 158, 11, .45)); animation: helmet-in .7s cubic-bezier(.3, 1.6, .5, 1) both }
+@keyframes helmet-in { from { transform: translateY(-14px) rotate(-12deg); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .helmet { animation: none } }

@@ -87,7 +87,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=11';
+        const s = document.createElement('script'); s.src = 'admin.js?v=12';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -127,6 +127,19 @@
         <div class="d">${esc(fmtDate(a.created_at))}</div>
         <div class="b">${rich(a.body)}</div></div>`;
 
+    // ===== الترحيب: أهلًا بالمهندس/المهندسة + خوذة =====
+    // أسماء البنات بالدفعة (الاسم الأول فقط، بعد توحيد الكتابة) حتى نكول «المهندسة»
+    const FEMALE = new Set('ابتهاج اسراء اسماء اطياف افراح الاء امل ايات بيادر بيداء حنان حنين حوراء دعاء رباب رشا رقيه زينب ساره سالي سعاد سماح صفا ضحى طفوف علياء عواطف غفران فاطمه فرح لمى لمياء مريم منى نور هدى'.split(' '));
+    const firstName = name => String(name || '').trim().split(/\s+/)[0] || '';
+    const engTitle = name => FEMALE.has((window.NameKey.tokens(name)[0] || '')) ? 'المهندسة' : 'المهندس';
+    const HELMET = `<svg class="helmet" viewBox="0 0 64 44" aria-hidden="true">
+        <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+        <path d="M9 32C9 17 19 7 32 7s23 10 23 25z" fill="url(#hg)"/>
+        <path d="M28 7.4C28 6 29.8 5 32 5s4 1 4 2.4V32h-8z" fill="#fef08a"/>
+        <path d="M16 30c0-8 4-14 9-17" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <rect x="3" y="31" width="58" height="8" rx="4" fill="#d97706"/>
+        <rect x="3" y="31" width="58" height="3" rx="1.5" fill="#fbbf24"/></svg>`;
+
     // ===== الصفحات =====
     function home() {
         setTab('home'); setHead(CFG.appName || 'محاضرات الدفعة');
@@ -134,8 +147,7 @@
         const g = myGroup(), today = new Date().getDay(), todays = classesOf(today, g && g.id);
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
         $view.innerHTML = `
-            <section class="hero"><h2>أهلًا ${esc(((student() || {}).name || '').split(' ')[0] || 'بك')}</h2>
-            <p>محاضرات الدفعة مع الشرح بالعربي، واختبارات المراجعة، والجدول ومواقع القاعات.</p></section>
+            <section class="hero welcome">${student() ? `<h2>أهلًا ب${engTitle(student().name)} <b>${esc(firstName(student().name))}</b> ${HELMET}</h2>` : `<h2>أهلًا بالمهندسين ${HELMET}</h2>`}</section>
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
             ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
             ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
@@ -303,7 +315,7 @@
             }
             localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id, admin }));
             document.body.classList.remove('gated');
-            toast(`أهلًا ${name.split(' ')[0]}، أنت في ${g.name}${admin ? ' (مشرف)' : ''}`);
+            toast(`أهلًا ب${engTitle(name)} ${firstName(name)}، أنت في ${g.name}${admin ? ' (مشرف)' : ''}`);
             location.hash = '#/'; route();
         };
     }
