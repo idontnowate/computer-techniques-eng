@@ -625,7 +625,35 @@
   {
    "id": "d502",
    "name": "قاعة D502",
+   "sort": 5
+  },
+  {
+   "id": "lab-digital",
+   "name": "مختبر المعالج",
+   "building": "بناية B",
+   "floor": "الطابق الرابع",
    "sort": 1
+  },
+  {
+   "id": "lab-drawing",
+   "name": "مختبر الرسم الهندسي",
+   "building": "بناية B",
+   "floor": "الطابق الثالث",
+   "sort": 2
+  },
+  {
+   "id": "lab-workshops",
+   "name": "مختبر الورش الهندسية",
+   "building": "بناية B",
+   "floor": "الطابق الرابع",
+   "sort": 3
+  },
+  {
+   "id": "lab-basics",
+   "name": "مختبر الأسس",
+   "building": "بناية C",
+   "floor": "الطابق الثاني",
+   "sort": 4
   }
  ],
  "timetable": [
@@ -637,8 +665,7 @@
    "subject_id": "electrical",
    "group_id": "A1",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-basics"
   },
   {
    "id": "t2",
@@ -648,8 +675,7 @@
    "subject_id": "drawing",
    "group_id": "A2",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-drawing"
   },
   {
    "id": "t3",
@@ -659,8 +685,7 @@
    "subject_id": "digital",
    "group_id": "A3",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-digital"
   },
   {
    "id": "t4",
@@ -670,8 +695,7 @@
    "subject_id": "workshops",
    "group_id": "A4",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-workshops"
   },
   {
    "id": "t5",
@@ -681,8 +705,7 @@
    "subject_id": "electrical",
    "group_id": "A2",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-basics"
   },
   {
    "id": "t6",
@@ -692,8 +715,7 @@
    "subject_id": "drawing",
    "group_id": "A3",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-drawing"
   },
   {
    "id": "t7",
@@ -703,8 +725,7 @@
    "subject_id": "digital",
    "group_id": "A4",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-digital"
   },
   {
    "id": "t8",
@@ -714,8 +735,7 @@
    "subject_id": "workshops",
    "group_id": "A1",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-workshops"
   },
   {
    "id": "t9",
@@ -725,8 +745,7 @@
    "subject_id": "electrical",
    "group_id": "A3",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-basics"
   },
   {
    "id": "t10",
@@ -736,8 +755,7 @@
    "subject_id": "drawing",
    "group_id": "A4",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-drawing"
   },
   {
    "id": "t11",
@@ -747,8 +765,7 @@
    "subject_id": "digital",
    "group_id": "A1",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-digital"
   },
   {
    "id": "t12",
@@ -758,8 +775,7 @@
    "subject_id": "workshops",
    "group_id": "A2",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-workshops"
   },
   {
    "id": "t13",
@@ -769,8 +785,7 @@
    "subject_id": "electrical",
    "group_id": "A4",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-basics"
   },
   {
    "id": "t14",
@@ -780,8 +795,7 @@
    "subject_id": "drawing",
    "group_id": "A1",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-drawing"
   },
   {
    "id": "t15",
@@ -791,8 +805,7 @@
    "subject_id": "digital",
    "group_id": "A2",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-digital"
   },
   {
    "id": "t16",
@@ -802,8 +815,7 @@
    "subject_id": "workshops",
    "group_id": "A3",
    "kind": "عملي",
-   "note": "مختبر",
-   "hall_id": null
+   "hall_id": "lab-workshops"
   },
   {
    "id": "t17",
