@@ -6,12 +6,12 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '14';
+const V = '16';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
     './', 'index.html', 'manifest.webmanifest', 'data/seed.json',
-    ...['style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'app.js'].map(f => `${f}?v=${V}`),
+    ...['prefs.js', 'i18n.js', 'style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'app.js'].map(f => `${f}?v=${V}`),
     'icons/icon-192.png?v=4', 'icons/favicon-64.png?v=4',
     'fonts/plex-arabic-400.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-arabic-700.woff2',
     'fonts/plex-latin-400.woff2', 'fonts/plex-latin-600.woff2', 'fonts/plex-latin-700.woff2'

@@ -1,0 +1,167 @@
+/* i18n.js — الواجهة بالإنكليزي (من الإعدادات ← اللغة).
+ *
+ * مثل Market OS: الصفحات تنكتب بالعربي كالعادة، وهذا الملف يترجم النصوص الظاهرة أول ما تنضاف للصفحة.
+ * TEXT: النص العربي كما يظهر (بعد حذف المسافات الزائدة) => الإنكليزي.
+ * PATTERNS: نصوص فيها أرقام أو أسماء متغيرة.
+ * أسماء المواد وعناوين المحاضرات تنترجم من name_en و title_en بقاعدة البيانات (I18n.data).
+ * المحتوى نفسه (الإعلانات، الشرح، أسماء الطلاب والأساتذة) يبقى مثل ما هو.
+ * لإضافة ترجمة: أضف سطرًا في TEXT بنفس النص العربي الظاهر.
+ */
+(function () {
+    const on = document.documentElement.lang === 'en';
+    const TEXT = {
+        // التنقل والعناوين
+        'الرئيسية': 'Home', 'المواد': 'Subjects', 'الجدول': 'Timetable', 'القاعات': 'Halls', 'حسابي': 'Account',
+        'محاضرات الدفعة': 'CTE Lectures', 'لوحة المشرف': 'Admin panel', 'رجوع': 'Back', 'التنقل': 'Navigation',
+        'الجدول الأسبوعي': 'Weekly timetable', 'القاعات والمختبرات': 'Halls & labs', 'القاعة': 'Hall', 'المادة': 'Subject', 'المحاضرة': 'Lecture',
+        'الكروبات والأسماء': 'Groups & names', 'الإعلانات': 'Announcements', 'محاضرات اليوم': "Today's classes", 'آخر المحاضرات': 'Latest lectures',
+        'الكل': 'All', 'المحاضرات': 'Lectures', 'الملفات': 'Files', 'الاختبار': 'Quiz', 'الإعدادات': 'Settings',
+        // الترحيب والدخول
+        'أهلًا بالمهندس': 'Welcome, Engineer', 'أهلًا بالمهندسة': 'Welcome, Engineer', 'أهلًا بالمهندسين': 'Welcome, Engineers', 'أهلًا بك': 'Welcome',
+        'هذا التطبيق لطلاب قسم هندسة تقنيات الحاسوب. سجّل دخولك باسمك ورمزك الشخصي حتى نعرف كروبك ونعرضلك جدولك.':
+            'This app is for Computer Techniques Engineering students. Sign in with your name and personal code so we can show your group and timetable.',
+        'اسمك الثلاثي أو الرباعي': 'Your full name (in Arabic)', 'مثال: علي حسين كاظم': 'e.g. علي حسين كاظم',
+        'رمزك الشخصي': 'Your personal code', 'إظهار الرمز': 'Show code', 'دخول': 'Sign in', 'جارٍ التحقق…': 'Checking…',
+        'اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه). الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.':
+            "Type your name in Arabic as it appears in the department lists (spelling variants are fine). Your personal code is 6 English letters and digits from your batch representative; don't share it. Upper or lower case doesn't matter.",
+        'اكتب اسمك الثلاثي على الأقل.': 'Type at least your first three names.',
+        'الرمز الشخصي 6 حروف وأرقام.': 'The personal code is 6 letters and digits.',
+        'الاسم أو الرمز غير صحيح. تأكد من الرمز، وجرّب اسمك': 'Wrong name or code. Check your code and try your',
+        'الرباعي': 'four-part name', 'كما في قوائم القسم. إذا بقي ما يشتغل، راجع ممثل الدفعة.': 'as in the department lists. If it still fails, contact your batch representative.',
+        'تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.': 'Could not verify on this browser. Update it and try again.',
+        // حسابي والإعدادات
+        'مشرف': 'Admin', 'الكروب غير معروف': 'Unknown group', 'جدولي': 'My timetable', 'تسجيل الخروج': 'Sign out',
+        'تسجيل الخروج من هذا الجهاز؟': 'Sign out on this device?',
+        'أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.': 'Student names and groups are visible to the admin only.',
+        'المظهر': 'Appearance', 'داكن': 'Dark', 'فاتح': 'Light', 'تلقائي': 'Auto', 'اللغة': 'Language', 'الحركة': 'Animations',
+        'تشغيل': 'On', 'إيقاف': 'Off', 'أوقفها إذا الموبايل بطيء': 'Turn off on slow phones', 'التلقائي يتبع إعداد الموبايل': 'Auto follows your phone setting',
+        // التثبيت والاتصال
+        'ثبّت التطبيق': 'Install the app', 'تثبيت': 'Install', 'ليس الآن': 'Not now', 'التطبيق مثبّت على هذا الجهاز': 'The app is installed on this device',
+        'يفتح أسرع، ويشتغل بدون إنترنت، ويبقى دخولك محفوظ.': 'Opens faster, works offline, and keeps you signed in.',
+        'طريقة التثبيت على الآيفون': 'How to install on iPhone', 'فهمت': 'Got it',
+        'اضغط زر المشاركة': 'Tap the Share button', 'بالأسفل في Safari': 'at the bottom of Safari',
+        'اختر «إضافة إلى الشاشة الرئيسية»': 'Choose "Add to Home Screen"', 'انزل بالقائمة إذا ما بان': 'scroll down if you don\'t see it',
+        'اضغط «إضافة»': 'Tap "Add"', 'وراح تطلع أيقونة التطبيق ويا تطبيقاتك': 'and the app icon will appear with your apps',
+        'أنت فاتح التطبيق من داخل تطبيق ثاني': 'You opened the app inside another app',
+        'افتحه بـ Safari أو Chrome حتى تكدر تثبته ويبقى دخولك محفوظ: اضغط ⋯ أو ⋮ ثم «فتح في المتصفح».':
+            'Open it in Safari or Chrome so you can install it and stay signed in: tap ⋯ or ⋮ then "Open in browser".',
+        'نسخ الرابط': 'Copy link', 'تم نسخ الرابط': 'Link copied',
+        'بدون إنترنت · تشوف آخر نسخة محفوظة': 'Offline · showing the last saved copy', 'رجع الاتصال · تم التحديث': 'Back online · updated',
+        'أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.': "You're offline and nothing is saved yet. Open the app once with internet.",
+        // المواد والمحاضرات
+        'قريبًا': 'Soon', 'محاضرة': 'lecture', 'محاضرتان': '2 lectures', 'لا توجد مواد بعد': 'No subjects yet', 'لا توجد محاضرات بعد': 'No lectures yet',
+        'المادة غير موجودة': 'Subject not found', 'المحاضرة غير موجودة': 'Lecture not found',
+        'لم تُرفع ملفات لهذه المحاضرة بعد': 'No files uploaded for this lecture yet', 'لا يوجد اختبار لهذه المحاضرة بعد': 'No quiz for this lecture yet',
+        'فتح': 'Open', 'تنزيل': 'Download', 'ملف': 'file',
+        'ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PDF files open directly on your phone. PowerPoint files download and open in a slides app.',
+        'المحاضرة مع الشرح': 'Lecture with explanation', 'المحاضرة الأصلية': 'Original lecture', 'الفصل مع الشرح': 'Chapter with explanation', 'الفصل الأصلي': 'Original chapter',
+        'السؤال': 'Question', 'من': 'of', 'التالي': 'Next', 'النتيجة': 'Result', 'إعادة الاختبار': 'Retake quiz', 'إجابات صحيحة': 'correct answers',
+        'ممتاز! كل الإجابات صحيحة': 'Excellent! All answers are correct', 'أداء رائع': 'Great job',
+        'جيد، راجع الأسئلة التي أخطأت فيها': 'Good, review the questions you missed', 'راجع شرح المحاضرة ثم أعد المحاولة': 'Review the lecture explanation and try again',
+        // الجدول والقاعات
+        'كل الدفعة': 'Whole batch', 'لا توجد محاضرات اليوم': 'No classes today', 'اليوم عطلة': 'Day off today', 'لم يُضف الجدول بعد': 'No timetable yet',
+        'القاعة غير محددة': 'Hall not set', 'نظري': 'Lecture', 'عملي': 'Lab', 'مناقشة': 'Tutorial',
+        'ابحث عن قاعة أو مختبر…': 'Search halls or labs…', 'قاعات أخرى': 'Other halls', 'لم تُضف القاعات بعد': 'No halls yet', 'لا توجد نتائج': 'No results',
+        'الموقع غير محدد بعد': 'Location not set yet', 'القاعة غير موجودة': 'Hall not found', 'كيف أوصل؟': 'How to get there?',
+        'فتح الموقع على الخريطة': 'Open in maps', 'المحاضرات في هذه القاعة': 'Classes in this hall',
+        'مختبر المعالج': 'Processor Lab', 'مختبر الرسم الهندسي': 'Engineering Drawing Lab', 'مختبر الورش الهندسية': 'Engineering Workshops Lab', 'مختبر الأسس': 'Fundamentals Lab',
+        'الطابق الأرضي': 'Ground floor', 'الطابق الأول': '1st floor', 'الطابق الثاني': '2nd floor', 'الطابق الثالث': '3rd floor', 'الطابق الرابع': '4th floor', 'الطابق الخامس': '5th floor', 'الطابق السادس': '6th floor',
+        'الدراسة المسائية · المستوى الأول': 'Evening study · First year',
+        // المشرف والأسماء
+        'للمشرف فقط': 'Admin only', 'قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.': 'The names list is encrypted. Enter the admin password to view it.',
+        'كلمة المرور': 'Password', 'تذكرها على هذا الجهاز': 'Remember on this device', 'عرض الأسماء': 'Show names', 'جارٍ الفتح…': 'Opening…',
+        'جارٍ فتح القائمة…': 'Opening the list…', 'كلمة المرور غير صحيحة': 'Wrong password', 'ابحث عن اسم طالب…': 'Search a student name…',
+        'اضغط على رمز أي طالب حتى تنسخ رسالة فيها اسمه ورمزه، وأرسلها له على الخاص.': "Tap a student's code to copy a message with their name and code, then send it privately.",
+        'لا توجد أسماء': 'No names', 'جدوله': 'Timetable', 'قفل القائمة': 'Lock the list', 'لم تُضف الكروبات بعد': 'No groups yet',
+        'نسخ رسالة الدخول': 'Copy sign-in message',
+        'الإبلاغ عن مشكلة': 'Report a problem', 'واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.': 'Found a problem or have a suggestion? Message me on WhatsApp or call.',
+        'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف': 'Could not load the admin panel'
+    };
+    const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
+    const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
+    Object.assign(TEXT, DAYS);
+    const word = w => TEXT[w] || w;
+    const PATTERNS = [
+        [/^2 محاضرتان$/, () => '2 lectures'],
+        [/^(.+) ·$/, (m, a) => { const x = tr(a); return x ? x + ' ·' : null; }],
+        [/^المحاضرة (\d+): (.+)$/, (m, n, t) => `Lecture ${n}: ${tr(t) || t}`],
+        [/^الاختبار \((\d+)\)$/, (m, n) => `Quiz (${n})`],
+        [/^(\d+) من (\d+) إجابات صحيحة$/, (m, a, b) => `${a} of ${b} correct answers`],
+        [/^(\d+) (?:محاضرة|محاضرات)$/, (m, n) => `${n} ${n === '1' ? 'lecture' : 'lectures'}`],
+        [/^(\d+) طالب$/, (m, n) => `${n} students`],
+        [/^· (\d+) طالب$/, (m, n) => `· ${n} students`],
+        [/^(.+) · (\d+) طالب$/, (m, g, n) => `${tr(g) || g} · ${n} students`],
+        [/^كروب (\S+)$/, (m, g) => `Group ${g}`],
+        [/^محاضرات اليوم · كروب (\S+)$/, (m, g) => `Today's classes · Group ${g}`],
+        [/^بناية (\S+)$/, (m, b) => `Building ${b}`],
+        [/^(بناية \S+) · (.+)$/, (m, b, f) => `${tr(b)} · ${tr(f) || f}`],
+        [/^قاعة (\S+)$/, (m, h) => `Hall ${h}`],
+        [/^لا توجد محاضرات يوم (\S+)$/, (m, d) => `No classes on ${word(d)}`],
+        [/^(\d+) (كانون الثاني|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين الأول|تشرين الثاني|كانون الأول) (\d{4})$/, (m, d, mo, y) => `${MONTHS[mo]} ${d}, ${y}`],
+        [/^السؤال (\d+) من (\d+)$/, (m, a, b) => `Question ${a} of ${b}`],
+        [/^(\d+) من (\d+)$/, (m, a, b) => `${a} of ${b}`],
+        [/^المحاضرة (\d+)$/, (m, n) => `Lecture ${n}`],
+        [/^الكروبات \((\d+)\)$/, (m, n) => `Groups (${n})`],
+        [/^أهلًا ب(?:ال)?مهندس(?:ة)? (.+)، أنت في (.+?)( \(مشرف\))?$/, (m, n, g, a) => `Welcome ${n}, you're in ${tr(g) || g}${a ? ' (admin)' : ''}`],
+        [/^تم نسخ رسالة (.+)$/, (m, n) => `Copied ${n}'s message`],
+        [/^صورة (.+)$/, (m, n) => `Photo of ${tr(n) || n}`],
+        [/^(.+) · (.+)$/, (m, a, b) => { const x = tr(a), y = tr(b); return x || y ? `${x || a} · ${y || b}` : null; }]
+    ];
+    const DATA = {};   // أسماء المواد وعناوين المحاضرات من قاعدة البيانات
+
+    function tr(s) {
+        const t = String(s).replace(/\s+/g, ' ').trim();
+        if (!t || !/[؀-ۿ]/.test(t)) return null;
+        if (DATA[t]) return DATA[t];
+        if (TEXT[t]) return TEXT[t];
+        for (const [re, fn] of PATTERNS) { const m = t.match(re); if (m) { const r = fn(...m); if (r) return r; } }
+        return null;
+    }
+    const SKIP = 'script, style, textarea, input, .names, .no-i18n, [data-no-i18n], .q-body';
+    function node(n) {
+        if (n.nodeType === 3) {
+            const p = n.parentElement; if (!p || p.closest(SKIP)) return;
+            const r = tr(n.nodeValue); if (r == null || r === n.nodeValue.trim()) return;   // نفس النص: لا نكتب (حتى ما تصير حلقة)
+            const lead = n.nodeValue.match(/^\s*/)[0], tail = n.nodeValue.match(/\s*$/)[0];
+            n.nodeValue = lead + r + tail;
+        } else if (n.nodeType === 1) {
+            if (n.closest && n.closest(SKIP) && !n.matches('input, textarea')) return;
+            for (const a of ['placeholder', 'title', 'aria-label', 'alt']) {
+                if (n.hasAttribute && n.hasAttribute(a)) { const r = tr(n.getAttribute(a)); if (r != null) n.setAttribute(a, r); }
+            }
+            n.querySelectorAll && n.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(el => {
+                if (el.closest('.names, .no-i18n, [data-no-i18n]')) return;
+                for (const a of ['placeholder', 'title', 'aria-label', 'alt']) { if (el.hasAttribute(a)) { const r = tr(el.getAttribute(a)); if (r != null) el.setAttribute(a, r); } }
+            });
+            const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+            let t; const list = []; while ((t = w.nextNode())) list.push(t);
+            list.forEach(node);
+        }
+    }
+
+    window.I18n = {
+        on, tr: s => (on && tr(s)) || s,
+        // يستلم بيانات التطبيق حتى يترجم أسماء المواد وعناوين المحاضرات
+        data(db) {
+            (db.subjects || []).forEach(s => { if (s.name && s.name_en) DATA[s.name.replace(/\s+/g, ' ').trim()] = s.name_en; });
+            (db.lectures || []).forEach(l => { if (l.title && l.title_en) DATA[l.title.replace(/\s+/g, ' ').trim()] = l.title_en; });
+        }
+    };
+    if (!on) return;
+
+    document.title = 'CTE Lectures';
+    const _confirm = window.confirm.bind(window), _prompt = window.prompt.bind(window);
+    window.confirm = m => _confirm(tr(m) || m);
+    window.prompt = (m, d) => _prompt(tr(m) || m, d);
+    const start = () => {
+        node(document.body);
+        new MutationObserver(ms => ms.forEach(m => {
+            if (m.type === 'characterData') node(m.target);
+            else if (m.type === 'attributes') { const r = tr(m.target.getAttribute(m.attributeName)); if (r != null) m.target.setAttribute(m.attributeName, r); }
+            else m.addedNodes.forEach(node);
+        })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+        new MutationObserver(() => { const r = tr(document.title.split(' · ')[0]); if (r) document.title = r + ' · CTE'; })
+            .observe(document.querySelector('title'), { childList: true });
+    };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

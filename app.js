@@ -84,6 +84,11 @@
     function setTab(tab) { document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab)); }
 
     function route() {
+        const out = routePage();
+        requestAnimationFrame(animateIn);
+        return out;
+    }
+    function routePage() {
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
         window.scrollTo(0, 0);
@@ -105,7 +110,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=14';
+        const s = document.createElement('script'); s.src = 'admin.js?v=16';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -166,13 +171,15 @@
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
         $view.innerHTML = `
             <section class="hero welcome">${student() ? `<h2>أهلًا ب${engTitle(student().name)} <b>${esc(firstName(student().name))}</b> ${HELMET}</h2>` : `<h2>أهلًا بالمهندسين ${HELMET}</h2>`}</section>
+            ${installBanner()}
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
             ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
             ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
             ${todays.length ? `<div class="list">${todays.map(classRow).join('')}</div>` : `<div class="card empty">${DAYS.some(d => d[0] === today) ? 'لا توجد محاضرات اليوم' : 'اليوم عطلة'}</div>`}` : ''}
             <div class="section-title"><h3>${I('book')} المواد</h3><a href="#/subjects">الكل</a></div>
             ${DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>'}
-            ${latest.length ? `<div class="section-title"><h3>🆕 آخر المحاضرات</h3></div><div class="list">${latest.map(lectureRow).join('')}</div>` : ''}`;
+            ${latest.length ? `<div class="section-title"><h3>${I('book')} آخر المحاضرات</h3></div><div class="list">${latest.map(lectureRow).join('')}</div>` : ''}`;
+        bindInstall($view);
     }
 
     function subjects() {
@@ -221,7 +228,7 @@
             <div class="card">
                 <span class="badge">${esc(s.name || '')}</span>
                 <h2 style="margin:8px 0 0;font-size:20px">${l.num != null ? `المحاضرة ${esc(l.num)}: ` : ''}${esc(l.title)}</h2>
-                ${l.title_en ? `<div class="muted" dir="ltr" style="text-align:right">${esc(l.title_en)}</div>` : ''}
+                ${l.title_en && !(window.I18n && I18n.on) ? `<div class="muted" dir="ltr" style="text-align:right">${esc(l.title_en)}</div>` : ''}
                 ${l.summary ? `<p style="margin:10px 0 0;color:var(--text-2)">${rich(l.summary)}</p>` : ''}
             </div>
             <div class="seg">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -243,7 +250,7 @@
     function quiz($t, l) {
         const qs = l.quiz;
         if (!qs.length) { $t.innerHTML = '<div class="card empty">لا يوجد اختبار لهذه المحاضرة بعد</div>'; return; }
-        let lang = localStorage.getItem('quizLang') || 'ar';
+        let lang = localStorage.getItem('quizLang') || (window.I18n && I18n.on ? 'en' : 'ar');
         const hasEn = qs.some(q => q.q_en);
         let i = 0, right = 0;
         const L = 'أبجدهوز';
@@ -257,8 +264,8 @@
                     ${hasEn ? `<span class="btns"><button class="btn sm ${lang === 'ar' ? '' : 'ghost'}" data-lang="ar">عربي</button><button class="btn sm ${lang === 'en' ? '' : 'ghost'}" data-lang="en">English</button></span>` : ''}
                 </div>
                 <div class="progress" style="margin-top:8px"><i style="width:${(i / qs.length) * 100}%"></i></div>
-                <div class="q">${rich(text(q, 'q'))}</div>
-                ${opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="l">${dir === 'ltr' ? 'ABCDEFG'[k] : L[k]}</span><span>${rich(o)}</span></button>`).join('')}
+                <div class="q no-i18n">${rich(text(q, 'q'))}</div>
+                ${opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="l">${dir === 'ltr' ? 'ABCDEFG'[k] : L[k]}</span><span class="no-i18n">${rich(o)}</span></button>`).join('')}
                 <div id="after"></div></div>`;
             $t.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('quizLang', lang); show(); });
             $t.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
@@ -272,7 +279,7 @@
             });
             const ex = text(q, 'explain');
             $t.querySelector('#after').innerHTML = `
-                ${ex ? `<div class="note explain">${I(ok ? 'check' : 'bulb')} ${rich(ex)}</div>` : ''}
+                ${ex ? `<div class="note explain no-i18n">${I(ok ? 'check' : 'bulb')} ${rich(ex)}</div>` : ''}
                 <button class="btn block" style="margin-top:12px" id="next">${i + 1 < qs.length ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
             $t.querySelector('#next').onclick = () => { i++; i < qs.length ? show() : done(); };
             $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -349,6 +356,20 @@
         };
     }
 
+    // ===== الإبلاغ عن مشكلة: واتساب برسالة جاهزة فيها معلومات تساعد بحل المشكلة =====
+    const SUPPORT_PHONE = '07762525551';
+    function reportLink(st, g) {
+        const ua = navigator.userAgent;
+        const device = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
+        const v = (document.querySelector('script[src*="app.js"]') || {}).src || '';
+        const msg = ['مرحبًا، عندي مشكلة/اقتراح بتطبيق محاضرات الدفعة:', '', '…', '',
+            '— معلومات تساعد بالحل —',
+            `الاسم: ${st ? st.name : '-'}`, `الكروب: ${g ? g.name : '-'}`,
+            `الجهاز: ${device}${matchMedia('(display-mode: standalone)').matches ? ' (مثبّت)' : ''}`,
+            `النسخة: ${(v.match(/v=(\d+)/) || [, '-'])[1]}`].join('\n');
+        return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
+    }
+
     // ===== حسابي =====
     function me() {
         const st = student(), g = myGroup();
@@ -367,7 +388,32 @@
                 <a class="btn" href="#/timetable" style="flex:1">${I('cal')} جدولي</a>
                 <button class="btn ghost" id="out">تسجيل الخروج</button>
             </div>
-            ${st.admin ? '' : '<p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>'}`;
+            ${st.admin ? '' : '<p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>'}
+            ${installCard()}
+            <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
+            <div class="card settings">
+                <div class="set-row"><div><b>المظهر</b><span class="faint">التلقائي يتبع إعداد الموبايل</span></div>
+                    <div class="seg mini" data-pref="theme">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div></div>
+                <div class="set-row"><div><b>اللغة</b></div>
+                    <div class="seg mini no-i18n" data-pref="lang"><button data-v="ar">عربي</button><button data-v="en">English</button></div></div>
+                <div class="set-row"><div><b>الحركة</b><span class="faint">أوقفها إذا الموبايل بطيء</span></div>
+                    <div class="seg mini" data-pref="motion"><button data-v="on">تشغيل</button><button data-v="off">إيقاف</button></div></div>
+            </div>
+            <div class="card report" style="margin-top:12px">
+                <div class="set-row"><div><b>${I('mega')} الإبلاغ عن مشكلة</b><span class="faint">واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.</span>
+                    <span class="ltr phone">${SUPPORT_PHONE}</span></div></div>
+                <div class="btns" style="margin-top:10px">
+                    <a class="btn" style="flex:1" id="reportWa" target="_blank" rel="noopener">${I('chat')} واتساب</a>
+                    <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div>
+            </div>`;
+        document.getElementById('reportWa').href = reportLink(st, g);
+        bindInstall($view);
+        $view.querySelectorAll('[data-pref]').forEach(seg => {
+            const k = seg.dataset.pref;
+            const mark = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === window.Prefs.get(k)));
+            seg.querySelectorAll('button').forEach(b => b.onclick = () => { window.Prefs.set(k, b.dataset.v); mark(); });
+            mark();
+        });
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW);
@@ -519,11 +565,104 @@
                 ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}`;
     }
 
+    // ===== تثبيت التطبيق (مثل Market OS) =====
+    // أندرويد/كروم: زر يفتح نافذة التثبيت. آيفون: خطوات «إضافة إلى الشاشة الرئيسية». داخل واتساب/إنستغرام: افتحه بالمتصفح
+    let installEvt = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (location.hash.replace(/^#\/?/, '') === '' || location.hash === '#/me') route(); });
+    window.addEventListener('appinstalled', () => { installEvt = null; toast('تم تثبيت التطبيق'); });
+    const UA = navigator.userAgent || '';
+    const installState = () => {
+        if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return 'installed';
+        if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok|Telegram/i.test(UA)) return 'inapp';
+        if (installEvt) return 'ready';
+        if (/iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        return 'none';
+    };
+    const INSTALL_HIDE = 'installHide:v1';
+    function installCard() {
+        const st = installState();
+        if (st === 'installed') return `<div class="card install done" style="margin-top:14px">${I('check')} <span>التطبيق مثبّت على هذا الجهاز</span></div>`;
+        if (st === 'none') return '';
+        return `<div class="card install" style="margin-top:14px">${installBody(st)}</div>`;
+    }
+    function installBanner() {
+        const st = installState();
+        if (st === 'installed' || st === 'none' || !student()) return '';
+        if (Date.now() < Number(localStorage.getItem(INSTALL_HIDE) || 0)) return '';
+        return `<div class="card install banner" style="margin-top:12px">${installBody(st)}<button class="x" data-hide aria-label="ليس الآن">×</button></div>`;
+    }
+    function installBody(st) {
+        if (st === 'inapp') return `<div class="ic">${I('download', 22)}</div><div class="body"><b>أنت فاتح التطبيق من داخل تطبيق ثاني</b>
+            <p class="faint">افتحه بـ Safari أو Chrome حتى تكدر تثبته ويبقى دخولك محفوظ: اضغط ⋯ أو ⋮ ثم «فتح في المتصفح».</p>
+            <button class="btn sm" data-copy>نسخ الرابط</button></div>`;
+        return `<div class="ic">${I('download', 22)}</div><div class="body"><b>ثبّت التطبيق</b><p class="faint">يفتح أسرع، ويشتغل بدون إنترنت، ويبقى دخولك محفوظ.</p>
+            <button class="btn sm" data-install="${st}">تثبيت</button></div>`;
+    }
+    function bindInstall(root) {
+        root.querySelectorAll('[data-install]').forEach(b => b.onclick = async () => {
+            if (b.dataset.install === 'ios') return iosSteps();
+            if (!installEvt) return;
+            installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null;
+            if (r && r.outcome === 'accepted') route();
+        });
+        root.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+            try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('تم نسخ الرابط'); } catch (e) { prompt('', location.origin + location.pathname); }
+        });
+        root.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => {
+            localStorage.setItem(INSTALL_HIDE, String(Date.now() + 14 * 86400000));   // يرجع يطلع بعد أسبوعين
+            b.closest('.banner').remove();
+        });
+    }
+    function iosSteps() {
+        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        const share = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+        const plus = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+        bg.innerHTML = `<div class="sheet"><h3 style="margin-top:0">طريقة التثبيت على الآيفون</h3>
+            <div class="step-i"><span class="n">1</span><span class="si">${share}</span><div><b>اضغط زر المشاركة</b><div class="faint">بالأسفل في Safari</div></div></div>
+            <div class="step-i"><span class="n">2</span><span class="si">${plus}</span><div><b>اختر «إضافة إلى الشاشة الرئيسية»</b><div class="faint">انزل بالقائمة إذا ما بان</div></div></div>
+            <div class="step-i"><span class="n">3</span><span class="si">${I('check', 22)}</span><div><b>اضغط «إضافة»</b><div class="faint">وراح تطلع أيقونة التطبيق ويا تطبيقاتك</div></div></div>
+            <button class="btn block" style="margin-top:14px">فهمت</button></div>`;
+        bg.onclick = e => { if (e.target === bg || e.target.closest('button')) bg.remove(); };
+        document.body.appendChild(bg);
+    }
+
+    // ===== مؤشر الاتصال =====
+    let $net = null, netTimer = 0;
+    function netPill(text, kind, ms) {
+        if (!$net) { $net = document.createElement('div'); $net.className = 'net-pill'; $net.setAttribute('role', 'status'); document.body.appendChild($net); }
+        clearTimeout(netTimer);
+        $net.className = 'net-pill show ' + kind; $net.textContent = text;
+        if (ms) netTimer = setTimeout(() => $net.classList.remove('show'), ms);
+    }
+    window.addEventListener('offline', () => netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off'));
+    window.addEventListener('online', async () => {
+        try { await reload(); } catch (e) { /* */ }
+        netPill('رجع الاتصال · تم التحديث', 'on', 2600);
+    });
+
+    // ===== حركة الظهور: عناصر الصفحة تطلع وحدة ورا الثانية (تنطفي من الإعدادات) =====
+    let lastAnimated = null;
+    function animateIn() {
+        if (!window.Prefs || !window.Prefs.motionOn()) return;
+        const key = location.hash;
+        if (key === lastAnimated) return;   // تحديث البيانات بنفس الصفحة ما يعيد الحركة
+        lastAnimated = key;
+        let i = 0;
+        const items = [];
+        [...$view.children].forEach(el => {
+            if (el.matches('.list, .grid, .stack')) [...el.children].slice(0, 10).forEach(c => items.push(c));
+            else items.push(el);
+        });
+        items.slice(0, 16).forEach(el => { el.style.setProperty('--d', (i++ * 40) + 'ms'); el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); });
+    }
+
     // ===== البدء =====
     async function reload() {
-        const r = await window.AppData.load(d => { DB = d; route(); });
+        const r = await window.AppData.load(d => { DB = d; window.I18n && I18n.data(DB); route(); });
         DB = r.data; offline = r.offline;
+        window.I18n && I18n.data(DB);
         route();
+        if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
     }
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
