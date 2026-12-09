@@ -35,11 +35,13 @@ create table if not exists announcements (
     created_at timestamptz not null default now()
 );
 
--- الكروبات: الأسماء مخزّنة كقائمة داخل الكروب
+-- الكروبات: الأسماء لا تُخزَّن كنص. keys = بصمات الأسماء لتسجيل دخول الطلاب (names.js)،
+-- و names_enc = قائمة الأسماء مشفرة بكلمة مرور المشرف (لا يقرأها غيره)
 create table if not exists groups (
     id         text primary key default gen_random_uuid()::text,
     name       text not null,
-    members    jsonb not null default '[]',   -- ["اسم الطالب", ...]
+    keys       jsonb not null default '[]',   -- [[بصمة الاسم الكامل, بصمة الثلاثي], ...]
+    names_enc  text,
     note       text,
     sort       numeric,
     created_at timestamptz not null default now()

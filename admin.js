@@ -106,10 +106,10 @@ Q: What is the unit of current?
         groups: {
             label: 'الكروبات', table: 'groups', icon: 'users',
             list: () => [...DB.groups].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999)),
-            line: g => [g.name, `${(g.members || []).length} طالب`],
+            line: g => [g.name, `${(g.keys || []).length} طالب`],
             fields: () => [
                 { k: 'name', label: 'اسم الكروب (مثل: كروب A)', req: true },
-                { k: 'members', t: 'lines', label: 'الأسماء (كل اسم بسطر)' },
+                { k: 'names', t: 'names', label: 'الأسماء (كل اسم بسطر) — تُحفظ مشفرة' },
                 { k: 'note', label: 'ملاحظة (اختياري)' },
                 { k: 'sort', t: 'number', label: 'الترتيب' }
             ]
@@ -179,7 +179,8 @@ Q: What is the unit of current?
                 <li>من <b>Authentication ← Users</b> أنشئ حسابك (بريد وكلمة مرور)، ثم أضفه لجدول <span dir="ltr">admins</span>.</li>
                 <li>ضع رابط المشروع والمفتاح العام في <span dir="ltr">config.js</span>.</li>
             </ol>
-            <p class="faint">التفاصيل خطوة بخطوة في ملف README.</p></div>`;
+            <p class="faint">التفاصيل خطوة بخطوة في ملف README.</p></div>
+            <a class="btn block" href="#/groups" style="margin-top:12px">${I('users')} الكروبات والأسماء (بكلمة المرور)</a>`;
     }
 
     function login() {
@@ -205,6 +206,7 @@ Q: What is the unit of current?
             <div class="card" style="display:flex;align-items:center;gap:10px">
                 <div style="flex:1;min-width:0"><b>المشرف</b><div class="faint ltr" style="text-align:right">${esc(session.user.email)}</div></div>
                 <button class="btn sm ghost" id="out">خروج</button></div>
+            <a class="btn ghost block" href="#/groups" style="margin-bottom:6px">${I('users')} عرض الكروبات والأسماء</a>
             <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${I(s.icon)} ${s.label}</button>`).join('')}</div>
             <div class="section-title"><h3>${I(sec.icon)} ${sec.label} (${items.length})</h3><button class="btn sm" id="add">+ إضافة</button></div>
             ${items.length ? `<div class="stack">${items.map(it => {
@@ -253,6 +255,10 @@ Q: What is the unit of current?
             if (f.t === 'textarea') return `<textarea class="inp" name="${f.k}" ${req}>${esc(v)}</textarea>`;
             if (f.t === 'check') return '';
             if (f.t === 'icon') return `<div class="icon-pick">${window.Icons.SUBJECT.map(([n, t]) => `<label title="${t}"><input type="radio" name="${f.k}" value="${n}" ${(v || 'book') === n ? 'checked' : ''}><span>${I(n, 24)}<small>${t}</small></span></label>`).join('')}</div>`;
+            if (f.t === 'names') return `<input class="inp ltr" name="names_pw" type="password" placeholder="كلمة مرور الأسماء" autocomplete="current-password">
+                ${row.names_enc ? '<button type="button" class="btn sm ghost" id="showNames" style="margin-top:8px">عرض الأسماء الحالية</button>' : ''}
+                <textarea class="inp" name="names" style="min-height:200px;margin-top:8px" placeholder="${row.names_enc ? 'اتركه فارغًا حتى تبقى الأسماء الحالية كما هي' : 'علي حسين كاظم\nفاطمة محمد جاسم'}"></textarea>
+                <div class="faint" style="margin-top:4px">الأسماء تُحفظ مشفرة بكلمة المرور، والطالب يدخل باسمه فقط. تكدر تلصق الأسماء من Excel.</div>`;
             if (f.t === 'lines') return `<textarea class="inp" name="${f.k}" style="min-height:200px" placeholder="علي حسين كاظم\nفاطمة محمد جاسم">${esc((row[f.k] || []).join('\n'))}</textarea>
                 <div class="faint" style="margin-top:4px">تكدر تنسخ الأسماء من ملف Excel أو Word وتلصقها مباشرة.</div>`;
             if (f.t === 'image') return `<input class="inp ltr" name="${f.k}" value="${esc(v)}" placeholder="https://…">
@@ -318,6 +324,12 @@ Q: What is the unit of current?
             try { $f.elements[inp.dataset.img].value = await A.upload(file, 'halls'); toast('تم رفع الصورة'); } catch (e) { toast('فشل الرفع: ' + e.message); }
         });
 
+        const $show = bg.querySelector('#showNames');
+        if ($show) $show.onclick = async () => {
+            try { const key = await window.NameKey.unlock($f.names_pw.value, [row]); $f.names.value = (await window.NameKey.decryptNames(key, row.names_enc)).join('\n'); }
+            catch (e) { toast('كلمة المرور غير صحيحة'); }
+        };
+
         const del = bg.querySelector('#del');
         if (del) del.onclick = async () => {
             if (!confirm('حذف نهائيًا؟' + (sec.table === 'subjects' ? ' ستُحذف كل محاضرات المادة وحصصها في الجدول أيضًا.' : ''))) return;
@@ -329,6 +341,17 @@ Q: What is the unit of current?
             const out = { id: row.id };
             for (const f of fields) {
                 if (f.t === 'files') { out.files = row.files; continue; }
+                if (f.t === 'names') {
+                    const list = $f.names.value.split('\n').map(x => x.replace(/^\s*\d+[.)\-]?\s*/, '').trim()).filter(Boolean);
+                    if (!list.length) continue;   // الأسماء الحالية تبقى
+                    if (!$f.names_pw.value) return toast('اكتب كلمة مرور الأسماء');
+                    let key;
+                    try { key = await window.NameKey.unlock($f.names_pw.value, DB.groups); } catch (e) { return toast('كلمة المرور غير صحيحة'); }
+                    toast('جارٍ تجهيز الأسماء…');
+                    out.keys = []; for (const n of list) out.keys.push(await window.NameKey.keys(n));
+                    out.names_enc = await window.NameKey.encryptNames(key, list);
+                    continue;
+                }
                 if (f.t === 'quiz') {
                     const { quiz, errs } = parseQuiz($f.quiz.value);
                     if (errs.length) return toast(errs[0]);

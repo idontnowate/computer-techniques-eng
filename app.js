@@ -36,8 +36,10 @@
     const dayName = d => (DAYS.find(x => x[0] === +d) || [, 'الجمعة'])[1];
     const fmtTime = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`; };
     const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
-    const MY_GROUP = 'myGroup:v1';
-    const myGroup = () => byId(DB.groups, localStorage.getItem(MY_GROUP)) || null;
+    // الطالب المسجّل على هذا الجهاز: {name, group}
+    const STUDENT = 'student:v1';
+    const student = () => { try { return JSON.parse(localStorage.getItem(STUDENT)); } catch (e) { return null; } };
+    const myGroup = () => { const s = student(); return (s && byId(DB.groups, s.group)) || null; };
     const bySort = (a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name), 'ar');
     const sortGroups = () => [...DB.groups].sort(bySort);
     const sortHalls = () => [...DB.halls].sort(bySort);
@@ -66,18 +68,22 @@
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
         window.scrollTo(0, 0);
+        if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
+        if (page === 'groups') return groups();
+        // باقي الصفحات للطلاب المسجلين فقط (إذا الكروبات مضافة)
+        if (!student() && DB.groups.length) return login();
+        document.body.classList.remove('gated');
+        if (page === 'me' && student()) return me();
         if (page === 'subjects') return subjects();
         if (page === 's' && id) return subject(id);
         if (page === 'l' && id) return lecture(id, sub);
-        if (page === 'groups') return groups();
         if (page === 'timetable') return timetable(id);
         if (page === 'hall' && id) return hall(id);
-        if (page === 'admin') { setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
         return home();
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=5';
+        const s = document.createElement('script'); s.src = 'admin.js?v=6';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -124,12 +130,11 @@
         const g = myGroup(), today = new Date().getDay(), todays = classesOf(today, g && g.id);
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
         $view.innerHTML = `
-            <section class="hero"><h2>أهلًا بك</h2>
+            <section class="hero"><h2>أهلًا ${esc(((student() || {}).name || '').split(' ')[0] || 'بك')}</h2>
             <p>محاضرات الدفعة مع الشرح بالعربي، واختبارات المراجعة، والجدول ومواقع القاعات.</p></section>
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
             ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
             ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
-            ${!g && DB.groups.length > 1 ? '<a class="note" href="#/groups" style="display:block;margin-bottom:8px">اختر كروبك ليظهر جدولك أنت فقط ←</a>' : ''}
             ${todays.length ? `<div class="list">${todays.map(classRow).join('')}</div>` : `<div class="card empty">${DAYS.some(d => d[0] === today) ? 'لا توجد محاضرات اليوم' : 'اليوم عطلة'}</div>`}` : ''}
             <div class="section-title"><h3>${I('book')} المواد</h3><a href="#/subjects">الكل</a></div>
             ${DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>'}
@@ -253,55 +258,119 @@
         show();
     }
 
-    // ===== الأسماء والكروبات =====
-    function groups() {
-        setTab('groups'); setHead('الأسماء والكروبات');
+    // ===== تسجيل الدخول بالاسم =====
+    function login() {
+        setTab(''); setHead(CFG.appName || 'محاضرات الدفعة');
+        document.body.classList.add('gated');
+        $view.innerHTML = `
+            <section class="hero login-hero">
+                <img src="icons/icon-192.png?v=4" alt="" class="login-logo">
+                <h2>أهلًا بك</h2>
+                <p>هذا التطبيق لطلاب قسم هندسة تقنيات الحاسوب. سجّل دخولك باسمك حتى نعرف كروبك ونعرضلك جدولك.</p>
+            </section>
+            <form class="card" id="lf" style="margin-top:14px">
+                <label class="f"><span>اسمك الثلاثي أو الرباعي</span>
+                    <input class="inp" name="n" autocomplete="name" placeholder="مثال: علي حسين كاظم" required></label>
+                <button class="btn block" style="margin-top:14px">دخول</button>
+                <div id="lmsg"></div>
+            </form>
+            <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه). اسمك يُحفظ على جهازك فقط.</p>`;
+        const f = document.getElementById('lf');
+        f.onsubmit = async e => {
+            e.preventDefault();
+            const name = f.n.value.trim().replace(/\s+/g, ' ');
+            const btn = f.querySelector('button'), msg = document.getElementById('lmsg');
+            if (window.NameKey.tokens(name).length < 3) { msg.innerHTML = '<div class="note" style="margin-top:12px">اكتب اسمك الثلاثي على الأقل.</div>'; return; }
+            btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
+            let g = null;
+            try { g = await window.NameKey.find(name, DB.groups); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
+            btn.disabled = false; btn.textContent = 'دخول';
+            if (!g) {
+                if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم غير موجود. جرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
+                    إذا بقي ما يشتغل، راجع ممثل الدفعة.</div>`;
+                return;
+            }
+            localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id }));
+            document.body.classList.remove('gated');
+            toast(`أهلًا ${name.split(' ')[0]}، أنت في ${g.name}`);
+            location.hash = '#/'; route();
+        };
+    }
+
+    // ===== حسابي =====
+    function me() {
+        const st = student(), g = myGroup();
+        setTab('me'); setHead('حسابي');
+        $view.innerHTML = `
+            <section class="hero">
+                <div class="hero-ic">${I('users', 34)}</div>
+                <h2 style="margin-top:8px">${esc(st.name)}</h2>
+                <p>${g ? `${esc(g.name)} · ${(g.keys || []).length} طالب` : 'الكروب غير معروف'}</p>
+                ${g && g.note ? `<p class="faint" style="margin-top:4px">${esc(g.note)}</p>` : ''}
+            </section>
+            <div class="btns" style="margin-top:14px">
+                <a class="btn" href="#/timetable" style="flex:1">${I('cal')} جدولي</a>
+                <button class="btn ghost" id="out">تسجيل الخروج</button>
+            </div>
+            <p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>`;
+        document.getElementById('out').onclick = () => {
+            if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
+            localStorage.removeItem(STUDENT); location.hash = '#/'; route();
+        };
+    }
+
+    // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
+    let namesKey = null, namesCache = null;
+    async function groups() {
+        setTab(''); setHead('الكروبات والأسماء', '#/admin');
+        document.body.classList.remove('gated');
         const list = sortGroups();
         if (!list.length) { $view.innerHTML = '<div class="card empty">لم تُضف الكروبات بعد</div>'; return; }
+        if (!namesKey) {
+            $view.innerHTML = `<form class="card" id="pf">
+                <h3 style="margin-top:0">${I('users')} للمشرف فقط</h3>
+                <p class="muted">قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.</p>
+                <label class="f"><span>كلمة المرور</span><input class="inp ltr" name="p" type="password" autocomplete="current-password" required></label>
+                <button class="btn block" style="margin-top:14px">عرض الأسماء</button></form>`;
+            const f = document.getElementById('pf');
+            f.onsubmit = async e => {
+                e.preventDefault(); const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
+                try { namesKey = await window.NameKey.unlock(f.p.value, list); groups(); }
+                catch (err) { toast('كلمة المرور غير صحيحة'); btn.disabled = false; btn.textContent = 'عرض الأسماء'; }
+            };
+            return;
+        }
+        if (!namesCache) {
+            namesCache = {};
+            for (const g of list) { try { namesCache[g.id] = await window.NameKey.decryptNames(namesKey, g.names_enc); } catch (e) { namesCache[g.id] = []; } }
+        }
         let q = '';
+        const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
         $view.innerHTML = `
-            <div class="search">${ICON.search}<input id="q" type="search" placeholder="اكتب اسمك لتعرف كروبك…" autocomplete="off"></div>
+            <div class="search">${ICON.search}<input id="q" type="search" placeholder="ابحث عن اسم طالب…" autocomplete="off"></div>
             <div id="res"></div>
-            <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${list.reduce((n, g) => n + (g.members || []).length, 0)} طالب</span></div>
-            <div id="groups" class="stack"></div>`;
-        const $res = document.getElementById('res'), $groups = document.getElementById('groups');
-        function drawGroups() {
-            const mine = myGroup();
-            $groups.innerHTML = list.map(g => {
-                const m = g.members || [], isMine = mine && mine.id === g.id;
-                return `<details class="card group ${isMine ? 'mine' : ''}" ${isMine ? 'open' : ''}>
-                    <summary><span class="gname">${esc(g.name)}</span>
-                        ${isMine ? '<span class="badge ok">كروبي</span>' : ''}
-                        <span class="faint">${m.length} طالب</span>${ICON.chev}</summary>
+            <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${total} طالب</span></div>
+            <div class="stack">${list.map(g => {
+                const m = namesCache[g.id] || [];
+                return `<details class="card group">
+                    <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب</span>${ICON.chev}</summary>
                     ${g.note ? `<p class="muted" style="margin:8px 0 0">${rich(g.note)}</p>` : ''}
-                    ${m.length ? `<ol class="names">${m.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء بعد</p>'}
-                    <div class="btns" style="margin-top:10px">
-                        ${isMine ? '<button class="btn sm ghost" data-unset="1">إلغاء الاختيار</button>' : `<button class="btn sm" data-set="${esc(g.id)}">هذا كروبي</button>`}
-                        <a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
+                    ${m.length ? `<ol class="names">${m.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
+                    <div class="btns" style="margin-top:10px"><a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
                 </details>`;
-            }).join('');
-            bind($groups);
-        }
-        function bind(root) {
-            root.querySelectorAll('[data-set]').forEach(b => b.onclick = e => {
-                e.preventDefault(); localStorage.setItem(MY_GROUP, b.dataset.set);
-                toast(`تم: ${byId(DB.groups, b.dataset.set).name} هو كروبك`); drawGroups(); drawRes();
-            });
-            root.querySelectorAll('[data-unset]').forEach(b => b.onclick = e => { e.preventDefault(); localStorage.removeItem(MY_GROUP); drawGroups(); drawRes(); });
-        }
-        function drawRes() {
-            const n = norm(q).replace(/ /g, '');
-            if (n.length < 2) { $res.innerHTML = ''; return; }
+            }).join('')}</div>
+            <div class="btns" style="margin-top:14px"><button class="btn ghost block" id="lock">قفل القائمة</button></div>`;
+        const $res = document.getElementById('res');
+        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; groups(); };
+        document.getElementById('q').oninput = e => {
+            q = norm(e.target.value).replace(/ /g, '');
+            if (q.length < 2) { $res.innerHTML = ''; return; }
             const hits = [];
-            list.forEach(g => (g.members || []).forEach(name => { if (norm(name).replace(/ /g, '').includes(n)) hits.push([name, g]); }));
-            $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 30).map(([name, g]) => `<div class="row">
-                <span class="body"><span class="title">${esc(name)}</span><span class="sub">${esc(g.name)}</span></span>
-                ${myGroup() && myGroup().id === g.id ? '<span class="badge ok">كروبي</span>' : `<button class="btn sm" data-set="${esc(g.id)}">هذا كروبي</button>`}</div>`).join('')}</div>`
-                : '<div class="card empty" style="margin-top:10px">الاسم غير موجود. تأكد من الكتابة أو راجع ممثل الدفعة.</div>';
-            bind($res);
-        }
-        document.getElementById('q').oninput = e => { q = e.target.value; drawRes(); };
-        drawGroups();
+            list.forEach(g => (namesCache[g.id] || []).forEach(n => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, g]); }));
+            $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 40).map(([n, g]) => `<div class="row">
+                <span class="body"><span class="title">${esc(n)}</span><span class="sub">${esc(g.name)}</span></span></div>`).join('')}</div>`
+                : '<div class="card empty" style="margin-top:10px">لا توجد نتائج</div>';
+        };
     }
 
     // ===== الجدول والقاعات =====
