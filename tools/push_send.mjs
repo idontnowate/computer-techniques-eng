@@ -3,7 +3,8 @@
 // يحتاج: SUPABASE_SECRET_KEY (سر بالـ GitHub). مفتاح VAPID الخاص محفوظ بجدول secrets بقاعدة البيانات.
 // npm i --no-save web-push && SUPABASE_SECRET_KEY=... node tools/push_send.mjs [--dry]
 import fs from 'node:fs';
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
+const webpush = createRequire(import.meta.url)('web-push');   // تشتغل ويا كل النسخ
 
 const cfg = fs.readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const URL_ = cfg.match(/supabaseUrl:\s*'([^']+)'/)[1];
@@ -18,11 +19,12 @@ if (!KEY.startsWith('sb_')) H.Authorization = `Bearer ${KEY}`;   // المفات
 async function rest(path, opt = {}) {
     const r = await fetch(`${URL_}/rest/v1/${path}`, { ...opt, headers: { ...H, ...(opt.headers || {}) } });
     if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
-    return r.status === 204 || r.status === 201 ? null : r.json();
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
 }
 const setState = since => DRY ? null : rest('settings', {
-    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({ key: 'push_state', value: { since } })
+    method: 'POST',
+    body: JSON.stringify({ key: 'push_state', value: { since } }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
 });
 
 const [state] = await rest('settings?select=value&key=eq.push_state');
