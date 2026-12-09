@@ -1,0 +1,571 @@
+{
+ "subjects": [
+  {
+   "id": "digital",
+   "name": "التقنيات الرقمية",
+   "name_en": "Digital Techniques",
+   "teacher": "",
+   "emoji": "💻",
+   "color": "#7c5cff",
+   "sort": 1
+  },
+  {
+   "id": "electrical",
+   "name": "الدوائر الكهربائية",
+   "name_en": "Electrical Circuits",
+   "teacher": "",
+   "emoji": "⚡",
+   "color": "#ff8a3d",
+   "sort": 2
+  }
+ ],
+ "lectures": [
+  {
+   "id": "digital-1",
+   "subject_id": "digital",
+   "num": 1,
+   "title": "المقدمة: الكميات الرقمية والتماثلية والنبضات",
+   "title_en": "Introduction: Digital & Analog Quantities, Pulses",
+   "summary": "الفرق بين التماثلي والرقمي، المستويات المنطقية، خصائص النبضة (زمن الصعود والهبوط وعرض النبضة)، الموجات الدورية، والساعة (Clock).",
+   "created_at": "2026-10-05T08:00:00Z",
+   "files": [
+    {
+     "label": "المحاضرة مع الشرح",
+     "url": "content/digital-l1-explained.pdf",
+     "type": "pdf"
+    },
+    {
+     "label": "المحاضرة مع الشرح (PowerPoint)",
+     "url": "content/digital-l1-explained.pptx",
+     "type": "pptx"
+    },
+    {
+     "label": "المحاضرة الأصلية",
+     "url": "content/digital-l1-original.pptx",
+     "type": "pptx"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي الكميات التالية رقمية؟",
+     "q_en": "Which of the following is a digital quantity?",
+     "options": [
+      "درجة حرارة الغرفة خلال اليوم",
+      "عدد الطلاب في القاعة",
+      "سرعة سيارة متغيرة",
+      "شدة الصوت"
+     ],
+     "options_en": [
+      "Room temperature over a day",
+      "Number of students in a hall",
+      "Speed of a moving car",
+      "Sound intensity"
+     ],
+     "answer": 1,
+     "explain": "العدد يأخذ قيمًا منفصلة (Discrete) فهو رقمي، والبقية مستمرة (تماثلية).",
+     "explain_en": "A count takes discrete values, so it is digital; the others are continuous (analog)."
+    },
+    {
+     "q": "ما هو الـ bit؟",
+     "q_en": "What is a bit?",
+     "options": [
+      "رقم ثنائي واحد (0 أو 1)",
+      "8 أرقام ثنائية",
+      "وحدة قياس الجهد",
+      "نبضة ساعة"
+     ],
+     "options_en": [
+      "A single binary digit (0 or 1)",
+      "8 binary digits",
+      "A unit of voltage",
+      "A clock pulse"
+     ],
+     "answer": 0,
+     "explain": "Bit اختصار Binary digit، وقيمته 0 أو 1.",
+     "explain_en": "Bit stands for binary digit: 0 or 1."
+    },
+    {
+     "q": "في CMOS (جهد 5V)، الجهد 0.3V يمثل:",
+     "q_en": "For 5 V CMOS, a voltage of 0.3 V represents:",
+     "options": [
+      "HIGH (1)",
+      "LOW (0)",
+      "منطقة غير مسموحة",
+      "نبضة"
+     ],
+     "options_en": [
+      "HIGH (1)",
+      "LOW (0)",
+      "Invalid region",
+      "A pulse"
+     ],
+     "answer": 1,
+     "explain": "0.3V أقل من حد LOW الأقصى (1.5V) فهو 0.",
+     "explain_en": "0.3 V is below VL(max) = 1.5 V, so it is LOW."
+    },
+    {
+     "q": "زمن الصعود (Rise time) يقاس بين:",
+     "q_en": "Rise time is measured between:",
+     "options": [
+      "0% و 100% من السعة",
+      "10% و 90% من السعة",
+      "50% و 50% من السعة",
+      "بداية ونهاية النبضة"
+     ],
+     "options_en": [
+      "0% and 100% of amplitude",
+      "10% and 90% of amplitude",
+      "50% and 50% of amplitude",
+      "Start and end of the pulse"
+     ],
+     "answer": 1,
+     "explain": "tr = الزمن من 10% إلى 90% على الحافة الأمامية.",
+     "explain_en": "tr is the time from 10% to 90% on the leading edge."
+    },
+    {
+     "q": "عرض النبضة (Pulse width) يقاس عند:",
+     "q_en": "Pulse width is measured at:",
+     "options": [
+      "10% من السعة",
+      "90% من السعة",
+      "50% من السعة",
+      "القمة"
+     ],
+     "options_en": [
+      "10% of amplitude",
+      "90% of amplitude",
+      "50% of amplitude",
+      "The peak"
+     ],
+     "answer": 2,
+     "explain": "tw بين نقطتي 50% على الحافتين الأمامية والخلفية.",
+     "explain_en": "tw is between the 50% points of the leading and trailing edges."
+    },
+    {
+     "q": "موجة ترددها 2 kHz وعرض نبضتها 0.1 ms. دورة العمل (Duty cycle) =",
+     "q_en": "A waveform has f = 2 kHz and tw = 0.1 ms. The duty cycle is:",
+     "options": [
+      "10%",
+      "20%",
+      "50%",
+      "5%"
+     ],
+     "options_en": [
+      "10%",
+      "20%",
+      "50%",
+      "5%"
+     ],
+     "answer": 1,
+     "explain": "T = 1/2000 = 0.5 ms، و D = 0.1/0.5 × 100 = 20%.",
+     "explain_en": "T = 1/2000 = 0.5 ms, D = 0.1/0.5 × 100 = 20%."
+    },
+    {
+     "q": "وظيفة إشارة الساعة (Clock) هي:",
+     "q_en": "The function of the clock waveform is to:",
+     "options": [
+      "تخزين البيانات",
+      "مزامنة (توقيت) عمل أجزاء النظام",
+      "تحويل التماثلي إلى رقمي",
+      "تكبير الإشارة"
+     ],
+     "options_en": [
+      "Store data",
+      "Synchronize the system's operations",
+      "Convert analog to digital",
+      "Amplify the signal"
+     ],
+     "answer": 1,
+     "explain": "الساعة موجة دورية تُزامن (Synchronizes) كل العمليات في النظام الرقمي.",
+     "explain_en": "The clock is a periodic waveform that synchronizes all operations in a digital system."
+    },
+    {
+     "q": "الحافة الأمامية (Leading edge) للنبضة الموجبة هي:",
+     "q_en": "The leading edge of a positive pulse is:",
+     "options": [
+      "الحافة الصاعدة",
+      "الحافة الهابطة",
+      "القمة",
+      "الخط الأساسي"
+     ],
+     "options_en": [
+      "The rising edge",
+      "The falling edge",
+      "The top",
+      "The baseline"
+     ],
+     "answer": 0,
+     "explain": "في النبضة الموجبة تكون الحافة الأمامية صاعدة والخلفية هابطة.",
+     "explain_en": "In a positive-going pulse the leading edge rises and the trailing edge falls."
+    }
+   ]
+  },
+  {
+   "id": "digital-2",
+   "subject_id": "digital",
+   "num": 2,
+   "title": "أنظمة العد والتحويل بينها",
+   "title_en": "Number Systems & Conversions",
+   "summary": "النظام العشري والثنائي، MSB و LSB، التحويل من ثنائي إلى عشري وبالعكس (الأعداد الصحيحة والكسور).",
+   "created_at": "2026-10-12T08:00:00Z",
+   "files": [
+    {
+     "label": "المحاضرة مع الشرح",
+     "url": "content/digital-l2-explained.pdf",
+     "type": "pdf"
+    },
+    {
+     "label": "المحاضرة مع الشرح (PowerPoint)",
+     "url": "content/digital-l2-explained.pptx",
+     "type": "pptx"
+    },
+    {
+     "label": "المحاضرة الأصلية",
+     "url": "content/digital-l2-original.pptx",
+     "type": "pptx"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أساس (Base) النظام الثنائي هو:",
+     "q_en": "The base of the binary system is:",
+     "options": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ],
+     "options_en": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ],
+     "answer": 0,
+     "explain": "الثنائي يستخدم رقمين فقط: 0 و 1.",
+     "explain_en": "Binary uses only two digits: 0 and 1."
+    },
+    {
+     "q": "(11010)₂ بالعشري =",
+     "q_en": "(11010)₂ in decimal is:",
+     "options": [
+      "24",
+      "26",
+      "28",
+      "22"
+     ],
+     "options_en": [
+      "24",
+      "26",
+      "28",
+      "22"
+     ],
+     "answer": 1,
+     "explain": "16 + 8 + 0 + 2 + 0 = 26",
+     "explain_en": "16 + 8 + 0 + 2 + 0 = 26"
+    },
+    {
+     "q": "(101.11)₂ بالعشري =",
+     "q_en": "(101.11)₂ in decimal is:",
+     "options": [
+      "5.11",
+      "5.5",
+      "5.75",
+      "6.75"
+     ],
+     "options_en": [
+      "5.11",
+      "5.5",
+      "5.75",
+      "6.75"
+     ],
+     "answer": 2,
+     "explain": "4 + 1 + 0.5 + 0.25 = 5.75",
+     "explain_en": "4 + 1 + 0.5 + 0.25 = 5.75"
+    },
+    {
+     "q": "(45)₁₀ بالثنائي =",
+     "q_en": "(45)₁₀ in binary is:",
+     "options": [
+      "101101",
+      "110101",
+      "101011",
+      "100101"
+     ],
+     "options_en": [
+      "101101",
+      "110101",
+      "101011",
+      "100101"
+     ],
+     "answer": 0,
+     "explain": "32 + 8 + 4 + 1 = 45 → 101101",
+     "explain_en": "32 + 8 + 4 + 1 = 45 → 101101"
+    },
+    {
+     "q": "(0.625)₁₀ بالثنائي =",
+     "q_en": "(0.625)₁₀ in binary is:",
+     "options": [
+      "0.011",
+      "0.101",
+      "0.110",
+      "0.111"
+     ],
+     "options_en": [
+      "0.011",
+      "0.101",
+      "0.110",
+      "0.111"
+     ],
+     "answer": 1,
+     "explain": "0.625×2=1.25→1، 0.25×2=0.5→0، 0.5×2=1→1 ⇒ 0.101",
+     "explain_en": "0.625×2=1.25→1, 0.25×2=0.5→0, 0.5×2=1→1 ⇒ 0.101"
+    },
+    {
+     "q": "الـ MSB هو:",
+     "q_en": "The MSB is:",
+     "options": [
+      "أقصى بت على اليمين",
+      "أقصى بت على اليسار (أكبر وزن)",
+      "بت الإشارة دائمًا",
+      "أول بت بعد الفارزة"
+     ],
+     "options_en": [
+      "The rightmost bit",
+      "The leftmost bit (highest weight)",
+      "Always the sign bit",
+      "The first bit after the point"
+     ],
+     "answer": 1,
+     "explain": "Most Significant Bit: البت ذو أكبر وزن، على اليسار.",
+     "explain_en": "Most Significant Bit: the leftmost bit, with the highest weight."
+    },
+    {
+     "q": "(11001101)₂ بالعشري =",
+     "q_en": "(11001101)₂ in decimal is:",
+     "options": [
+      "205",
+      "201",
+      "221",
+      "189"
+     ],
+     "options_en": [
+      "205",
+      "201",
+      "221",
+      "189"
+     ],
+     "answer": 0,
+     "explain": "128+64+8+4+1 = 205",
+     "explain_en": "128+64+8+4+1 = 205"
+    },
+    {
+     "q": "لماذا يستخدم النظام السداسي عشر الحروف A إلى F؟",
+     "q_en": "Why does hexadecimal use the letters A to F?",
+     "options": [
+      "للزينة",
+      "لتمثيل القيم 10 إلى 15 برمز واحد",
+      "لأنها أسهل في الحفظ",
+      "لتمثيل الإشارة السالبة"
+     ],
+     "options_en": [
+      "For decoration",
+      "To represent values 10–15 with one symbol",
+      "They are easier to memorize",
+      "To represent negative numbers"
+     ],
+     "answer": 1,
+     "explain": "الأساس 16 يحتاج 16 رمزًا، والأرقام 0–9 عشرة فقط.",
+     "explain_en": "Base 16 needs 16 symbols; digits 0–9 give only ten."
+    }
+   ]
+  },
+  {
+   "id": "electrical-1",
+   "subject_id": "electrical",
+   "num": 1,
+   "title": "الفصل الأول: المفاهيم الأساسية",
+   "title_en": "Chapter 1: Basic Concepts",
+   "summary": "الشحنة والتيار والجهد والقدرة والطاقة، العناصر الفعالة والخاملة، قانون أوم، الدائرة القصيرة والمفتوحة، وقانونا كيرشوف KCL و KVL.",
+   "created_at": "2026-10-14T08:00:00Z",
+   "files": [
+    {
+     "label": "الفصل مع الشرح",
+     "url": "content/electrical-ch1-explained.pdf",
+     "type": "pdf"
+    },
+    {
+     "label": "الفصل الأصلي",
+     "url": "content/electrical-ch1-original.pdf",
+     "type": "pdf"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي العناصر التالية عنصر فعّال (Active)؟",
+     "q_en": "Which of the following is an active element?",
+     "options": [
+      "المقاومة",
+      "المتسعة",
+      "البطارية",
+      "الملف"
+     ],
+     "options_en": [
+      "Resistor",
+      "Capacitor",
+      "Battery",
+      "Inductor"
+     ],
+     "answer": 2,
+     "explain": "العنصر الفعال يولّد طاقة (بطارية، مولد، Op-amp).",
+     "explain_en": "Active elements can generate energy (battery, generator, op-amp)."
+    },
+    {
+     "q": "تيار 3A يمر لمدة 5 دقائق. الشحنة =",
+     "q_en": "A 3 A current flows for 5 minutes. The charge is:",
+     "options": [
+      "15 C",
+      "900 C",
+      "300 C",
+      "180 C"
+     ],
+     "options_en": [
+      "15 C",
+      "900 C",
+      "300 C",
+      "180 C"
+     ],
+     "answer": 1,
+     "explain": "t = 300 s، q = It = 3 × 300 = 900 C",
+     "explain_en": "t = 300 s, q = It = 3 × 300 = 900 C"
+    },
+    {
+     "q": "مصباح 60W يعمل 5 ساعات. الطاقة =",
+     "q_en": "A 60 W lamp runs for 5 hours. The energy is:",
+     "options": [
+      "300 Wh",
+      "12 Wh",
+      "65 Wh",
+      "3000 Wh"
+     ],
+     "options_en": [
+      "300 Wh",
+      "12 Wh",
+      "65 Wh",
+      "3000 Wh"
+     ],
+     "answer": 0,
+     "explain": "W = P·t = 60 × 5 = 300 Wh = 1.08 MJ",
+     "explain_en": "W = P·t = 60 × 5 = 300 Wh = 1.08 MJ"
+    },
+    {
+     "q": "مقاومة 2kΩ يمر فيها 5mA. الجهد عليها =",
+     "q_en": "A 2 kΩ resistor carries 5 mA. Its voltage is:",
+     "options": [
+      "0.4 V",
+      "2.5 V",
+      "10 V",
+      "100 V"
+     ],
+     "options_en": [
+      "0.4 V",
+      "2.5 V",
+      "10 V",
+      "100 V"
+     ],
+     "answer": 2,
+     "explain": "V = IR = 5×10⁻³ × 2×10³ = 10 V",
+     "explain_en": "V = IR = 5×10⁻³ × 2×10³ = 10 V"
+    },
+    {
+     "q": "الدائرة المفتوحة (Open circuit) تعني:",
+     "q_en": "An open circuit means:",
+     "options": [
+      "R = 0 و v = 0",
+      "R = ∞ و i = 0",
+      "R = 1Ω",
+      "i = ∞"
+     ],
+     "options_en": [
+      "R = 0 and v = 0",
+      "R = ∞ and i = 0",
+      "R = 1 Ω",
+      "i = ∞"
+     ],
+     "answer": 1,
+     "explain": "المفتوحة: مقاومة لا نهائية فلا يمر تيار. القصيرة: R = 0 فالجهد صفر.",
+     "explain_en": "Open: infinite resistance, so no current. Short: R = 0, so zero voltage."
+    },
+    {
+     "q": "قانون كيرشوف للتيار KCL ينص على أن:",
+     "q_en": "Kirchhoff's current law (KCL) states that:",
+     "options": [
+      "مجموع الجهود في مسار مغلق = صفر",
+      "المجموع الجبري للتيارات الداخلة لعقدة = صفر",
+      "V = IR",
+      "P = VI"
+     ],
+     "options_en": [
+      "The sum of voltages around a loop is zero",
+      "The algebraic sum of currents entering a node is zero",
+      "V = IR",
+      "P = VI"
+     ],
+     "answer": 1,
+     "explain": "KCL للعقد (التيارات)، و KVL للمسارات المغلقة (الجهود).",
+     "explain_en": "KCL is about currents at a node; KVL is about voltages around a loop."
+    },
+    {
+     "q": "مصدر 12V على التوالي مع 4Ω و 2Ω. التيار =",
+     "q_en": "A 12 V source is in series with 4 Ω and 2 Ω. The current is:",
+     "options": [
+      "1 A",
+      "2 A",
+      "3 A",
+      "6 A"
+     ],
+     "options_en": [
+      "1 A",
+      "2 A",
+      "3 A",
+      "6 A"
+     ],
+     "answer": 1,
+     "explain": "12 = (4 + 2)·I ⇒ I = 2 A، والجهود 8V و 4V.",
+     "explain_en": "12 = (4 + 2)·I ⇒ I = 2 A; the voltages are 8 V and 4 V."
+    },
+    {
+     "q": "الموصلية (Conductance) لمقاومة 2kΩ =",
+     "q_en": "The conductance of a 2 kΩ resistor is:",
+     "options": [
+      "0.5 mS",
+      "2 mS",
+      "0.5 S",
+      "2000 S"
+     ],
+     "options_en": [
+      "0.5 mS",
+      "2 mS",
+      "0.5 S",
+      "2000 S"
+     ],
+     "answer": 0,
+     "explain": "G = 1/R = 1/2000 = 0.5 mS (وحدتها السيمنز).",
+     "explain_en": "G = 1/R = 1/2000 = 0.5 mS (unit: siemens)."
+    }
+   ]
+  }
+ ],
+ "announcements": [
+  {
+   "id": "welcome",
+   "title": "أهلًا بكم في تطبيق محاضرات الدفعة 👋",
+   "body": "هنا تجدون **كل المحاضرات مع شرحها بالعربي**، واختبارات قصيرة بعد كل محاضرة، وأسماء الكروبات، والجدول الأسبوعي ومواقع القاعات.\nابحثوا عن أسمائكم في صفحة الكروبات واضغطوا «هذا كروبي» حتى يظهر جدولكم في الرئيسية.\nأضيفوا التطبيق للشاشة الرئيسية حتى يفتح بسرعة وبدون إنترنت.",
+   "pinned": true,
+   "created_at": "2026-10-15T08:00:00Z"
+  }
+ ],
+ "groups": [],
+ "halls": [],
+ "timetable": []
+}

@@ -1,10 +1,9 @@
-# نشر الواجهة (مجلد web) على GitHub Pages تلقائياً عند كل تحديث على main
+# نشر التطبيق على GitHub Pages تلقائيًا عند كل تحديث على main
 name: Deploy site
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +26,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
