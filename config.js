@@ -6,8 +6,8 @@
  * الحماية من قواعد الصلاحيات في supabase/schema.sql (الطلاب يقرؤون فقط، والمشرف وحده يعدّل).
  */
 window.APP_CONFIG = {
-    supabaseUrl: '',
-    supabaseKey: '',
+    supabaseUrl: 'https://elkcqrlyodvxaybzewax.supabase.co',
+    supabaseKey: 'sb_publishable_Nwe1Wp0biFL39XNwXTMWkw_GEwFxyP-',
     storageBucket: 'lectures',
     appName: 'محاضرات الدفعة'
 };

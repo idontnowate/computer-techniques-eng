@@ -64,13 +64,19 @@
         out.lectures.forEach(l => { l.files = l.files || []; l.quiz = l.quiz || []; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
         out.admins = Array.isArray(d && d.admins) ? d.admins : [];   // بصمات أسماء المشرفين
+        out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)
         return out;
     }
 
     // يرجع المحتوى: من الجهاز فورًا إن وُجد، ثم يحدّثه من المصدر (onFresh)
     async function load(onFresh) {
         const cached = readCache();
-        const fresh = (configured() ? fetchRemote() : fetchSeed()).then(d => {
+        // إذا قاعدة البيانات بعدها فارغة (قبل الاستيراد) أو ما جاهزة، نعرض المحتوى من seed.json حتى ما يطلع التطبيق فارغ
+        const seed = () => fetchSeed().then(d => ({ ...d, fromSeed: true }));
+        const src = configured()
+            ? fetchRemote().then(d => (d.subjects.length || d.groups.length) ? d : seed()).catch(seed)
+            : seed();
+        const fresh = src.then(d => {
             d = normalize(d); writeCache(d); return d;
         });
         if (cached) {

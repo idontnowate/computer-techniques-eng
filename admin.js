@@ -214,7 +214,7 @@ Q: What is the unit of current?
                 return `<div class="admin-item"><div class="body"><div style="font-weight:600">${esc(a)}</div><div class="faint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b)}</div></div>
                 <button class="btn sm ghost" data-edit="${esc(it.id)}">تعديل</button></div>`;
             }).join('')}</div>` : `<div class="card empty">لا يوجد شيء بعد${tab === 'subjects' ? '. ابدأ بإضافة مادة.' : ''}</div>`}
-            ${!DB.subjects.length ? `<div class="note" style="margin-top:14px"><b>بداية سريعة:</b> انقل المحتوى التجريبي (المواد والمحاضرات الحالية مع اختباراتها) إلى قاعدة البيانات بضغطة واحدة.
+            ${DB.fromSeed ? `<div class="note" style="margin-top:14px"><b>قاعدة البيانات فارغة:</b> اللي تشوفه هسه من الملف التجريبي. انقله (المواد، المحاضرات، الكروبات، القاعات، الجدول) إلى قاعدة البيانات بضغطة واحدة قبل ما تعدل أي شي.
                 <div style="margin-top:8px"><button class="btn sm" id="seed">استيراد المحتوى الأولي</button></div></div>` : ''}`;
         $root.querySelector('#out').onclick = async () => { await A.signOut(); toast('تم تسجيل الخروج'); render($root, DB, reload); };
         $root.querySelectorAll('.chips button').forEach(b => b.onclick = () => { tab = b.dataset.k; panel(session); });
