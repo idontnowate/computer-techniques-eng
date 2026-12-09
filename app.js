@@ -5,7 +5,8 @@
  * #/s/<id>           محاضرات مادة
  * #/l/<id>           محاضرة: الملفات والاختبار
  * #/groups           الأسماء والكروبات (ابحث عن اسمك لتعرف كروبك)
- * #/timetable/<gid>  الجدول الأسبوعي حسب الكروب + القاعات
+ * #/timetable/<gid>  الجدول الأسبوعي حسب الكروب
+ * #/halls            القاعات والمختبرات حسب البناية
  * #/hall/<id>        موقع قاعة ومحاضراتها
  * #/admin            لوحة المشرف (admin.js)
  */
@@ -80,12 +81,13 @@
         if (page === 's' && id) return subject(id);
         if (page === 'l' && id) return lecture(id, sub);
         if (page === 'timetable') return timetable(id);
+        if (page === 'halls') return halls();
         if (page === 'hall' && id) return hall(id);
         return home();
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=7';
+        const s = document.createElement('script'); s.src = 'admin.js?v=8';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -384,9 +386,9 @@
         };
     }
 
-    // ===== الجدول والقاعات =====
+    // ===== الجدول =====
     function timetable(groupId) {
-        setTab('timetable'); setHead('الجدول والقاعات');
+        setTab('timetable'); setHead('الجدول الأسبوعي');
         const gs = sortGroups();
         let gid = groupId && byId(DB.groups, groupId) ? groupId : (myGroup() ? myGroup().id : '');
         const today = new Date().getDay();
@@ -394,12 +396,7 @@
         $view.innerHTML = `
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
             <div class="seg days" id="days"></div>
-            <div id="classes"></div>
-            <div class="section-title"><h3>${I('pin')} القاعات</h3></div>
-            ${DB.halls.length ? `<div class="list">${sortHalls().map(h => `<a class="row" href="#/hall/${esc(h.id)}">
-                <span class="hall-ic">${ICON.pin}</span>
-                <span class="body"><span class="title">${esc(h.name)}</span><span class="sub">${esc([h.building, h.floor].filter(Boolean).join(' · ') || h.location || '')}</span></span>
-                ${ICON.chev}</a>`).join('')}</div>` : '<div class="card empty">لم تُضف القاعات بعد</div>'}`;
+            <div id="classes"></div>`;
         function draw() {
             const $g = document.getElementById('gchips');
             if ($g) {
@@ -416,11 +413,40 @@
         draw();
     }
 
+    // ===== القاعات =====
+    const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
+        <span class="hall-ic">${ICON.pin}</span>
+        <span class="body"><span class="title">${esc(h.name)}</span><span class="sub">${esc(h.floor || h.location || 'الموقع غير محدد بعد')}</span></span>
+        ${ICON.chev}</a>`;
+    function halls() {
+        setTab('halls'); setHead('القاعات والمختبرات');
+        if (!DB.halls.length) { $view.innerHTML = '<div class="card empty">لم تُضف القاعات بعد</div>'; return; }
+        // تجميع حسب البناية، والقاعات بلا بناية بالأخير
+        const groups = [];
+        sortHalls().forEach(h => {
+            const k = h.building || '';
+            let g = groups.find(x => x[0] === k); if (!g) groups.push(g = [k, []]); g[1].push(h);
+        });
+        groups.sort((a, b) => (!a[0]) - (!b[0]) || a[0].localeCompare(b[0], 'ar'));
+        $view.innerHTML = `
+            <div class="search">${ICON.search}<input id="hq" type="search" placeholder="ابحث عن قاعة أو مختبر…" autocomplete="off"></div>
+            <div id="hlist"></div>`;
+        const $q = document.getElementById('hq'), $l = document.getElementById('hlist');
+        const draw = () => {
+            const q = norm($q.value).replace(/ /g, '');
+            const hit = h => !q || norm([h.name, h.building, h.floor].filter(Boolean).join(' ')).replace(/ /g, '').includes(q);
+            const html = groups.map(([b, hs]) => [b, hs.filter(hit)]).filter(x => x[1].length)
+                .map(([b, hs]) => `<div class="section-title"><h3>${I('pin')} ${esc(b || 'قاعات أخرى')}</h3></div><div class="list">${hs.map(hallRow).join('')}</div>`).join('');
+            $l.innerHTML = html || '<div class="card empty">لا توجد نتائج</div>';
+        };
+        $q.oninput = draw; draw();
+    }
+
     function hall(id) {
         const h = byId(DB.halls, id);
-        setTab('timetable');
-        if (!h) { setHead('القاعة', '#/timetable'); $view.innerHTML = '<div class="card empty">القاعة غير موجودة</div>'; return; }
-        setHead(h.name, '#/timetable');
+        setTab('halls');
+        if (!h) { setHead('القاعة', '#/halls'); $view.innerHTML = '<div class="card empty">القاعة غير موجودة</div>'; return; }
+        setHead(h.name, '#/halls');
         const here = DB.timetable.filter(c => String(c.hall_id) === String(h.id))
             .sort((a, b) => DAYS.findIndex(d => d[0] === +a.day) - DAYS.findIndex(d => d[0] === +b.day) || String(a.start_time).localeCompare(String(b.start_time)));
         const byDay = DAYS.map(([d, n]) => [n, here.filter(c => +c.day === d)]).filter(x => x[1].length);
