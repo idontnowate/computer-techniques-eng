@@ -45,15 +45,16 @@
         return [full, three];
     }
 
-    // يبحث عن الاسم في الكروبات: يرجع الكروب أو null
-    async function find(name, groups) {
+    const hit = (k, full, three) => k[0] === full || (k[1] && (k[1] === full || k[1] === three));
+    // يبحث عن الاسم: يرجع { group, admin } — group = null إذا الاسم غير موجود
+    async function match(name, groups, admins) {
         const [full, three] = await keys(name);
-        if (!full) return null;
-        for (const g of groups) for (const k of (g.keys || [])) {
-            if (k[0] === full || (k[1] && (k[1] === full || k[1] === three))) return g;
-        }
-        return null;
+        if (!full) return { group: null, admin: false };
+        let group = null;
+        for (const g of groups) { if ((g.keys || []).some(k => hit(k, full, three))) { group = g; break; } }
+        return { group, admin: !!group && (admins || []).some(k => hit(k, full, three)) };
     }
+    async function find(name, groups) { return (await match(name, groups)).group; }
 
     // ===== قائمة الأسماء المشفرة (للمشرف فقط) =====
     // كل كروب فيه names_enc = base64(iv[12] + AES-GCM(JSON الأسماء))، والمفتاح من كلمة مرور المشرف
@@ -87,5 +88,5 @@
         return key;
     }
 
-    window.NameKey = { tokens, keys, find, unlock, decryptNames, encryptNames };
+    window.NameKey = { tokens, keys, find, match, unlock, decryptNames, encryptNames };
 })();

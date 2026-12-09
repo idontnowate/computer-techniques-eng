@@ -60,6 +60,7 @@
         TABLES.forEach(t => { out[t] = Array.isArray(d && d[t]) ? d[t] : []; });
         out.lectures.forEach(l => { l.files = l.files || []; l.quiz = l.quiz || []; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
+        out.admins = Array.isArray(d && d.admins) ? d.admins : [];   // بصمات أسماء المشرفين
         return out;
     }
 

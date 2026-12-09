@@ -3,10 +3,10 @@
  * - ملفات المحاضرات (content/ وملفات Supabase Storage): تُحفظ بعد أول فتح، فتفتح لاحقًا بدون إنترنت.
  * - طلبات قاعدة البيانات وتسجيل الدخول في Supabase لا تُحفظ (data.js يحفظ آخر نسخة بنفسه).
  */
-const CACHE = 'lectures-app-v6';
+const CACHE = 'lectures-app-v7';
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
-    './', 'index.html', 'style.css?v=6', 'config.js?v=6', 'data.js?v=6', 'icons.js?v=6', 'names.js?v=6', 'app.js?v=6', 'admin.js?v=6',
+    './', 'index.html', 'style.css?v=7', 'config.js?v=7', 'data.js?v=7', 'icons.js?v=7', 'names.js?v=7', 'app.js?v=7', 'admin.js?v=7',
     'data/seed.json', 'manifest.webmanifest', 'vendor/supabase-js-2.45.4.js',
     'icons/icon-192.png?v=4', 'icons/icon-512.png?v=4', 'icons/apple-touch-icon.png?v=4', 'icons/favicon-64.png?v=4',
     'fonts/plex-arabic-400.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-arabic-700.woff2',

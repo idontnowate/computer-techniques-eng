@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
     <div class="wrap">
@@ -22,7 +22,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
             </button>
             <h1 id="title">محاضرات الدفعة</h1>
-            <a class="icon-btn" href="#/admin" aria-label="لوحة المشرف" title="لوحة المشرف">
+            <a class="icon-btn" id="adminBtn" hidden href="#/admin" aria-label="لوحة المشرف" title="لوحة المشرف">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
             </a>
         </header>
@@ -48,11 +48,11 @@
         </a>
     </nav>
 
-    <script src="config.js?v=6"></script>
-    <script src="data.js?v=6"></script>
-    <script src="icons.js?v=6"></script>
-    <script src="names.js?v=6"></script>
-    <script src="app.js?v=6"></script>
+    <script src="config.js?v=7"></script>
+    <script src="data.js?v=7"></script>
+    <script src="icons.js?v=7"></script>
+    <script src="names.js?v=7"></script>
+    <script src="app.js?v=7"></script>
     <script>
         if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
     </script>

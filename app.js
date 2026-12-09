@@ -68,6 +68,8 @@
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
         window.scrollTo(0, 0);
+        // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
+        document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
         if (page === 'groups') return groups();
         // باقي الصفحات للطلاب المسجلين فقط (إذا الكروبات مضافة)
@@ -83,7 +85,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=6';
+        const s = document.createElement('script'); s.src = 'admin.js?v=7';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -282,17 +284,17 @@
             const btn = f.querySelector('button'), msg = document.getElementById('lmsg');
             if (window.NameKey.tokens(name).length < 3) { msg.innerHTML = '<div class="note" style="margin-top:12px">اكتب اسمك الثلاثي على الأقل.</div>'; return; }
             btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
-            let g = null;
-            try { g = await window.NameKey.find(name, DB.groups); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
+            let g = null, admin = false;
+            try { ({ group: g, admin } = await window.NameKey.match(name, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
             btn.disabled = false; btn.textContent = 'دخول';
             if (!g) {
                 if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم غير موجود. جرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
                     إذا بقي ما يشتغل، راجع ممثل الدفعة.</div>`;
                 return;
             }
-            localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id }));
+            localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id, admin }));
             document.body.classList.remove('gated');
-            toast(`أهلًا ${name.split(' ')[0]}، أنت في ${g.name}`);
+            toast(`أهلًا ${name.split(' ')[0]}، أنت في ${g.name}${admin ? ' (مشرف)' : ''}`);
             location.hash = '#/'; route();
         };
     }
@@ -308,34 +310,43 @@
                 <p>${g ? `${esc(g.name)} · ${(g.keys || []).length} طالب` : 'الكروب غير معروف'}</p>
                 ${g && g.note ? `<p class="faint" style="margin-top:4px">${esc(g.note)}</p>` : ''}
             </section>
+            ${st.admin ? `<div class="card" style="margin-top:14px"><span class="badge ok">مشرف</span>
+                <div class="btns" style="margin-top:10px"><a class="btn" href="#/groups" style="flex:1">${I('users')} الكروبات والأسماء</a>
+                <a class="btn ghost" href="#/admin">لوحة المشرف</a></div></div>` : ''}
             <div class="btns" style="margin-top:14px">
                 <a class="btn" href="#/timetable" style="flex:1">${I('cal')} جدولي</a>
                 <button class="btn ghost" id="out">تسجيل الخروج</button>
             </div>
-            <p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>`;
+            ${st.admin ? '' : '<p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>'}`;
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
-            localStorage.removeItem(STUDENT); location.hash = '#/'; route();
+            localStorage.removeItem(STUDENT); localStorage.removeItem(NAMES_PW); namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
     }
 
     // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
+    const NAMES_PW = 'namesPw:v1';   // كلمة مرور الأسماء محفوظة على جهاز المشرف فقط (إذا اختار)
     let namesKey = null, namesCache = null;
     async function groups() {
         setTab(''); setHead('الكروبات والأسماء', '#/admin');
         document.body.classList.remove('gated');
         const list = sortGroups();
         if (!list.length) { $view.innerHTML = '<div class="card empty">لم تُضف الكروبات بعد</div>'; return; }
+        if (!namesKey && localStorage.getItem(NAMES_PW)) {
+            $view.innerHTML = '<div class="empty">جارٍ فتح القائمة…</div>';
+            try { namesKey = await window.NameKey.unlock(localStorage.getItem(NAMES_PW), list); } catch (e) { localStorage.removeItem(NAMES_PW); }
+        }
         if (!namesKey) {
             $view.innerHTML = `<form class="card" id="pf">
                 <h3 style="margin-top:0">${I('users')} للمشرف فقط</h3>
                 <p class="muted">قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.</p>
                 <label class="f"><span>كلمة المرور</span><input class="inp ltr" name="p" type="password" autocomplete="current-password" required></label>
+                <label class="check" style="margin-top:10px"><input type="checkbox" name="r" ${(student() || {}).admin ? 'checked' : ''}> تذكرها على هذا الجهاز</label>
                 <button class="btn block" style="margin-top:14px">عرض الأسماء</button></form>`;
             const f = document.getElementById('pf');
             f.onsubmit = async e => {
                 e.preventDefault(); const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
-                try { namesKey = await window.NameKey.unlock(f.p.value, list); groups(); }
+                try { namesKey = await window.NameKey.unlock(f.p.value, list); if (f.r.checked) localStorage.setItem(NAMES_PW, f.p.value); groups(); }
                 catch (err) { toast('كلمة المرور غير صحيحة'); btn.disabled = false; btn.textContent = 'عرض الأسماء'; }
             };
             return;
@@ -361,7 +372,7 @@
             }).join('')}</div>
             <div class="btns" style="margin-top:14px"><button class="btn ghost block" id="lock">قفل القائمة</button></div>`;
         const $res = document.getElementById('res');
-        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; groups(); };
+        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); groups(); };
         document.getElementById('q').oninput = e => {
             q = norm(e.target.value).replace(/ /g, '');
             if (q.length < 2) { $res.innerHTML = ''; return; }
