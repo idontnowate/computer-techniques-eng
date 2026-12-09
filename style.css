@@ -421,3 +421,9 @@ html[data-theme="light"] .btn.ghost svg { color: var(--accent-text) }
 .boot i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); animation: boot 1s ease-in-out infinite }
 .boot i:nth-child(2) { animation-delay: .15s } .boot i:nth-child(3) { animation-delay: .3s }
 @keyframes boot { 0%, 100% { opacity: .25; transform: scale(.7) } 50% { opacity: 1; transform: scale(1) } }
+
+/* التنبيهات وسياسة الخصوصية */
+.seg.busy { opacity: .5; pointer-events: none }
+.install.push .ic { background: linear-gradient(135deg, #f59e0b, #f97316) }
+.privacy-link .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.08) }
+html[data-theme="light"] .privacy-link .ic { background: rgba(0,0,0,.06) }

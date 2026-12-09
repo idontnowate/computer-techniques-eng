@@ -1,0 +1,29 @@
+# نسخة احتياطية أسبوعية من قاعدة البيانات وملفات المحاضرات إلى مجلد backups/
+# (كل نسخة قديمة تبقى بتاريخ الـ commits). للاسترجاع: tools/restore.py
+name: Backup
+
+on:
+  schedule:
+    - cron: '17 21 * * 4'   # كل خميس 12:17 بالليل بتوقيت بغداد
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/backup.py
+      - name: Commit
+        run: |
+          git add backups
+          if git diff --cached --quiet; then echo "ماكو تغيير"; exit 0; fi
+          git -c user.name="CTE backup" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "نسخة احتياطية $(date -u +%F)"
+          git push

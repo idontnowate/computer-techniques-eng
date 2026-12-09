@@ -1,0 +1,33 @@
+# يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد (يفحص كل ~10 دقائق)
+# يحتاج سر بالـ GitHub باسم SUPABASE_SECRET_KEY (Settings ← Secrets and variables ← Actions)
+name: Push notifications
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            config.js
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund web-push@3
+      - run: node tools/push_send.mjs
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

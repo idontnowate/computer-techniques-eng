@@ -96,6 +96,7 @@
         document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
         if (page === 'groups') return groups();
+        if (page === 'privacy') return privacy();
         // باقي الصفحات للطلاب المسجلين فقط (إذا الكروبات مضافة)
         if (!student() && DB.groups.length) return login();
         document.body.classList.remove('gated');
@@ -110,7 +111,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=17';
+        const s = document.createElement('script'); s.src = 'admin.js?v=18';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -171,7 +172,7 @@
         const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
         $view.innerHTML = `
             <section class="hero welcome">${student() ? `<h2>أهلًا ب${engTitle(student().name)} <b>${esc(firstName(student().name))}</b> ${HELMET}</h2>` : `<h2>أهلًا بالمهندسين ${HELMET}</h2>`}</section>
-            ${installBanner()}
+            ${installBanner() || pushBanner()}
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
             ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
             ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
@@ -179,7 +180,7 @@
             <div class="section-title"><h3>${I('book')} المواد</h3><a href="#/subjects">الكل</a></div>
             ${DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>'}
             ${latest.length ? `<div class="section-title"><h3>${I('book')} آخر المحاضرات</h3></div><div class="list">${latest.map(lectureRow).join('')}</div>` : ''}`;
-        bindInstall($view);
+        bindInstall($view); bindPush($view);
     }
 
     function subjects() {
@@ -319,7 +320,8 @@
                 <div id="lmsg"></div>
             </form>
             <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه).
-                الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>`;
+                الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>
+            <p style="margin:0 4px"><a class="faint" href="#/privacy">سياسة الخصوصية</a></p>`;
         const f = document.getElementById('lf');
         document.getElementById('eye').onclick = () => { f.c.type = f.c.type === 'password' ? 'text' : 'password'; };
         // إذا المتصفح حافظ الاسم والرمز من قبل (أندرويد/كروم)، نعبيهم وندخل تلقائيًا
@@ -398,6 +400,8 @@
                     <div class="seg mini no-i18n" data-pref="lang"><button data-v="ar">عربي</button><button data-v="en">English</button></div></div>
                 <div class="set-row"><div><b>الحركة</b><span class="faint">أوقفها إذا الموبايل بطيء</span></div>
                     <div class="seg mini" data-pref="motion"><button data-v="on">تشغيل</button><button data-v="off">إيقاف</button></div></div>
+                <div class="set-row"><div><b>التنبيهات</b><span class="faint">${pushRowText(pushState())}</span></div>
+                    ${['on', 'off'].includes(pushState()) ? '<div class="seg mini" data-push><button data-v="on">تشغيل</button><button data-v="off">إيقاف</button></div>' : ''}</div>
             </div>
             <div class="card report" style="margin-top:12px">
                 <div class="set-row"><div><b>${I('mega')} الإبلاغ عن مشكلة</b><span class="faint">واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.</span>
@@ -405,9 +409,11 @@
                 <div class="btns" style="margin-top:10px">
                     <a class="btn" style="flex:1" id="reportWa" target="_blank" rel="noopener">${I('chat')} واتساب</a>
                     <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div>
-            </div>`;
+            </div>
+            <a class="row privacy-link" href="#/privacy" style="margin-top:12px"><span class="ic">${I('lock')}</span><span class="body"><span class="title">سياسة الخصوصية</span>
+                <span class="sub">شنو ينحفظ ووين</span></span>${ICON.chev}</a>`;
         document.getElementById('reportWa').href = reportLink(st, g);
-        bindInstall($view);
+        bindInstall($view); bindPush($view);
         $view.querySelectorAll('[data-pref]').forEach(seg => {
             const k = seg.dataset.pref;
             const mark = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === window.Prefs.get(k)));
@@ -626,6 +632,119 @@
         document.body.appendChild(bg);
     }
 
+    // ===== التنبيهات: محاضرة جديدة أو إعلان (الإرسال من tools/push_send.mjs) =====
+    // ينحفظ بقاعدة البيانات: عنوان الاشتراك اللي يصدره المتصفح + الكروب + اللغة فقط (بدون اسم)
+    const PUSH_KEY = 'push:v1', PUSH_HIDE = 'pushHide:v1';
+    const pushSaved = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) || 'null') || {}; } catch (e) { return {}; } };
+    function pushState() {
+        if (!CFG.vapidPublic || !CFG.supabaseUrl) return 'none';
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
+            return installState() === 'ios' ? 'ios' : 'none';   // آيفون: التنبيهات بس للتطبيق المثبّت
+        if (Notification.permission === 'denied') return 'denied';
+        return Notification.permission === 'granted' && pushSaved().on ? 'on' : 'off';
+    }
+    const rpc = (fn, body) => fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, {
+        method: 'POST', body: JSON.stringify(body),
+        headers: { apikey: CFG.supabaseKey, Authorization: `Bearer ${CFG.supabaseKey}`, 'Content-Type': 'application/json' }
+    }).then(r => { if (!r.ok) throw new Error('rpc ' + r.status); });
+    const b64u = s => { const b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+    async function pushSubscribe() {
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 8000))]);
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapidPublic) });
+        const j = sub.toJSON(), g = myGroup(), lang = window.Prefs ? window.Prefs.get('lang') : 'ar';
+        await rpc('push_save', { e: j.endpoint, k: j.keys.p256dh, a: j.keys.auth, g: g ? g.name : null, l: lang });
+        localStorage.setItem(PUSH_KEY, JSON.stringify({ on: true, lang, at: Date.now() }));
+    }
+    async function pushOn() {
+        const p = await Notification.requestPermission();
+        if (p !== 'granted') { toast(p === 'denied' ? 'التنبيهات مقفولة من إعدادات المتصفح' : 'ما تفعّلت التنبيهات'); return false; }
+        await pushSubscribe();
+        toast('تفعّلت التنبيهات');
+        return true;
+    }
+    async function pushOff() {
+        localStorage.setItem(PUSH_KEY, JSON.stringify({ on: false }));
+        try {
+            const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+            if (sub) { await rpc('push_drop', { e: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+        } catch (e) { /* */ }
+        toast('توقفت التنبيهات');
+    }
+    // يجدد الاشتراك إذا تغيّرت اللغة أو صار له أسبوع (الاشتراك أحيانًا يتغير من المتصفح)
+    function pushRefresh() {
+        const s = pushSaved();
+        if (pushState() !== 'on' || !navigator.onLine) return;
+        if (s.lang === (window.Prefs ? window.Prefs.get('lang') : 'ar') && Date.now() - (s.at || 0) < 7 * 86400000) return;
+        pushSubscribe().catch(() => {});
+    }
+    const pushRowText = st => ({
+        on: 'توصلك المحاضرات الجديدة والإعلانات', off: 'توصلك المحاضرات الجديدة والإعلانات',
+        ios: 'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات',
+        denied: 'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا',
+        none: 'هذا المتصفح ما يدعم التنبيهات'
+    })[st];
+    function pushBanner() {
+        if (!student() || pushState() !== 'off' || Notification.permission !== 'default') return '';
+        if (Date.now() < Number(localStorage.getItem(PUSH_HIDE) || 0)) return '';
+        return `<div class="card install banner push" style="margin-top:12px"><div class="ic">${I('bell', 22)}</div><div class="body"><b>فعّل التنبيهات</b>
+            <p class="faint">يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان.</p><button class="btn sm" data-push-on>تفعيل</button></div>
+            <button class="x" data-push-hide aria-label="ليس الآن">×</button></div>`;
+    }
+    function bindPush(root) {
+        root.querySelectorAll('[data-push-on]').forEach(b => b.onclick = async () => {
+            b.disabled = true;
+            try { await pushOn(); } catch (e) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
+            route();
+        });
+        root.querySelectorAll('[data-push-hide]').forEach(b => b.onclick = () => {
+            localStorage.setItem(PUSH_HIDE, String(Date.now() + 30 * 86400000));
+            b.closest('.banner').remove();
+        });
+        root.querySelectorAll('[data-push]').forEach(seg => {
+            const mark = () => seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === (pushState() === 'on' ? 'on' : 'off')));
+            seg.querySelectorAll('button').forEach(x => x.onclick = async () => {
+                if ((x.dataset.v === 'on') === (pushState() === 'on')) return;
+                seg.classList.add('busy');
+                try { if (x.dataset.v === 'on') await pushOn(); else await pushOff(); } catch (e) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
+                seg.classList.remove('busy'); route();
+            });
+            mark();
+        });
+    }
+
+    // ===== سياسة الخصوصية =====
+    const PRIVACY = {
+        ar: { updated: 'آخر تحديث: كانون الأول 2026', items: [
+            ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
+            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وإعداداتك (المظهر واللغة). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
+            ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات. أسماء الطلاب ما تنحفظ كنص: ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
+            ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
+            ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان.'],
+            ['الإبلاغ عن مشكلة', 'الرسالة تنفتح بواتساب جاهزة، وبيها اسمك وكروبك ونوع موبايلك ونسخة التطبيق. أنت تقرر ترسلها لو لا.'],
+            ['الخدمات المستعملة', 'الموقع على GitHub Pages، والبيانات والملفات على Supabase. مثل أي موقع، هاي الخدمات تشوف عنوان الإنترنت (IP) لمن تفتح التطبيق.'],
+            ['مسح بياناتك', 'تسجيل الخروج يمسح بياناتك من الموبايل. ولمسح اسمك من قائمة الدفعة، راسل المشرف على الرقم 07762525551.']
+        ] },
+        en: { updated: 'Last updated: December 2026', items: [
+            ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
+            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results and your settings (theme, language). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
+            ['What is in the database', 'Lectures, timetable, halls and announcements. Student names are not stored as text: only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
+            ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
+            ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. Turn them off anytime in Settings and the address is deleted.'],
+            ['Report a problem', 'It opens a ready WhatsApp message containing your name, group, device type and app version. You decide whether to send it.'],
+            ['Services used', 'The site is hosted on GitHub Pages; data and files on Supabase. Like any website, these services see your IP address when you open the app.'],
+            ['Deleting your data', 'Signing out deletes your data from the phone. To remove your name from the class list, contact the admin at 07762525551.']
+        ] }
+    };
+    function privacy() {
+        const en = window.Prefs && window.Prefs.get('lang') === 'en', p = PRIVACY[en ? 'en' : 'ar'];
+        setTab(''); setHead('سياسة الخصوصية', student() ? '#/me' : '#/');
+        $view.innerHTML = `<section class="hero"><div class="hero-ic">${I('lock', 34)}</div><h2 style="margin-top:8px" class="no-i18n">${en ? 'Your privacy' : 'خصوصيتك'}</h2>
+            <p class="no-i18n">${en ? 'What CTE stores, and where.' : 'شنو يحفظ CTE، ووين.'}</p></section>
+            <div class="stack no-i18n" style="margin-top:12px" ${en ? 'dir="ltr"' : ''}>${p.items.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}</div>
+            <p class="faint no-i18n" style="margin:14px 4px">${p.updated}</p>`;
+    }
+
     // ===== مؤشر الاتصال =====
     let $net = null, netTimer = 0;
     function netPill(text, kind, ms) {
@@ -663,6 +782,7 @@
         window.I18n && I18n.data(DB);
         route();
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
+        setTimeout(pushRefresh, 3000);
     }
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };

@@ -1,0 +1,1821 @@
+{
+ "subjects": [
+  {
+   "id": "digital",
+   "name": "المبادئ الرقمية",
+   "name_en": "Digital Principles",
+   "teacher": "م.د عهد سليمان",
+   "icon": "cpu",
+   "color": null,
+   "sort": 2,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  },
+  {
+   "id": "drawing",
+   "name": "الرسم الهندسي",
+   "name_en": "Engineering Drawing",
+   "teacher": "م.د عهد سليمان",
+   "icon": "ruler",
+   "color": null,
+   "sort": 4,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  },
+  {
+   "id": "electrical",
+   "name": "مبادئ الهندسة الكهربائية",
+   "name_en": "Principles of Electrical Engineering",
+   "teacher": "أ.د عبد الله صيوان",
+   "icon": "zap",
+   "color": null,
+   "sort": 1,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  },
+  {
+   "id": "english",
+   "name": "اللغة الإنكليزية",
+   "name_en": "English Language",
+   "teacher": "",
+   "icon": "globe",
+   "color": null,
+   "sort": 6,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  },
+  {
+   "id": "math",
+   "name": "رياضيات 1",
+   "name_en": "Mathematics 1",
+   "teacher": "م.د ستار جباري",
+   "icon": "sigma",
+   "color": null,
+   "sort": 3,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  },
+  {
+   "id": "workshops",
+   "name": "الورش الهندسية",
+   "name_en": "Engineering Workshops",
+   "teacher": "",
+   "icon": "gear",
+   "color": null,
+   "sort": 5,
+   "created_at": "2026-12-09T18:56:58.012506+00:00"
+  }
+ ],
+ "lectures": [
+  {
+   "id": "digital-1",
+   "subject_id": "digital",
+   "num": 1,
+   "title": "المقدمة: الكميات الرقمية والتماثلية والنبضات",
+   "title_en": "Introduction: Digital & Analog Quantities, Pulses",
+   "summary": "الفرق بين التماثلي والرقمي، المستويات المنطقية، خصائص النبضة (زمن الصعود والهبوط وعرض النبضة)، الموجات الدورية، والساعة (Clock).",
+   "files": [
+    {
+     "url": "content/digital-l1-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "content/digital-l1-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي الكميات التالية رقمية؟",
+     "q_en": "Which of the following is a digital quantity?",
+     "answer": 1,
+     "explain": "العدد يأخذ قيمًا منفصلة (Discrete) فهو رقمي، والبقية مستمرة (تماثلية).",
+     "options": [
+      "درجة حرارة الغرفة خلال اليوم",
+      "عدد الطلاب في القاعة",
+      "سرعة سيارة متغيرة",
+      "شدة الصوت"
+     ],
+     "explain_en": "A count takes discrete values, so it is digital; the others are continuous (analog).",
+     "options_en": [
+      "Room temperature over a day",
+      "Number of students in a hall",
+      "Speed of a moving car",
+      "Sound intensity"
+     ]
+    },
+    {
+     "q": "ما هو الـ bit؟",
+     "q_en": "What is a bit?",
+     "answer": 0,
+     "explain": "Bit اختصار Binary digit، وقيمته 0 أو 1.",
+     "options": [
+      "رقم ثنائي واحد (0 أو 1)",
+      "8 أرقام ثنائية",
+      "وحدة قياس الجهد",
+      "نبضة ساعة"
+     ],
+     "explain_en": "Bit stands for binary digit: 0 or 1.",
+     "options_en": [
+      "A single binary digit (0 or 1)",
+      "8 binary digits",
+      "A unit of voltage",
+      "A clock pulse"
+     ]
+    },
+    {
+     "q": "في CMOS (جهد 5V)، الجهد 0.3V يمثل:",
+     "q_en": "For 5 V CMOS, a voltage of 0.3 V represents:",
+     "answer": 1,
+     "explain": "0.3V أقل من حد LOW الأقصى (1.5V) فهو 0.",
+     "options": [
+      "HIGH (1)",
+      "LOW (0)",
+      "منطقة غير مسموحة",
+      "نبضة"
+     ],
+     "explain_en": "0.3 V is below VL(max) = 1.5 V, so it is LOW.",
+     "options_en": [
+      "HIGH (1)",
+      "LOW (0)",
+      "Invalid region",
+      "A pulse"
+     ]
+    },
+    {
+     "q": "زمن الصعود (Rise time) يقاس بين:",
+     "q_en": "Rise time is measured between:",
+     "answer": 1,
+     "explain": "tr = الزمن من 10% إلى 90% على الحافة الأمامية.",
+     "options": [
+      "0% و 100% من السعة",
+      "10% و 90% من السعة",
+      "50% و 50% من السعة",
+      "بداية ونهاية النبضة"
+     ],
+     "explain_en": "tr is the time from 10% to 90% on the leading edge.",
+     "options_en": [
+      "0% and 100% of amplitude",
+      "10% and 90% of amplitude",
+      "50% and 50% of amplitude",
+      "Start and end of the pulse"
+     ]
+    },
+    {
+     "q": "عرض النبضة (Pulse width) يقاس عند:",
+     "q_en": "Pulse width is measured at:",
+     "answer": 2,
+     "explain": "tw بين نقطتي 50% على الحافتين الأمامية والخلفية.",
+     "options": [
+      "10% من السعة",
+      "90% من السعة",
+      "50% من السعة",
+      "القمة"
+     ],
+     "explain_en": "tw is between the 50% points of the leading and trailing edges.",
+     "options_en": [
+      "10% of amplitude",
+      "90% of amplitude",
+      "50% of amplitude",
+      "The peak"
+     ]
+    },
+    {
+     "q": "موجة ترددها 2 kHz وعرض نبضتها 0.1 ms. دورة العمل (Duty cycle) =",
+     "q_en": "A waveform has f = 2 kHz and tw = 0.1 ms. The duty cycle is:",
+     "answer": 1,
+     "explain": "T = 1/2000 = 0.5 ms، و D = 0.1/0.5 × 100 = 20%.",
+     "options": [
+      "10%",
+      "20%",
+      "50%",
+      "5%"
+     ],
+     "explain_en": "T = 1/2000 = 0.5 ms, D = 0.1/0.5 × 100 = 20%.",
+     "options_en": [
+      "10%",
+      "20%",
+      "50%",
+      "5%"
+     ]
+    },
+    {
+     "q": "وظيفة إشارة الساعة (Clock) هي:",
+     "q_en": "The function of the clock waveform is to:",
+     "answer": 1,
+     "explain": "الساعة موجة دورية تُزامن (Synchronizes) كل العمليات في النظام الرقمي.",
+     "options": [
+      "تخزين البيانات",
+      "مزامنة (توقيت) عمل أجزاء النظام",
+      "تحويل التماثلي إلى رقمي",
+      "تكبير الإشارة"
+     ],
+     "explain_en": "The clock is a periodic waveform that synchronizes all operations in a digital system.",
+     "options_en": [
+      "Store data",
+      "Synchronize the system's operations",
+      "Convert analog to digital",
+      "Amplify the signal"
+     ]
+    },
+    {
+     "q": "الحافة الأمامية (Leading edge) للنبضة الموجبة هي:",
+     "q_en": "The leading edge of a positive pulse is:",
+     "answer": 0,
+     "explain": "في النبضة الموجبة تكون الحافة الأمامية صاعدة والخلفية هابطة.",
+     "options": [
+      "الحافة الصاعدة",
+      "الحافة الهابطة",
+      "القمة",
+      "الخط الأساسي"
+     ],
+     "explain_en": "In a positive-going pulse the leading edge rises and the trailing edge falls.",
+     "options_en": [
+      "The rising edge",
+      "The falling edge",
+      "The top",
+      "The baseline"
+     ]
+    }
+   ],
+   "created_at": "2026-10-05T08:00:00+00:00"
+  },
+  {
+   "id": "digital-2",
+   "subject_id": "digital",
+   "num": 2,
+   "title": "أنظمة العد والتحويل بينها",
+   "title_en": "Number Systems & Conversions",
+   "summary": "النظام العشري والثنائي، MSB و LSB، التحويل من ثنائي إلى عشري وبالعكس (الأعداد الصحيحة والكسور).",
+   "files": [
+    {
+     "url": "content/digital-l2-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "content/digital-l2-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أساس (Base) النظام الثنائي هو:",
+     "q_en": "The base of the binary system is:",
+     "answer": 0,
+     "explain": "الثنائي يستخدم رقمين فقط: 0 و 1.",
+     "options": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ],
+     "explain_en": "Binary uses only two digits: 0 and 1.",
+     "options_en": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ]
+    },
+    {
+     "q": "(11010)₂ بالعشري =",
+     "q_en": "(11010)₂ in decimal is:",
+     "answer": 1,
+     "explain": "16 + 8 + 0 + 2 + 0 = 26",
+     "options": [
+      "24",
+      "26",
+      "28",
+      "22"
+     ],
+     "explain_en": "16 + 8 + 0 + 2 + 0 = 26",
+     "options_en": [
+      "24",
+      "26",
+      "28",
+      "22"
+     ]
+    },
+    {
+     "q": "(101.11)₂ بالعشري =",
+     "q_en": "(101.11)₂ in decimal is:",
+     "answer": 2,
+     "explain": "4 + 1 + 0.5 + 0.25 = 5.75",
+     "options": [
+      "5.11",
+      "5.5",
+      "5.75",
+      "6.75"
+     ],
+     "explain_en": "4 + 1 + 0.5 + 0.25 = 5.75",
+     "options_en": [
+      "5.11",
+      "5.5",
+      "5.75",
+      "6.75"
+     ]
+    },
+    {
+     "q": "(45)₁₀ بالثنائي =",
+     "q_en": "(45)₁₀ in binary is:",
+     "answer": 0,
+     "explain": "32 + 8 + 4 + 1 = 45 → 101101",
+     "options": [
+      "101101",
+      "110101",
+      "101011",
+      "100101"
+     ],
+     "explain_en": "32 + 8 + 4 + 1 = 45 → 101101",
+     "options_en": [
+      "101101",
+      "110101",
+      "101011",
+      "100101"
+     ]
+    },
+    {
+     "q": "(0.625)₁₀ بالثنائي =",
+     "q_en": "(0.625)₁₀ in binary is:",
+     "answer": 1,
+     "explain": "0.625×2=1.25→1، 0.25×2=0.5→0، 0.5×2=1→1 ⇒ 0.101",
+     "options": [
+      "0.011",
+      "0.101",
+      "0.110",
+      "0.111"
+     ],
+     "explain_en": "0.625×2=1.25→1, 0.25×2=0.5→0, 0.5×2=1→1 ⇒ 0.101",
+     "options_en": [
+      "0.011",
+      "0.101",
+      "0.110",
+      "0.111"
+     ]
+    },
+    {
+     "q": "الـ MSB هو:",
+     "q_en": "The MSB is:",
+     "answer": 1,
+     "explain": "Most Significant Bit: البت ذو أكبر وزن، على اليسار.",
+     "options": [
+      "أقصى بت على اليمين",
+      "أقصى بت على اليسار (أكبر وزن)",
+      "بت الإشارة دائمًا",
+      "أول بت بعد الفارزة"
+     ],
+     "explain_en": "Most Significant Bit: the leftmost bit, with the highest weight.",
+     "options_en": [
+      "The rightmost bit",
+      "The leftmost bit (highest weight)",
+      "Always the sign bit",
+      "The first bit after the point"
+     ]
+    },
+    {
+     "q": "(11001101)₂ بالعشري =",
+     "q_en": "(11001101)₂ in decimal is:",
+     "answer": 0,
+     "explain": "128+64+8+4+1 = 205",
+     "options": [
+      "205",
+      "201",
+      "221",
+      "189"
+     ],
+     "explain_en": "128+64+8+4+1 = 205",
+     "options_en": [
+      "205",
+      "201",
+      "221",
+      "189"
+     ]
+    },
+    {
+     "q": "لماذا يستخدم النظام السداسي عشر الحروف A إلى F؟",
+     "q_en": "Why does hexadecimal use the letters A to F?",
+     "answer": 1,
+     "explain": "الأساس 16 يحتاج 16 رمزًا، والأرقام 0–9 عشرة فقط.",
+     "options": [
+      "للزينة",
+      "لتمثيل القيم 10 إلى 15 برمز واحد",
+      "لأنها أسهل في الحفظ",
+      "لتمثيل الإشارة السالبة"
+     ],
+     "explain_en": "Base 16 needs 16 symbols; digits 0–9 give only ten.",
+     "options_en": [
+      "For decoration",
+      "To represent values 10–15 with one symbol",
+      "They are easier to memorize",
+      "To represent negative numbers"
+     ]
+    }
+   ],
+   "created_at": "2026-10-12T08:00:00+00:00"
+  },
+  {
+   "id": "electrical-1",
+   "subject_id": "electrical",
+   "num": 1,
+   "title": "الفصل الأول: المفاهيم الأساسية",
+   "title_en": "Chapter 1: Basic Concepts",
+   "summary": "الشحنة والتيار والجهد والقدرة والطاقة، العناصر الفعالة والخاملة، قانون أوم، الدائرة القصيرة والمفتوحة، وقانونا كيرشوف KCL و KVL.",
+   "files": [
+    {
+     "url": "content/electrical-ch1-explained.pdf",
+     "type": "pdf",
+     "label": "الفصل مع الشرح"
+    },
+    {
+     "url": "content/electrical-ch1-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي العناصر التالية عنصر فعّال (Active)؟",
+     "q_en": "Which of the following is an active element?",
+     "answer": 2,
+     "explain": "العنصر الفعال يولّد طاقة (بطارية، مولد، Op-amp).",
+     "options": [
+      "المقاومة",
+      "المتسعة",
+      "البطارية",
+      "الملف"
+     ],
+     "explain_en": "Active elements can generate energy (battery, generator, op-amp).",
+     "options_en": [
+      "Resistor",
+      "Capacitor",
+      "Battery",
+      "Inductor"
+     ]
+    },
+    {
+     "q": "تيار 3A يمر لمدة 5 دقائق. الشحنة =",
+     "q_en": "A 3 A current flows for 5 minutes. The charge is:",
+     "answer": 1,
+     "explain": "t = 300 s، q = It = 3 × 300 = 900 C",
+     "options": [
+      "15 C",
+      "900 C",
+      "300 C",
+      "180 C"
+     ],
+     "explain_en": "t = 300 s, q = It = 3 × 300 = 900 C",
+     "options_en": [
+      "15 C",
+      "900 C",
+      "300 C",
+      "180 C"
+     ]
+    },
+    {
+     "q": "مصباح 60W يعمل 5 ساعات. الطاقة =",
+     "q_en": "A 60 W lamp runs for 5 hours. The energy is:",
+     "answer": 0,
+     "explain": "W = P·t = 60 × 5 = 300 Wh = 1.08 MJ",
+     "options": [
+      "300 Wh",
+      "12 Wh",
+      "65 Wh",
+      "3000 Wh"
+     ],
+     "explain_en": "W = P·t = 60 × 5 = 300 Wh = 1.08 MJ",
+     "options_en": [
+      "300 Wh",
+      "12 Wh",
+      "65 Wh",
+      "3000 Wh"
+     ]
+    },
+    {
+     "q": "مقاومة 2kΩ يمر فيها 5mA. الجهد عليها =",
+     "q_en": "A 2 kΩ resistor carries 5 mA. Its voltage is:",
+     "answer": 2,
+     "explain": "V = IR = 5×10⁻³ × 2×10³ = 10 V",
+     "options": [
+      "0.4 V",
+      "2.5 V",
+      "10 V",
+      "100 V"
+     ],
+     "explain_en": "V = IR = 5×10⁻³ × 2×10³ = 10 V",
+     "options_en": [
+      "0.4 V",
+      "2.5 V",
+      "10 V",
+      "100 V"
+     ]
+    },
+    {
+     "q": "الدائرة المفتوحة (Open circuit) تعني:",
+     "q_en": "An open circuit means:",
+     "answer": 1,
+     "explain": "المفتوحة: مقاومة لا نهائية فلا يمر تيار. القصيرة: R = 0 فالجهد صفر.",
+     "options": [
+      "R = 0 و v = 0",
+      "R = ∞ و i = 0",
+      "R = 1Ω",
+      "i = ∞"
+     ],
+     "explain_en": "Open: infinite resistance, so no current. Short: R = 0, so zero voltage.",
+     "options_en": [
+      "R = 0 and v = 0",
+      "R = ∞ and i = 0",
+      "R = 1 Ω",
+      "i = ∞"
+     ]
+    },
+    {
+     "q": "قانون كيرشوف للتيار KCL ينص على أن:",
+     "q_en": "Kirchhoff's current law (KCL) states that:",
+     "answer": 1,
+     "explain": "KCL للعقد (التيارات)، و KVL للمسارات المغلقة (الجهود).",
+     "options": [
+      "مجموع الجهود في مسار مغلق = صفر",
+      "المجموع الجبري للتيارات الداخلة لعقدة = صفر",
+      "V = IR",
+      "P = VI"
+     ],
+     "explain_en": "KCL is about currents at a node; KVL is about voltages around a loop.",
+     "options_en": [
+      "The sum of voltages around a loop is zero",
+      "The algebraic sum of currents entering a node is zero",
+      "V = IR",
+      "P = VI"
+     ]
+    },
+    {
+     "q": "مصدر 12V على التوالي مع 4Ω و 2Ω. التيار =",
+     "q_en": "A 12 V source is in series with 4 Ω and 2 Ω. The current is:",
+     "answer": 1,
+     "explain": "12 = (4 + 2)·I ⇒ I = 2 A، والجهود 8V و 4V.",
+     "options": [
+      "1 A",
+      "2 A",
+      "3 A",
+      "6 A"
+     ],
+     "explain_en": "12 = (4 + 2)·I ⇒ I = 2 A; the voltages are 8 V and 4 V.",
+     "options_en": [
+      "1 A",
+      "2 A",
+      "3 A",
+      "6 A"
+     ]
+    },
+    {
+     "q": "الموصلية (Conductance) لمقاومة 2kΩ =",
+     "q_en": "The conductance of a 2 kΩ resistor is:",
+     "answer": 0,
+     "explain": "G = 1/R = 1/2000 = 0.5 mS (وحدتها السيمنز).",
+     "options": [
+      "0.5 mS",
+      "2 mS",
+      "0.5 S",
+      "2000 S"
+     ],
+     "explain_en": "G = 1/R = 1/2000 = 0.5 mS (unit: siemens).",
+     "options_en": [
+      "0.5 mS",
+      "2 mS",
+      "0.5 S",
+      "2000 S"
+     ]
+    }
+   ],
+   "created_at": "2026-10-14T08:00:00+00:00"
+  },
+  {
+   "id": "math-1",
+   "subject_id": "math",
+   "num": 1,
+   "title": "الفصل الأول: المستوى الإحداثي والميل ومعادلات المستقيم",
+   "title_en": "Chapter 1: Coordinates, Slope & Equations of Lines",
+   "summary": "المستوى الديكارتي، التغيّر Δx و Δy، الميل وزاوية الميل، التوازي والتعامد، معادلات المستقيم، والمسافة من نقطة إلى مستقيم، مع شرح الأمثلة الثمانية.",
+   "files": [
+    {
+     "url": "https://elkcqrlyodvxaybzewax.supabase.co/storage/v1/object/public/lectures/math/math-l1-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "https://elkcqrlyodvxaybzewax.supabase.co/storage/v1/object/public/lectures/math/math-l1-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ميل المستقيم المار بالنقطتين (1, 2) و (4, 8) هو:",
+     "q_en": "The slope of the line through (1, 2) and (4, 8) is:",
+     "answer": 0,
+     "explain": "m = (8−2)/(4−1) = 6/3 = 2",
+     "options": [
+      "2",
+      "1/2",
+      "3",
+      "6"
+     ],
+     "explain_en": "m = (8−2)/(4−1) = 6/3 = 2",
+     "options_en": [
+      "2",
+      "1/2",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "q": "مستقيم ميله 2/5، ميل المستقيم العمودي عليه:",
+     "q_en": "A line has slope 2/5. The slope of a perpendicular line is:",
+     "answer": 3,
+     "explain": "التعامد: m₁·m₂ = −1، اقلب الكسر وغيّر الإشارة.",
+     "options": [
+      "2/5",
+      "−2/5",
+      "5/2",
+      "−5/2"
+     ],
+     "explain_en": "Perpendicular: m₁·m₂ = −1, so flip the fraction and change the sign.",
+     "options_en": [
+      "2/5",
+      "−2/5",
+      "5/2",
+      "−5/2"
+     ]
+    },
+    {
+     "q": "ميل المستقيم العمودي (Vertical):",
+     "q_en": "The slope of a vertical line is:",
+     "answer": 2,
+     "explain": "لأن Δx = 0 والقسمة على صفر غير معرّفة.",
+     "options": [
+      "صفر",
+      "1",
+      "غير معرّف",
+      "−1"
+     ],
+     "explain_en": "Because Δx = 0 and division by zero is undefined.",
+     "options_en": [
+      "Zero",
+      "1",
+      "Undefined",
+      "−1"
+     ]
+    },
+    {
+     "q": "زاوية ميل المستقيم y = x + 1:",
+     "q_en": "The angle of inclination of y = x + 1 is:",
+     "answer": 1,
+     "explain": "m = 1 = tan φ ← φ = 45°",
+     "options": [
+      "30°",
+      "45°",
+      "60°",
+      "135°"
+     ],
+     "explain_en": "m = 1 = tan φ, so φ = 45°",
+     "options_en": [
+      "30°",
+      "45°",
+      "60°",
+      "135°"
+     ]
+    },
+    {
+     "q": "ميل المستقيم 3x + 4y = 12:",
+     "q_en": "The slope of 3x + 4y = 12 is:",
+     "answer": 1,
+     "explain": "y = −(3/4)x + 3، أو m = −A/B = −3/4",
+     "options": [
+      "3/4",
+      "−3/4",
+      "4/3",
+      "−4/3"
+     ],
+     "explain_en": "y = −(3/4)x + 3, or m = −A/B = −3/4",
+     "options_en": [
+      "3/4",
+      "−3/4",
+      "4/3",
+      "−4/3"
+     ]
+    },
+    {
+     "q": "معادلة المستقيم المار بـ (2, 3) وميله 4:",
+     "q_en": "The line through (2, 3) with slope 4 is:",
+     "answer": 1,
+     "explain": "y − 3 = 4(x − 2) ← y = 4x − 5",
+     "options": [
+      "y = 4x + 3",
+      "y = 4x − 5",
+      "y = 4x + 5",
+      "y = 2x + 3"
+     ],
+     "explain_en": "y − 3 = 4(x − 2), so y = 4x − 5",
+     "options_en": [
+      "y = 4x + 3",
+      "y = 4x − 5",
+      "y = 4x + 5",
+      "y = 2x + 3"
+     ]
+    },
+    {
+     "q": "المسافة بين النقطتين (1, 1) و (4, 5):",
+     "q_en": "The distance between (1, 1) and (4, 5) is:",
+     "answer": 0,
+     "explain": "d = √(3² + 4²) = √25 = 5",
+     "options": [
+      "5",
+      "7",
+      "√7",
+      "25"
+     ],
+     "explain_en": "d = √(3² + 4²) = √25 = 5",
+     "options_en": [
+      "5",
+      "7",
+      "√7",
+      "25"
+     ]
+    },
+    {
+     "q": "المستقيمان المتوازيان لهما:",
+     "q_en": "Two parallel lines have:",
+     "answer": 1,
+     "explain": "المتوازيان: m₁ = m₂ ونفس زاوية الميل.",
+     "options": [
+      "حاصل ضرب ميليهما −1",
+      "نفس الميل",
+      "ميلان متعاكسان",
+      "ميل صفر دائماً"
+     ],
+     "explain_en": "Parallel lines: m₁ = m₂ and equal angles of inclination.",
+     "options_en": [
+      "Slopes whose product is −1",
+      "The same slope",
+      "Opposite slopes",
+      "Always zero slope"
+     ]
+    },
+    {
+     "q": "زاوية ميل المستقيم √3x + y = −3:",
+     "q_en": "The angle of inclination of √3x + y = −3 is:",
+     "answer": 2,
+     "explain": "m = −√3، والميل السالب يعني زاوية منفرجة: 180° − 60° = 120°",
+     "options": [
+      "60°",
+      "−60°",
+      "120°",
+      "150°"
+     ],
+     "explain_en": "m = −√3; a negative slope means an obtuse angle: 180° − 60° = 120°",
+     "options_en": [
+      "60°",
+      "−60°",
+      "120°",
+      "150°"
+     ]
+    },
+    {
+     "q": "النقاط A(0, 1) و B(1, 3) و C(2, 5):",
+     "q_en": "The points A(0, 1), B(1, 3), C(2, 5) are:",
+     "answer": 0,
+     "explain": "m_AB = 2 و m_BC = 2، الميول متساوية.",
+     "options": [
+      "على استقامة واحدة",
+      "ليست على استقامة واحدة",
+      "تشكل مثلثاً قائماً",
+      "لا يمكن الحكم"
+     ],
+     "explain_en": "m_AB = 2 and m_BC = 2: equal slopes.",
+     "options_en": [
+      "Collinear",
+      "Not collinear",
+      "A right triangle",
+      "Cannot be determined"
+     ]
+    }
+   ],
+   "created_at": "2026-12-09T19:23:34.742493+00:00"
+  }
+ ],
+ "announcements": [
+  {
+   "id": "welcome",
+   "title": "أهلًا بكم في تطبيق (Computer Techniques Engineering (CTE",
+   "body": "هنا تجدون **كل المحاضرات مع شرحها بالعربي**، والجدول الأسبوعي لكل كروب ومواقع القاعات والمختبرات.\nأضيفوا التطبيق للشاشة الرئيسية حتى يفتح بسرعة وبدون إنترنت.",
+   "pinned": true,
+   "created_at": "2026-10-15T08:00:00+00:00"
+  },
+  {
+   "id": "a6b67bf6-7a1d-4921-9d98-8751bf8d11fc",
+   "title": "الموقع قيد التطوير",
+   "body": "اذا واجهتك مشكلة تواصل معنا",
+   "pinned": true,
+   "created_at": "2026-12-09T19:49:54.067848+00:00"
+  }
+ ],
+ "groups": [
+  {
+   "id": "A1",
+   "name": "كروب A1",
+   "keys": [
+    [
+     "56e770b30085a820e57b34fedf13d5ac",
+     "d61f3065a02e4ec374972709a39a6ddb"
+    ],
+    [
+     "fcbbaf2c8ae83326555932cec9595e1e",
+     "5eb02bc04a8142d61abea84c2d6e0c9d"
+    ],
+    [
+     "b73016ce3105757d14f238cbe5fac01b",
+     "04bb9effbba1f88f6c8e96a04ed4f506"
+    ],
+    [
+     "c6847c2cc67fc218f1e9b39cef43bf8b",
+     "ed003758c37c7b84d23e16b706360a73"
+    ],
+    [
+     "d876dacb077dbd2b0b860f2f49f39948",
+     "4d4acb01d83f49f6560afaf66ef24885"
+    ],
+    [
+     "e656eea6d5d5ad83b01d230270f535d9",
+     "879001f1d9058fc8cfed0a9d7a321d78"
+    ],
+    [
+     "b04b50f667fa348f2159a50bad111b1d",
+     "60b85f0a47802e85081de0dc34cbe1a9"
+    ],
+    [
+     "371a80fdc05688495392772ba3c0255e",
+     "540261350515b9ac7650c077b2506f63"
+    ],
+    [
+     "5ce13f0a684ab1f95d3b9b468277da8a",
+     "768c2b6389a896cdb4f98c8da5e71558"
+    ],
+    [
+     "1384c0822e1e0610404960b2680f3273",
+     "1384c0822e1e0610404960b2680f3273"
+    ],
+    [
+     "99ecd2cc8726c94ca25d1ca55df295bc",
+     "581afef0303717dc3be041d6649b508d"
+    ],
+    [
+     "a4915df9ac01e1f4156a47d630629165",
+     "b0a089633541cd7b72a86f1a6cae5a66"
+    ],
+    [
+     "f80e7d1950e1138099f3c6a2f70c0844",
+     "b59097de069019169146aa25c9c8552c"
+    ],
+    [
+     "c38b7502d34105e2e28d4825b1eb21ed",
+     "c38b7502d34105e2e28d4825b1eb21ed"
+    ],
+    [
+     "46945d6261db699c47a45c91c1f91b97",
+     "8c0c36524a6e8f755bbeb040dc565fff"
+    ],
+    [
+     "45e9c8ba07341a1911fcbdd9798803ef",
+     "4df551897a460a8a8fcb4b33b578096b"
+    ],
+    [
+     "375cae55b7eee6024e412a8ec66dff29",
+     "375cae55b7eee6024e412a8ec66dff29"
+    ],
+    [
+     "42eeaa4de3d9d5828baf969bc90216b0",
+     "899637ec7433134e175ed9cb437e7e9a"
+    ],
+    [
+     "3ff014076e8c2015722a1f50f48c6703",
+     "a6230ecf20363a9f0811f3ebfe9eb4e3"
+    ],
+    [
+     "75695cc6c368c6cb54e191e657d95a43",
+     "85d5e31db2db7b31748a375f5d1a3290"
+    ],
+    [
+     "ff01f58566d52121b2a27635383b96ad",
+     "7ab8321c3fdcd807822c1e70ee053138"
+    ],
+    [
+     "f0afa227b45921c7043cefe10ae310a2",
+     "dc063ae3d48273326d990b849bbe358d"
+    ],
+    [
+     "ab332a30213fb73578c1edc997723dd5",
+     "420db342f00d6b0273e93d236352620e"
+    ],
+    [
+     "4615741ec5e9afee105bb6281058f01c",
+     "4615741ec5e9afee105bb6281058f01c"
+    ],
+    [
+     "0a16c38fd88a68f6684ef914eddd4a6a",
+     "fb9dac5e63c38096f10dde1a85834593"
+    ],
+    [
+     "d881df5159a91519d3c96b98278155e0",
+     "c23b43d6ba4ae50e7512684bae412e1e"
+    ],
+    [
+     "562f659544e3e6645d5192e21dd57956",
+     "a71efa7f4edbd4314f06b02810b48b3d"
+    ],
+    [
+     "6fa8e56fb698dda1bba7d5e65becbf68",
+     "867547ed36957866a4b80415721f20ef"
+    ],
+    [
+     "26597bfe44d3ab381769696d70a112bc",
+     "d594e312af5638da63c986a503184fab"
+    ],
+    [
+     "16c8e00bfce5760cdc73cfb46809909e",
+     "0e21e8d98e0848b7343745959cadb24b"
+    ],
+    [
+     "58c9742317c23f56c2111dbbf2555b26",
+     "275df698056a6432051e5d0e9289b6ba"
+    ],
+    [
+     "d9a8be4af602c6f9052f10161a87b519",
+     "ff3143d73e1e1bf775ddd885325fc26a"
+    ],
+    [
+     "7abefea93470505cc69d7b38b8e73be4",
+     "e5cd3d2ed81559a0e45bbb190e91d6e9"
+    ],
+    [
+     "009800ef3982a30fb00a2bcd9c15158d",
+     "89cb272544e36c5a7028ad0ab5d5f899"
+    ],
+    [
+     "7ab4a4dd14c0a3d2f9a3a04383774807",
+     "2533d981b50dc0e7dd67c046b3aaa377"
+    ]
+   ],
+   "names_enc": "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",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 1,
+   "created_at": "2026-12-09T18:57:00.207231+00:00"
+  },
+  {
+   "id": "A2",
+   "name": "كروب A2",
+   "keys": [
+    [
+     "aa34aae37ac87df61134b5ad27e496e1",
+     "c158553132df1ef1e40d9d6fc8919527"
+    ],
+    [
+     "83d1f156add3569aa9f69ef94bc21c0b",
+     "5631a2ea1059eb9a2e616a67402bba56"
+    ],
+    [
+     "75a2dd616fafd1d404dc27014fbc330a",
+     "e0e5d5245af6906610d8cf7042e02a92"
+    ],
+    [
+     "ed6a0184cf3968f72096fc2317108a63",
+     "248878c56c09fdc644cb2873ff5bd38f"
+    ],
+    [
+     "30ee79b4a7c869d54d4f40cda96365e7",
+     "39dc353ce0d32071bc97f6a1a82cdcae"
+    ],
+    [
+     "edc57fe67f1aebad97b35bf1df218ad9",
+     "96654047de6aa231ea1072338c3f46c3"
+    ],
+    [
+     "06e747544525d5a51410603d83175d52",
+     "ebf7c60587d07e3c8bf81b2d38dc2e9f"
+    ],
+    [
+     "1aaec517febe7f00a4bfa30f6555242a",
+     "4c0aad9ff88b347b8e619d924ecaff9b"
+    ],
+    [
+     "85d2d1551b44cff0b60e81806b571628",
+     "9ffcd189cff2072f1fef8ddade753439"
+    ],
+    [
+     "32906a50433c9db06e42e471e49e0e2e",
+     "da788ab7224856031862762494b1583b"
+    ],
+    [
+     "768fe5693d77b14e74f88529dcf3f806",
+     "af5f2d9ed40de3f38bb0f1e73caddbaa"
+    ],
+    [
+     "b9381117fb0751c075b65f74603e5e97",
+     "508c08c212e0a1a723825f1990effb1e"
+    ],
+    [
+     "1816cc583868d8a555865d488e52d2cf",
+     "893a1a635f49258fbb1833865a333fab"
+    ],
+    [
+     "72e4272894d2a8a2a6c945f6b6466748",
+     "f90b254e776852fef97d5d073f081045"
+    ],
+    [
+     "99a823dcc3e0246db6925eec72185447",
+     "d670193f656edf292e8e9b9e9196fb7c"
+    ],
+    [
+     "6b2611aeb45b0d312a1f889f3620c94a",
+     "06d9af670363ac9e732b24c5eef059fb"
+    ],
+    [
+     "0b78d0dcdde23f769377fc8027293311",
+     "5f4390d4c94a827499027271bc018f77"
+    ],
+    [
+     "d99f9ad66c2d304d1f7e696ff04e5052",
+     "dff167eec7626ee9640ef274fe456752"
+    ],
+    [
+     "8059d5af2ca88c9b226fac0b11df92aa",
+     "e82fc7bce688b322d5b8c6e4682ab090"
+    ],
+    [
+     "cdac7b170504b5e7fb476f2979f66a46",
+     "b03db4ee17a3b2128bd8acf4e19cf4dc"
+    ],
+    [
+     "84e1baec98debf027b6282588810fadf",
+     "65435b61a4b6a899565fe2a6df03e741"
+    ],
+    [
+     "fc01b506b77b68cd59279172403158c8",
+     "4581388c79dd5e034ea9701286400ef4"
+    ],
+    [
+     "9f914b2f3825e04d52fe5836af88f340",
+     "abb7f81ef413913718b6d790539ba688"
+    ],
+    [
+     "af6348d8533cc55ba8fda25a1b6bd8dd",
+     "af6348d8533cc55ba8fda25a1b6bd8dd"
+    ],
+    [
+     "593366760da4afb0442b627171a82494",
+     "cd1f1ecf1c0f2918998503cdee319278"
+    ],
+    [
+     "e8ddf6e5095afe127f8e1147659f51f2",
+     "99e2147fd0f5a0f2c2ad04770df46d70"
+    ],
+    [
+     "b6efe06a2e34d79b1cb20a3475a81326",
+     "cbdb9569dd123da53c892d76cfe380c2"
+    ],
+    [
+     "f7e8d4a72c7fd9440c023c88a383414e",
+     "ffd3ab045715cf611d39b517c7193de9"
+    ],
+    [
+     "2cd5eebc51bc9c5c81ab2439b977efe1",
+     "803ebc8ea2b2f8bd63678c8b272144bb"
+    ],
+    [
+     "e1268cec7ffcb33398a53ab6b6545685",
+     "4827f65629038e1c7d7dcf47468a9822"
+    ],
+    [
+     "d78fabfa9d50999080bc9034677849da",
+     "878969e553e16659164c66b884fb816d"
+    ],
+    [
+     "e1818c2e660d27a58d9cc3e923390e37",
+     "32ced4c9f991e65f69dae45b9a0ef69a"
+    ],
+    [
+     "396da9909f9c66c7281f50f9567a543e",
+     "1ec60b061c347ce9ce69d518b8a8e9b3"
+    ],
+    [
+     "effaa23a9bd54bd8275c6bed409d818f",
+     "804117460df40e16a80faa5eade21247"
+    ],
+    [
+     "0954361748d983a8cc5f4503d3c29a49",
+     "0954361748d983a8cc5f4503d3c29a49"
+    ],
+    [
+     "f64152f13ec3c44be41cbf7427703b56",
+     "66fcf47630a4741758c08cc73103ca41"
+    ]
+   ],
+   "names_enc": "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",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 2,
+   "created_at": "2026-12-09T18:57:00.207231+00:00"
+  },
+  {
+   "id": "A3",
+   "name": "كروب A3",
+   "keys": [
+    [
+     "ea68ceddfe1167f114eba59e385ec13c",
+     "a9ce0fbf55e4fca71814e5263c737b0c"
+    ],
+    [
+     "0a20991dfd09ae0da0f797957164511d",
+     "3a414da3ea8f8a46b2b9dc740dc390e7"
+    ],
+    [
+     "d63c4c8b3fb68ba86f8cd15afd45ed00",
+     "f66e84403eea58fb595cde0feda9467d"
+    ],
+    [
+     "0ff2d54fc2aa146db3c03e2980f8d960",
+     "f7646650dea38f59dc2c11022b28dc1c"
+    ],
+    [
+     "e77f54ce695af4ff355f15acb7d30f1c",
+     "b1cb280ba911d850deb1f405b7670816"
+    ],
+    [
+     "e3e55f08a7a7dfbc41d824243c3d7f87",
+     "50dbd9e8e8f6d661590f842dc5cea007"
+    ],
+    [
+     "88c2d4ba0271eb6139b2c279cc048a5e",
+     "3b8b87a0e4396e1c8730ca78262783ea"
+    ],
+    [
+     "7f9d4b7f8ed79eb646ca1e49a33f70af",
+     "c585b417318b7d3fcc0d161a2e5a9182"
+    ],
+    [
+     "383ef1e0dfe08c2f96a31be9e565dca0",
+     "c2154b7f54bfa3dd19b04c6a7abf6c9f"
+    ],
+    [
+     "1fac26dfa443e0e69300e6a7ff2e1676",
+     "8ec37d9691cab70cdc802fc450f1859a"
+    ],
+    [
+     "b2ee47bad5519c2ccaac6e48121b9007",
+     "31c286c0d35cb7ecd2b58854fc9eb20d"
+    ],
+    [
+     "7f7da1348021c963171002ed8e09963c",
+     "46ce90acfa5a0efc0b95d23dc45afbd2"
+    ],
+    [
+     "966fe98b58de42646f4d6058d7dd258b",
+     "63fbd95e21386824c5996d7851dea78d"
+    ],
+    [
+     "103c476c991fc51c80ad63b09af1b8c2",
+     "103c476c991fc51c80ad63b09af1b8c2"
+    ],
+    [
+     "80c7160070819912f1c6d763a410308c",
+     "b4e7ba57d24fc259236c40c0f64ff732"
+    ],
+    [
+     "b30b363afc8fcc41d001f5ba6ed2a49d",
+     "790f8326447dce16c7e7ba1dabb3aea7"
+    ],
+    [
+     "eae9983a8f060ff8242f985e070fe8e1",
+     "983464f8b34876850a288a9fd3db676a"
+    ],
+    [
+     "102f0aa0d330028b45e436d8a2d15d1c",
+     "093bf640557a72dbad87274804c10fc1"
+    ],
+    [
+     "5ea2aedb68c50709870f3834b4521145",
+     "d44e977320e2f4e1f4c66d6f4c56d66c"
+    ],
+    [
+     "95fb2f391ec48b48a8cc7fed19e1d3b0",
+     "1d9119d089631cf0a6d9b17008cfc422"
+    ],
+    [
+     "f5e94e8262848202361a8beffb256181",
+     "64242087fdf60249bf229840b02f0ace"
+    ],
+    [
+     "ba286c9b559a30ebd56967c8f2db316f",
+     "4e0562c15d9af15556008562fcd912a4"
+    ],
+    [
+     "660b04060c9fdbfbf7a6667e98865e84",
+     "fac8e80512c684f14b6a5889e40bc720"
+    ],
+    [
+     "79631a285458933d0cefb87c8266af9c",
+     "940802dd0b2b58f19ee096b7d3dc2bd8"
+    ],
+    [
+     "fa85f79bdd93c8c5e673e77065ded163",
+     "560cae22a94292361e1da898b87ea0ee"
+    ],
+    [
+     "71e797d42b8b09a254e3becc69c473de",
+     "e31119d8dceccdcbb8da0d21a1f3e213"
+    ],
+    [
+     "e48bb3c1c1539d1b752a1605d718f6ea",
+     "111cd23efdbb7c52fa842abcd2a530ae"
+    ],
+    [
+     "a27f57b2e7541f55018bb61d7b82fb8e",
+     "07ae2051d1dffd13a0f91fc5696a434f"
+    ],
+    [
+     "aaa8c5d77dabe67e181c4effaec78478",
+     "ffbde684181f40021ce98a29d61b0efa"
+    ],
+    [
+     "184b37cd2b757ceab5e0c2b0e23f02f1",
+     "c88e3284f3f8fe3c2919bd645cde4cfe"
+    ],
+    [
+     "c374738996666ef548723639dfca7dc5",
+     "aafee2b806b7b134f0ce6e0a311d00e1"
+    ],
+    [
+     "f2a3baaaca8dbc6e36bcc87d34b168d7",
+     "cdfee89cb7f72f7a83c5e26ddf61b4af"
+    ],
+    [
+     "e1a099fe373884b3c3e2ec72466ac6e0",
+     "742814cfa1a0fad1904086f3b2f211c7"
+    ],
+    [
+     "483a49d5d39bd2aa234db58e1d89c32e",
+     "c5e488f57d9f301a759079e3bbab434a"
+    ],
+    [
+     "eab55894e463b51519a1f99480da4592",
+     "ac262b416efbbabd317585dab4685cc1"
+    ],
+    [
+     "3a68155bdf46f3730124f38801f3922e",
+     "ee8b8411e1c483b724faa935c366aabb"
+    ]
+   ],
+   "names_enc": "SMI8+SMJP1tx7G82Rk1MVFx8c71xC/alHGHxgsFXItE8kuw6Fhaj5FPsVmm+2mRcjNC0EXRBznimcFaON2QrtejXM21gTjd3ZXbGRwCCEsVi53GHNMc6Su4GEfYCFn2QUgeJ4kW+Z5Hn6M46og6GH/4HcUkZxNq7h29pQFrlcChNdQu/MkxSiFqiwJt53RZI8QpGeUfuB8h1n5vs3yayti9boMoucw6Mu9Hox/5gr2QXj4ah2RmIOpQ8SdGsrCyEKPMTqwBl31SHUfMf9kK4r+xf5cllGXe1T8UTjs3goate4O5xl1KBDWfdgojfDa8ZNrFYfb76ohI3s+D+Hja33Q9OzRoYKXsc7tfY3ONziKiZ/yX9PtlyPuZR+OJDS2oI7zzqVuuhQ4Ju539LHXWm3yiHTV9oT31fI3XN1FAhPPx9frgYFr7AFwcIUPuVBJXhqty14Ty4KJaOCmW0UsTJxeSnV/qzxXbCZWocg8Q5vjzZoFr2clEmoKpHiH0OwejYiw0AiobbvW/evHElAMXkwPXKbx7FYoQfxTrA3F+z18hVl1z5GeLWFk1zlVBkryOU4npzVF49PxXZKo0hDU8LSRUumDI/Pj37Zy7z3NVduxfdLjHxjG3egGySJEfN69j7xRcPXpwIPukWcudcqbDatSeRhFWNGa7CNZGN83wAksDLLcgxjEOj3PfdCYkP70oyIJorsBqtSDxB00XfGjZBcG6X/MFKLy4tiPqRoQ63sP/mpkEAcd2oRjbbsiFXe13V+ynC1e0cPaRz+TI8IXV4HNXFoBHoUnOr9jtnSyZy8+MU1KGl5R2z07VPJRvPS2wOD6lz82/dpjKFNFBYyWfe8c9ezQDl+gmv8pjGvylPkG6B5yBSmm1moU9+35lr+vzmjovwDCLxQFevR/RguNVdAlZtNgw+nE1UzGuAz6xBja52wIjd0KJdsZm0cJQZ2N71b8KKw4BbeHOC+k4XZHNjPCCDFz/Zt0sSpLctXCkchRGz5C2W7lrH+ro1XmeVLPc60d/22FeJSOe8SfDCiDidFulUorChH+PbbsZ1ujSGxDsP/8xHrIoNeFplsaG8QBmBWYxWoNE99JipjpGqucAGG+No90jRM1AOMi5vcZVnTJssEppRuW7GP8byhvGmTKpHLfUumrO6PnZN5ghfTn4U9m1FgJ70UAJdOclJSnY+1wBWk+25PThb4TZ+QThOZX2n0mMa9HtgutZeStqEaHgLL1g9lcRoRrDMTkpfrg666LG9g1GG24VicCOjQtusDtTXNww8fhestC5xAvGmzjS1WhbcPTt3UGjJwFzJ8nszWDTK41cYLGDzdsD+FfWJYEAa3JeQi7GYDR1loSeuEOcPnVU5tngglG37rS+G+V4Uydalvy2z5vDAm01DA/+EXzXFPuclePgMqBNAxVMF/cwu7FAYnCsBYY+hk0Bkeh4wmCXzspU3zll8+UDER2i4KVJEhfGnZVQzjr+82Gyr622qkEmq4IGwNY+ebBc8W+PaSO4JC12ZNSlWGl/IoZUltVoP24IlTcdkU6RHfqbAzsNyxmd5dCUT6AcxtszY8Q91B02alMrJnUPUqaRP+BYCrKX2eukCxaeA/EJyYGHsCPO+i70H+0EZdsfGKUXFDwsb1h36MTjEw+nzGX9OtZOzV0mItZahUXHs2ZexRrrRaw0p/UAv113Ze+oBEjGfDIHZgPAy1Y/slR0spJezDlJJz/YDO4ot8Ojxuupn0+DrnPtSl7pWDHPsh9KOIWmXEoaWNsAjsvspQsqd6+zresTJx09LZveuAAEOJdiB2gwRGNKrgKJPgNiM73fFuxHtr3PWefYzQimCW8L1E84GnrCJYKuGr1WaM5InSDTN0juOXl5CLfER2c7CXkxsFJGtoh/7kfFCFNoPtrd95T+dtQ3+Zci54l//RhTkhV3GPXJhXWaEN4tUHCP99BY06MBuzHZUpwh4liDrMoMGxgNbS4aJx9okW9UwahiyL1idorpDnOfOtgnaNm1LqAdeRP2BjOe+aDdvYy8F8nNRapmIF5iYdeYLZc3yFH0Izaijmc0THsZ696eNekuqzOSyKlOE5pDEpuYNVFHdxYXaPQ6UteYqT0ztDDJRfVIXXwv0iefsQfeJWQWNwwoYJ/hlox7bPTW7l1U/qyixPoxXAOk/OwtZHleEmp+yMqYW5icOBRSVQY1zENoo6QS/ZxSnPtPBQ6+PBB5PjHoUQA79WPzYA+kPMfcRrolEOJD/5d5biHUd6iL+6dnqU0YPKTcRtYX2UDf7OOPUYWW5sdX+1rObqASmZpvCRrVPrzwgRKnKcy8rWz9wr8W7hebfS1SmKj0LlH35DD7NAKMLnx6MGi21KXIKzrJvVgMNQNpY2ejFVPCAAjUhIPnAhvoBjFxMbp1PN4sr1bc9IuHzXDEUzSQ4X8SZwnx3ujCO/UpMhKcwKhyFCdRZDmfGhWlOIUNI8d2nwfMG08YXrSIfFKXRh4lvZXMOIphe4lXxUxdx6Ci5fXswgaY6+T03OT1AakclT0T9AWgu3f8qRR/y/Z9zg1LpY3s6XNBE5w==",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 3,
+   "created_at": "2026-12-09T18:57:00.207231+00:00"
+  },
+  {
+   "id": "A4",
+   "name": "كروب A4",
+   "keys": [
+    [
+     "6a496dff0d997ae9c548f368ab399ab0",
+     "086aec669318a4af66c8803de57a7392"
+    ],
+    [
+     "7f3374c8b9edfacf75a5710d9628be6b",
+     "e741c256d78de1b41ba39628ac4972dc"
+    ],
+    [
+     "fd1b62f2ff96fcdd9b35a995f7f45153",
+     "89b80cc1c1ea48d82b4c7c88b2fb0480"
+    ],
+    [
+     "2adf83604ef2fbf478894f9deefc36b2",
+     "59c6cc3ca7ba57b0781e426f16b78b9b"
+    ],
+    [
+     "f0fb98521b28a8a259a85ee903c9082c",
+     "056f285a46025e9dac11aeda52d7e918"
+    ],
+    [
+     "fcc4520ca03d9c85a5d4a74c97307057",
+     "ad547f4ff4309884ffc5729a9a9a977d"
+    ],
+    [
+     "12253a16466f91fb49a4edde22f7d806",
+     "7e52b9798392c900da9b0f5c5c17aa8f"
+    ],
+    [
+     "0e05b31de13be8bdbc9824482c98c41d",
+     "4860fdb177250320376e0695bff02100"
+    ],
+    [
+     "7b48989868683398350b027d7cd13ded",
+     "49067c36bb2ef195034f651f606a941a"
+    ],
+    [
+     "267cfb3846fd6adbaaec185ba57da08f",
+     "a942d692565a8e09e7e1568999ab75b3"
+    ],
+    [
+     "df8ac5be43cedbb019c1a62d19c896d0",
+     "45727e2ed32252e2ef787b3022636a61"
+    ],
+    [
+     "fabac3832e95b7876e56201538c69b48",
+     "83bcd8c931eba1261e8b0eedd55222c2"
+    ],
+    [
+     "08b495fa1b1a2cc98e7e6ea29d294b47",
+     "55afbdd5dbb8b67f8d9c5d765a4ec584"
+    ],
+    [
+     "6a773b78f5682b9672d6bee3e957b7a7",
+     "89ddf3b03a6b80a4a4e7e85549381fc5"
+    ],
+    [
+     "e5829b05ee04bfdf79e8f7b693aaf692",
+     "f5970cc044052ca63d09b6f29aae5cc4"
+    ],
+    [
+     "8b9951b36dc856d7493b7ad97ad786a3",
+     "dd12db8b881d04ebd110e16c51b66787"
+    ],
+    [
+     "404666fd473314ad172c4a2fb73b3973",
+     "b10a68bcbed7f2cc21cc15ca5f980c90"
+    ],
+    [
+     "33446cabb9ec17e2f03e6999e00d7bd5",
+     "96123f6f084f2c01990293b1e0a5a45a"
+    ],
+    [
+     "a23b508ef5480940aee9b8cdbcbf214e",
+     "715113ebb76e78fa6e6597a8446b9ea6"
+    ],
+    [
+     "0ce4eceaf522ee87409e99f509cb1b21",
+     "f86b8ba023db16d665e049db2cb23e2d"
+    ],
+    [
+     "cfa8bdeed802325e71ed70d9c95ff2b1",
+     "3ad6a308e625ac6f33c4004832b834dc"
+    ],
+    [
+     "70d3f2ab30bf470133d068e0d9ee36e8",
+     "402d7cd902f172cb7f12b1ca2601f489"
+    ],
+    [
+     "d3c324767a7030be0d05931ba4502a21",
+     "3edeea4f769a984b31e194084e892f7a"
+    ],
+    [
+     "62e562a642be43e161a81b4375d54608",
+     "2704589fda63c0c7818852ec788a3474"
+    ],
+    [
+     "adec6635b99588142407644d9ef712e2",
+     "e7ab19791ded61729affcbcd78e0db0e"
+    ],
+    [
+     "4ae9e8f806ced2cd432860d318bc652f",
+     "3500402adcf33cb3e0857ce73d3bc1f2"
+    ],
+    [
+     "f1a9000d316875f88fa83423e9795da0",
+     "53e4e6974ed9f7e37290e19b73891a4e"
+    ],
+    [
+     "195ebc3a0ba71f7709d3ac0edd78e263",
+     "7738e51ea9f86b2bf26962ede00670f2"
+    ],
+    [
+     "6392d021db037741146b59ec8247c3b0",
+     "17e3e4b5c7ab571bbdea3930b127085f"
+    ],
+    [
+     "c55455e9284d887a4da5191ed6377022",
+     "0dce1fc9909106820ccccfcd1954f13b"
+    ],
+    [
+     "ba9b53cbf9b439302f2dbee0a97882b7",
+     "645c34471063eeadd9649bff62a3c29d"
+    ],
+    [
+     "058555fc13cfb58d775114dbff7d5205",
+     "7c72b94399b3535e1fd25fdbce9afd64"
+    ],
+    [
+     "12d7416ba45ed2e431b2984520b71e92",
+     "a9bc98495c9e064e107e40fd9363570b"
+    ],
+    [
+     "55b9270e3e62c355d59eff5088a8601a",
+     "8d702cff83fa446518e03f6c3671a7d4"
+    ],
+    [
+     "f833a208ddc9272fe49516195b0d5a1c",
+     "c9ba0dffa6fd093c430b88d2a2801285"
+    ],
+    [
+     "9bac872f374d01b2039aee7f4583a3ee",
+     "ac4f9fcbc756f5fc0349306ebae80648"
+    ],
+    [
+     "39e4a7b8c8572de7ffffc4f04d3ad67a",
+     "39e4a7b8c8572de7ffffc4f04d3ad67a"
+    ],
+    [
+     "893653f36e933e30202cbcbd2077ba9e",
+     "450b39d78620bd3685795c730493c31d"
+    ]
+   ],
+   "names_enc": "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",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 4,
+   "created_at": "2026-12-09T18:57:00.207231+00:00"
+  }
+ ],
+ "halls": [
+  {
+   "id": "d502",
+   "name": "قاعة D502",
+   "building": "بناية D",
+   "floor": "الطابق الخامس",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 5,
+   "created_at": "2026-12-09T18:57:00.838605+00:00"
+  },
+  {
+   "id": "lab-basics",
+   "name": "مختبر الأسس",
+   "building": "بناية C",
+   "floor": "الطابق الثاني",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 4,
+   "created_at": "2026-12-09T18:57:00.838605+00:00"
+  },
+  {
+   "id": "lab-digital",
+   "name": "مختبر المعالج",
+   "building": "بناية B",
+   "floor": "الطابق الرابع",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 1,
+   "created_at": "2026-12-09T18:57:00.838605+00:00"
+  },
+  {
+   "id": "lab-drawing",
+   "name": "مختبر الرسم الهندسي",
+   "building": "بناية B",
+   "floor": "الطابق الثالث",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 2,
+   "created_at": "2026-12-09T18:57:00.838605+00:00"
+  },
+  {
+   "id": "lab-workshops",
+   "name": "مختبر الورش الهندسية",
+   "building": "بناية B",
+   "floor": "الطابق الرابع",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 3,
+   "created_at": "2026-12-09T18:57:00.838605+00:00"
+  }
+ ],
+ "timetable": [
+  {
+   "id": "t1",
+   "day": 6,
+   "start_time": "14:30:00",
+   "end_time": "15:30:00",
+   "subject_id": "electrical",
+   "hall_id": "lab-basics",
+   "group_id": "A1",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t10",
+   "day": 6,
+   "start_time": "16:30:00",
+   "end_time": "17:30:00",
+   "subject_id": "drawing",
+   "hall_id": "lab-drawing",
+   "group_id": "A4",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t11",
+   "day": 6,
+   "start_time": "16:30:00",
+   "end_time": "17:30:00",
+   "subject_id": "digital",
+   "hall_id": "lab-digital",
+   "group_id": "A1",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t12",
+   "day": 6,
+   "start_time": "16:30:00",
+   "end_time": "17:30:00",
+   "subject_id": "workshops",
+   "hall_id": "lab-workshops",
+   "group_id": "A2",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t13",
+   "day": 6,
+   "start_time": "17:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "electrical",
+   "hall_id": "lab-basics",
+   "group_id": "A4",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t14",
+   "day": 6,
+   "start_time": "17:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "drawing",
+   "hall_id": "lab-drawing",
+   "group_id": "A1",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t15",
+   "day": 6,
+   "start_time": "17:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "digital",
+   "hall_id": "lab-digital",
+   "group_id": "A2",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t16",
+   "day": 6,
+   "start_time": "17:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "workshops",
+   "hall_id": "lab-workshops",
+   "group_id": "A3",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t17",
+   "day": 0,
+   "start_time": "14:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "math",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "نظري",
+   "teacher": "م.د ستار جباري",
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t18",
+   "day": 0,
+   "start_time": "16:30:00",
+   "end_time": "17:30:00",
+   "subject_id": "english",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "نظري",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t19",
+   "day": 0,
+   "start_time": "17:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "math",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "مناقشة",
+   "teacher": "م.د ستار جباري",
+   "title": null,
+   "note": "T1",
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t2",
+   "day": 6,
+   "start_time": "14:30:00",
+   "end_time": "15:30:00",
+   "subject_id": "drawing",
+   "hall_id": "lab-drawing",
+   "group_id": "A2",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t20",
+   "day": 1,
+   "start_time": "14:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "electrical",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "نظري",
+   "teacher": "أ.د عبد الله صيوان",
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t21",
+   "day": 1,
+   "start_time": "16:30:00",
+   "end_time": "18:30:00",
+   "subject_id": "digital",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "نظري",
+   "teacher": "م.د عهد سليمان",
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t22",
+   "day": 1,
+   "start_time": "18:30:00",
+   "end_time": "19:30:00",
+   "subject_id": "drawing",
+   "hall_id": "d502",
+   "group_id": null,
+   "kind": "نظري",
+   "teacher": "م.د عهد سليمان",
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t3",
+   "day": 6,
+   "start_time": "14:30:00",
+   "end_time": "15:30:00",
+   "subject_id": "digital",
+   "hall_id": "lab-digital",
+   "group_id": "A3",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t4",
+   "day": 6,
+   "start_time": "14:30:00",
+   "end_time": "15:30:00",
+   "subject_id": "workshops",
+   "hall_id": "lab-workshops",
+   "group_id": "A4",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t5",
+   "day": 6,
+   "start_time": "15:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "electrical",
+   "hall_id": "lab-basics",
+   "group_id": "A2",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t6",
+   "day": 6,
+   "start_time": "15:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "drawing",
+   "hall_id": "lab-drawing",
+   "group_id": "A3",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t7",
+   "day": 6,
+   "start_time": "15:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "digital",
+   "hall_id": "lab-digital",
+   "group_id": "A4",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t8",
+   "day": 6,
+   "start_time": "15:30:00",
+   "end_time": "16:30:00",
+   "subject_id": "workshops",
+   "hall_id": "lab-workshops",
+   "group_id": "A1",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  },
+  {
+   "id": "t9",
+   "day": 6,
+   "start_time": "16:30:00",
+   "end_time": "17:30:00",
+   "subject_id": "electrical",
+   "hall_id": "lab-basics",
+   "group_id": "A3",
+   "kind": "عملي",
+   "teacher": null,
+   "title": null,
+   "note": null,
+   "created_at": "2026-12-09T18:57:01.517538+00:00"
+  }
+ ],
+ "settings": [
+  {
+   "key": "admins",
+   "value": [
+    [
+     "adec6635b99588142407644d9ef712e2",
+     "e7ab19791ded61729affcbcd78e0db0e"
+    ]
+   ],
+   "created_at": "2026-12-09T18:57:02.21969+00:00"
+  }
+ ]
+}

@@ -9,5 +9,7 @@ window.APP_CONFIG = {
     supabaseUrl: 'https://elkcqrlyodvxaybzewax.supabase.co',
     supabaseKey: 'sb_publishable_Nwe1Wp0biFL39XNwXTMWkw_GEwFxyP-',
     storageBucket: 'lectures',
-    appName: 'CTE'
+    appName: 'CTE',
+    // مفتاح التنبيهات العام (VAPID). الخاص محفوظ بجدول secrets بقاعدة البيانات فقط
+    vapidPublic: 'BNZXYzMUODGS_8tbZ3_Bk7ZbcitkoHsvT73qpB-VaPp94NpeCSg6G-f0tx2q8K1ejEM2HKjcQcAmAtoXKHwbZt0'
 };

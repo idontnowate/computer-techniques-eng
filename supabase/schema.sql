@@ -125,3 +125,6 @@ create policy "lectures admin delete" on storage.objects for delete to authentic
 -- ===== بعد إنشاء حسابك من Authentication ← Users =====
 -- انسخ الـ User UID وشغّل:
 -- insert into admins (user_id) values ('ضع-الـUID-هنا');
+
+-- ===== التنبيهات =====
+-- الجداول والدوال بملف supabase/push.sql

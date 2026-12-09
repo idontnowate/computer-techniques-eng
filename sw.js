@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '17';
+const V = '18';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -23,6 +23,25 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
     e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE).map(k => caches.delete(k))))
         .then(() => self.clients.claim()));
+});
+
+// ===== التنبيهات: محاضرة جديدة أو إعلان (يرسلها tools/push_send.mjs) =====
+self.addEventListener('push', e => {
+    let d = {};
+    try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+    e.waitUntil(self.registration.showNotification(d.title || 'CTE', {
+        body: d.body || '', tag: d.tag, lang: d.lang || 'ar', dir: d.dir || 'rtl',
+        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', data: { url: d.url || './' }
+    }));
+});
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+        const w = ws.find(c => c.url.startsWith(self.registration.scope));
+        if (w) return w.focus().then(() => w.navigate(url)).catch(() => self.clients.openWindow(url));
+        return self.clients.openWindow(url);
+    }));
 });
 
 const put = (name, req, res) => { if (res && res.ok && res.status === 200) { const copy = res.clone(); caches.open(name).then(c => c.put(req, copy)); } return res; };

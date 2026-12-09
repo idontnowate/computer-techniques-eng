@@ -75,7 +75,15 @@
         'لا توجد أسماء': 'No names', 'جدوله': 'Timetable', 'قفل القائمة': 'Lock the list', 'لم تُضف الكروبات بعد': 'No groups yet',
         'نسخ رسالة الدخول': 'Copy sign-in message',
         'الإبلاغ عن مشكلة': 'Report a problem', 'واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.': 'Found a problem or have a suggestion? Message me on WhatsApp or call.',
-        'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف': 'Could not load the admin panel'
+        'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف': 'Could not load the admin panel',
+        'التنبيهات': 'Notifications', 'توصلك المحاضرات الجديدة والإعلانات': 'Get new lectures and announcements',
+        'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات': 'Add the app to your Home Screen to get notifications',
+        'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا': 'Blocked in browser settings. Allow them in site settings, then come back',
+        'هذا المتصفح ما يدعم التنبيهات': 'This browser does not support notifications',
+        'فعّل التنبيهات': 'Turn on notifications', 'يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان.': 'Get notified as soon as a new lecture or announcement is posted.',
+        'تفعيل': 'Turn on', 'تفعّلت التنبيهات': 'Notifications on', 'توقفت التنبيهات': 'Notifications off', 'ما تفعّلت التنبيهات': 'Notifications not enabled',
+        'التنبيهات مقفولة من إعدادات المتصفح': 'Notifications are blocked in browser settings', 'تعذر تفعيل التنبيهات، جرّب مرة ثانية': 'Could not enable notifications, try again',
+        'سياسة الخصوصية': 'Privacy policy', 'شنو ينحفظ ووين': 'What is stored, and where'
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
