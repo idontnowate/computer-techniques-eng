@@ -39,7 +39,25 @@
     const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
     // الطالب المسجّل على هذا الجهاز: {name, group}
     const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
-    const student = () => { try { return JSON.parse(localStorage.getItem(STUDENT)); } catch (e) { return null; } };
+    // الدخول ينحفظ بمكانين (localStorage + كوكي لسنة) حتى لو المتصفح مسح واحد منهم يبقى الثاني
+    const COOKIE = 'cte_student';
+    const readCookie = () => { const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
+    function student() {
+        let raw = null;
+        try { raw = localStorage.getItem(STUDENT); } catch (e) { /* التخزين ممنوع */ }
+        if (!raw && (raw = readCookie())) { try { localStorage.setItem(STUDENT, raw); } catch (e) { /* */ } }
+        try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+    function saveStudent(st) {
+        const raw = JSON.stringify(st);
+        try { localStorage.setItem(STUDENT, raw); } catch (e) { /* */ }
+        document.cookie = `${COOKIE}=${encodeURIComponent(raw)}; max-age=${400 * 86400}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // نطلب من المتصفح لا يمسح بيانات الموقع
+    }
+    function clearStudent() {
+        try { localStorage.removeItem(STUDENT); } catch (e) { /* */ }
+        document.cookie = `${COOKIE}=; max-age=0; path=/`;
+    }
     const myGroup = () => { const s = student(); return (s && byId(DB.groups, s.group)) || null; };
     const bySort = (a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name), 'ar');
     const sortGroups = () => [...DB.groups].sort(bySort);
@@ -87,7 +105,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=12';
+        const s = document.createElement('script'); s.src = 'admin.js?v=13';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -286,15 +304,24 @@
             </section>
             <form class="card" id="lf" style="margin-top:14px">
                 <label class="f"><span>اسمك الثلاثي أو الرباعي</span>
-                    <input class="inp" name="n" autocomplete="name" placeholder="مثال: علي حسين كاظم" required></label>
+                    <input class="inp" name="n" id="ln" autocomplete="username" placeholder="مثال: علي حسين كاظم" required></label>
                 <label class="f" style="margin-top:10px"><span>رمزك الشخصي</span>
-                    <input class="inp ltr code-inp" name="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXXXX" required></label>
+                    <span class="code-wrap"><input class="inp ltr code-inp" name="c" id="lc" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXXXX" required>
+                    <button type="button" class="code-eye" id="eye" aria-label="إظهار الرمز">${I('eye')}</button></span></label>
                 <button class="btn block" style="margin-top:14px">دخول</button>
                 <div id="lmsg"></div>
             </form>
             <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه).
                 الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>`;
         const f = document.getElementById('lf');
+        document.getElementById('eye').onclick = () => { f.c.type = f.c.type === 'password' ? 'text' : 'password'; };
+        // إذا المتصفح حافظ الاسم والرمز من قبل (أندرويد/كروم)، نعبيهم وندخل تلقائيًا
+        if (navigator.credentials && window.PasswordCredential) {
+            navigator.credentials.get({ password: true, mediation: 'optional' }).then(c => {
+                if (!c || !c.password || !document.body.contains(f)) return;
+                f.n.value = c.id; f.c.value = c.password; f.requestSubmit();
+            }).catch(() => {});
+        }
         f.onsubmit = async e => {
             e.preventDefault();
             const name = f.n.value.trim().replace(/\s+/g, ' ');
@@ -313,7 +340,9 @@
                 await new Promise(r => setTimeout(r, 1500));   // تأخير بسيط يبطّئ التخمين
                 return;
             }
-            localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id, admin }));
+            saveStudent({ name, group: g.id, admin });
+            // نخلي المتصفح يحفظ الاسم والرمز (مثل كلمات المرور) حتى لو انمسح الدخول يتعبأ تلقائيًا
+            try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: name, password: code, name })); } catch (err) { /* */ }
             document.body.classList.remove('gated');
             toast(`أهلًا ب${engTitle(name)} ${firstName(name)}، أنت في ${g.name}${admin ? ' (مشرف)' : ''}`);
             location.hash = '#/'; route();
@@ -341,7 +370,8 @@
             ${st.admin ? '' : '<p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>'}`;
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
-            localStorage.removeItem(STUDENT); localStorage.removeItem(NAMES_PW); namesKey = null; namesCache = null; location.hash = '#/'; route();
+            clearStudent(); localStorage.removeItem(NAMES_PW);
+            try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
     }
 
