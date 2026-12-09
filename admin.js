@@ -109,7 +109,7 @@ Q: What is the unit of current?
             line: g => [g.name, `${(g.keys || []).length} طالب`],
             fields: () => [
                 { k: 'name', label: 'اسم الكروب (مثل: كروب A)', req: true },
-                { k: 'names', t: 'names', label: 'الأسماء (كل اسم بسطر) — تُحفظ مشفرة' },
+                { k: 'names', t: 'names', label: 'الأسماء: كل سطر «الاسم | الرمز» — الطالب الجديد بدون رمز يتولدله رمز تلقائيًا. تُحفظ مشفرة' },
                 { k: 'note', label: 'ملاحظة (اختياري)' },
                 { k: 'sort', t: 'number', label: 'الترتيب' }
             ]
@@ -257,7 +257,7 @@ Q: What is the unit of current?
             if (f.t === 'icon') return `<div class="icon-pick">${window.Icons.SUBJECT.map(([n, t]) => `<label title="${t}"><input type="radio" name="${f.k}" value="${n}" ${(v || 'book') === n ? 'checked' : ''}><span>${I(n, 24)}<small>${t}</small></span></label>`).join('')}</div>`;
             if (f.t === 'names') return `<input class="inp ltr" name="names_pw" type="password" placeholder="كلمة مرور الأسماء" autocomplete="current-password">
                 ${row.names_enc ? '<button type="button" class="btn sm ghost" id="showNames" style="margin-top:8px">عرض الأسماء الحالية</button>' : ''}
-                <textarea class="inp" name="names" style="min-height:200px;margin-top:8px" placeholder="${row.names_enc ? 'اتركه فارغًا حتى تبقى الأسماء الحالية كما هي' : 'علي حسين كاظم\nفاطمة محمد جاسم'}"></textarea>
+                <textarea class="inp" name="names" style="min-height:200px;margin-top:8px" placeholder="${row.names_enc ? 'اتركه فارغًا حتى تبقى الأسماء الحالية كما هي' : 'علي حسين كاظم\nفاطمة محمد جاسم | K7M2QX'}"></textarea>
                 <div class="faint" style="margin-top:4px">الأسماء تُحفظ مشفرة بكلمة المرور، والطالب يدخل باسمه فقط. تكدر تلصق الأسماء من Excel.</div>`;
             if (f.t === 'lines') return `<textarea class="inp" name="${f.k}" style="min-height:200px" placeholder="علي حسين كاظم\nفاطمة محمد جاسم">${esc((row[f.k] || []).join('\n'))}</textarea>
                 <div class="faint" style="margin-top:4px">تكدر تنسخ الأسماء من ملف Excel أو Word وتلصقها مباشرة.</div>`;
@@ -326,7 +326,7 @@ Q: What is the unit of current?
 
         const $show = bg.querySelector('#showNames');
         if ($show) $show.onclick = async () => {
-            try { const key = await window.NameKey.unlock($f.names_pw.value, [row]); $f.names.value = (await window.NameKey.decryptNames(key, row.names_enc)).join('\n'); }
+            try { const key = await window.NameKey.unlock($f.names_pw.value, [row]); $f.names.value = (await window.NameKey.decryptNames(key, row.names_enc)).map(([n, c]) => c ? `${n} | ${c}` : n).join('\n'); }
             catch (e) { toast('كلمة المرور غير صحيحة'); }
         };
 
@@ -342,13 +342,17 @@ Q: What is the unit of current?
             for (const f of fields) {
                 if (f.t === 'files') { out.files = row.files; continue; }
                 if (f.t === 'names') {
-                    const list = $f.names.value.split('\n').map(x => x.replace(/^\s*\d+[.)\-]?\s*/, '').trim()).filter(Boolean);
+                    // كل سطر: «الاسم | الرمز»، والرمز الناقص يتولد
+                    const list = $f.names.value.split('\n').map(x => x.replace(/^\s*\d+[.)\-]?\s*/, '').trim()).filter(Boolean).map(x => {
+                        const [n, c] = x.split('|'); const code = window.NameKey.normCode(c);
+                        return [n.trim().replace(/\s+/g, ' '), code.length === 6 ? code : window.NameKey.genCode()];
+                    });
                     if (!list.length) continue;   // الأسماء الحالية تبقى
                     if (!$f.names_pw.value) return toast('اكتب كلمة مرور الأسماء');
                     let key;
                     try { key = await window.NameKey.unlock($f.names_pw.value, DB.groups); } catch (e) { return toast('كلمة المرور غير صحيحة'); }
                     toast('جارٍ تجهيز الأسماء…');
-                    out.keys = []; for (const n of list) out.keys.push(await window.NameKey.keys(n));
+                    out.keys = []; for (const [n, c] of list) out.keys.push(await window.NameKey.keys(n, c));
                     out.names_enc = await window.NameKey.encryptNames(key, list);
                     continue;
                 }

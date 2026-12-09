@@ -38,7 +38,7 @@
     const fmtTime = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`; };
     const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
     // الطالب المسجّل على هذا الجهاز: {name, group}
-    const STUDENT = 'student:v1';
+    const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
     const student = () => { try { return JSON.parse(localStorage.getItem(STUDENT)); } catch (e) { return null; } };
     const myGroup = () => { const s = student(); return (s && byId(DB.groups, s.group)) || null; };
     const bySort = (a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name), 'ar');
@@ -87,7 +87,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=8';
+        const s = document.createElement('script'); s.src = 'admin.js?v=9';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -262,7 +262,7 @@
         show();
     }
 
-    // ===== تسجيل الدخول بالاسم =====
+    // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
     function login() {
         setTab(''); setHead(CFG.appName || 'محاضرات الدفعة');
         document.body.classList.add('gated');
@@ -270,28 +270,35 @@
             <section class="hero login-hero">
                 <img src="icons/icon-192.png?v=4" alt="" class="login-logo">
                 <h2>أهلًا بك</h2>
-                <p>هذا التطبيق لطلاب قسم هندسة تقنيات الحاسوب. سجّل دخولك باسمك حتى نعرف كروبك ونعرضلك جدولك.</p>
+                <p>هذا التطبيق لطلاب قسم هندسة تقنيات الحاسوب. سجّل دخولك باسمك ورمزك الشخصي حتى نعرف كروبك ونعرضلك جدولك.</p>
             </section>
             <form class="card" id="lf" style="margin-top:14px">
                 <label class="f"><span>اسمك الثلاثي أو الرباعي</span>
                     <input class="inp" name="n" autocomplete="name" placeholder="مثال: علي حسين كاظم" required></label>
+                <label class="f" style="margin-top:10px"><span>رمزك الشخصي</span>
+                    <input class="inp ltr code-inp" name="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXXXX" required></label>
                 <button class="btn block" style="margin-top:14px">دخول</button>
                 <div id="lmsg"></div>
             </form>
-            <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه). اسمك يُحفظ على جهازك فقط.</p>`;
+            <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه).
+                الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>`;
         const f = document.getElementById('lf');
         f.onsubmit = async e => {
             e.preventDefault();
             const name = f.n.value.trim().replace(/\s+/g, ' ');
             const btn = f.querySelector('button'), msg = document.getElementById('lmsg');
+            const code = window.NameKey.normCode(f.c.value);
             if (window.NameKey.tokens(name).length < 3) { msg.innerHTML = '<div class="note" style="margin-top:12px">اكتب اسمك الثلاثي على الأقل.</div>'; return; }
+            if (code.length !== 6) { msg.innerHTML = '<div class="note" style="margin-top:12px">الرمز الشخصي 6 حروف وأرقام.</div>'; return; }
             btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
             let g = null, admin = false;
-            try { ({ group: g, admin } = await window.NameKey.match(name, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
+            msg.innerHTML = '';
+            try { ({ group: g, admin } = await window.NameKey.match(name, code, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
             btn.disabled = false; btn.textContent = 'دخول';
             if (!g) {
-                if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم غير موجود. جرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
+                if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم أو الرمز غير صحيح. تأكد من الرمز، وجرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
                     إذا بقي ما يشتغل، راجع ممثل الدفعة.</div>`;
+                await new Promise(r => setTimeout(r, 1500));   // تأخير بسيط يبطّئ التخمين
                 return;
             }
             localStorage.setItem(STUDENT, JSON.stringify({ name, group: g.id, admin }));
@@ -361,6 +368,7 @@
         const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
         $view.innerHTML = `
             <div class="search">${ICON.search}<input id="q" type="search" placeholder="ابحث عن اسم طالب…" autocomplete="off"></div>
+            <p class="faint" style="margin:8px 4px 0">اضغط على رمز أي طالب حتى تنسخ رسالة فيها اسمه ورمزه، وأرسلها له على الخاص.</p>
             <div id="res"></div>
             <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${total} طالب</span></div>
             <div class="stack">${list.map(g => {
@@ -368,7 +376,7 @@
                 return `<details class="card group">
                     <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب</span>${ICON.chev}</summary>
                     ${g.note ? `<p class="muted" style="margin:8px 0 0">${rich(g.note)}</p>` : ''}
-                    ${m.length ? `<ol class="names">${m.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
+                    ${m.length ? `<ol class="names">${m.map(([n, c]) => `<li><span>${esc(n)}</span>${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
                     <div class="btns" style="margin-top:10px"><a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
                 </details>`;
             }).join('')}</div>
@@ -379,11 +387,19 @@
             q = norm(e.target.value).replace(/ /g, '');
             if (q.length < 2) { $res.innerHTML = ''; return; }
             const hits = [];
-            list.forEach(g => (namesCache[g.id] || []).forEach(n => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, g]); }));
-            $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 40).map(([n, g]) => `<div class="row">
-                <span class="body"><span class="title">${esc(n)}</span><span class="sub">${esc(g.name)}</span></span></div>`).join('')}</div>`
+            list.forEach(g => (namesCache[g.id] || []).forEach(([n, c]) => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, c, g]); }));
+            $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 40).map(([n, c, g]) => `<div class="row">
+                <span class="body"><span class="title">${esc(n)}</span><span class="sub">${esc(g.name)}</span></span>
+                ${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}</div>`).join('')}</div>`
                 : '<div class="card empty" style="margin-top:10px">لا توجد نتائج</div>';
         };
+        // نسخ رسالة الدخول لطالب
+        $view.addEventListener('click', async e => {
+            const b = e.target.closest('button.code'); if (!b) return;
+            const msg = `أهلًا ${b.dataset.n.split(' ')[0]}\nرابط تطبيق محاضرات الدفعة: ${location.origin}${location.pathname}\nادخل باسمك: ${b.dataset.n}\nورمزك الشخصي: ${b.dataset.c}\nلا تنطي الرمز لأحد.`;
+            try { await navigator.clipboard.writeText(msg); toast('تم نسخ رسالة ' + b.dataset.n.split(' ')[0]); }
+            catch (err) { prompt('انسخ الرسالة:', msg); }
+        });
     }
 
     // ===== الجدول =====
