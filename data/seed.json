@@ -1,22 +1,52 @@
 {
  "subjects": [
   {
-   "id": "digital",
-   "name": "التقنيات الرقمية",
-   "name_en": "Digital Techniques",
-   "teacher": "",
-   "color": "#7c5cff",
+   "id": "electrical",
+   "name": "مبادئ الهندسة الكهربائية",
+   "name_en": "Principles of Electrical Engineering",
+   "teacher": "أ.د عبد الله صيوان",
    "sort": 1,
+   "icon": "zap"
+  },
+  {
+   "id": "digital",
+   "name": "المبادئ الرقمية",
+   "name_en": "Digital Principles",
+   "teacher": "م.د عهد سليمان",
+   "sort": 2,
    "icon": "cpu"
   },
   {
-   "id": "electrical",
-   "name": "الدوائر الكهربائية",
-   "name_en": "Electrical Circuits",
+   "id": "math",
+   "name": "رياضيات 1",
+   "name_en": "Mathematics 1",
+   "teacher": "م.د ستار جباري",
+   "icon": "sigma",
+   "sort": 3
+  },
+  {
+   "id": "drawing",
+   "name": "الرسم الهندسي",
+   "name_en": "Engineering Drawing",
+   "teacher": "م.د عهد سليمان",
+   "icon": "ruler",
+   "sort": 4
+  },
+  {
+   "id": "workshops",
+   "name": "الورش الهندسية",
+   "name_en": "Engineering Workshops",
    "teacher": "",
-   "color": "#ff8a3d",
-   "sort": 2,
-   "icon": "zap"
+   "icon": "gear",
+   "sort": 5
+  },
+  {
+   "id": "english",
+   "name": "اللغة الإنكليزية",
+   "name_en": "English Language",
+   "teacher": "",
+   "icon": "globe",
+   "sort": 6
   }
  ],
  "lectures": [
@@ -565,7 +595,281 @@
    "created_at": "2026-10-15T08:00:00Z"
   }
  ],
- "groups": [],
- "halls": [],
- "timetable": []
+ "groups": [
+  {
+   "id": "A1",
+   "name": "كروب A1",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 1
+  },
+  {
+   "id": "A2",
+   "name": "كروب A2",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 2
+  },
+  {
+   "id": "A3",
+   "name": "كروب A3",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 3
+  },
+  {
+   "id": "A4",
+   "name": "كروب A4",
+   "note": "الدراسة المسائية · المستوى الأول",
+   "sort": 4
+  }
+ ],
+ "halls": [
+  {
+   "id": "d502",
+   "name": "قاعة D502",
+   "sort": 1
+  }
+ ],
+ "timetable": [
+  {
+   "id": "t1",
+   "day": 6,
+   "start_time": "14:30",
+   "end_time": "15:30",
+   "subject_id": "electrical",
+   "group_id": "A1",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t2",
+   "day": 6,
+   "start_time": "14:30",
+   "end_time": "15:30",
+   "subject_id": "drawing",
+   "group_id": "A2",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t3",
+   "day": 6,
+   "start_time": "14:30",
+   "end_time": "15:30",
+   "subject_id": "digital",
+   "group_id": "A3",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t4",
+   "day": 6,
+   "start_time": "14:30",
+   "end_time": "15:30",
+   "subject_id": "workshops",
+   "group_id": "A4",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t5",
+   "day": 6,
+   "start_time": "15:30",
+   "end_time": "16:30",
+   "subject_id": "electrical",
+   "group_id": "A2",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t6",
+   "day": 6,
+   "start_time": "15:30",
+   "end_time": "16:30",
+   "subject_id": "drawing",
+   "group_id": "A3",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t7",
+   "day": 6,
+   "start_time": "15:30",
+   "end_time": "16:30",
+   "subject_id": "digital",
+   "group_id": "A4",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t8",
+   "day": 6,
+   "start_time": "15:30",
+   "end_time": "16:30",
+   "subject_id": "workshops",
+   "group_id": "A1",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t9",
+   "day": 6,
+   "start_time": "16:30",
+   "end_time": "17:30",
+   "subject_id": "electrical",
+   "group_id": "A3",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t10",
+   "day": 6,
+   "start_time": "16:30",
+   "end_time": "17:30",
+   "subject_id": "drawing",
+   "group_id": "A4",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t11",
+   "day": 6,
+   "start_time": "16:30",
+   "end_time": "17:30",
+   "subject_id": "digital",
+   "group_id": "A1",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t12",
+   "day": 6,
+   "start_time": "16:30",
+   "end_time": "17:30",
+   "subject_id": "workshops",
+   "group_id": "A2",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t13",
+   "day": 6,
+   "start_time": "17:30",
+   "end_time": "18:30",
+   "subject_id": "electrical",
+   "group_id": "A4",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t14",
+   "day": 6,
+   "start_time": "17:30",
+   "end_time": "18:30",
+   "subject_id": "drawing",
+   "group_id": "A1",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t15",
+   "day": 6,
+   "start_time": "17:30",
+   "end_time": "18:30",
+   "subject_id": "digital",
+   "group_id": "A2",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t16",
+   "day": 6,
+   "start_time": "17:30",
+   "end_time": "18:30",
+   "subject_id": "workshops",
+   "group_id": "A3",
+   "kind": "عملي",
+   "note": "مختبر",
+   "hall_id": null
+  },
+  {
+   "id": "t17",
+   "day": 0,
+   "start_time": "14:30",
+   "end_time": "16:30",
+   "subject_id": "math",
+   "hall_id": "d502",
+   "kind": "نظري",
+   "teacher": "م.د ستار جباري",
+   "group_id": null
+  },
+  {
+   "id": "t18",
+   "day": 0,
+   "start_time": "16:30",
+   "end_time": "17:30",
+   "subject_id": "english",
+   "hall_id": "d502",
+   "kind": "نظري",
+   "group_id": null
+  },
+  {
+   "id": "t19",
+   "day": 0,
+   "start_time": "17:30",
+   "end_time": "18:30",
+   "subject_id": "math",
+   "hall_id": "d502",
+   "kind": "مناقشة",
+   "teacher": "م.د ستار جباري",
+   "note": "T1",
+   "group_id": null
+  },
+  {
+   "id": "t20",
+   "day": 1,
+   "start_time": "14:30",
+   "end_time": "16:30",
+   "subject_id": "electrical",
+   "hall_id": "d502",
+   "kind": "نظري",
+   "teacher": "أ.د عبد الله صيوان",
+   "group_id": null
+  },
+  {
+   "id": "t21",
+   "day": 1,
+   "start_time": "16:30",
+   "end_time": "18:30",
+   "subject_id": "digital",
+   "hall_id": "d502",
+   "kind": "نظري",
+   "teacher": "م.د عهد سليمان",
+   "group_id": null
+  },
+  {
+   "id": "t22",
+   "day": 1,
+   "start_time": "18:30",
+   "end_time": "19:30",
+   "subject_id": "drawing",
+   "hall_id": "d502",
+   "kind": "نظري",
+   "teacher": "م.د عهد سليمان",
+   "group_id": null
+  }
+ ]
 }

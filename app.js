@@ -77,7 +77,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=3';
+        const s = document.createElement('script'); s.src = 'admin.js?v=5';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -86,7 +86,7 @@
     const subjectCard = s => {
         const n = lecturesOf(s.id).length;
         return `<a class="subject" href="#/s/${esc(s.id)}" style="--glow:${glow(s)}">
-            <span class="count">${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 && n ? 'محاضرات' : 'محاضرة'}</span>
+            <span class="count">${!n ? 'قريبًا' : `${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 ? 'محاضرات' : 'محاضرة'}`}</span>
             <div class="emoji">${subIcon(s, 30)}</div>
             <h4>${esc(s.name)}</h4>
             ${s.name_en ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
@@ -108,7 +108,7 @@
         return `<${tag} class="row">
             <span class="date-box time"><div class="dd">${esc(fmtTime(c.start_time))}</div><div class="mm">${esc(fmtTime(c.end_time))}</div></span>
             <span class="body"><span class="title">${esc(s.name || c.title || 'محاضرة')}</span>
-            <span class="sub">${h ? `${I('pin')} ${esc(h.name)}` : 'القاعة غير محددة'}${g ? ' · ' + esc(g.name) : ''}${c.teacher ? ' · ' + esc(c.teacher) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span></span>
+            <span class="sub">${[h ? `${I('pin')} ${esc(h.name)}` : c.note ? esc(c.note) : 'القاعة غير محددة', g && esc(g.name), c.teacher && esc(c.teacher), h && c.note && esc(c.note)].filter(Boolean).join(' · ')}</span></span>
             ${c.kind ? `<span class="badge ${c.kind === 'عملي' ? 'warn' : ''}">${esc(c.kind)}</span>` : ''}
             ${h ? ICON.chev : ''}</${h ? 'a' : 'div'}>`;
     };
@@ -290,10 +290,10 @@
             root.querySelectorAll('[data-unset]').forEach(b => b.onclick = e => { e.preventDefault(); localStorage.removeItem(MY_GROUP); drawGroups(); drawRes(); });
         }
         function drawRes() {
-            const n = norm(q);
+            const n = norm(q).replace(/ /g, '');
             if (n.length < 2) { $res.innerHTML = ''; return; }
             const hits = [];
-            list.forEach(g => (g.members || []).forEach(name => { if (norm(name).includes(n)) hits.push([name, g]); }));
+            list.forEach(g => (g.members || []).forEach(name => { if (norm(name).replace(/ /g, '').includes(n)) hits.push([name, g]); }));
             $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 30).map(([name, g]) => `<div class="row">
                 <span class="body"><span class="title">${esc(name)}</span><span class="sub">${esc(g.name)}</span></span>
                 ${myGroup() && myGroup().id === g.id ? '<span class="badge ok">كروبي</span>' : `<button class="btn sm" data-set="${esc(g.id)}">هذا كروبي</button>`}</div>`).join('')}</div>`

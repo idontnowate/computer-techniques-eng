@@ -140,7 +140,7 @@ Q: What is the unit of current?
                 { k: 'subject_id', t: 'select', label: 'المادة', req: true, opts: subjectOpts() },
                 { k: 'hall_id', t: 'select', label: 'القاعة', opts: [['', '— غير محددة —']].concat(DB.halls.map(h => [h.id, h.name])) },
                 { k: 'group_id', t: 'select', label: 'الكروب', opts: [['', 'كل الدفعة']].concat(DB.groups.map(g => [g.id, g.name])) },
-                { k: 'kind', t: 'select', label: 'النوع', opts: [['نظري', 'نظري'], ['عملي', 'عملي'], ['', '—']] },
+                { k: 'kind', t: 'select', label: 'النوع', opts: [['نظري', 'نظري'], ['عملي', 'عملي'], ['مناقشة', 'مناقشة'], ['', '—']] },
                 { k: 'teacher', label: 'التدريسي (اختياري)' },
                 { k: 'note', label: 'ملاحظة (اختياري)' }
             ]
