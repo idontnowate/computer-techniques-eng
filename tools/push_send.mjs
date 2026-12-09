@@ -1,5 +1,5 @@
 // tools/push_send.mjs — يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد.
-// يشتغل من GitHub Actions كل ~10 دقائق (.github/workflows/push.yml).
+// يشتغل من GitHub Actions كل ~5 دقائق (.github/workflows/push.yml).
 // يحتاج: SUPABASE_SECRET_KEY (سر بالـ GitHub). مفتاح VAPID الخاص محفوظ بجدول secrets بقاعدة البيانات.
 // npm i --no-save web-push && SUPABASE_SECRET_KEY=... node tools/push_send.mjs [--dry]
 import fs from 'node:fs';

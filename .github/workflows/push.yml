@@ -1,10 +1,10 @@
-# يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد (يفحص كل ~10 دقائق)
+# يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد (يفحص كل ~5 دقائق)
 # يحتاج سر بالـ GitHub باسم SUPABASE_SECRET_KEY (Settings ← Secrets and variables ← Actions)
 name: Push notifications
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
