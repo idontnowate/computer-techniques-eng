@@ -1,2 +1,12 @@
 .DS_Store
 node_modules/
+# أسرار وبيانات خاصة: لا ترفعها أبدًا
+.env
+.env.*
+names.txt
+codes.txt
+*.xlsx
+# ملفات مؤقتة
+__pycache__/
+*.pyc
+_site/
