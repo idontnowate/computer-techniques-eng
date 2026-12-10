@@ -570,3 +570,14 @@ html[data-theme="light"] .ann-tag.new { color: #0e7490; background: rgba(8, 145,
 .credit { margin: 22px 4px 6px; text-align: center; font-size: 12.5px; color: var(--faint) }
 .credit b { font-weight: 700; background: linear-gradient(90deg, #67e8f9, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent }
 html[data-theme="light"] .credit b { background-image: linear-gradient(90deg, #0891b2, #7c3aed) }
+/* سجل الدخول (صفحة الكروبات والأسماء) */
+.names li small.seen { float: left; font-size: 11.5px; color: #67e8f9; white-space: nowrap; padding: 2px 8px 0 }
+.names li small.seen.no { color: var(--faint) }
+html[data-theme="light"] .names li small.seen { color: #0e7490 }
+html[data-theme="light"] .names li small.seen.no { color: var(--faint) }
+.log-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
+.log-stats div { text-align: center; padding: 10px 4px; border-radius: 14px; background: rgba(139, 92, 246, .1); border: 1px solid rgba(139, 92, 246, .22) }
+.log-stats b { display: block; font-size: 22px; line-height: 1.2 }
+.log-stats span { font-size: 12px; color: var(--faint) }
+.only-unseen .names li.seen-li { display: none }
+.login-log .names { columns: 1 }

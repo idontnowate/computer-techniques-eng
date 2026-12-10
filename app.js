@@ -116,7 +116,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=25';
+        const s = document.createElement('script'); s.src = 'admin.js?v=26';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -428,6 +428,7 @@
                 return;
             }
             saveStudent({ name, group: g.id, admin });
+            logVisit(true);
             // نخلي المتصفح يحفظ الاسم والرمز (مثل كلمات المرور) حتى لو انمسح الدخول يتعبأ تلقائيًا
             try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: name, password: code, name })); } catch (err) { /* */ }
             document.body.classList.remove('gated');
@@ -538,24 +539,70 @@
             namesCache = {};
             for (const g of list) { try { namesCache[g.id] = await window.NameKey.decryptNames(namesKey, g.names_enc); } catch (e) { namesCache[g.id] = []; } }
         }
+        // سجل الدخول: نطابق بصمات الأسماء ويا القائمة (الاسم الكامل أو أول ثلاثة)
+        const seen = new Map();   // "كروب/رقم" ← صف السجل
+        let logs = null, unknown = 0;
+        try { logs = await window.AppData.admin.logins(); } catch (e) { logs = null; }
+        if (logs) {
+            const owners = new Map();
+            for (const g of list) for (const [i, [n]] of (namesCache[g.id] || []).entries()) {
+                const t = window.NameKey.tokens(n), hs = new Set([await nameHash(n)]);
+                if (t.length > 3) hs.add(await nameHash(t.slice(0, 3).join(' ')));
+                for (const h of hs) owners.set(h, owners.has(h) ? null : `${g.id}/${i}`);   // null = مشترك بين اثنين
+            }
+            for (const r of logs) {
+                const who = owners.get(r.h);
+                if (!who) { unknown++; continue; }
+                const old = seen.get(who);
+                seen.set(who, !old ? r : { ...r, first_at: old.first_at < r.first_at ? old.first_at : r.first_at,
+                    last_at: old.last_at > r.last_at ? old.last_at : r.last_at, n: old.n + r.n });
+            }
+        }
+        const seenOf = (g, i) => seen.get(`${g.id}/${i}`);
+        const stamp = (g, i) => {
+            if (!logs) return '';
+            const r = seenOf(g, i);
+            return r ? `<small class="seen" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ'))} · ${r.n} زيارة">${esc(ago(r.last_at))}</small>` : '<small class="seen no">ما دخل</small>';
+        };
         let q = '';
         const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
+        const day = Date.now() - 864e5;
+        const recent = [...seen.entries()].sort((a, b) => (a[1].last_at < b[1].last_at ? 1 : -1)).slice(0, 8).map(([k, r]) => {
+            const [gid, i] = k.split('/'); const g = list.find(x => String(x.id) === gid);
+            return `<li><span>${esc(namesCache[gid][+i][0])}</span><small class="seen">${esc(g ? g.name.replace('كروب ', '') : '')} · ${esc(ago(r.last_at))}</small></li>`;
+        }).join('');
+        const logCard = logs === null
+            ? `<div class="note" style="margin-top:12px">${I('lock')} سجل الدخول يظهر بعد ما تدخل <a href="#/admin">لوحة المشرف</a> بحسابك (وإذا ما يظهر بعدها، شغّل <span dir="ltr">supabase/logins.sql</span>).</div>`
+            : `<div class="card login-log" style="margin-top:12px">
+                <h3 style="margin:0 0 6px">${I('users')} سجل الدخول</h3>
+                <div class="log-stats"><div><b>${seen.size}</b><span>دخلوا من ${total}</span></div>
+                    <div><b>${[...seen.values()].filter(r => +new Date(r.last_at) > day).length}</b><span>آخر 24 ساعة</span></div>
+                    <div><b>${total - seen.size}</b><span>ما دخلوا</span></div></div>
+                ${recent ? `<p class="faint" style="margin:10px 0 4px">آخر من دخل</p><ol class="names">${recent}</ol>` : '<p class="faint">بعده محد دخل من بعد تفعيل السجل.</p>'}
+                ${unknown ? `<p class="faint" style="margin:6px 0 0">${unknown} دخول باسم مو موجود بالقائمة الحالية (طالب محذوف أو اسم ثلاثي مشترك).</p>` : ''}
+                <label class="check" style="margin-top:8px"><input type="checkbox" id="notSeen"> اعرض اللي ما دخلوا بس</label></div>`;
         $view.innerHTML = `
             <div class="search">${ICON.search}<input id="q" type="search" placeholder="ابحث عن اسم طالب…" autocomplete="off"></div>
             <p class="faint" style="margin:8px 4px 0">اضغط على رمز أي طالب حتى تنسخ رسالة فيها اسمه ورمزه، وأرسلها له على الخاص.</p>
             <div id="res"></div>
+            ${logCard}
             <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${total} طالب</span></div>
             <div class="stack">${list.map(g => {
                 const m = namesCache[g.id] || [];
                 return `<details class="card group">
-                    <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب</span>${ICON.chev}</summary>
+                    <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب${logs ? ` · دخل ${m.filter((_, i) => seenOf(g, i)).length}` : ''}</span>${ICON.chev}</summary>
                     ${g.note ? `<p class="muted" style="margin:8px 0 0">${rich(g.note)}</p>` : ''}
-                    ${m.length ? `<ol class="names">${m.map(([n, c]) => `<li><span>${esc(n)}</span>${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
+                    ${m.length ? `<ol class="names">${m.map(([n, c], i) => `<li class="${logs && !seenOf(g, i) ? 'unseen' : 'seen-li'}"><span>${esc(n)}</span>${stamp(g, i)}${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}</li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
                     <div class="btns" style="margin-top:10px"><a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
                 </details>`;
             }).join('')}</div>
             <div class="btns" style="margin-top:14px"><button class="btn ghost block" id="lock">قفل القائمة</button></div>`;
         const $res = document.getElementById('res');
+        const ns = document.getElementById('notSeen');
+        if (ns) ns.onchange = () => {
+            $view.classList.toggle('only-unseen', ns.checked);
+            if (ns.checked) $view.querySelectorAll('details.group').forEach(d => d.open = true);
+        };
         document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); groups(); };
         document.getElementById('q').oninput = e => {
             q = norm(e.target.value).replace(/ /g, '');
@@ -817,6 +864,36 @@
 
     // ===== التنبيهات: محاضرة جديدة أو إعلان (الإرسال من tools/push_send.mjs) =====
     // ينحفظ بقاعدة البيانات: عنوان الاشتراك اللي يصدره المتصفح + الكروب + اللغة فقط (بدون اسم)
+    // ===== سجل الدخول =====
+    // ينرسل بصمة SHA-256 من اسم الطالب (مو الاسم نفسه) ويا كروبه، مرة كل 30 دقيقة كحد أعلى.
+    // المشرف يطابق البصمات ويا القائمة المشفرة على جهازه (صفحة الكروبات والأسماء).
+    const LOG_KEY = 'loginLog:v1', LOG_EVERY = 30 * 60 * 1000;
+    async function nameHash(name) {
+        const t = window.NameKey.tokens(name).join('');
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cte-login#' + t));
+        return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function logVisit(force) {
+        try {
+            const st = student();
+            if (!st || !st.name || !st.group || !CFG.supabaseUrl || !window.NameKey || !crypto.subtle) return;
+            const last = +localStorage.getItem(LOG_KEY) || 0;
+            if (!force && Date.now() - last < LOG_EVERY) return;
+            await rpc('log_login', { p_h: await nameHash(st.name), p_g: String(st.group) });
+            localStorage.setItem(LOG_KEY, String(Date.now()));
+        } catch (e) { /* السجل اختياري: أي خطأ ما يأثر على التطبيق */ }
+    }
+    function ago(ts) {
+        const m = Math.floor((Date.now() - new Date(ts)) / 60000);
+        if (m < 2) return 'هسه';
+        if (m < 60) return `قبل ${m} دقيقة`;
+        if (m < 24 * 60) return `قبل ${Math.floor(m / 60)} ساعة`;
+        const d = Math.floor(m / 1440);
+        if (d === 1) return 'أمس';
+        if (d < 7) return `قبل ${d} أيام`;
+        return new Date(ts).toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long' });
+    }
+
     const PUSH_KEY = 'push:v1', PUSH_HIDE = 'pushHide:v1';
     const pushSaved = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY) || 'null') || {}; } catch (e) { return {}; } };
     function pushState() {
@@ -900,6 +977,7 @@
     const PRIVACY = {
         ar: { updated: 'آخر تحديث: كانون الأول 2026', items: [
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
+            ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
             ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وإعداداتك (المظهر واللغة). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
             ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات. أسماء الطلاب ما تنحفظ كنص: ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
@@ -910,6 +988,7 @@
         ] },
         en: { updated: 'Last updated: December 2026', items: [
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
+            ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group and your visit count are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
             ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results and your settings (theme, language). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
             ['What is in the database', 'Lectures, timetable, halls and announcements. Student names are not stored as text: only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
@@ -966,6 +1045,7 @@
         route();
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
         setTimeout(pushRefresh, 3000);
+        setTimeout(logVisit, 2000);
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

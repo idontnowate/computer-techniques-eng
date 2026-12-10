@@ -136,6 +136,14 @@
             if (d.admins.length) check(await c.from('settings').upsert({ key: 'admins', value: d.admins }));
             localStorage.removeItem(CACHE_KEY);
         },
+        // سجل الدخول (للمشرف فقط، RLS)؛ يرجع null إذا ماكو جلسة مشرف أو الجدول مو موجود
+        async logins() {
+            if (!configured()) return null;
+            const c = await client();
+            if (!check(await c.auth.getSession()).session) return null;
+            const r = await c.from('logins').select('h,g,first_at,last_at,n');
+            return r.error ? null : r.data;
+        },
         refresh() { localStorage.removeItem(CACHE_KEY); }
     };
 
