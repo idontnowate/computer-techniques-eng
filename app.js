@@ -113,7 +113,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=21';
+        const s = document.createElement('script'); s.src = 'admin.js?v=22';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -148,10 +148,17 @@
             ${c.kind ? `<span class="badge ${c.kind === 'عملي' ? 'warn' : ''}">${esc(c.kind)}</span>` : ''}
             ${h ? ICON.chev : ''}</${h ? 'a' : 'div'}>`;
     };
-    const annCard = a => `<div class="card ann">
-        <div class="t">${a.pinned ? I('tack') + ' ' : ''}${esc(a.title)}</div>
-        <div class="d">${esc(fmtDate(a.created_at))}</div>
+    // تاريخ الإعلان: «اليوم» و«أمس» و«قبل 3 أيام» للأسبوع الأخير، وبعدها التاريخ الكامل
+    const annAge = d => { const x = parseDate(d); if (!x) return null; const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(x); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); };
+    const annWhen = d => { const n = annAge(d); return n == null ? '' : n <= 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : n < 7 ? `قبل ${n} أيام` : fmtDate(d); };
+    const annCard = a => {
+        const fresh = (annAge(a.created_at) ?? 99) < 3;
+        return `<div class="card ann${a.pinned ? ' pinned' : ''}">
+        <div class="ann-h"><span class="ann-ic">${I(a.pinned ? 'tack' : 'mega', 18)}</span>
+            <div class="ann-hd"><div class="t">${esc(a.title)}</div>
+            <div class="d">${esc(annWhen(a.created_at))}${a.pinned ? '<span class="ann-tag pin">مثبّت</span>' : ''}${fresh ? '<span class="ann-tag new">جديد</span>' : ''}</div></div></div>
         <div class="b">${rich(a.body)}</div></div>`;
+    };
 
     // ===== الترحيب: أهلًا بالمهندس/المهندسة + خوذة =====
     // أسماء البنات بالدفعة (الاسم الأول فقط، بعد توحيد الكتابة) حتى نكول «المهندسة»
