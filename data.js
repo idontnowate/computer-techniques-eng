@@ -138,6 +138,7 @@
         },
         // يعلّم اشتراك التنبيهات بهذا الجهاز كاشتراك مشرف (حتى توصله إشعارات الدخول)
         async pushAdmin(endpoint) { const c = await client(); check(await c.rpc('push_admin', { e: endpoint })); },
+        async dropLogin(h) { const c = await client(); check(await c.from('logins').delete().eq('h', h)); },
         // سجل الدخول (للمشرف فقط، RLS)؛ يرجع null إذا ماكو جلسة مشرف أو الجدول مو موجود
         async logins() {
             if (!configured()) return null;

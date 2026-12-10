@@ -86,12 +86,13 @@ function messages(lang, lectures, anns, subjects) {
 // ===== إشعار المشرف بالدخول الجديد =====
 // الاسم ما يوصل للخادم (بس بصمة)، فالإشعار يحمل البصمة، وجهاز المشرف يطلع الاسم من قائمته المحلية (sw.js).
 async function runLogins(vapidValue) {
+    // ماكو جهاز مشرف؟ نخلي الدخولات تنتظر لحد ما يتفعل واحد (ما نضيّعها)
+    const admins = await rest('push_subs?admin=eq.true&select=endpoint,p256dh,auth');
+    if (!admins.length) return { logins: 'waiting', admins: 0 };
     // نحجز الدخولات الجديدة بخطوة وحدة (notified=true) حتى ما ينرسل الإشعار مرتين
     const rows = await rest('logins?notified=eq.false&select=h,g,first_at', {
         method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ notified: true }) });
-    if (!rows || !rows.length) return { logins: 0 };
-    const admins = await rest('push_subs?admin=eq.true&select=endpoint,p256dh,auth');
-    if (!admins.length) return { logins: rows.length, admins: 0 };
+    if (!rows || !rows.length) return { logins: 0, admins: admins.length };
     const vapid = vapidValue || (await rest('secrets?select=value&key=eq.vapid_private'))[0].value;
     const msgs = rows.length > 5
         ? [{ tag: 'logins', url: './#/groups', kind: 'logins', title: `${rows.length} طلاب دخلوا التطبيق`, body: 'افتح سجل الدخول حتى تشوفهم', lang: 'ar', dir: 'rtl' }]

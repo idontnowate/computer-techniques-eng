@@ -116,7 +116,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=27';
+        const s = document.createElement('script'); s.src = 'admin.js?v=28';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -533,7 +533,21 @@
         const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
         if (!sub) return;
         await window.AppData.admin.pushAdmin(sub.endpoint);
-        if (note()) note().textContent = 'إشعارات الدخول مفعّلة على هذا الجهاز: يوصلك إشعار باسم الطالب أول ما يدخل.';
+        if (!note()) return;
+        note().innerHTML = 'إشعارات الدخول مفعّلة على هذا الجهاز: يوصلك إشعار باسم الطالب أول ما يدخل. <button type="button" class="btn sm ghost" id="testAlert" style="margin-top:8px">جرّب الإشعار</button>';
+        // التجربة: نمسح دخولك أنت من السجل ونسجله من جديد، فيعتبر «أول دخول» ويوصلك إشعار باسمك
+        document.getElementById('testAlert').onclick = async e => {
+            const b = e.target; b.disabled = true; b.textContent = 'جارٍ الإرسال…';
+            try {
+                const st = student();
+                if (!st || !st.name) throw new Error('سجّل دخول بالتطبيق باسمك أولًا');
+                await window.AppData.admin.dropLogin(await nameHash(st.name));
+                localStorage.removeItem(LOG_KEY);
+                await logVisit(true);
+                toast('انرسل. لازم يوصلك إشعار باسمك خلال ثواني');
+            } catch (err) { toast(err.message || 'ما انرسل'); }
+            b.disabled = false; b.textContent = 'جرّب الإشعار';
+        };
     }
 
     // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
