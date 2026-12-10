@@ -116,7 +116,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=24';
+        const s = document.createElement('script'); s.src = 'admin.js?v=25';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -398,7 +398,8 @@
             </form>
             <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه).
                 الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>
-            <p style="margin:0 4px"><a class="faint" href="#/privacy">سياسة الخصوصية</a></p>`;
+            <p style="margin:0 4px"><a class="faint" href="#/privacy">سياسة الخصوصية</a></p>
+            ${CREDIT}`;
         const f = document.getElementById('lf');
         document.getElementById('eye').onclick = () => { f.c.type = f.c.type === 'password' ? 'text' : 'password'; };
         // إذا المتصفح حافظ الاسم والرمز من قبل (أندرويد/كروم)، نعبيهم وندخل تلقائيًا
@@ -449,6 +450,7 @@
         return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
     }
 
+    const CREDIT = `<p class="credit">التطوير بواسطة <b>منتظر محمد عباس</b> + AI</p>`;
     // ===== حسابي =====
     function me() {
         const st = student(), g = myGroup();
@@ -488,7 +490,8 @@
                     <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div>
             </div>
             <a class="row privacy-link" href="#/privacy" style="margin-top:12px"><span class="ic">${I('lock')}</span><span class="body"><span class="title">سياسة الخصوصية</span>
-                <span class="sub">شنو ينحفظ ووين</span></span>${ICON.chev}</a>`;
+                <span class="sub">شنو ينحفظ ووين</span></span>${ICON.chev}</a>
+            ${CREDIT}`;
         document.getElementById('reportWa').href = reportLink(st, g);
         bindInstall($view); bindPush($view);
         $view.querySelectorAll('[data-pref]').forEach(seg => {
