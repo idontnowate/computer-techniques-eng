@@ -112,7 +112,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=19';
+        const s = document.createElement('script'); s.src = 'admin.js?v=20';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -548,32 +548,46 @@
     const hallsIn = id => sortHalls().filter(h => hallLoc(h).b === id);
     const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
     function campusMap(active) {
-        return `<div class="campus${active ? ' focus' : ''}"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
+        return `<div class="campus${active ? ' focus' : ''}"${active ? ` data-zoom="${active}"` : ''}><div class="campus-in"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
                 width="${CAMPUS.w}" height="${CAMPUS.h}" alt="خريطة الجامعة من فوق" decoding="async">
             <svg viewBox="0 0 ${CAMPUS.w} ${CAMPUS.h}" aria-hidden="${active ? 'true' : 'false'}">
                 ${BLDS.map(b => `<polygon class="bld${b.id === active ? ' on' : ''}" data-b="${b.id}" points="${b.pts}"/>`).join('')}
                 ${BLDS.filter(b => b.letter).map(b => `<text class="bld-letter" x="${b.letter[0]}" y="${b.letter[1]}">${b.id}</text>`).join('')}
             </svg>
             ${BLDS.map(b => `<button class="bld-chip${b.id === active ? ' on' : ''}" data-b="${b.id}" style="left:${(b.chip[0] / CAMPUS.w * 100).toFixed(2)}%;top:${(b.chip[1] / CAMPUS.h * 100).toFixed(2)}%">${b.id === 'B' ? 'B · ' : ''}${esc(b.role)}</button>`).join('')}
-        </div>`;
+        </div></div>`;
+    }
+    // تقريب ناعم على البناية: نحسب مركزها ونكبّر الخريطة حواليه (بدون فراغ على الأطراف)
+    function zoomTo(campus, id) {
+        const inner = campus && campus.querySelector('.campus-in'); if (!inner) return;
+        const b = id && BLDS.find(x => x.id === id);
+        if (!b || !(window.Prefs ? window.Prefs.motionOn() : true)) { inner.style.transform = ''; campus.classList.remove('zoomed'); return; }
+        const p = b.pts.split(' ').map(s => s.split(',').map(Number));
+        const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2 / CAMPUS.w * 100, cy = (Math.min(...ys) + Math.max(...ys)) / 2 / CAMPUS.h * 100;
+        const s = 1.75, clamp = v => Math.min(0, Math.max(100 - 100 * s, v));
+        inner.style.transform = `translate(${clamp(50 - cx * s).toFixed(2)}%, ${clamp(50 - cy * s).toFixed(2)}%) scale(${s})`;
+        campus.classList.add('zoomed');
     }
     function bindCampus(root) {
         root.querySelectorAll('.campus [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
     }
     function buildingSheet(id, floor) {
-        const b = BLDS.find(x => x.id === id); if (!b) return;
+        const b = BLDS.find(x => x.id === id); if (!b || document.querySelector('.bld-bg')) return;
         const hs = hallsIn(id);
         const per = f => hs.filter(h => hallLoc(h).f === f);
         const unknown = hs.filter(h => !hallLoc(h).f);
         let cur = floor && floor >= 1 && floor <= FLOORS ? floor : ([1, 2, 3, 4, 5].find(f => per(f).length) || (unknown.length ? 0 : 1));
         document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.toggle('on', el.dataset.b === id));
-        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        const map = document.querySelector('#view .campus:not([data-zoom])');
+        if (map) { map.classList.add('focus'); zoomTo(map, id); }
+        const bg = document.createElement('div'); bg.className = 'sheet-bg bld-bg';
         bg.innerHTML = `<div class="sheet bld-sheet" role="dialog" aria-label="البناية ${id}">
             <div class="bs-head"><span class="bs-letter">${id}</span><div><h3>البناية ${id}</h3>
                 <p class="faint">${esc(b.role)}${b.note ? ` · ${esc(b.note)}` : ''} · ${FLOORS} طوابق</p></div>
                 <button class="x" aria-label="إغلاق">×</button></div>
             <div class="bs-body">
-                <div class="floors">${[5, 4, 3, 2, 1].map(f => `<button data-f="${f}"><b>${f}</b>${per(f).length ? `<i>${per(f).length}</i>` : ''}</button>`).join('')}
+                <div class="floors">${[5, 4, 3, 2, 1].map(f => `<button data-f="${f}" style="--i:${f}"><b>${f}</b>${per(f).length ? `<i>${per(f).length}</i>` : ''}</button>`).join('')}
                     ${unknown.length ? `<button data-f="0"><b>؟</b><i>${unknown.length}</i></button>` : ''}<span class="ground"></span></div>
                 <div class="bs-halls"></div>
             </div></div>`;
@@ -582,13 +596,18 @@
             remember();
             bg.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', +x.dataset.f === cur));
             const list = cur ? per(cur) : unknown;
-            bg.querySelector('.bs-halls').innerHTML = `<p class="bs-floor">${cur ? floorName(cur) : 'طابق غير محدد'}</p>` + (list.length
+            const $h = bg.querySelector('.bs-halls'); $h.classList.remove('swap'); void $h.offsetWidth; $h.classList.add('swap');
+            $h.innerHTML = `<p class="bs-floor">${cur ? floorName(cur) : 'طابق غير محدد'}</p>` + (list.length
                 ? `<div class="list">${list.map(h => `<a class="row" href="#/hall/${esc(h.id)}"><span class="hall-ic">${ICON.pin}</span>
                     <span class="body"><span class="title">${esc(h.name)}</span>${h.location ? `<span class="sub">${esc(h.location)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`
                 : `<div class="card empty">ما مضافة قاعات بهذا الطابق بعد</div>`);
         };
         const close = () => {
-            bg.remove();
+            if (bg.classList.contains('closing')) return;
+            const anim = window.Prefs ? window.Prefs.motionOn() : true;
+            bg.classList.add('closing');
+            setTimeout(() => bg.remove(), anim ? 260 : 0);
+            if (map) { map.classList.remove('focus'); zoomTo(map, null); }
             document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.remove('on'));
             if (/^#\/halls\/./.test(location.hash)) history.replaceState(null, '', '#/halls');
         };
@@ -599,7 +618,7 @@
             if (e.target.closest('a.row')) bg.remove();
         });
         draw();
-        document.body.appendChild(bg);
+        setTimeout(() => { if (map && !map.isConnected) return; document.body.appendChild(bg); }, map && map.classList.contains('zoomed') ? 160 : 0);
     }
 
     const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
@@ -652,6 +671,8 @@
             ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(h.map_url)}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
             ${byDay.length ? `<div class="section-title"><h3>${I('cal')} المحاضرات في هذه القاعة</h3></div>
                 ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}`;
+        const hm = $view.querySelector('.campus[data-zoom]');
+        if (hm) setTimeout(() => zoomTo(hm, hm.dataset.zoom), 250);   // الخريطة تقرّب على بناية القاعة
     }
 
     // ===== تثبيت التطبيق (مثل Market OS) =====

@@ -474,3 +474,39 @@ html[data-theme="light"] .privacy-link .ic { background: rgba(0,0,0,.06) }
 html[data-theme="light"] .floors, html[data-theme="light"] .floors button { background: rgba(0, 0, 0, .03) }
 html[data-theme="light"] .floors button.on { background: linear-gradient(135deg, #06b6d4, #8b5cf6) }
 html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
+
+/* ===== حركة الخريطة: تقريب ناعم على البناية، والنافذة تطلع من جوه، والطوابق تصعد مثل المصعد ===== */
+.campus-in { position: relative; transform-origin: 0 0; transition: transform .55s cubic-bezier(.22, .8, .24, 1); will-change: transform }
+.campus .bld-chip { transition: transform .3s, background .3s, opacity .3s }
+.campus.zoomed .bld-chip:not(.on) { opacity: 0 }
+.campus .bld { transition: fill .35s, stroke .35s, opacity .35s }
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]) .sheet-bg { animation: bg-in .28s ease-out both }
+    html:not([data-motion="off"]) .sheet-bg .sheet { animation: sheet-up .42s cubic-bezier(.2, .85, .25, 1) both }
+    html:not([data-motion="off"]) .sheet-bg.closing { animation: bg-out .26s ease-in both }
+    html:not([data-motion="off"]) .sheet-bg.closing .sheet { animation: sheet-down .26s cubic-bezier(.5, 0, .75, .2) both }
+    html:not([data-motion="off"]) .bld-sheet .floors button { animation: floor-in .38s cubic-bezier(.2, .85, .25, 1) both; animation-delay: calc(140ms + (var(--i, 1) - 1) * 55ms) }
+    html:not([data-motion="off"]) .bld-sheet .bs-letter { animation: pop-in .45s .1s cubic-bezier(.3, 1.5, .5, 1) both }
+    html:not([data-motion="off"]) .bs-halls.swap > * { animation: list-in .3s ease-out both }
+    html:not([data-motion="off"]) .bs-halls.swap > *:nth-child(2) { animation-delay: .05s }
+    html:not([data-motion="off"]) .campus .bld.on { animation: bld-glow 1.8s ease-in-out .4s infinite }
+}
+html[data-motion="off"] .campus-in, html[data-motion="off"] .campus .bld-chip { transition: none }
+@media (prefers-reduced-motion: reduce) { .campus-in, .campus .bld-chip { transition: none } }
+@keyframes bg-in { from { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
+@keyframes bg-out { to { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
+@keyframes sheet-up { from { transform: translateY(100%); opacity: .6 } }
+@keyframes sheet-down { to { transform: translateY(100%); opacity: .4 } }
+@keyframes floor-in { from { transform: translateY(14px) scale(.92); opacity: 0 } }
+@keyframes pop-in { from { transform: scale(.4) rotate(-12deg); opacity: 0 } }
+@keyframes list-in { from { transform: translateY(8px); opacity: 0 } }
+@keyframes bld-glow { 50% { fill: rgba(34, 211, 238, .32); filter: drop-shadow(0 0 16px #22d3ee) } }
+@media (min-width: 700px) {
+    @keyframes sheet-up { from { transform: translateY(40px) scale(.97); opacity: 0 } }
+    @keyframes sheet-down { to { transform: translateY(30px) scale(.97); opacity: 0 } }
+}
+/* نافذة البناية: خلفية أخف بدون ضباب حتى تبين الخريطة وهي تقرّب، والنافذة ما تغطي الخريطة */
+.sheet-bg.bld-bg { background: rgba(0, 0, 0, .3); backdrop-filter: none; -webkit-backdrop-filter: none }
+.bld-sheet { max-height: min(62vh, 560px) }
+.bld-bg .bld-sheet { background: rgba(16, 13, 34, .985) }
+html[data-theme="light"] .bld-bg .bld-sheet { background: rgba(255, 255, 255, .97) }
