@@ -1,0 +1,30 @@
+# ينسخ قوائم الطلاب (البصمات والأسماء المشفرة) من data/seed.json إلى Supabase
+# يشتغل لمن يتغيّر tools/groups.stamp فقط، حتى ما يكتب فوق تعديلات لوحة المشرف بالغلط
+name: Sync groups
+
+on:
+  push:
+    branches: [main]
+    paths: ['tools/groups.stamp']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            config.js
+            data/seed.json
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/sync_groups.mjs
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
