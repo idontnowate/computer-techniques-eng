@@ -21,9 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # ننشر ملفات التطبيق فقط (بدون backups/ و tools/ و supabase/ وغيرها)
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest style.css *.js data content fonts icons img vendor _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   # النشر بمهمة منفصلة بعد الرفع (بنفس المهمة كان أحيانًا ما يلگى الملف المرفوع)
   deploy:
