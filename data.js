@@ -96,6 +96,9 @@
         catch (e) { return { data: normalize(null), offline: true, error: e.message }; }
     }
 
+    const UPLOAD_TYPES = ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'webp'];
+    const UPLOAD_MAX_MB = 50;
+
     // ===== للمشرف =====
     const admin = {
         configured,
@@ -112,6 +115,10 @@
         },
         async remove(table, id) { const c = await client(); check(await c.from(table).delete().eq('id', id)); },
         async upload(file, folder) {
+            // أنواع وحجم محددة (نفس حدود الـ bucket بـ supabase/storage_limits.sql)
+            const ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+            if (!UPLOAD_TYPES.includes(ext)) throw new Error(`نوع الملف غير مسموح (.${ext || '؟'}). المسموح: ${UPLOAD_TYPES.join('، ')}`);
+            if (file.size > UPLOAD_MAX_MB * 1024 * 1024) throw new Error(`الملف أكبر من ${UPLOAD_MAX_MB} ميغا`);
             const c = await client();
             const safe = file.name.replace(/[^\w.\-]+/g, '_');
             const path = `${folder}/${Date.now()}-${safe}`;
