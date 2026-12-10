@@ -581,3 +581,16 @@ html[data-theme="light"] .names li small.seen.no { color: var(--faint) }
 .log-stats span { font-size: 12px; color: var(--faint) }
 .only-unseen .names li.seen-li { display: none }
 .login-log .names { columns: 1 }
+
+.safe-badge { display: flex; align-items: center; gap: 8px; margin: 4px 4px 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; text-decoration: none; color: #6ee7b7; background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.28) }
+.safe-badge svg { flex: none }
+html[data-theme="light"] .safe-badge { color: #047857; background: rgba(16,185,129,.1) }
+.safety b svg { vertical-align: -3px; color: #34d399 }
+.perm-list { list-style: none; margin: 0; padding: 0 }
+.perm-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08) }
+html[data-theme="light"] .perm-list li { border-color: rgba(0,0,0,.08) }
+.perm-list small { flex: none; font-size: 12px; padding: 3px 8px; border-radius: 99px }
+.perm-list li.no small { color: #6ee7b7; background: rgba(16,185,129,.12) }
+.perm-list li.opt small { color: #fcd34d; background: rgba(245,158,11,.12) }
+html[data-theme="light"] .perm-list li.no small { color: #047857 }
+html[data-theme="light"] .perm-list li.opt small { color: #b45309 }

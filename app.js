@@ -116,7 +116,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=28';
+        const s = document.createElement('script'); s.src = 'admin.js?v=29';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -398,6 +398,7 @@
             </form>
             <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه).
                 الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.</p>
+            <a class="safe-badge" href="#/privacy">${I('shield', 18)}<span>آمن: ما يطلب صلاحيات من موبايلك وما يوصل لملفاتك</span></a>
             <p style="margin:0 4px"><a class="faint" href="#/privacy">سياسة الخصوصية</a></p>
             ${CREDIT}`;
         const f = document.getElementById('lf');
@@ -1042,12 +1043,35 @@
             ['Deleting your data', 'Signing out deletes your data from the phone. To remove your name from the class list, contact the admin at 07762525551.']
         ] }
     };
+    const SAFETY = {
+        ar: { title: 'الأمان والأذونات', sub: 'التطبيق موقع ويب يشتغل داخل المتصفح، فما يكدر يوصل لأي شي بموبايلك إلا اللي توافق عليه بنفسك.',
+            perms: [['الكاميرا والمايكروفون', 0], ['موقعك الجغرافي (GPS)', 0], ['جهات الاتصال والرسائل', 0], ['الصور والملفات', 0], ['التنبيهات', 1]],
+            no: 'ما يطلبها', opt: 'اختيارية، بس إذا ضغطت تفعيل',
+            cards: [
+                ['ما ينزل برنامج على موبايلك', 'تثبيت التطبيق على الشاشة يضيف أيقونة تفتح الموقع بس، بدون ملف APK أو برنامج. وتكدر تشيله مثل أي أيقونة.'],
+                ['محمي من الاتصال بأي جهة ثانية', 'الاتصال مشفّر (HTTPS)، والتطبيق مقفول بسياسة أمان تخلي المتصفح يمنعه يتصل بأي موقع غير موقعه وقاعدة بياناته. ماكو إعلانات ولا مكتبات خارجية.'],
+                ['تأكد بنفسك', 'اضغط علامة القفل جنب الرابط بالمتصفح وافتح أذونات الموقع، راح تشوف ما مسموح له شي إلا التنبيهات إذا فعّلتها. وتكدر تفحص رابط الموقع بـ VirusTotal أو Google Safe Browsing.']
+            ] },
+        en: { title: 'Security & permissions', sub: 'The app is a website running inside your browser, so it cannot reach anything on your phone except what you allow yourself.',
+            perms: [['Camera and microphone', 0], ['Your location (GPS)', 0], ['Contacts and messages', 0], ['Photos and files', 0], ['Notifications', 1]],
+            no: 'Never asked', opt: 'Optional, only if you tap Enable',
+            cards: [
+                ['Nothing is installed on your phone', 'Adding the app to your home screen only adds an icon that opens the site, with no APK or program. You can remove it like any icon.'],
+                ['Cannot talk to anyone else', 'The connection is encrypted (HTTPS), and a security policy makes the browser block the app from contacting any site other than its own and its database. No ads, no third-party libraries.'],
+                ['Check it yourself', 'Tap the lock icon next to the address in your browser and open the site permissions: nothing is allowed except notifications if you turned them on. You can also scan the site address on VirusTotal or Google Safe Browsing.']
+            ] }
+    };
     function privacy() {
-        const en = window.Prefs && window.Prefs.get('lang') === 'en', p = PRIVACY[en ? 'en' : 'ar'];
+        const en = window.Prefs && window.Prefs.get('lang') === 'en', p = PRIVACY[en ? 'en' : 'ar'], sf = SAFETY[en ? 'en' : 'ar'];
         setTab(''); setHead('سياسة الخصوصية', student() ? '#/me' : '#/');
         $view.innerHTML = `<section class="hero"><div class="hero-ic">${I('lock', 34)}</div><h2 style="margin-top:8px" class="no-i18n">${en ? 'Your privacy' : 'خصوصيتك'}</h2>
-            <p class="no-i18n">${en ? 'What CTE stores, and where.' : 'شنو يحفظ CTE، ووين.'}</p></section>
-            <div class="stack no-i18n" style="margin-top:12px" ${en ? 'dir="ltr"' : ''}>${p.items.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}</div>
+            <p class="no-i18n">${en ? 'What CTE can access, what it stores, and where.' : 'شنو يكدر يوصله CTE، وشنو يحفظ، ووين.'}</p></section>
+            <div class="stack no-i18n" style="margin-top:12px" ${en ? 'dir="ltr"' : ''}>
+                <div class="card safety"><b>${I('shield', 18)} ${esc(sf.title)}</b><p style="margin:6px 0 10px">${esc(sf.sub)}</p>
+                    <ul class="perm-list">${sf.perms.map(([n, ok]) => `<li class="${ok ? 'opt' : 'no'}"><span>${esc(n)}</span><small>${esc(ok ? sf.opt : sf.no)}</small></li>`).join('')}</ul></div>
+                ${sf.cards.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}
+                <h3 style="margin:10px 4px 0">${en ? 'Your data' : 'بياناتك'}</h3>
+                ${p.items.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}</div>
             <p class="faint no-i18n" style="margin:14px 4px">${p.updated}</p>`;
     }
 
