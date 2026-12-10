@@ -112,5 +112,6 @@ async function run() {
 
 Deno.serve(async () => {
     try { return Response.json(await run()); }
-    catch (e) { return Response.json({ error: String(e && e.message || e) }, { status: 500 }); }
+    // التفاصيل تنكتب بسجلات Supabase بس، واللي طلب الدالة توصله رسالة عامة
+    catch (e) { console.error('push failed:', e && e.message || e); return Response.json({ error: 'internal error' }, { status: 500 }); }
 });
