@@ -23,12 +23,15 @@
     const subIcon = (s, size) => I(window.Icons.has(s.icon) ? s.icon : 'book', size);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // نص الملاحظات: **غامق** وأسطر جديدة
+    // روابط آمنة فقط: https/http أو مسار داخلي (يمنع javascript: وغيرها)
+    const safeUrl = u => { u = String(u || '').trim(); return /^https?:\/\//i.test(u) || !/^[a-z][\w+.-]*:/i.test(u) ? u : '#'; };
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     const byId = (list, id) => list.find(x => String(x.id) === String(id));
     const subjectOf = l => byId(DB.subjects, l.subject_id) || {};
     const lecturesOf = sid => DB.lectures.filter(l => String(l.subject_id) === String(sid)).sort((a, b) => (a.num || 0) - (b.num || 0));
     const GLOWS = ['34, 211, 238', '167, 139, 250', '52, 211, 153', '96, 165, 250', '244, 114, 182', '251, 191, 36'];
-    const glow = s => s.color || GLOWS[Math.max(0, DB.subjects.indexOf(s)) % GLOWS.length];
+    // اللون لازم يكون «R, G, B» أرقام فقط، حتى ما ينكسر الـ style
+    const glow = s => (/^\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*$/.test(s.color || '') && s.color) || GLOWS[Math.max(0, DB.subjects.indexOf(s)) % GLOWS.length];
     const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
     const parseDate = d => d ? new Date(String(d).slice(0, 10) + 'T00:00:00') : null;
     const fmtDate = d => { const x = parseDate(d); return x ? `${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}` : ''; };
@@ -285,8 +288,8 @@
             <span class="ic ${t}">${t === 'other' ? 'ملف' : t.toUpperCase()}</span>
             <span class="body"><span class="title">${esc(f.label || 'ملف')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}</span>
             <span class="btns">
-                ${t === 'pdf' ? `<a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">فتح</a>` : ''}
-                <a class="btn sm ghost" href="${esc(f.url)}" download>تنزيل</a>
+                ${t === 'pdf' ? `<a class="btn sm" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">فتح</a>` : ''}
+                <a class="btn sm ghost" href="${esc(safeUrl(f.url))}" download>تنزيل</a>
             </span></div>`;
     }
 
@@ -739,9 +742,9 @@
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
             ${(() => { const L = hallLoc(h); return L.b ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
                 <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>` : ''; })()}
-            ${h.photo_url ? `<img class="hall-photo" src="${esc(h.photo_url)}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}
+            ${h.photo_url ? `<img class="hall-photo" src="${esc(safeUrl(h.photo_url))}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
-            ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(h.map_url)}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
+            ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(safeUrl(h.map_url))}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
             ${byDay.length ? `<div class="section-title"><h3>${I('cal')} المحاضرات في هذه القاعة</h3></div>
                 ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}`;
         const hm = $view.querySelector('.campus[data-zoom]');
@@ -961,6 +964,8 @@
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
         setTimeout(pushRefresh, 3000);
     }
+    // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
     reload();
