@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '26';
+const V = '27';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -21,18 +21,28 @@ self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE).map(k => caches.delete(k))))
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== 'cte-admin').map(k => caches.delete(k))))
         .then(() => self.clients.claim()));
 });
 
 // ===== التنبيهات: محاضرة جديدة أو إعلان (يرسلها tools/push_send.mjs) =====
+// إشعار دخول طالب (للمشرف): الاسم يطلع من قائمة محفوظة على جهاز المشرف بس (app.js ← صفحة الكروبات والأسماء)
+async function loginTitle(d) {
+    try {
+        const r = await caches.match('./__admin-names.json');
+        const map = r ? await r.json() : {};
+        const hit = map[d.h];
+        if (hit) { d.title = `دخل: ${hit[0]}`; d.body = `${hit[1]} · أول مرة يدخل التطبيق`; }
+    } catch (err) { /* يبقى العنوان العام */ }
+    return d;
+}
 self.addEventListener('push', e => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
-    e.waitUntil(self.registration.showNotification(d.title || 'CTE', {
+    e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : Promise.resolve(d)).then(d => self.registration.showNotification(d.title || 'CTE', {
         body: d.body || '', tag: d.tag, lang: d.lang || 'ar', dir: d.dir || 'rtl',
         icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', data: { url: d.url || './' }
-    }));
+    })));
 });
 self.addEventListener('notificationclick', e => {
     e.notification.close();

@@ -83,7 +83,41 @@ function messages(lang, lectures, anns, subjects) {
     return out.map((m) => ({ ...m, lang: en ? 'en' : 'ar', dir: en ? 'ltr' : 'rtl' }));
 }
 
+// ===== إشعار المشرف بالدخول الجديد =====
+// الاسم ما يوصل للخادم (بس بصمة)، فالإشعار يحمل البصمة، وجهاز المشرف يطلع الاسم من قائمته المحلية (sw.js).
+async function runLogins(vapidValue) {
+    // نحجز الدخولات الجديدة بخطوة وحدة (notified=true) حتى ما ينرسل الإشعار مرتين
+    const rows = await rest('logins?notified=eq.false&select=h,g,first_at', {
+        method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ notified: true }) });
+    if (!rows || !rows.length) return { logins: 0 };
+    const admins = await rest('push_subs?admin=eq.true&select=endpoint,p256dh,auth');
+    if (!admins.length) return { logins: rows.length, admins: 0 };
+    const vapid = vapidValue || (await rest('secrets?select=value&key=eq.vapid_private'))[0].value;
+    const msgs = rows.length > 5
+        ? [{ tag: 'logins', url: './#/groups', kind: 'logins', title: `${rows.length} طلاب دخلوا التطبيق`, body: 'افتح سجل الدخول حتى تشوفهم', lang: 'ar', dir: 'rtl' }]
+        : rows.map((r) => ({ tag: `login-${r.h.slice(0, 12)}`, url: './#/groups', kind: 'login', h: r.h, g: r.g,
+            title: `دخول جديد · كروب ${r.g}`, body: 'طالب دخل التطبيق لأول مرة', lang: 'ar', dir: 'rtl' }));
+    let sent = 0;
+    await Promise.all(admins.map(async (s) => {
+        for (const m of msgs) {
+            let st = 0;
+            try { st = await send(s, m, vapid); } catch (_) { st = 0; }
+            if (st === 404 || st === 410) { await rest(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' }); return; }
+            if (st >= 200 && st < 300) sent++;
+        }
+    }));
+    return { logins: rows.length, admins: admins.length, sent };
+}
+
 async function run() {
+    // الدخولات بخطوة منفصلة: إذا جدولها مو جاهز ما توكف تنبيهات المحاضرات
+    let logins = null;
+    try { logins = await runLogins(); } catch (e) { console.error('login push failed:', e && e.message || e); }
+    const out = await runContent();
+    return logins ? { ...out, ...logins } : out;
+}
+
+async function runContent() {
     const setState = (since) => rest('settings', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ key: 'push_state', value: { since } }) });
     const [state] = await rest('settings?select=value&key=eq.push_state');

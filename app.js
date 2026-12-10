@@ -116,7 +116,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=26';
+        const s = document.createElement('script'); s.src = 'admin.js?v=27';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -503,9 +503,37 @@
         });
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
-            clearStudent(); localStorage.removeItem(NAMES_PW);
+            clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
             try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
+    }
+
+    // ===== إشعارات الدخول للمشرف =====
+    // نحفظ «بصمة ← اسم» على جهاز المشرف بس، حتى الـ Service Worker يكتب اسم الطالب بالإشعار.
+    // ونعلّم اشتراك التنبيهات بهذا الجهاز كمشرف بقاعدة البيانات.
+    const ADMIN_NAMES = './__admin-names.json';
+    function dropAdminNames() { if ('caches' in window) caches.open('cte-admin').then(c => c.delete(ADMIN_NAMES)).catch(() => {}); }
+    async function adminAlerts(list) {
+        const note = () => document.getElementById('alertNote');
+        if ('caches' in window) {
+            const map = {}, owners = {};
+            for (const g of list) for (const [n] of (namesCache[g.id] || [])) {
+                const t = window.NameKey.tokens(n), hs = [await nameHash(n)];
+                if (t.length > 3) hs.push(await nameHash(t.slice(0, 3).join(' ')));
+                for (const h of hs) { owners[h] = (owners[h] || 0) + 1; map[h] = [n, g.name]; }
+            }
+            for (const h in owners) if (owners[h] > 1) delete map[h];   // اسم ثلاثي مشترك: ما نخمّن
+            const c = await caches.open('cte-admin');
+            await c.put(ADMIN_NAMES, new Response(JSON.stringify(map), { headers: { 'Content-Type': 'application/json' } }));
+        }
+        if (pushState() !== 'on') {
+            if (note()) note().innerHTML = 'حتى يوصلك إشعار لمن طالب يدخل لأول مرة، فعّل <b>التنبيهات</b> من <a href="#/me">حسابي</a> وارجع لهاي الصفحة.';
+            return;
+        }
+        const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+        if (!sub) return;
+        await window.AppData.admin.pushAdmin(sub.endpoint);
+        if (note()) note().textContent = 'إشعارات الدخول مفعّلة على هذا الجهاز: يوصلك إشعار باسم الطالب أول ما يدخل.';
     }
 
     // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
@@ -559,6 +587,7 @@
             }
         }
         const seenOf = (g, i) => seen.get(`${g.id}/${i}`);
+        if (logs) adminAlerts(list).catch(() => {});
         const stamp = (g, i) => {
             if (!logs) return '';
             const r = seenOf(g, i);
@@ -579,6 +608,7 @@
                     <div><b>${[...seen.values()].filter(r => +new Date(r.last_at) > day).length}</b><span>آخر 24 ساعة</span></div>
                     <div><b>${total - seen.size}</b><span>ما دخلوا</span></div></div>
                 ${recent ? `<p class="faint" style="margin:10px 0 4px">آخر من دخل</p><ol class="names">${recent}</ol>` : '<p class="faint">بعده محد دخل من بعد تفعيل السجل.</p>'}
+                <p class="faint" id="alertNote" style="margin:8px 0 0"></p>
                 ${unknown ? `<p class="faint" style="margin:6px 0 0">${unknown} دخول باسم مو موجود بالقائمة الحالية (طالب محذوف أو اسم ثلاثي مشترك).</p>` : ''}
                 <label class="check" style="margin-top:8px"><input type="checkbox" id="notSeen"> اعرض اللي ما دخلوا بس</label></div>`;
         $view.innerHTML = `
@@ -603,7 +633,7 @@
             $view.classList.toggle('only-unseen', ns.checked);
             if (ns.checked) $view.querySelectorAll('details.group').forEach(d => d.open = true);
         };
-        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); groups(); };
+        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); dropAdminNames(); groups(); };
         document.getElementById('q').oninput = e => {
             q = norm(e.target.value).replace(/ /g, '');
             if (q.length < 2) { $res.innerHTML = ''; return; }
