@@ -83,7 +83,7 @@
         'فعّل التنبيهات': 'Turn on notifications', 'يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان.': 'Get notified as soon as a new lecture or announcement is posted.',
         'تفعيل': 'Turn on', 'تفعّلت التنبيهات': 'Notifications on', 'توقفت التنبيهات': 'Notifications off', 'ما تفعّلت التنبيهات': 'Notifications not enabled',
         'التنبيهات مقفولة من إعدادات المتصفح': 'Notifications are blocked in browser settings', 'تعذر تفعيل التنبيهات، جرّب مرة ثانية': 'Could not enable notifications, try again',
-        'سياسة الخصوصية': 'Privacy policy', 'خريطة الجامعة': 'Campus map', 'اضغط على البناية': 'Tap a building', 'العمادة': 'Deanship', 'مختبرات': 'Labs', 'قسم الهندسة': 'Engineering Dept.',
+        'سياسة الخصوصية': 'Privacy policy', 'وين القاعة؟': 'Where is it?', 'كمّل الدراسة': 'Continue studying', 'الخريطة': 'Map', 'لا توجد إعلانات بعد': 'No announcements yet', 'أهلًا بالمهندسين': 'Welcome, engineers', 'خريطة الجامعة': 'Campus map', 'اضغط على البناية': 'Tap a building', 'العمادة': 'Deanship', 'مختبرات': 'Labs', 'قسم الهندسة': 'Engineering Dept.',
         'B · مختبرات': 'B · Labs', 'ما مضافة قاعات بهذا الطابق بعد': 'No halls added on this floor yet', 'طابق غير محدد': 'Floor not set', 'إغلاق': 'Close', 'خلف البناية A ومتصلة بيها': 'behind building A, connected to it', 'شنو ينحفظ ووين': 'What is stored, and where'
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
@@ -104,6 +104,13 @@
         [/^محاضرات اليوم · كروب (\S+)$/, (m, g) => `Today's classes · Group ${g}`],
         [/^بناية (\S+)$/, (m, b) => `Building ${b}`],
         [/^البناية ([A-D])$/, (m, b) => `Building ${b}`],
+        [/^هسه · لحد (\S+)$/, (m, t) => `Now · until ${t}`],
+        [/^الجاية بعد (\d+) (?:دقيقة|دقائق)$/, (m, n) => `Next in ${n} min`],
+        [/^الجاية الساعة (\S+)$/, (m, t) => `Next at ${t}`],
+        [/^باجر · الساعة (\S+)$/, (m, t) => `Tomorrow · ${t}`],
+        [/^(\S+) · الساعة (\S+)$/, (m, d, t) => `${word(d)} · ${t}`],
+        [/^الكل \((\d+)\)$/, (m, n) => `All (${n})`],
+        [/^(\S+) · (\d+) (كانون الثاني|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين الأول|تشرين الثاني|كانون الأول)(?: · (.+))?$/, (m, d, n, mo, g) => `${word(d)} · ${MONTHS[mo]} ${n}${g ? ' · ' + (tr(g) || g) : ''}`],
         [/^الطابق (الأول|الثاني|الثالث|الرابع|الخامس)$/, (m, f) => `${FLOOR_EN[f]} floor`],
         [/^(\d+) طوابق$/, (m, n) => `${n} floors`],
         [/^(\d+) (?:قاعة|قاعتان|قاعات)$/, (m, n) => `${n} ${n === '1' ? 'hall' : 'halls'}`],

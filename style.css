@@ -510,3 +510,37 @@ html[data-motion="off"] .campus-in, html[data-motion="off"] .campus .bld-chip { 
 .bld-sheet { max-height: min(62vh, 560px) }
 .bld-bg .bld-sheet { background: rgba(16, 13, 34, .985) }
 html[data-theme="light"] .bld-bg .bld-sheet { background: rgba(255, 255, 255, .97) }
+
+/* ===== الرئيسية ===== */
+.greet { margin: 4px 2px 14px }
+.greet h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 23px }
+.greet h2 b { background: linear-gradient(90deg, #67e8f9, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent }
+.greet .helmet { width: 36px; height: 26px }
+.greet .date { color: var(--faint); font-size: 13px; margin-top: 3px }
+.next { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; color: #fff; background: linear-gradient(135deg, #0891b2, #7c3aed); box-shadow: 0 14px 40px rgba(124, 58, 237, .32) }
+.next::after { content: ""; position: absolute; inset: auto -50px -70px auto; width: 190px; height: 190px; border-radius: 50%; background: rgba(255, 255, 255, .11); pointer-events: none }
+.next .lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; background: rgba(255, 255, 255, .18); padding: 3px 10px; border-radius: 999px }
+.next .lbl .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 0 rgba(74, 222, 128, .7); animation: live 1.8s infinite }
+@keyframes live { 70% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0) } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0) } }
+html[data-motion="off"] .next .lbl .dot { animation: none }
+.next h3 { margin: 10px 0 4px; font-size: 22px; line-height: 1.3 }
+.next p { margin: 0; opacity: .92; font-size: 14px }
+.next .meta { display: flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 13.5px; opacity: .95 }
+.next .go { position: relative; z-index: 1; margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #4c1d95; font-weight: 700; border-radius: 12px; padding: 8px 14px; font-size: 14px }
+.qa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 4px }
+.qa a { display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--text); font-size: 12.5px; font-weight: 600 }
+.qa i { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: rgba(255, 255, 255, .07); border: 1px solid var(--border); color: var(--accent-text); transition: transform .15s }
+.qa a:active i { transform: scale(.92) }
+.mini { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid var(--border); color: var(--text) }
+.mini .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--g), .16); color: rgb(var(--g)); flex: none }
+.mini .b { flex: 1; min-width: 0 }
+.mini .t { display: block; font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mini .s { display: block; color: var(--faint); font-size: 12.5px }
+.mini .chev { color: var(--faint); flex: none }
+html[data-theme="light"] .qa i, html[data-theme="light"] .mini { background: rgba(255, 255, 255, .75) }
+html[data-theme="light"] .greet h2 b { background-image: linear-gradient(90deg, #0891b2, #7c3aed) }
+.home-anns .ann .b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.home-anns .ann.open .b { display: block }
+.home-anns .ann.more { cursor: pointer }
+.home-anns .ann.more:not(.open)::after { content: "اقرأ المزيد"; display: block; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent-text) }
+html[lang="en"] .home-anns .ann.more:not(.open)::after { content: "Read more" }

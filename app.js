@@ -102,6 +102,7 @@
         if (!student() && DB.groups.length) return login();
         document.body.classList.remove('gated');
         if (page === 'me' && student()) return me();
+        if (page === 'news') return news();
         if (page === 'subjects') return subjects();
         if (page === 's' && id) return subject(id);
         if (page === 'l' && id) return lecture(id, sub);
@@ -112,7 +113,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=20';
+        const s = document.createElement('script'); s.src = 'admin.js?v=21';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -166,22 +167,86 @@
         <rect x="3" y="31" width="58" height="3" rx="1.5" fill="#fbbf24"/></svg>`;
 
     // ===== الصفحات =====
+    // ===== الرئيسية: محاضرتك هسه/الجاية ← الإعلانات ← أزرار سريعة ← كمّل الدراسة =====
+    const mins = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+    const DAY_NAME = d => (DAYS.find(x => x[0] === d) || [, ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d]])[1];
+    // المحاضرة الحالية، وإلا الجاية (اليوم أو بالأيام الجاية)
+    function nextClass(g) {
+        const now = new Date(), today = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
+        for (let i = 0; i < 7; i++) {
+            const d = (today + i) % 7;
+            const cs = classesOf(d, g && g.id);
+            for (const c of cs) {
+                if (i === 0 && mins(c.end_time) <= m) continue;
+                if (i === 0 && mins(c.start_time) <= m) return { c, label: `هسه · لحد ${fmtTime(c.end_time)}`, now: true };
+                if (i === 0) {
+                    const left = mins(c.start_time) - m;
+                    return { c, label: left <= 60 ? `الجاية بعد ${left} ${left <= 10 ? 'دقائق' : 'دقيقة'}` : `الجاية الساعة ${fmtTime(c.start_time)}` };
+                }
+                return { c, label: `${i === 1 ? 'باجر' : DAY_NAME(d)} · الساعة ${fmtTime(c.start_time)}` };
+            }
+        }
+        return null;
+    }
+    function nextCard() {
+        const g = myGroup(), n = DB.timetable.length ? nextClass(g) : null;
+        if (!n) return '';
+        const c = n.c, s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+        return `<div class="next${n.now ? ' live' : ''}" id="nextCard">
+            <span class="lbl">${n.now ? '<i class="dot"></i>' : I('cal')} ${esc(n.label)}</span>
+            <h3>${esc(s.name || c.title || 'محاضرة')}</h3>
+            <p>${[c.kind, h ? h.name : c.note || 'القاعة غير محددة', c.teacher].filter(Boolean).map(esc).join(' · ')}</p>
+            ${L.b ? `<div class="meta">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}</div>` : ''}
+            ${h ? `<a class="go" href="#/hall/${esc(h.id)}">${I('map')} وين القاعة؟</a>` : ''}
+        </div>`;
+    }
+    const miniLec = l => {
+        const s = subjectOf(l), best = quizBest(l.id);
+        return `<a class="mini" href="#/l/${esc(l.id)}" style="--g:${glow(s)}"><span class="ic">${subIcon(s, 20)}</span>
+            <span class="b"><span class="t">${esc(l.num != null ? l.num + '. ' : '')}${esc(l.title)}</span><span class="s">${esc(s.name || '')}</span></span>
+            ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}${ICON.chev}</a>`;
+    };
+    const LAST_LEC = 'lastLecture:v1';
     function home() {
         setTab('home'); setHead(CFG.appName || 'CTE');
-        const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 3);
-        const g = myGroup(), today = new Date().getDay(), todays = classesOf(today, g && g.id);
-        const latest = [...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 4);
+        const st = student(), g = myGroup(), now = new Date();
+        const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
+        const last = byId(DB.lectures, localStorage.getItem(LAST_LEC));
+        const lecs = [...(last ? [last] : []), ...[...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).filter(l => l !== last)].slice(0, 3);
         $view.innerHTML = `
-            <section class="hero welcome">${student() ? `<h2>أهلًا ب${engTitle(student().name)} <b>${esc(firstName(student().name))}</b> ${HELMET}</h2>` : `<h2>أهلًا بالمهندسين ${HELMET}</h2>`}</section>
-            ${installBanner() || pushBanner()}
+            <div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
+                <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>
+            ${nextCard()}
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
-            ${anns.length ? `<div class="section-title"><h3>${I('mega')} الإعلانات</h3></div><div class="stack">${anns.map(annCard).join('')}</div>` : ''}
-            ${DB.timetable.length ? `<div class="section-title"><h3>${I('cal')} محاضرات اليوم${g ? ` · ${esc(g.name)}` : ''}</h3><a href="#/timetable">الجدول</a></div>
-            ${todays.length ? `<div class="list">${todays.map(classRow).join('')}</div>` : `<div class="card empty">${DAYS.some(d => d[0] === today) ? 'لا توجد محاضرات اليوم' : 'اليوم عطلة'}</div>`}` : ''}
-            <div class="section-title"><h3>${I('book')} المواد</h3><a href="#/subjects">الكل</a></div>
-            ${DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>'}
-            ${latest.length ? `<div class="section-title"><h3>${I('book')} آخر المحاضرات</h3></div><div class="list">${latest.map(lectureRow).join('')}</div>` : ''}`;
+            <div class="section-title"><h3>${I('mega')} الإعلانات</h3>${anns.length > 2 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
+            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 2).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
+            <div class="qa">
+                <a href="#/subjects"><i>${I('book', 24)}</i>المواد</a>
+                <a href="#/timetable"><i>${I('cal', 24)}</i>الجدول</a>
+                <a href="#/halls"><i>${I('map', 24)}</i>الخريطة</a>
+                <a href="#/news"><i>${I('mega', 24)}</i>الإعلانات</a>
+            </div>
+            ${installBanner() || pushBanner()}
+            ${lecs.length ? `<div class="section-title"><h3>${I('book')} كمّل الدراسة</h3><a href="#/subjects">الكل</a></div><div class="list">${lecs.map(miniLec).join('')}</div>` : ''}`;
         bindInstall($view); bindPush($view);
+        // الإعلان الطويل يبين 3 أسطر، والضغط عليه يفتحه كامل
+        $view.querySelectorAll('.home-anns .ann').forEach(c => {
+            const b = c.querySelector('.b');
+            if (b && b.scrollHeight > b.clientHeight + 4) { c.classList.add('more'); c.onclick = e => { if (!e.target.closest('a')) c.classList.toggle('open'); }; }
+        });
+    }
+    // المحاضرة الجاية تتحدث كل دقيقة وأنت فاتح الرئيسية
+    setInterval(() => {
+        const el = document.getElementById('nextCard');
+        if (!el || document.hidden) return;
+        const t = document.createElement('div'); t.innerHTML = nextCard();
+        if (t.firstElementChild) { if (t.firstElementChild.outerHTML !== el.outerHTML) el.replaceWith(t.firstElementChild); } else el.remove();
+    }, 60000);
+
+    function news() {
+        setTab('home'); setHead('الإعلانات', '#/');
+        const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
+        $view.innerHTML = anns.length ? `<div class="stack">${anns.map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>';
     }
 
     function subjects() {
@@ -222,6 +287,7 @@
         const l = byId(DB.lectures, id);
         setTab('subjects');
         if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = '<div class="card empty">المحاضرة غير موجودة</div>'; return; }
+        try { localStorage.setItem(LAST_LEC, l.id); } catch (e) { /* */ }   // لقسم «كمّل الدراسة» بالرئيسية
         const s = subjectOf(l);
         setHead(l.title, `#/s/${s.id}`);
         tab = tab || 'files';
