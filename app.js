@@ -118,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=30';
+        const s = document.createElement('script'); s.src = 'admin.js?v=31';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -381,22 +381,25 @@
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
     // ===== إخلاء المسؤولية والموافقة =====
-    const TERMS_KEY = 'terms:v1';
-    function agreed() { try { return !!JSON.parse(localStorage.getItem(TERMS_KEY) || 'null'); } catch (e) { return false; } }
+    const TERMS_KEY = 'terms:v2', TERMS_V = 2;
+    const agreement = () => { try { return JSON.parse(localStorage.getItem(TERMS_KEY) || 'null'); } catch (e) { return null; } };
+    const agreed = () => !!agreement();
     const TERMS = {
         ar: { head: 'قبل ما تبدأ', sub: 'اقرأ هاي النقاط ووافق عليها حتى تكمل.', title: 'إخلاء المسؤولية', items: [
             'هذا التطبيق مبادرة شخصية من الطالب منتظر محمد عباس، وهو غير رسمي.',
             'الجامعة والكلية والقسم ما إلهم علاقة بالتطبيق، ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه.',
             'المرجع الرسمي للمحاضرات والجداول والإعلانات هو اللي يصدر من القسم والأساتذة، وإذا صار أي اختلاف يُعتمد الرسمي.',
             'التطبيق ما يطلب أي صلاحية من موبايلك، إلا الإشعارات إذا تريدها وتفعّلها بنفسك.',
-            'استعمالك للتطبيق اختياري، وتكدر تسجّل خروج وتنمسح بياناتك من جهازك بأي وقت.'],
+            'استعمالك للتطبيق اختياري، وتكدر تسجّل خروج وتنمسح بياناتك من جهازك بأي وقت.',
+            'موافقتك ووقتها تنحفظ ويا سجل دخولك (ببصمة اسمك مو الاسم نفسه)، والمشرف بس يشوفها.'],
             privacy: 'اقرأ سياسة الخصوصية', agree: 'قرأت النقاط أعلاه وأوافق عليها', go: 'متابعة', lang: 'English' },
         en: { head: 'Before you start', sub: 'Please read and accept the points below to continue.', title: 'Disclaimer', items: [
             'This app is a personal initiative by the student Muntadher Mohammed Abbas and is not official.',
             'The university, college and department are not affiliated with the app and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department.',
             'The official reference for lectures, timetables and announcements is what the department and the lecturers publish; if anything differs, the official version applies.',
             'The app asks for no permissions on your phone, except notifications if you choose to turn them on yourself.',
-            'Using the app is optional, and you can sign out at any time to delete your data from your device.'],
+            'Using the app is optional, and you can sign out at any time to delete your data from your device.',
+            'Your agreement and its time are saved with your sign-in record (using a fingerprint of your name, not the name itself), visible only to the admin.'],
             privacy: 'Read the privacy policy', agree: 'I have read the points above and agree', go: 'Continue', lang: 'العربية' }
     };
     function terms() {
@@ -416,7 +419,8 @@
         ok.onchange = () => { go.disabled = !ok.checked; };
         go.onclick = () => {
             if (!ok.checked) return;
-            localStorage.setItem(TERMS_KEY, JSON.stringify({ at: Date.now() }));
+            localStorage.setItem(TERMS_KEY, JSON.stringify({ at: Date.now(), v: TERMS_V }));
+            if (student()) logVisit(true);   // طالب مسجل من قبل: نسجل موافقته هسه
             route();
         };
         document.getElementById('tlang').onclick = () => { if (window.Prefs) { window.Prefs.set('lang', en ? 'ar' : 'en'); } route(); };
@@ -642,7 +646,7 @@
                 if (!who) { unknown++; continue; }
                 const old = seen.get(who);
                 seen.set(who, !old ? r : { ...r, first_at: old.first_at < r.first_at ? old.first_at : r.first_at,
-                    last_at: old.last_at > r.last_at ? old.last_at : r.last_at, n: old.n + r.n });
+                    last_at: old.last_at > r.last_at ? old.last_at : r.last_at, n: old.n + r.n, agreed_at: r.agreed_at || old.agreed_at });
             }
         }
         const seenOf = (g, i) => seen.get(`${g.id}/${i}`);
@@ -650,7 +654,9 @@
         const stamp = (g, i) => {
             if (!logs) return '';
             const r = seenOf(g, i);
-            return r ? `<small class="seen" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ'))} · ${r.n} زيارة">${esc(ago(r.last_at))}</small>` : '<small class="seen no">ما دخل</small>';
+            if (!r) return '<small class="seen no">ما دخل</small>';
+            const ok = r.agreed_at ? ` · وافق على الإخلاء: ${new Date(r.agreed_at).toLocaleString('ar-IQ')}` : ' · ما مسجلة موافقته';
+            return `<small class="seen${r.agreed_at ? ' agreed' : ''}" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ'))} · ${r.n} زيارة${esc(ok)}">${esc(ago(r.last_at))}${r.agreed_at ? ' · وافق' : ''}</small>`;
         };
         let q = '';
         const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
@@ -665,7 +671,9 @@
                 <h3 style="margin:0 0 6px">${I('users')} سجل الدخول</h3>
                 <div class="log-stats"><div><b>${seen.size}</b><span>دخلوا من ${total}</span></div>
                     <div><b>${[...seen.values()].filter(r => +new Date(r.last_at) > day).length}</b><span>آخر 24 ساعة</span></div>
-                    <div><b>${total - seen.size}</b><span>ما دخلوا</span></div></div>
+                    <div><b>${total - seen.size}</b><span>ما دخلوا</span></div>
+                    ${logs.some(r => 'agreed_at' in r) ? `<div><b>${[...seen.values()].filter(r => r.agreed_at).length}</b><span>وافقوا على الإخلاء</span></div>` : ''}</div>
+                ${logs.length && !logs.some(r => 'agreed_at' in r) ? `<p class="faint" style="margin:8px 0 0">حتى تنحفظ موافقات الطلاب على إخلاء المسؤولية، شغّل <span dir="ltr">supabase/terms.sql</span>.</p>` : ''}
                 ${recent ? `<p class="faint" style="margin:10px 0 4px">آخر من دخل</p><ol class="names">${recent}</ol>` : '<p class="faint">بعده محد دخل من بعد تفعيل السجل.</p>'}
                 <p class="faint" id="alertNote" style="margin:8px 0 0"></p>
                 ${unknown ? `<p class="faint" style="margin:6px 0 0">${unknown} دخول باسم مو موجود بالقائمة الحالية (طالب محذوف أو اسم ثلاثي مشترك).</p>` : ''}
@@ -966,10 +974,14 @@
         try {
             const st = student();
             if (!st || !st.name || !st.group || !CFG.supabaseUrl || !window.NameKey || !crypto.subtle) return;
-            const last = +localStorage.getItem(LOG_KEY) || 0;
-            if (!force && Date.now() - last < LOG_EVERY) return;
-            await rpc('log_login', { p_h: await nameHash(st.name), p_g: String(st.group) });
+            const last = +localStorage.getItem(LOG_KEY) || 0, ag = agreement();
+            if (!force && Date.now() - last < LOG_EVERY && !(ag && !ag.sent)) return;
+            const body = { p_h: await nameHash(st.name), p_g: String(st.group) };
+            if (ag) { body.p_a = new Date(ag.at).toISOString(); body.p_v = ag.v || TERMS_V; }
+            try { await rpc('log_login', body); }
+            catch (e) { if (!ag) throw e; delete body.p_a; delete body.p_v; await rpc('log_login', body); }   // قاعدة بيانات قديمة بدون terms.sql: الموافقة تنرسل ويا الزيارات الجاية
             localStorage.setItem(LOG_KEY, String(Date.now()));
+            if (ag && !ag.sent) localStorage.setItem(TERMS_KEY, JSON.stringify({ ...ag, sent: true }));
         } catch (e) { /* السجل اختياري: أي خطأ ما يأثر على التطبيق */ }
     }
     function ago(ts) {
@@ -1067,7 +1079,7 @@
         ar: { updated: 'آخر تحديث: كانون الأول 2026', items: [
             ['إخلاء المسؤولية', 'التطبيق مبادرة شخصية من الطالب منتظر محمد عباس وهو غير رسمي. الجامعة والكلية والقسم ما إلهم علاقة بيه ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه. والمرجع الرسمي هو اللي يصدر من القسم والأساتذة.'],
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
-            ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
+            ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ووقت موافقتك على إخلاء المسؤولية، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
             ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وإعداداتك (المظهر واللغة). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
             ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات. أسماء الطلاب ما تنحفظ كنص: ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
@@ -1079,7 +1091,7 @@
         en: { updated: 'Last updated: December 2026', items: [
             ['Disclaimer', 'The app is a personal initiative by the student Muntadher Mohammed Abbas and is not official. The university, college and department are not affiliated with it and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department. The official reference is what the department and the lecturers publish.'],
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
-            ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group and your visit count are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
+            ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group, your visit count and the time you accepted the disclaimer are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
             ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results and your settings (theme, language). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
             ['What is in the database', 'Lectures, timetable, halls and announcements. Student names are not stored as text: only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],

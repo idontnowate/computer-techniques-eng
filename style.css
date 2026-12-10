@@ -575,7 +575,7 @@ html[data-theme="light"] .credit b { background-image: linear-gradient(90deg, #0
 .names li small.seen.no { color: var(--faint) }
 html[data-theme="light"] .names li small.seen { color: #0e7490 }
 html[data-theme="light"] .names li small.seen.no { color: var(--faint) }
-.log-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
+.log-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; margin-top: 8px }
 .log-stats div { text-align: center; padding: 10px 4px; border-radius: 14px; background: rgba(139, 92, 246, .1); border: 1px solid rgba(139, 92, 246, .22) }
 .log-stats b { display: block; font-size: 22px; line-height: 1.2 }
 .log-stats span { font-size: 12px; color: var(--faint) }
