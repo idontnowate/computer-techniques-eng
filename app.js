@@ -101,6 +101,8 @@
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
         if (page === 'groups') return groups();
         if (page === 'privacy') return privacy();
+        // إخلاء المسؤولية: لازم يوافق عليه قبل أي صفحة ثانية (مرة وحدة على كل جهاز)
+        if (!agreed()) return terms();
         // باقي الصفحات للطلاب المسجلين فقط (إذا الكروبات مضافة)
         if (!student() && DB.groups.length) return login();
         document.body.classList.remove('gated');
@@ -116,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=29';
+        const s = document.createElement('script'); s.src = 'admin.js?v=30';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -378,6 +380,48 @@
     }
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
+    // ===== إخلاء المسؤولية والموافقة =====
+    const TERMS_KEY = 'terms:v1';
+    function agreed() { try { return !!JSON.parse(localStorage.getItem(TERMS_KEY) || 'null'); } catch (e) { return false; } }
+    const TERMS = {
+        ar: { head: 'قبل ما تبدأ', sub: 'اقرأ هاي النقاط ووافق عليها حتى تكمل.', title: 'إخلاء المسؤولية', items: [
+            'هذا التطبيق مبادرة شخصية من الطالب منتظر محمد عباس، وهو غير رسمي.',
+            'الجامعة والكلية والقسم ما إلهم علاقة بالتطبيق، ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه.',
+            'المرجع الرسمي للمحاضرات والجداول والإعلانات هو اللي يصدر من القسم والأساتذة، وإذا صار أي اختلاف يُعتمد الرسمي.',
+            'التطبيق ما يطلب أي صلاحية من موبايلك، إلا الإشعارات إذا تريدها وتفعّلها بنفسك.',
+            'استعمالك للتطبيق اختياري، وتكدر تسجّل خروج وتنمسح بياناتك من جهازك بأي وقت.'],
+            privacy: 'اقرأ سياسة الخصوصية', agree: 'قرأت النقاط أعلاه وأوافق عليها', go: 'متابعة', lang: 'English' },
+        en: { head: 'Before you start', sub: 'Please read and accept the points below to continue.', title: 'Disclaimer', items: [
+            'This app is a personal initiative by the student Muntadher Mohammed Abbas and is not official.',
+            'The university, college and department are not affiliated with the app and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department.',
+            'The official reference for lectures, timetables and announcements is what the department and the lecturers publish; if anything differs, the official version applies.',
+            'The app asks for no permissions on your phone, except notifications if you choose to turn them on yourself.',
+            'Using the app is optional, and you can sign out at any time to delete your data from your device.'],
+            privacy: 'Read the privacy policy', agree: 'I have read the points above and agree', go: 'Continue', lang: 'العربية' }
+    };
+    function terms() {
+        const en = window.Prefs && window.Prefs.get('lang') === 'en', t = TERMS[en ? 'en' : 'ar'];
+        setTab(''); setHead(CFG.appName || 'CTE');
+        document.body.classList.add('gated');
+        $view.innerHTML = `<div class="no-i18n" ${en ? 'dir="ltr"' : ''}>
+            <section class="hero"><div class="hero-ic">${I('shield', 34)}</div><h2 style="margin-top:8px">${esc(t.head)}</h2><p>${esc(t.sub)}</p></section>
+            <div class="card terms-card" style="margin-top:12px"><b>${esc(t.title)}</b>
+                <ol class="terms-list">${t.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+                <a class="faint" href="#/privacy">${esc(t.privacy)}</a></div>
+            <label class="terms-ok"><input type="checkbox" id="tok"><span>${esc(t.agree)}</span></label>
+            <button class="btn block" id="tgo" disabled>${esc(t.go)}</button>
+            <p style="text-align:center;margin:12px 0 0"><button class="linkish" id="tlang">${esc(t.lang)}</button></p></div>
+            ${CREDIT}`;
+        const ok = document.getElementById('tok'), go = document.getElementById('tgo');
+        ok.onchange = () => { go.disabled = !ok.checked; };
+        go.onclick = () => {
+            if (!ok.checked) return;
+            localStorage.setItem(TERMS_KEY, JSON.stringify({ at: Date.now() }));
+            route();
+        };
+        document.getElementById('tlang').onclick = () => { if (window.Prefs) { window.Prefs.set('lang', en ? 'ar' : 'en'); } route(); };
+    }
+
     function login() {
         setTab(''); setHead(CFG.appName || 'CTE');
         document.body.classList.add('gated');
@@ -1021,6 +1065,7 @@
     // ===== سياسة الخصوصية =====
     const PRIVACY = {
         ar: { updated: 'آخر تحديث: كانون الأول 2026', items: [
+            ['إخلاء المسؤولية', 'التطبيق مبادرة شخصية من الطالب منتظر محمد عباس وهو غير رسمي. الجامعة والكلية والقسم ما إلهم علاقة بيه ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه. والمرجع الرسمي هو اللي يصدر من القسم والأساتذة.'],
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
             ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
             ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وإعداداتك (المظهر واللغة). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
@@ -1032,6 +1077,7 @@
             ['مسح بياناتك', 'تسجيل الخروج يمسح بياناتك من الموبايل. ولمسح اسمك من قائمة الدفعة، راسل المشرف على الرقم 07762525551.']
         ] },
         en: { updated: 'Last updated: December 2026', items: [
+            ['Disclaimer', 'The app is a personal initiative by the student Muntadher Mohammed Abbas and is not official. The university, college and department are not affiliated with it and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department. The official reference is what the department and the lecturers publish.'],
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
             ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group and your visit count are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
             ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results and your settings (theme, language). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],

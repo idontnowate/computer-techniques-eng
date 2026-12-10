@@ -594,3 +594,10 @@ html[data-theme="light"] .perm-list li { border-color: rgba(0,0,0,.08) }
 .perm-list li.opt small { color: #fcd34d; background: rgba(245,158,11,.12) }
 html[data-theme="light"] .perm-list li.no small { color: #047857 }
 html[data-theme="light"] .perm-list li.opt small { color: #b45309 }
+
+.terms-list { margin: 8px 0 10px; padding-inline-start: 20px }
+.terms-list li { margin: 0 0 7px; line-height: 1.7 }
+.terms-ok { display: flex; align-items: flex-start; gap: 10px; margin: 14px 4px; cursor: pointer; line-height: 1.6 }
+.terms-ok input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #22d3ee }
+#tgo:disabled { opacity: .45; cursor: not-allowed }
+.linkish { background: none; border: 0; color: var(--faint); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer }
