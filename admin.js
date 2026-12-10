@@ -120,8 +120,10 @@ Q: What is the unit of current?
             line: h => [h.name, [h.building, h.floor].filter(Boolean).join(' · ')],
             fields: () => [
                 { k: 'name', label: 'اسم القاعة (مثل: قاعة 5 أو مختبر الحاسوب 2)', req: true },
-                { k: 'building', label: 'البناية (اختياري)' },
-                { k: 'floor', label: 'الطابق (اختياري)' },
+                { k: 'building', t: 'select', label: 'البناية (تطلع القاعة بخريطة الجامعة)', opts: [['', '— غير محددة —'], ['بناية A', 'بناية A · العمادة'], ['بناية B', 'بناية B · مختبرات (خلف A)'], ['بناية C', 'بناية C · مختبرات'], ['بناية D', 'بناية D · قسم الهندسة']]
+                    .concat(DB.halls.map(h => h.building).filter(v => v && !/^بناية [A-D]$/.test(v)).map(v => [v, v])) },
+                { k: 'floor', t: 'select', label: 'الطابق', opts: [['', '— غير محدد —']].concat(['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'].map(n => ['الطابق ' + n, 'الطابق ' + n]))
+                    .concat(DB.halls.map(h => h.floor).filter(v => v && !/^الطابق (الأول|الثاني|الثالث|الرابع|الخامس)$/.test(v)).map(v => [v, v])) },
                 { k: 'location', t: 'textarea', label: 'كيف أوصل؟ (وصف الطريق)' },
                 { k: 'map_url', label: 'رابط Google Maps (اختياري)', ltr: true },
                 { k: 'photo_url', t: 'image', label: 'صورة القاعة أو المدخل (اختياري)' },

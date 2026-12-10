@@ -83,7 +83,8 @@
         'فعّل التنبيهات': 'Turn on notifications', 'يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان.': 'Get notified as soon as a new lecture or announcement is posted.',
         'تفعيل': 'Turn on', 'تفعّلت التنبيهات': 'Notifications on', 'توقفت التنبيهات': 'Notifications off', 'ما تفعّلت التنبيهات': 'Notifications not enabled',
         'التنبيهات مقفولة من إعدادات المتصفح': 'Notifications are blocked in browser settings', 'تعذر تفعيل التنبيهات، جرّب مرة ثانية': 'Could not enable notifications, try again',
-        'سياسة الخصوصية': 'Privacy policy', 'شنو ينحفظ ووين': 'What is stored, and where'
+        'سياسة الخصوصية': 'Privacy policy', 'خريطة الجامعة': 'Campus map', 'اضغط على البناية': 'Tap a building', 'العمادة': 'Deanship', 'مختبرات': 'Labs', 'قسم الهندسة': 'Engineering Dept.',
+        'B · مختبرات': 'B · Labs', 'ما مضافة قاعات بهذا الطابق بعد': 'No halls added on this floor yet', 'طابق غير محدد': 'Floor not set', 'إغلاق': 'Close', 'خلف البناية A ومتصلة بيها': 'behind building A, connected to it', 'شنو ينحفظ ووين': 'What is stored, and where'
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
@@ -102,6 +103,12 @@
         [/^كروب (\S+)$/, (m, g) => `Group ${g}`],
         [/^محاضرات اليوم · كروب (\S+)$/, (m, g) => `Today's classes · Group ${g}`],
         [/^بناية (\S+)$/, (m, b) => `Building ${b}`],
+        [/^البناية ([A-D])$/, (m, b) => `Building ${b}`],
+        [/^الطابق (الأول|الثاني|الثالث|الرابع|الخامس)$/, (m, f) => `${FLOOR_EN[f]} floor`],
+        [/^(\d+) طوابق$/, (m, n) => `${n} floors`],
+        [/^(\d+) (?:قاعة|قاعتان|قاعات)$/, (m, n) => `${n} ${n === '1' ? 'hall' : 'halls'}`],
+        [/^البناية ([A-D])(?: · (الطابق \S+))? · اضغط حتى تشوف الطابق$/, (m, b, f) => `Building ${b}${f ? ' · ' + tr(f) : ''} · Tap to see the floor`],
+        [/^(.+) · (\d+) طوابق$/, (m, r, n) => `${r.split(' · ').map(x => tr(x) || x).join(' · ')} · ${n} floors`],
         [/^(بناية \S+) · (.+)$/, (m, b, f) => `${tr(b)} · ${tr(f) || f}`],
         [/^قاعة (\S+)$/, (m, h) => `Hall ${h}`],
         [/^لا توجد محاضرات يوم (\S+)$/, (m, d) => `No classes on ${word(d)}`],
@@ -115,6 +122,7 @@
         [/^صورة (.+)$/, (m, n) => `Photo of ${tr(n) || n}`],
         [/^(.+) · (.+)$/, (m, a, b) => { const x = tr(a), y = tr(b); return x || y ? `${x || a} · ${y || b}` : null; }]
     ];
+    const FLOOR_EN = { 'الأول': '1st', 'الثاني': '2nd', 'الثالث': '3rd', 'الرابع': '4th', 'الخامس': '5th' };
     const DATA = {};   // أسماء المواد وعناوين المحاضرات من قاعدة البيانات
 
     function tr(s) {

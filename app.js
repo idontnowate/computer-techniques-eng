@@ -92,6 +92,7 @@
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
         window.scrollTo(0, 0);
+        document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
         document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
@@ -105,13 +106,13 @@
         if (page === 's' && id) return subject(id);
         if (page === 'l' && id) return lecture(id, sub);
         if (page === 'timetable') return timetable(id);
-        if (page === 'halls') return halls();
+        if (page === 'halls') return halls(id, sub);
         if (page === 'hall' && id) return hall(id);
         return home();
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=18';
+        const s = document.createElement('script'); s.src = 'admin.js?v=19';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -524,13 +525,91 @@
     }
 
     // ===== القاعات =====
+    // ===== خريطة الجامعة: اضغط البناية ← اختار الطابق ← القاعة =====
+    // مواقع البنايات على الصورة (img/campus.webp، 1119×896)، والطوابق 5 بكل بناية
+    const CAMPUS = { w: 1119, h: 896 };
+    const BLDS = [
+        { id: 'A', role: 'العمادة', pts: '590,318 960,318 965,508 590,508', chip: [775, 452] },
+        { id: 'B', role: 'مختبرات', note: 'خلف البناية A ومتصلة بيها', pts: '550,182 940,182 940,318 550,318', chip: [760, 272], letter: [760, 214] },
+        { id: 'C', role: 'مختبرات', pts: '153,62 460,40 460,165 153,172', chip: [311, 140] },
+        { id: 'D', role: 'قسم الهندسة', pts: '500,18 805,18 833,40 833,152 500,152', chip: [665, 120] }
+    ];
+    const FLOORS = 5, FLOOR_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
+    const floorName = n => `الطابق ${FLOOR_NAMES[n - 1] || n}`;
+    // بناية وطابق القاعة من بياناتها: «بناية D» و«الطابق الخامس»، أو من الاسم مثل D502
+    function hallLoc(h) {
+        const code = String(h.name || '').match(/\b([A-D])\s?(\d)\d{2}\b/i);
+        const b = (String(h.building || '').match(/[A-D]/i) || [])[0] || (code && code[1]) || null;
+        const ft = String(h.floor || '');
+        let f = +(ft.match(/\d/) || [0])[0] || FLOOR_NAMES.findIndex(n => ft.includes(n)) + 1 || (code ? +code[2] : 0);
+        if (f < 1 || f > FLOORS) f = 0;
+        return { b: b ? b.toUpperCase() : null, f };
+    }
+    const hallsIn = id => sortHalls().filter(h => hallLoc(h).b === id);
+    const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
+    function campusMap(active) {
+        return `<div class="campus${active ? ' focus' : ''}"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
+                width="${CAMPUS.w}" height="${CAMPUS.h}" alt="خريطة الجامعة من فوق" decoding="async">
+            <svg viewBox="0 0 ${CAMPUS.w} ${CAMPUS.h}" aria-hidden="${active ? 'true' : 'false'}">
+                ${BLDS.map(b => `<polygon class="bld${b.id === active ? ' on' : ''}" data-b="${b.id}" points="${b.pts}"/>`).join('')}
+                ${BLDS.filter(b => b.letter).map(b => `<text class="bld-letter" x="${b.letter[0]}" y="${b.letter[1]}">${b.id}</text>`).join('')}
+            </svg>
+            ${BLDS.map(b => `<button class="bld-chip${b.id === active ? ' on' : ''}" data-b="${b.id}" style="left:${(b.chip[0] / CAMPUS.w * 100).toFixed(2)}%;top:${(b.chip[1] / CAMPUS.h * 100).toFixed(2)}%">${b.id === 'B' ? 'B · ' : ''}${esc(b.role)}</button>`).join('')}
+        </div>`;
+    }
+    function bindCampus(root) {
+        root.querySelectorAll('.campus [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
+    }
+    function buildingSheet(id, floor) {
+        const b = BLDS.find(x => x.id === id); if (!b) return;
+        const hs = hallsIn(id);
+        const per = f => hs.filter(h => hallLoc(h).f === f);
+        const unknown = hs.filter(h => !hallLoc(h).f);
+        let cur = floor && floor >= 1 && floor <= FLOORS ? floor : ([1, 2, 3, 4, 5].find(f => per(f).length) || (unknown.length ? 0 : 1));
+        document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.toggle('on', el.dataset.b === id));
+        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        bg.innerHTML = `<div class="sheet bld-sheet" role="dialog" aria-label="البناية ${id}">
+            <div class="bs-head"><span class="bs-letter">${id}</span><div><h3>البناية ${id}</h3>
+                <p class="faint">${esc(b.role)}${b.note ? ` · ${esc(b.note)}` : ''} · ${FLOORS} طوابق</p></div>
+                <button class="x" aria-label="إغلاق">×</button></div>
+            <div class="bs-body">
+                <div class="floors">${[5, 4, 3, 2, 1].map(f => `<button data-f="${f}"><b>${f}</b>${per(f).length ? `<i>${per(f).length}</i>` : ''}</button>`).join('')}
+                    ${unknown.length ? `<button data-f="0"><b>؟</b><i>${unknown.length}</i></button>` : ''}<span class="ground"></span></div>
+                <div class="bs-halls"></div>
+            </div></div>`;
+        const remember = () => { if (/^#\/halls/.test(location.hash)) history.replaceState(null, '', `#/halls/${id}${cur ? '/' + cur : ''}`); };
+        const draw = () => {
+            remember();
+            bg.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', +x.dataset.f === cur));
+            const list = cur ? per(cur) : unknown;
+            bg.querySelector('.bs-halls').innerHTML = `<p class="bs-floor">${cur ? floorName(cur) : 'طابق غير محدد'}</p>` + (list.length
+                ? `<div class="list">${list.map(h => `<a class="row" href="#/hall/${esc(h.id)}"><span class="hall-ic">${ICON.pin}</span>
+                    <span class="body"><span class="title">${esc(h.name)}</span>${h.location ? `<span class="sub">${esc(h.location)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`
+                : `<div class="card empty">ما مضافة قاعات بهذا الطابق بعد</div>`);
+        };
+        const close = () => {
+            bg.remove();
+            document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.remove('on'));
+            if (/^#\/halls\/./.test(location.hash)) history.replaceState(null, '', '#/halls');
+        };
+        bg.addEventListener('click', e => {
+            const f = e.target.closest('[data-f]');
+            if (f) { cur = +f.dataset.f; draw(); return; }
+            if (e.target === bg || e.target.closest('.x')) close();
+            if (e.target.closest('a.row')) bg.remove();
+        });
+        draw();
+        document.body.appendChild(bg);
+    }
+
     const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
         <span class="hall-ic">${ICON.pin}</span>
         <span class="body"><span class="title">${esc(h.name)}</span><span class="sub">${esc(h.floor || h.location || 'الموقع غير محدد بعد')}</span></span>
         ${ICON.chev}</a>`;
-    function halls() {
+    function halls(openB, openF) {
         setTab('halls'); setHead('القاعات والمختبرات');
-        if (!DB.halls.length) { $view.innerHTML = '<div class="card empty">لم تُضف القاعات بعد</div>'; return; }
+        const mapHtml = `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}`;
+        if (!DB.halls.length) { $view.innerHTML = mapHtml + '<div class="card empty" style="margin-top:12px">لم تُضف القاعات بعد</div>'; bindCampus($view); return; }
         // تجميع حسب البناية، والقاعات بلا بناية بالأخير
         const groups = [];
         sortHalls().forEach(h => {
@@ -538,9 +617,11 @@
             let g = groups.find(x => x[0] === k); if (!g) groups.push(g = [k, []]); g[1].push(h);
         });
         groups.sort((a, b) => (!a[0]) - (!b[0]) || a[0].localeCompare(b[0], 'ar'));
-        $view.innerHTML = `
-            <div class="search">${ICON.search}<input id="hq" type="search" placeholder="ابحث عن قاعة أو مختبر…" autocomplete="off"></div>
+        $view.innerHTML = `${mapHtml}
+            <div class="search" style="margin-top:14px">${ICON.search}<input id="hq" type="search" placeholder="ابحث عن قاعة أو مختبر…" autocomplete="off"></div>
             <div id="hlist"></div>`;
+        bindCampus($view);
+        if (openB) setTimeout(() => buildingSheet(String(openB).toUpperCase(), +openF || 0), 60);
         const $q = document.getElementById('hq'), $l = document.getElementById('hlist');
         const draw = () => {
             const q = norm($q.value).replace(/ /g, '');
@@ -564,6 +645,8 @@
             <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
                 <h2 style="margin-top:8px">${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
+            ${(() => { const L = hallLoc(h); return L.b ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
+                <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>` : ''; })()}
             ${h.photo_url ? `<img class="hall-photo" src="${esc(h.photo_url)}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
             ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(h.map_url)}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
