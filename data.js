@@ -147,6 +147,10 @@
             localStorage.removeItem(CACHE_KEY);
         },
         async saveAdmins(list) { const c = await client(); check(await c.from('settings').upsert({ key: 'admins', value: list })); },
+        async dropLogins(hs) {
+            const c = await client();
+            for (let i = 0; i < hs.length; i += 100) check(await c.from('logins').delete().in('h', hs.slice(i, i + 100)));
+        },
         async dropLogin(h) { const c = await client(); check(await c.from('logins').delete().eq('h', h)); },
         // سجل الدخول (للمشرف فقط، RLS)؛ يرجع null إذا ماكو جلسة مشرف أو الجدول مو موجود
         async logins() {

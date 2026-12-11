@@ -69,9 +69,9 @@
     const classesOf = (day, gid) => DB.timetable.filter(c => +c.day === +day && (!c.group_id || !gid || String(c.group_id) === String(gid)))
         .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
 
-    function toast(msg) {
+    function toast(msg, ms) {
         const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-        document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+        document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2600);
     }
     const ICON = {
         chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -118,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=32';
+        const s = document.createElement('script'); s.src = 'admin.js?v=33';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -468,7 +468,8 @@
             btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
             let g = null, admin = false;
             msg.innerHTML = '';
-            try { ({ group: g, admin } = await window.NameKey.match(name, code, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
+            let key = null;
+            try { ({ group: g, admin, key } = await window.NameKey.match(name, code, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
             btn.disabled = false; btn.textContent = 'دخول';
             if (!g) {
                 if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم أو الرمز غير صحيح. تأكد من الرمز، وجرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
@@ -476,7 +477,7 @@
                 await new Promise(r => setTimeout(r, 1500));   // تأخير بسيط يبطّئ التخمين
                 return;
             }
-            saveStudent({ name, group: g.id, admin });
+            saveStudent({ name, group: g.id, admin, k: key });
             logVisit(true);
             // نخلي المتصفح يحفظ الاسم والرمز (مثل كلمات المرور) حتى لو انمسح الدخول يتعبأ تلقائيًا
             try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: name, password: code, name })); } catch (err) { /* */ }
@@ -632,7 +633,7 @@
         }
         // سجل الدخول: نطابق بصمات الأسماء ويا القائمة (الاسم الكامل أو أول ثلاثة)
         const seen = new Map();   // "كروب/رقم" ← صف السجل
-        let logs = null, unknown = 0;
+        let logs = null, unknown = 0; const gone = [];
         try { logs = await window.AppData.admin.logins(); } catch (e) { logs = null; }
         if (logs) {
             const owners = new Map();
@@ -643,7 +644,7 @@
             }
             for (const r of logs) {
                 const who = owners.get(r.h);
-                if (!who) { unknown++; continue; }
+                if (!who) { unknown++; if (!owners.has(r.h)) gone.push(r.h); continue; }
                 const old = seen.get(who);
                 seen.set(who, !old ? r : { ...r, first_at: old.first_at < r.first_at ? old.first_at : r.first_at,
                     last_at: old.last_at > r.last_at ? old.last_at : r.last_at, n: old.n + r.n, agreed_at: r.agreed_at || old.agreed_at });
@@ -677,6 +678,7 @@
                 ${recent ? `<p class="faint" style="margin:10px 0 4px">آخر من دخل</p><ol class="names">${recent}</ol>` : '<p class="faint">بعده محد دخل من بعد تفعيل السجل.</p>'}
                 <p class="faint" id="alertNote" style="margin:8px 0 0"></p>
                 ${unknown ? `<p class="faint" style="margin:6px 0 0">${unknown} دخول باسم مو موجود بالقائمة الحالية (طالب محذوف أو اسم ثلاثي مشترك).</p>` : ''}
+                ${gone.length ? `<button class="btn sm ghost" id="pruneLog" style="margin-top:8px">مسح زيارات الأسماء المحذوفة (${gone.length})</button>` : ''}
                 <label class="check" style="margin-top:8px"><input type="checkbox" id="notSeen"> اعرض اللي ما دخلوا بس</label></div>`;
         $view.innerHTML = `
             <div class="search">${ICON.search}<input id="q" type="search" placeholder="ابحث عن اسم طالب…" autocomplete="off"></div>
@@ -713,6 +715,13 @@
                 : '<div class="card empty" style="margin-top:10px">لا توجد نتائج</div>';
         };
         document.getElementById('addSt').onclick = () => studentSheet(list);
+        const pr = document.getElementById('pruneLog');
+        if (pr) pr.onclick = async () => {
+            if (!confirm(`مسح ${gone.length} زيارة لأسماء مو موجودة بالقائمة؟ ما تنرجع.`)) return;
+            pr.disabled = true; pr.textContent = 'جارٍ المسح…';
+            try { await window.AppData.admin.dropLogins(gone); toast('انمسحت'); groups(); }
+            catch (e) { toast(e.message); pr.disabled = false; }
+        };
         // نسخ رسالة الدخول لطالب، وإدارة الطالب (onclick حتى ما يتكرر مع كل رسم للصفحة)
         $view.onclick = async e => {
             const ed = e.target.closest('button.st-edit');
@@ -1271,9 +1280,19 @@
     }
 
     // ===== البدء =====
+    // الطالب المحذوف من القائمة (أو اللي تغيّر رمزه) يطلع تلقائيًا، واللي انتقل لكروب ثاني يتحدث كروبه
+    function checkStudent() {
+        const st = student();
+        if (!st || !DB.groups.length || DB.fromSeed || !window.NameKey) return;
+        const g = st.k ? window.NameKey.owner(st.k, DB.groups) : null;
+        if (g) { if (String(g.id) !== String(st.group)) saveStudent({ ...st, group: g.id }); return; }
+        clearStudent(); localStorage.removeItem(LOG_KEY); namesKey = null; namesCache = null;
+        setTimeout(() => toast(st.k ? 'انتهى دخولك: اسمك مو موجود بالقائمة أو تغيّر رمزك. راجع ممثل الدفعة.' : 'سجّل دخولك مرة ثانية باسمك ورمزك.', 6000), 400);
+    }
     async function reload() {
-        const r = await window.AppData.load(d => { DB = d; window.I18n && I18n.data(DB); route(); });
+        const r = await window.AppData.load(d => { DB = d; window.I18n && I18n.data(DB); checkStudent(); route(); });
         DB = r.data; offline = r.offline;
+        checkStudent();
         window.I18n && I18n.data(DB);
         route();
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');

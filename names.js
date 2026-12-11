@@ -55,6 +55,8 @@
         return [full, three];
     }
 
+    // هل البصمة المحفوظة عند الطالب بعدها موجودة؟ يرجع الكروب اللي بيه (أو null إذا انحذف أو تغيّر رمزه)
+    const owner = (full, groups) => (groups || []).find(g => (g.keys || []).some(k => k && (k[0] === full || k[1] === full))) || null;
     const hit = (k, full, three) => k[0] === full || (k[1] && (k[1] === full || k[1] === three));
     // يبحث عن الطالب: يرجع { group, admin } — group = null إذا الاسم أو الرمز غلط
     async function match(name, code, groups, admins) {
@@ -62,7 +64,7 @@
         if (!full) return { group: null, admin: false };
         let group = null;
         for (const g of groups) { if ((g.keys || []).some(k => hit(k, full, three))) { group = g; break; } }
-        return { group, admin: !!group && (admins || []).some(k => hit(k, full, three)) };
+        return { group, admin: !!group && (admins || []).some(k => hit(k, full, three)), key: group ? full : null };
     }
     async function find(name, code, groups) { return (await match(name, code, groups)).group; }
 
@@ -100,5 +102,5 @@
         return key;
     }
 
-    window.NameKey = { tokens, normCode, genCode, keys, find, match, unlock, decryptNames, encryptNames };
+    window.NameKey = { owner, tokens, normCode, genCode, keys, find, match, unlock, decryptNames, encryptNames };
 })();
