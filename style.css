@@ -859,3 +859,26 @@ html[data-theme="light"] .tgl { background: rgba(0, 0, 0, .12) }
 html[data-theme="light"] .tgl.on { background: #0B0B0C }
 html[data-theme="light"] .tgl.on i { background: #fff }
 @media (max-width: 360px) { .settings .set-row { flex-wrap: wrap } }
+
+/* ===== الرئيسية الجديدة: بطاقة المحاضرة الجاية + شريط اليوم ===== */
+.next-top { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.next-top .time { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums }
+.next .bar { height: 4px; margin-top: 14px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden }
+.next .bar i { display: block; height: 100%; border-radius: 4px; background: var(--brand) }
+.next-btns { display: flex; gap: 8px; margin-top: 14px }
+.next-btns .go { flex: 1; justify-content: center; margin-top: 0; white-space: nowrap }
+.next .go.ghost { color: var(--text); background: rgba(255, 255, 255, .07); box-shadow: var(--rim) }
+.today { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px }
+.today::-webkit-scrollbar { display: none }
+.tcard { flex: none; width: 118px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 11px 12px; border-radius: 18px; color: var(--text);
+    background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--border) }
+.tcard .t { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; text-align: start }
+.tcard b { font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tcard .h { font-size: 11px; color: var(--faint) }
+.tcard.on { background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04)), rgba(18, 19, 24, .5); box-shadow: var(--rim) }
+.tcard.on .t { color: var(--text) }
+.tcard.done { opacity: .45 }
+html[data-theme="light"] .next .bar { background: rgba(0, 0, 0, .08) }
+html[data-theme="light"] .next .go.ghost { color: var(--text); background: rgba(0, 0, 0, .05); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
+html[data-theme="light"] .tcard { background: rgba(255, 255, 255, .6) }
+html[data-theme="light"] .tcard.on { background: #fff; box-shadow: var(--rim), 0 8px 20px rgba(0, 0, 0, .08) }

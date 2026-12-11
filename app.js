@@ -119,7 +119,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=39';
+        const s = document.createElement('script'); s.src = 'admin.js?v=40';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -205,13 +205,33 @@
         const g = myGroup(), n = DB.timetable.length ? nextClass(g) : null;
         if (!n) return '';
         const c = n.c, s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+        // الشريط: أثناء المحاضرة شكد مضى منها، وقبلها بساعة شكد قربت
+        const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), st = mins(c.start_time), en = mins(c.end_time);
+        const soon = !n.now && c && +c.day === now.getDay() && st - m <= 60;
+        const pct = n.now ? (m - st) / Math.max(en - st, 1) : soon ? 1 - (st - m) / 60 : null;
         return `<div class="next${n.now ? ' live' : ''}" id="nextCard">
-            <span class="lbl">${n.now ? '<i class="dot"></i>' : I('cal')} ${esc(n.label)}</span>
+            <div class="next-top"><span class="lbl">${n.now ? '<i class="dot"></i>' : I('cal')} ${esc(n.label)}</span>
+                <span class="ltr time">${fmtTime(c.start_time)} — ${fmtTime(c.end_time)}</span></div>
             <h3>${esc(s.name || c.title || 'محاضرة')}</h3>
-            <p>${[c.kind, h ? h.name : c.note || 'القاعة غير محددة', c.teacher].filter(Boolean).map(esc).join(' · ')}</p>
-            ${L.b ? `<div class="meta">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}</div>` : ''}
-            ${h ? `<a class="go" href="#/hall/${esc(h.id)}">${I('map')} وين القاعة؟</a>` : ''}
+            <p>${[c.kind, h ? h.name : c.note || 'القاعة غير محددة', L.b ? `البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
+            ${pct != null ? `<div class="bar"><i style="width:${Math.round(Math.min(Math.max(pct, .03), 1) * 100)}%"></i></div>` : ''}
+            <div class="next-btns">${h ? `<a class="go" href="#/hall/${esc(h.id)}">${I('map')} وين القاعة</a>` : ''}
+                ${s.id ? `<a class="go ghost" href="#/s/${esc(s.id)}">${I('book')} محاضرات المادة</a>` : ''}</div>
         </div>`;
+    }
+    // محاضرات اليوم بطاقات صغيرة تنسحب، واللي هسه أو الجاية مضوّية
+    function todayStrip() {
+        const g = myGroup(), now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+        const cs = classesOf(now.getDay(), g && g.id).slice().sort((a, b) => mins(a.start_time) - mins(b.start_time));
+        if (!cs.length) return '';
+        const cur = cs.find(c => mins(c.end_time) > m);
+        return `<div class="section-title"><h3>${I('cal')} اليوم</h3><a href="#/timetable">الجدول</a></div>
+            <div class="today">${cs.map(c => {
+                const s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+                const cls = c === cur ? ' on' : mins(c.end_time) <= m ? ' done' : '';
+                return `<a class="tcard${cls}" href="${h ? `#/hall/${esc(h.id)}` : '#/timetable'}"><span class="ltr t">${fmtTime(c.start_time)}</span>
+                    <b>${esc(s.name || c.title || 'محاضرة')}</b><span class="h">${esc(L.b ? `البناية ${L.b}` : h ? h.name : c.kind || '')}</span></a>`;
+            }).join('')}</div>`;
     }
     const miniLec = l => {
         const s = subjectOf(l), best = quizBest(l.id);
@@ -231,8 +251,7 @@
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>
             ${nextCard()}
             ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
-            <div class="section-title"><h3>${I('mega')} الإعلانات</h3>${anns.length > 2 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
-            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 2).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
+            ${todayStrip()}
             <div class="qa">
                 <a href="#/subjects"><i>${I('book', 24)}</i>المواد</a>
                 <a href="#/timetable"><i>${I('cal', 24)}</i>الجدول</a>
@@ -240,6 +259,8 @@
                 <a href="#/news"><i>${I('mega', 24)}</i>الإعلانات</a>
             </div>
             ${installBanner() || pushBanner()}
+            <div class="section-title"><h3>${I('mega')} آخر إعلان</h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
+            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 1).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
             ${lecs.length ? `<div class="section-title"><h3>${I('book')} كمّل الدراسة</h3><a href="#/subjects">الكل</a></div><div class="list">${lecs.map(miniLec).join('')}</div>` : ''}`;
         bindInstall($view); bindPush($view);
         // الإعلان الطويل يبين 3 أسطر، والضغط عليه يفتحه كامل
