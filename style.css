@@ -601,3 +601,7 @@ html[data-theme="light"] .perm-list li.opt small { color: #b45309 }
 .terms-ok input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #22d3ee }
 #tgo:disabled { opacity: .45; cursor: not-allowed }
 .linkish { background: none; border: 0; color: var(--faint); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer }
+
+button.st-edit { float: left; margin: -2px 6px 0 0; width: 30px; height: 28px; display: inline-grid; place-items: center; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: var(--faint); cursor: pointer }
+html[data-theme="light"] button.st-edit { border-color: rgba(0,0,0,.12); background: rgba(0,0,0,.04) }
+.row button.st-edit { float: none; flex: none; margin: 0 6px 0 0 }

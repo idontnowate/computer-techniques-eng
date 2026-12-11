@@ -138,6 +138,15 @@
         },
         // يعلّم اشتراك التنبيهات بهذا الجهاز كاشتراك مشرف (حتى توصله إشعارات الدخول)
         async pushAdmin(endpoint) { const c = await client(); check(await c.rpc('push_admin', { e: endpoint })); },
+        // تعديل أسماء كروب (البصمات + القائمة المشفرة) بدون لمس باقي حقوله
+        async saveNames(id, keys, names_enc) {
+            const c = await client();
+            if (!check(await c.auth.getSession()).session) throw new Error('سجّل دخول بلوحة المشرف أولًا');
+            const r = check(await c.from('groups').update({ keys, names_enc }).eq('id', id).select('id'));
+            if (!r || !r.length) throw new Error('ما انحفظ: تأكد إنك داخل بحساب المشرف');
+            localStorage.removeItem(CACHE_KEY);
+        },
+        async saveAdmins(list) { const c = await client(); check(await c.from('settings').upsert({ key: 'admins', value: list })); },
         async dropLogin(h) { const c = await client(); check(await c.from('logins').delete().eq('h', h)); },
         // سجل الدخول (للمشرف فقط، RLS)؛ يرجع null إذا ماكو جلسة مشرف أو الجدول مو موجود
         async logins() {
