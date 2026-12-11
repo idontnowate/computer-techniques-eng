@@ -18,10 +18,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preconnect" href="https://elkcqrlyodvxaybzewax.supabase.co" crossorigin>
     <link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="prefs.js?v=41"></script>
-    <link rel="stylesheet" href="style.css?v=41">
+    <script src="prefs.js?v=42"></script>
+    <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
+    <!-- شاشة الفتح: شعار الشريحة ينرسم (الإطار، بعدين الأرجل، ومضة، وCTE) ويختفي على التطبيق. style.css ← «شاشة الفتح» -->
+    <div class="splash" id="splash" aria-hidden="true"><svg viewBox="0 0 512 512">
+        <defs><linearGradient id="spg" gradientUnits="userSpaceOnUse" x1="150" y1="150" x2="359" y2="359">
+            <stop offset="0" stop-color="#38b8ef"/><stop offset=".3" stop-color="#6a80f3"/><stop offset=".5" stop-color="#8b5cf5"/><stop offset=".7" stop-color="#a962e3"/><stop offset="1" stop-color="#db6cc5"/></linearGradient>
+            <filter id="spblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+        <use class="sp-glow" href="#spchip" filter="url(#spblur)"/>
+        <g id="spchip" fill="none" stroke="url(#spg)" stroke-width="13" stroke-linecap="round">
+            <rect class="sp-body" x="146" y="146" width="220" height="220" rx="32" fill="#0d0d22" pathLength="1"/>
+            <g class="sp-pins"><path style="--i:0" d="M192 133V110" pathLength="1"/><path style="--i:1" d="M234 133V110" pathLength="1"/><path style="--i:2" d="M277 133V110" pathLength="1"/><path style="--i:3" d="M319 133V110" pathLength="1"/><path style="--i:4" d="M379 192H402" pathLength="1"/><path style="--i:5" d="M379 234H402" pathLength="1"/><path style="--i:6" d="M379 277H402" pathLength="1"/><path style="--i:7" d="M379 319H402" pathLength="1"/><path style="--i:8" d="M319 379V402" pathLength="1"/><path style="--i:9" d="M277 379V402" pathLength="1"/><path style="--i:10" d="M234 379V402" pathLength="1"/><path style="--i:11" d="M192 379V402" pathLength="1"/><path style="--i:12" d="M133 319H110" pathLength="1"/><path style="--i:13" d="M133 277H110" pathLength="1"/><path style="--i:14" d="M133 234H110" pathLength="1"/><path style="--i:15" d="M133 192H110" pathLength="1"/></g>
+            <path class="sp-text" fill="url(#spg)" stroke="none" d="M209.6 282.9Q204.4 282.9 200.3 281.2Q196.1 279.6 193.2 276.3Q190.3 273.1 188.6 268.2Q187 263.4 187 256.9Q187 250.4 188.6 245.4Q190.3 240.4 193.2 237Q196.1 233.6 200.3 231.9Q204.4 230.1 209.6 230.1Q216.7 230.1 221.3 233Q225.9 235.9 228.7 242.1L219.1 247.1Q218.1 243.9 215.9 241.9Q213.8 240 209.6 240Q204.7 240 201.8 243.2Q198.8 246.3 198.8 252.4V260.6Q198.8 266.7 201.8 269.8Q204.7 273 209.6 273Q213.7 273 216.2 270.8Q218.6 268.6 219.8 265.4L228.8 270.7Q226 276.5 221.3 279.7Q216.7 282.9 209.6 282.9ZM260.8 240.9V282H249.7V240.9H235.9V231H274.7V240.9ZM285.3 282V231H320V240.9H296.4V251.3H316.6V261.1H296.4V272.1H320V282Z"/>
+        </g>
+    </svg></div>
     <div class="wrap">
         <header class="topbar">
             <button class="icon-btn" id="back" hidden aria-label="رجوع">
@@ -58,12 +70,12 @@
         </a>
     </nav>
 
-    <script src="config.js?v=41"></script>
-    <script src="data.js?v=41"></script>
-    <script src="icons.js?v=41"></script>
-    <script src="names.js?v=41"></script>
-    <script src="i18n.js?v=41"></script>
-    <script src="app.js?v=41"></script>
-    <script src="glass.js?v=41"></script>
+    <script src="config.js?v=42"></script>
+    <script src="data.js?v=42"></script>
+    <script src="icons.js?v=42"></script>
+    <script src="names.js?v=42"></script>
+    <script src="i18n.js?v=42"></script>
+    <script src="app.js?v=42"></script>
+    <script src="glass.js?v=42"></script>
 </body>
 </html>

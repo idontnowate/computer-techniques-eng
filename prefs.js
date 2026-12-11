@@ -21,6 +21,8 @@
         if (meta) meta.content = theme === 'light' ? '#F2F2F4' : '#050608';
     }
     apply();
+    // شاشة الفتح مرة وحدة بكل فتحة للتطبيق (مو بكل تحديث للصفحة)
+    try { if (sessionStorage.getItem('splash:v1')) document.documentElement.classList.add('no-splash'); else sessionStorage.setItem('splash:v1', '1'); } catch (e) { /* */ }
     if (sysLight.addEventListener) sysLight.addEventListener('change', () => { if (p.theme === 'auto') apply(); });
 
     window.Prefs = {

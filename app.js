@@ -119,7 +119,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=41';
+        const s = document.createElement('script'); s.src = 'admin.js?v=42';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -1359,6 +1359,16 @@
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    // شاشة الفتح: تنشال بعد الانميشن، والضغط عليها يخلّيها تختفي فورًا
+    (function () {
+        const sp = document.getElementById('splash'); if (!sp) return;
+        const r = document.documentElement;
+        if (r.classList.contains('no-splash') || r.dataset.motion === 'off') { sp.remove(); return; }
+        const gone = () => { if (sp.isConnected) sp.remove(); };
+        sp.addEventListener('animationend', e => { if (e.target === sp) gone(); });
+        sp.addEventListener('click', () => { sp.classList.add('skip'); setTimeout(gone, 260); });
+        setTimeout(gone, 3000);
+    })();
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
     reload();
