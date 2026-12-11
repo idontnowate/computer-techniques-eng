@@ -29,7 +29,7 @@
     const byId = (list, id) => list.find(x => String(x.id) === String(id));
     const subjectOf = l => byId(DB.subjects, l.subject_id) || {};
     const lecturesOf = sid => DB.lectures.filter(l => String(l.subject_id) === String(sid)).sort((a, b) => (a.num || 0) - (b.num || 0));
-    const GLOWS = ['34, 211, 238', '167, 139, 250', '52, 211, 153', '96, 165, 250', '244, 114, 182', '251, 191, 36'];
+    const GLOWS = ['157, 113, 232', '106, 47, 200', '209, 184, 255', '124, 77, 214', '181, 148, 245', '88, 40, 170'];
     // اللون لازم يكون «R, G, B» أرقام فقط، حتى ما ينكسر الـ style
     const glow = s => (/^\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*$/.test(s.color || '') && s.color) || GLOWS[Math.max(0, DB.subjects.indexOf(s)) % GLOWS.length];
     const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
@@ -118,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=33';
+        const s = document.createElement('script'); s.src = 'admin.js?v=34';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -273,7 +273,7 @@
         setHead(s.name, '#/subjects');
         const lec = lecturesOf(id);
         $view.innerHTML = `
-            <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
+            <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(106, 47, 200, .3), transparent 65%), rgba(255,255,255,.07)">
                 <div class="hero-ic">${subIcon(s, 34)}</div>
                 <h2 style="margin-top:8px">${esc(s.name)}</h2>
                 ${s.name_en ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}

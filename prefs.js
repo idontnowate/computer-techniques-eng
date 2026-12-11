@@ -18,7 +18,7 @@
         r.lang = p.lang;
         r.dir = p.lang === 'en' ? 'ltr' : 'rtl';
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = theme === 'light' ? '#f3f5fb' : '#070912';
+        if (meta) meta.content = theme === 'light' ? '#F2E9FF' : '#0B0720';
     }
     apply();
     if (sysLight.addEventListener) sysLight.addEventListener('change', () => { if (p.theme === 'auto') apply(); });
