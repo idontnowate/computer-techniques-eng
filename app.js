@@ -118,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=35';
+        const s = document.createElement('script'); s.src = 'admin.js?v=36';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -890,6 +890,8 @@
         return `<div class="campus${active ? ' focus' : ''}"${active ? ` data-zoom="${active}"` : ''}><div class="campus-in"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
                 width="${CAMPUS.w}" height="${CAMPUS.h}" alt="خريطة الجامعة من فوق" decoding="async">
             <svg viewBox="0 0 ${CAMPUS.w} ${CAMPUS.h}" aria-hidden="${active ? 'true' : 'false'}">
+                <defs>${BLDS.map(b => `<clipPath id="bc${b.id}${active || ''}"><polygon points="${b.pts}"/></clipPath>`).join('')}</defs>
+                ${BLDS.map(b => `<image class="bld-img${b.id === active ? ' on' : ''}" data-i="${b.id}" href="img/campus-sm.webp?v=1" width="${CAMPUS.w}" height="${CAMPUS.h}" clip-path="url(#bc${b.id}${active || ''})"/>`).join('')}
                 ${BLDS.map(b => `<polygon class="bld${b.id === active ? ' on' : ''}" data-b="${b.id}" points="${b.pts}"/>`).join('')}
                 ${BLDS.filter(b => b.letter).map(b => `<text class="bld-letter" x="${b.letter[0]}" y="${b.letter[1]}">${b.id}</text>`).join('')}
             </svg>
@@ -909,7 +911,7 @@
         campus.classList.add('zoomed');
     }
     function bindCampus(root) {
-        root.querySelectorAll('.campus [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
+        root.querySelectorAll('.campus [data-b], .bld-pills [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
     }
     function buildingSheet(id, floor) {
         const b = BLDS.find(x => x.id === id); if (!b || document.querySelector('.bld-bg')) return;
@@ -917,7 +919,7 @@
         const per = f => hs.filter(h => hallLoc(h).f === f);
         const unknown = hs.filter(h => !hallLoc(h).f);
         let cur = floor && floor >= 1 && floor <= FLOORS ? floor : ([1, 2, 3, 4, 5].find(f => per(f).length) || (unknown.length ? 0 : 1));
-        document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.toggle('on', el.dataset.b === id));
+        document.querySelectorAll('.campus .bld, .campus .bld-chip, .campus .bld-img, .bld-pills button').forEach(el => el.classList.toggle('on', (el.dataset.b || el.dataset.i) === id));
         const map = document.querySelector('#view .campus:not([data-zoom])');
         if (map) { map.classList.add('focus'); zoomTo(map, id); }
         const bg = document.createElement('div'); bg.className = 'sheet-bg bld-bg';
@@ -947,7 +949,7 @@
             bg.classList.add('closing');
             setTimeout(() => bg.remove(), anim ? 260 : 0);
             if (map) { map.classList.remove('focus'); zoomTo(map, null); }
-            document.querySelectorAll('.campus .bld, .campus .bld-chip').forEach(el => el.classList.remove('on'));
+            document.querySelectorAll('.campus .bld, .campus .bld-chip, .campus .bld-img, .bld-pills button').forEach(el => el.classList.remove('on'));
             if (/^#\/halls\/./.test(location.hash)) history.replaceState(null, '', '#/halls');
         };
         bg.addEventListener('click', e => {
@@ -966,7 +968,8 @@
         ${ICON.chev}</a>`;
     function halls(openB, openF) {
         setTab('halls'); setHead('القاعات والمختبرات');
-        const mapHtml = `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}`;
+        const mapHtml = `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}
+            <div class="bld-pills">${BLDS.map(b => `<button data-b="${b.id}"><b>${b.id}</b><span>${esc(b.role)}</span></button>`).join('')}</div>`;
         if (!DB.halls.length) { $view.innerHTML = mapHtml + '<div class="card empty" style="margin-top:12px">لم تُضف القاعات بعد</div>'; bindCampus($view); return; }
         // تجميع حسب البناية، والقاعات بلا بناية بالأخير
         const groups = [];

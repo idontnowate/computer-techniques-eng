@@ -781,3 +781,52 @@ html[data-theme="light"] .seg.days .dot { background: #0B0B0C }
 .ann .t, .ann.pinned .t { color: var(--text) }
 html[data-theme="light"] .ann .t, html[data-theme="light"] .ann.pinned .t { color: var(--text) }
 html[data-theme="light"] .greet h2 b, html[data-theme="light"] .credit b { background: none; color: var(--text) }
+
+/* ===== الخريطة بالغرافيت: الخريطة رمادية، والبناية المختارة تطلع بألوانها، والأزرار زجاجية ===== */
+.campus { border: 0; border-radius: 24px; background: #0B0C10; box-shadow: var(--rim), 0 18px 40px rgba(0, 0, 0, .45) }
+.campus img { filter: grayscale(1) contrast(1.15) brightness(.8) }
+.campus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--rim) }
+.campus .bld-img { opacity: 0; transition: opacity .35s; pointer-events: none }
+.campus .bld-img.on { opacity: 1 }
+.campus .bld { fill: rgba(255, 255, 255, 0); stroke: rgba(255, 255, 255, 0); stroke-width: 3 }
+.campus .bld:hover { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .5) }
+.campus .bld.on { fill: rgba(255, 255, 255, 0); stroke: #fff; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .45)) }
+.campus.focus .bld:not(.on) { fill: rgba(5, 6, 8, .5) }
+.campus .bld-letter { stroke: rgba(0, 0, 0, .55) }
+.campus .bld-chip {
+    color: #fff; border: 0; padding: 4px 10px; font-weight: 600;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(14, 15, 19, .55);
+    box-shadow: var(--rim), 0 6px 16px rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%)
+}
+.campus:not(.focus) .bld-chip { animation: none !important }
+@keyframes bld-glow { 50% { filter: drop-shadow(0 0 16px rgba(255, 255, 255, .7)) } }
+
+.bld-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px }
+.bld-pills button {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 4px; border: 0; border-radius: 16px; cursor: pointer;
+    color: var(--text); background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--border); transition: background .2s, color .2s
+}
+.bld-pills b { font-size: 17px; line-height: 1.2 }
+.bld-pills span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
+.bld-pills button.on { color: #050608; background: linear-gradient(180deg, #fff, #E8E9EE) }
+.bld-pills button.on span { color: #3a3b42 }
+
+.floors { border: 0; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--border) }
+.floors button { border: 0; box-shadow: inset 0 0 0 1px var(--border) }
+.floors button i { color: #050608; background: #F5F5F7; box-shadow: 0 2px 6px rgba(0, 0, 0, .4) }
+.bld-sheet .bs-head .x { border: 0; background: rgba(255, 255, 255, .06); box-shadow: var(--rim) }
+.bs-floor { color: var(--text) }
+
+html[data-theme="light"] .campus { background: #E9EAEE; box-shadow: var(--rim), 0 16px 34px rgba(0, 0, 0, .12) }
+html[data-theme="light"] .campus img { filter: grayscale(1) invert(1) contrast(.85) brightness(1.08) }
+html[data-theme="light"] .campus.focus .bld:not(.on) { fill: rgba(242, 242, 244, .45) }
+html[data-theme="light"] .campus .bld.on { stroke: #0B0B0C; filter: drop-shadow(0 0 8px rgba(0, 0, 0, .3)) }
+html[data-theme="light"] .campus .bld-chip { color: #0B0B0C; background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .6)); box-shadow: var(--rim), 0 6px 14px rgba(0, 0, 0, .12) }
+html[data-theme="light"] .campus .bld-chip.on, html[data-theme="light"] .bld-pills button.on { color: #fff; background: #0B0B0C }
+html[data-theme="light"] .bld-pills button { background: rgba(255, 255, 255, .6) }
+html[data-theme="light"] .bld-pills button.on span { color: #c9cad0 }
+html[data-theme="light"] .floors button i { color: #fff; background: #0B0B0C }
+html[data-theme="light"] .bld-sheet .bs-head .x { background: rgba(0, 0, 0, .05) }
+.floors button.on i { color: #fff; background: #050608; box-shadow: 0 0 0 1.5px #fff }
+html[data-theme="light"] .floors button.on i { color: #0B0B0C; background: #fff; box-shadow: 0 0 0 1.5px #0B0B0C }
+.floors button i { font-size: 11px; font-weight: 700; line-height: 18px; text-align: center }
