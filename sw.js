@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '40';
+const V = '41';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -36,12 +36,30 @@ async function loginTitle(d) {
     } catch (err) { /* يبقى العنوان العام */ }
     return d;
 }
+// ترتيب نص الإشعار قبل لا يطلع (مهما كان المرسل): عنوان الإعلان نفسه بدون «إعلان:»، والنص بدون رموز التنسيق،
+// والمحاضرة الجديدة عنوانها اسم المحاضرة وتحته المادة
+const RLM = '‏';
+const plain = s => String(s || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|__|~~|`/g, '')
+    .split('\n').map(l => l.replace(/^\s*(#{1,6}|[-*•])\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+function tidy(d) {
+    const en = d.lang === 'en', tag = String(d.tag || '');
+    let title = plain(d.title), body = plain(d.body);
+    if (tag.startsWith('a-')) {
+        title = title.replace(/^(إعلان|Announcement)\s*[:·]\s*/, '') || (en ? 'New announcement' : 'إعلان جديد');
+        body = body || (en ? 'New announcement · open the app to read it' : 'إعلان جديد · افتح التطبيق حتى تقراه');
+    } else if (tag.startsWith('l-')) {
+        const subj = title.split(' · ').slice(1).join(' · ');
+        if (body) { title = body; body = (en ? 'New lecture' : 'محاضرة جديدة') + (subj ? ' · ' + subj : ''); }
+    }
+    if (!en) { title = RLM + title; body = body && RLM + body; }
+    return { ...d, title, body };
+}
 self.addEventListener('push', e => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
-    e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : Promise.resolve(d)).then(d => self.registration.showNotification(d.title || 'CTE', {
+    e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : Promise.resolve(d)).then(tidy).then(d => self.registration.showNotification(d.title || 'CTE', {
         body: d.body || '', tag: d.tag, lang: d.lang || 'ar', dir: d.dir || 'rtl',
-        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', data: { url: d.url || './' }
+        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', timestamp: Date.now(), data: { url: d.url || './' }
     })));
 });
 self.addEventListener('notificationclick', e => {
