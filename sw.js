@@ -1,12 +1,12 @@
 /* sw.js — يحفظ التطبيق على الجهاز حتى يفتح بسرعة ويشتغل بدون إنترنت
- * - الصفحة (index.html): من الشبكة أولًا، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
+ * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
  * - ملفات التطبيق المرقّمة (?v=…) والخطوط: من الجهاز مباشرة (لا تتغير إلا برقم جديد).
  * - seed.json والملفات الثانية: من الجهاز فورًا، وتتحدث بالخلفية.
  * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح.
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '38';
+const V = '39';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -74,7 +74,7 @@ self.addEventListener('fetch', e => {
             let done = false;
             const fallback = () => caches.match('index.html').then(r => r || caches.match('./'));
             const t = setTimeout(() => fallback().then(r => { if (r && !done) { done = true; resolve(r); } }), 2500);
-            fetch(req).then(res => { put(CACHE, 'index.html', res); if (!done) { done = true; clearTimeout(t); resolve(res); } })
+            fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { put(CACHE, 'index.html', res); if (!done) { done = true; clearTimeout(t); resolve(res); } })
                 .catch(() => fallback().then(r => { if (!done) { done = true; clearTimeout(t); resolve(r || Response.error()); } }));
         }));
         return;

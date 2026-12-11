@@ -30,6 +30,7 @@
         'الرباعي': 'four-part name', 'كما في قوائم القسم. إذا بقي ما يشتغل، راجع ممثل الدفعة.': 'as in the department lists. If it still fails, contact your batch representative.',
         'تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.': 'Could not verify on this browser. Update it and try again.',
         // حسابي والإعدادات
+        'صار خطأ بفتح هاي الصفحة. غالبًا عندك نسخة قديمة من التطبيق.': 'This page failed to open. You probably have an old copy of the app.', 'تحديث التطبيق': 'Update the app',
         'بلّغ عن مشكلة': 'Report a problem', 'الخصوصية': 'Privacy', 'مواد': 'Subjects', 'الكروب': 'Group',
         'مشرف': 'Admin', 'الكروب غير معروف': 'Unknown group', 'جدولي': 'My timetable', 'تسجيل الخروج': 'Sign out',
         'تسجيل الخروج من هذا الجهاز؟': 'Sign out on this device?',

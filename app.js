@@ -87,7 +87,8 @@
     function setTab(tab) { document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab)); }
 
     function route() {
-        const out = routePage();
+        let out;
+        try { out = routePage(); } catch (e) { console.error(e); return brokenPage(); }
         requestAnimationFrame(animateIn);
         return out;
     }
@@ -118,7 +119,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=38';
+        const s = document.createElement('script'); s.src = 'admin.js?v=39';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -1317,6 +1318,23 @@
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
         setTimeout(pushRefresh, 3000);
         setTimeout(logVisit, 2000);
+    }
+    // إذا صار خطأ بصفحة: بدل شاشة فاضية تطلع رسالة وزر يمسح النسخة المحفوظة ويجيب الجديدة
+    function brokenPage() {
+        $view.innerHTML = `<div class="card empty"><p>صار خطأ بفتح هاي الصفحة. غالبًا عندك نسخة قديمة من التطبيق.</p>
+            <button class="btn" id="fixApp" style="margin-top:12px">تحديث التطبيق</button></div>`;
+        document.getElementById('fixApp').onclick = async () => {
+            try {
+                if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+                if ('caches' in window) for (const k of await caches.keys()) if (k !== 'cte-admin' && k !== 'lectures-files-v1') await caches.delete(k);
+            } catch (e) { /* نكمل التحديث */ }
+            location.reload();
+        };
+    }
+    // لمن تنزل نسخة جديدة وتستلم الصفحة: نعيد التحميل مرة وحدة حتى تشتغل الملفات الجديدة كلها سوة
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
