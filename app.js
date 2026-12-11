@@ -118,7 +118,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=36';
+        const s = document.createElement('script'); s.src = 'admin.js?v=37';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -506,44 +506,40 @@
     function me() {
         const st = student(), g = myGroup();
         setTab('me'); setHead('حسابي');
+        const today = g ? classesOf(new Date().getDay(), g.id).length : 0;
+        const ps = pushState(), tg = (k, on) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-tgl="${k}"><i></i></button>`;
         $view.innerHTML = `
-            <section class="hero">
+            <section class="hero profile">
                 <div class="hero-ic">${I('users', 34)}</div>
-                <h2 style="margin-top:8px">${esc(st.name)}</h2>
-                <p>${g ? `${esc(g.name)} · ${(g.keys || []).length} طالب` : 'الكروب غير معروف'}</p>
-                ${g && g.note ? `<p class="faint" style="margin-top:4px">${esc(g.note)}</p>` : ''}
+                <h2>${esc(st.name)}</h2>
+                <p>${g && g.note ? esc(g.note) : g ? esc(g.name) : 'الكروب غير معروف'}</p>
+                <div class="pstats">
+                    <div><b class="ltr">${g ? esc(String(g.name).replace(/^كروب\s*/, '')) : '—'}</b><span>الكروب</span></div>
+                    <div><b>${today}</b><span>محاضرات اليوم</span></div>
+                    <div><b>${DB.subjects.length}</b><span>مواد</span></div>
+                </div>
             </section>
-            ${st.admin ? `<div class="card" style="margin-top:14px"><span class="badge ok">مشرف</span>
+            ${st.admin ? `<div class="card" style="margin-top:12px"><span class="badge ok">مشرف</span>
                 <div class="btns" style="margin-top:10px"><a class="btn" href="#/groups" style="flex:1">${I('users')} الكروبات والأسماء</a>
                 <a class="btn ghost" href="#/admin">لوحة المشرف</a></div></div>` : ''}
-            <div class="btns" style="margin-top:14px">
-                <a class="btn" href="#/timetable" style="flex:1">${I('cal')} جدولي</a>
-                <button class="btn ghost" id="out">تسجيل الخروج</button>
+            <div class="me-tiles">
+                <a href="#/timetable"><i>${I('cal')}</i>جدولي</a>
+                <button id="report"><i>${I('chat')}</i>بلّغ عن مشكلة</button>
+                <a href="#/privacy"><i>${I('lock')}</i>الخصوصية</a>
+                <button id="out" class="out"><i>${I('out')}</i>تسجيل الخروج</button>
             </div>
-            ${st.admin ? '' : '<p class="faint" style="margin:14px 4px">أسماء الطلاب وتقسيم الكروبات تظهر للمشرف فقط.</p>'}
             ${installCard()}
             <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
             <div class="card settings">
-                <div class="set-row"><div><b>المظهر</b><span class="faint">التلقائي يتبع إعداد الموبايل</span></div>
+                <div class="set-row"><div><b>المظهر</b></div>
                     <div class="seg mini" data-pref="theme">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div></div>
                 <div class="set-row"><div><b>اللغة</b></div>
                     <div class="seg mini no-i18n" data-pref="lang"><button data-v="ar">عربي</button><button data-v="en">English</button></div></div>
-                <div class="set-row"><div><b>الحركة</b><span class="faint">أوقفها إذا الموبايل بطيء</span></div>
-                    <div class="seg mini" data-pref="motion"><button data-v="on">تشغيل</button><button data-v="off">إيقاف</button></div></div>
-                <div class="set-row"><div><b>التنبيهات</b><span class="faint">${pushRowText(pushState())}</span></div>
-                    ${['on', 'off'].includes(pushState()) ? '<div class="seg mini" data-push><button data-v="on">تشغيل</button><button data-v="off">إيقاف</button></div>' : ''}</div>
+                <div class="set-row"><div><b>الحركة</b><span class="faint">أوقفها إذا الموبايل بطيء</span></div>${tg('motion', window.Prefs.get('motion') !== 'off')}</div>
+                <div class="set-row"><div><b>التنبيهات</b><span class="faint">${pushRowText(ps)}</span></div>
+                    ${['on', 'off'].includes(ps) ? tg('push', ps === 'on') : ''}</div>
             </div>
-            <div class="card report" style="margin-top:12px">
-                <div class="set-row"><div><b>${I('mega')} الإبلاغ عن مشكلة</b><span class="faint">واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.</span>
-                    <span class="ltr phone">${SUPPORT_PHONE}</span></div></div>
-                <div class="btns" style="margin-top:10px">
-                    <a class="btn" style="flex:1" id="reportWa" target="_blank" rel="noopener">${I('chat')} واتساب</a>
-                    <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div>
-            </div>
-            <a class="row privacy-link" href="#/privacy" style="margin-top:12px"><span class="ic">${I('lock')}</span><span class="body"><span class="title">سياسة الخصوصية</span>
-                <span class="sub">شنو ينحفظ ووين</span></span>${ICON.chev}</a>
             ${CREDIT}`;
-        document.getElementById('reportWa').href = reportLink(st, g);
         bindInstall($view); bindPush($view);
         $view.querySelectorAll('[data-pref]').forEach(seg => {
             const k = seg.dataset.pref;
@@ -551,6 +547,26 @@
             seg.querySelectorAll('button').forEach(b => b.onclick = () => { window.Prefs.set(k, b.dataset.v); mark(); });
             mark();
         });
+        const flip = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); };
+        const $m = $view.querySelector('[data-tgl="motion"]');
+        $m.onclick = () => { const on = window.Prefs.get('motion') === 'off'; window.Prefs.set('motion', on ? 'on' : 'off'); flip($m, on); };
+        const $p = $view.querySelector('[data-tgl="push"]');
+        if ($p) $p.onclick = async () => {
+            const on = pushState() !== 'on'; flip($p, on); $p.disabled = true;
+            try { if (on) await pushOn(); else await pushOff(); } catch (e) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
+            route();
+        };
+        document.getElementById('report').onclick = () => {
+            const bg = document.createElement('div'); bg.className = 'sheet-bg';
+            bg.innerHTML = `<div class="sheet report"><h3>${I('chat')} الإبلاغ عن مشكلة</h3>
+                <p class="faint" style="margin:4px 0 0">واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.</p>
+                <span class="ltr phone">${SUPPORT_PHONE}</span>
+                <div class="btns" style="margin-top:14px">
+                    <a class="btn" style="flex:1" href="${esc(reportLink(st, g))}" target="_blank" rel="noopener">${I('chat')} واتساب</a>
+                    <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div></div>`;
+            document.body.appendChild(bg);
+            bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('a')) bg.remove(); });
+        };
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
@@ -558,334 +574,6 @@
         };
     }
 
-    // ===== إشعارات الدخول للمشرف =====
-    // نحفظ «بصمة ← اسم» على جهاز المشرف بس، حتى الـ Service Worker يكتب اسم الطالب بالإشعار.
-    // ونعلّم اشتراك التنبيهات بهذا الجهاز كمشرف بقاعدة البيانات.
-    const ADMIN_NAMES = './__admin-names.json';
-    function dropAdminNames() { if ('caches' in window) caches.open('cte-admin').then(c => c.delete(ADMIN_NAMES)).catch(() => {}); }
-    async function adminAlerts(list) {
-        const note = () => document.getElementById('alertNote');
-        if ('caches' in window) {
-            const map = {}, owners = {};
-            for (const g of list) for (const [n] of (namesCache[g.id] || [])) {
-                const t = window.NameKey.tokens(n), hs = [await nameHash(n)];
-                if (t.length > 3) hs.push(await nameHash(t.slice(0, 3).join(' ')));
-                for (const h of hs) { owners[h] = (owners[h] || 0) + 1; map[h] = [n, g.name]; }
-            }
-            for (const h in owners) if (owners[h] > 1) delete map[h];   // اسم ثلاثي مشترك: ما نخمّن
-            const c = await caches.open('cte-admin');
-            await c.put(ADMIN_NAMES, new Response(JSON.stringify(map), { headers: { 'Content-Type': 'application/json' } }));
-        }
-        if (pushState() !== 'on') {
-            if (note()) note().innerHTML = 'حتى يوصلك إشعار لمن طالب يدخل لأول مرة، فعّل <b>التنبيهات</b> من <a href="#/me">حسابي</a> وارجع لهاي الصفحة.';
-            return;
-        }
-        const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-        if (!sub) return;
-        await window.AppData.admin.pushAdmin(sub.endpoint);
-        if (!note()) return;
-        note().innerHTML = 'إشعارات الدخول مفعّلة على هذا الجهاز: يوصلك إشعار باسم الطالب أول ما يدخل. <button type="button" class="btn sm ghost" id="testAlert" style="margin-top:8px">جرّب الإشعار</button>';
-        // التجربة: نمسح دخولك أنت من السجل ونسجله من جديد، فيعتبر «أول دخول» ويوصلك إشعار باسمك
-        document.getElementById('testAlert').onclick = async e => {
-            const b = e.target; b.disabled = true; b.textContent = 'جارٍ الإرسال…';
-            try {
-                const st = student();
-                if (!st || !st.name) throw new Error('سجّل دخول بالتطبيق باسمك أولًا');
-                await window.AppData.admin.dropLogin(await nameHash(st.name));
-                localStorage.removeItem(LOG_KEY);
-                await logVisit(true);
-                toast('انرسل. لازم يوصلك إشعار باسمك خلال ثواني');
-            } catch (err) { toast(err.message || 'ما انرسل'); }
-            b.disabled = false; b.textContent = 'جرّب الإشعار';
-        };
-    }
-
-    // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
-    const NAMES_PW = 'namesPw:v1';   // كلمة مرور الأسماء محفوظة على جهاز المشرف فقط (إذا اختار)
-    let namesKey = null, namesCache = null;
-    async function groups() {
-        setTab(''); setHead('الكروبات والأسماء', '#/admin');
-        document.body.classList.remove('gated');
-        const list = sortGroups();
-        if (!list.length) { $view.innerHTML = '<div class="card empty">لم تُضف الكروبات بعد</div>'; return; }
-        if (!namesKey && localStorage.getItem(NAMES_PW)) {
-            $view.innerHTML = '<div class="empty">جارٍ فتح القائمة…</div>';
-            try { namesKey = await window.NameKey.unlock(localStorage.getItem(NAMES_PW), list); } catch (e) { localStorage.removeItem(NAMES_PW); }
-        }
-        if (!namesKey) {
-            $view.innerHTML = `<form class="card" id="pf">
-                <h3 style="margin-top:0">${I('users')} للمشرف فقط</h3>
-                <p class="muted">قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.</p>
-                <label class="f"><span>كلمة المرور</span><input class="inp ltr" name="p" type="password" autocomplete="current-password" required></label>
-                <label class="check" style="margin-top:10px"><input type="checkbox" name="r" ${(student() || {}).admin ? 'checked' : ''}> تذكرها على هذا الجهاز</label>
-                <button class="btn block" style="margin-top:14px">عرض الأسماء</button></form>`;
-            const f = document.getElementById('pf');
-            f.onsubmit = async e => {
-                e.preventDefault(); const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
-                try { namesKey = await window.NameKey.unlock(f.p.value, list); if (f.r.checked) localStorage.setItem(NAMES_PW, f.p.value); groups(); }
-                catch (err) { toast('كلمة المرور غير صحيحة'); btn.disabled = false; btn.textContent = 'عرض الأسماء'; }
-            };
-            return;
-        }
-        if (!namesCache) {
-            namesCache = {};
-            for (const g of list) { try { namesCache[g.id] = await window.NameKey.decryptNames(namesKey, g.names_enc); } catch (e) { namesCache[g.id] = []; } }
-        }
-        // سجل الدخول: نطابق بصمات الأسماء ويا القائمة (الاسم الكامل أو أول ثلاثة)
-        const seen = new Map();   // "كروب/رقم" ← صف السجل
-        let logs = null, unknown = 0; const gone = [];
-        try { logs = await window.AppData.admin.logins(); } catch (e) { logs = null; }
-        if (logs) {
-            const owners = new Map();
-            for (const g of list) for (const [i, [n]] of (namesCache[g.id] || []).entries()) {
-                const t = window.NameKey.tokens(n), hs = new Set([await nameHash(n)]);
-                if (t.length > 3) hs.add(await nameHash(t.slice(0, 3).join(' ')));
-                for (const h of hs) owners.set(h, owners.has(h) ? null : `${g.id}/${i}`);   // null = مشترك بين اثنين
-            }
-            for (const r of logs) {
-                const who = owners.get(r.h);
-                if (!who) { unknown++; if (!owners.has(r.h)) gone.push(r.h); continue; }
-                const old = seen.get(who);
-                seen.set(who, !old ? r : { ...r, first_at: old.first_at < r.first_at ? old.first_at : r.first_at,
-                    last_at: old.last_at > r.last_at ? old.last_at : r.last_at, n: old.n + r.n, agreed_at: r.agreed_at || old.agreed_at });
-            }
-        }
-        const seenOf = (g, i) => seen.get(`${g.id}/${i}`);
-        if (logs) adminAlerts(list).catch(() => {});
-        const stamp = (g, i) => {
-            if (!logs) return '';
-            const r = seenOf(g, i);
-            if (!r) return '<small class="seen no">ما دخل</small>';
-            const ok = r.agreed_at ? ` · وافق على الإخلاء: ${new Date(r.agreed_at).toLocaleString('ar-IQ')}` : ' · ما مسجلة موافقته';
-            return `<small class="seen${r.agreed_at ? ' agreed' : ''}" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ'))} · ${r.n} زيارة${esc(ok)}">${esc(ago(r.last_at))}${r.agreed_at ? ' · وافق' : ''}</small>`;
-        };
-        let q = '';
-        const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
-        const day = Date.now() - 864e5;
-        const recent = [...seen.entries()].sort((a, b) => (a[1].last_at < b[1].last_at ? 1 : -1)).slice(0, 8).map(([k, r]) => {
-            const [gid, i] = k.split('/'); const g = list.find(x => String(x.id) === gid);
-            return `<li><span>${esc(namesCache[gid][+i][0])}</span><small class="seen">${esc(g ? g.name.replace('كروب ', '') : '')} · ${esc(ago(r.last_at))}</small></li>`;
-        }).join('');
-        const logCard = logs === null
-            ? `<div class="note" style="margin-top:12px">${I('lock')} سجل الدخول يظهر بعد ما تدخل <a href="#/admin">لوحة المشرف</a> بحسابك (وإذا ما يظهر بعدها، شغّل <span dir="ltr">supabase/logins.sql</span>).</div>`
-            : `<div class="card login-log" style="margin-top:12px">
-                <h3 style="margin:0 0 6px">${I('users')} سجل الدخول</h3>
-                <div class="log-stats"><div><b>${seen.size}</b><span>دخلوا من ${total}</span></div>
-                    <div><b>${[...seen.values()].filter(r => +new Date(r.last_at) > day).length}</b><span>آخر 24 ساعة</span></div>
-                    <div><b>${total - seen.size}</b><span>ما دخلوا</span></div>
-                    ${logs.some(r => 'agreed_at' in r) ? `<div><b>${[...seen.values()].filter(r => r.agreed_at).length}</b><span>وافقوا على الإخلاء</span></div>` : ''}</div>
-                ${logs.length && !logs.some(r => 'agreed_at' in r) ? `<p class="faint" style="margin:8px 0 0">حتى تنحفظ موافقات الطلاب على إخلاء المسؤولية، شغّل <span dir="ltr">supabase/terms.sql</span>.</p>` : ''}
-                ${recent ? `<p class="faint" style="margin:10px 0 4px">آخر من دخل</p><ol class="names">${recent}</ol>` : '<p class="faint">بعده محد دخل من بعد تفعيل السجل.</p>'}
-                <p class="faint" id="alertNote" style="margin:8px 0 0"></p>
-                ${unknown ? `<p class="faint" style="margin:6px 0 0">${unknown} دخول باسم مو موجود بالقائمة الحالية (طالب محذوف أو اسم ثلاثي مشترك).</p>` : ''}
-                ${gone.length ? `<button class="btn sm ghost" id="pruneLog" style="margin-top:8px">مسح زيارات الأسماء المحذوفة (${gone.length})</button>` : ''}
-                <label class="check" style="margin-top:8px"><input type="checkbox" id="notSeen"> اعرض اللي ما دخلوا بس</label></div>`;
-        $view.innerHTML = `
-            <div class="search">${ICON.search}<input id="q" type="search" placeholder="ابحث عن اسم طالب…" autocomplete="off"></div>
-            <p class="faint" style="margin:8px 4px 0">اضغط على رمز أي طالب حتى تنسخ رسالة فيها اسمه ورمزه، وأرسلها له على الخاص.</p>
-            <div id="res"></div>
-            <button class="btn block" id="addSt" style="margin-top:12px">${I('users')} إضافة طالب</button>
-            ${logCard}
-            <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${total} طالب</span></div>
-            <div class="stack">${list.map(g => {
-                const m = namesCache[g.id] || [];
-                return `<details class="card group">
-                    <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب${logs ? ` · دخل ${m.filter((_, i) => seenOf(g, i)).length}` : ''}</span>${ICON.chev}</summary>
-                    ${g.note ? `<p class="muted" style="margin:8px 0 0">${rich(g.note)}</p>` : ''}
-                    ${m.length ? `<ol class="names">${m.map(([n, c], i) => `<li class="${logs && !seenOf(g, i) ? 'unseen' : 'seen-li'}"><span>${esc(n)}</span>${stamp(g, i)}${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}<button type="button" class="st-edit" data-g="${esc(g.id)}" data-i="${i}" aria-label="إدارة ${esc(n)}">${I('gear', 16)}</button></li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
-                    <div class="btns" style="margin-top:10px"><a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
-                </details>`;
-            }).join('')}</div>
-            <div class="btns" style="margin-top:14px"><button class="btn ghost block" id="lock">قفل القائمة</button></div>`;
-        const $res = document.getElementById('res');
-        const ns = document.getElementById('notSeen');
-        if (ns) ns.onchange = () => {
-            $view.classList.toggle('only-unseen', ns.checked);
-            if (ns.checked) $view.querySelectorAll('details.group').forEach(d => d.open = true);
-        };
-        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); dropAdminNames(); groups(); };
-        document.getElementById('q').oninput = e => {
-            q = norm(e.target.value).replace(/ /g, '');
-            if (q.length < 2) { $res.innerHTML = ''; return; }
-            const hits = [];
-            list.forEach(g => (namesCache[g.id] || []).forEach(([n, c], i) => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, c, g, i]); }));
-            $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 40).map(([n, c, g, i]) => `<div class="row">
-                <span class="body"><span class="title">${esc(n)}</span><span class="sub">${esc(g.name)}</span></span>
-                ${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}<button type="button" class="st-edit" data-g="${esc(g.id)}" data-i="${i}" aria-label="إدارة ${esc(n)}">${I('gear', 16)}</button></div>`).join('')}</div>`
-                : '<div class="card empty" style="margin-top:10px">لا توجد نتائج</div>';
-        };
-        document.getElementById('addSt').onclick = () => studentSheet(list);
-        const pr = document.getElementById('pruneLog');
-        if (pr) pr.onclick = async () => {
-            if (!confirm(`مسح ${gone.length} زيارة لأسماء مو موجودة بالقائمة؟ ما تنرجع.`)) return;
-            pr.disabled = true; pr.textContent = 'جارٍ المسح…';
-            try { await window.AppData.admin.dropLogins(gone); toast('انمسحت'); groups(); }
-            catch (e) { toast(e.message); pr.disabled = false; }
-        };
-        // نسخ رسالة الدخول لطالب، وإدارة الطالب (onclick حتى ما يتكرر مع كل رسم للصفحة)
-        $view.onclick = async e => {
-            const ed = e.target.closest('button.st-edit');
-            if (ed) { const g = list.find(x => String(x.id) === ed.dataset.g); if (g) studentSheet(list, g, +ed.dataset.i); return; }
-            const b = e.target.closest('button.code'); if (!b) return;
-            copyLoginMsg(b.dataset.n, b.dataset.c);
-        };
-    }
-    const loginMsg = (n, c) => `أهلًا ${n.split(' ')[0]}\nرابط تطبيق CTE: ${location.origin}${location.pathname}\nادخل باسمك: ${n}\nورمزك الشخصي: ${c}\nلا تنطي الرمز لأحد.`;
-    async function copyLoginMsg(n, c) {
-        const msg = loginMsg(n, c);
-        try { await navigator.clipboard.writeText(msg); toast('تم نسخ رسالة ' + n.split(' ')[0]); }
-        catch (err) { prompt('انسخ الرسالة:', msg); }
-    }
-
-    // ===== إدارة الطلاب: إضافة، حذف، رمز جديد =====
-    // البصمات مجموعة (ما يهم ترتيبها)، فنشيل بصمتي الطالب أو نضيفها بدون ما نعيد حساب الكروب كله
-    const sameKey = (a, b) => a && b && a[0] === b[0];
-    async function writeNames(g, names, dropKeys, addKeys) {
-        let keys = (g.keys || []).filter(k => !(dropKeys || []).some(d => sameKey(k, d)));
-        if ((dropKeys || []).length && keys.length === (g.keys || []).length) {
-            // البصمة القديمة ما لكيناها (قائمة قديمة أو مو متطابقة): نعيد حساب الكروب كله حتى نضمن الحذف
-            toast('جارٍ إعادة تجهيز بصمات الكروب، ثواني…');
-            keys = []; for (const [n, c] of names) keys.push(await window.NameKey.keys(n, c));
-        } else keys = keys.concat(addKeys || []);
-        const enc = await window.NameKey.encryptNames(namesKey, names);
-        await window.AppData.admin.saveNames(g.id, keys, enc);
-        g.keys = keys; g.names_enc = enc; namesCache[g.id] = names;
-        // إذا الطالب مشرف، نحدّث بصمات المشرفين حتى ما تروح صلاحيته
-        const adm = DB.admins || [];
-        if ((dropKeys || []).length && adm.some(k => dropKeys.some(d => sameKey(k, d)))) {
-            const next = adm.filter(k => !dropKeys.some(d => sameKey(k, d))).concat(addKeys || []);
-            await window.AppData.admin.saveAdmins(next); DB.admins = next;
-        }
-    }
-    function studentSheet(list, g0, idx) {
-        const editing = !!g0, [n0, c0] = editing ? namesCache[g0.id][idx] : ['', ''];
-        const bg = document.createElement('div'); bg.className = 'sheet-bg';
-        bg.innerHTML = editing
-            ? `<div class="sheet"><h3>${esc(n0)}</h3><p class="faint" style="margin:0 0 12px">${esc(g0.name)} · الرمز الحالي <b class="ltr">${esc(c0 || '-')}</b></p>
-                <div class="stack">
-                    <button class="btn block" id="stCopy">نسخ رسالة الدخول</button>
-                    <button class="btn ghost block" id="stCode">إنشاء رمز جديد</button>
-                    <button class="btn danger block" id="stDel">حذف الطالب</button>
-                    <button class="btn ghost block" id="stX">إلغاء</button></div></div>`
-            : `<form class="sheet" novalidate><h3>إضافة طالب</h3>
-                <label class="f"><span>الاسم الثلاثي أو الرباعي *</span><input class="inp" name="n" autocomplete="off" placeholder="مثال: علي حسين كاظم جاسم"></label>
-                <label class="f"><span>الكروب *</span><select class="inp" name="g">${list.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
-                <label class="f"><span>الرمز الشخصي</span><span style="display:flex;gap:8px"><input class="inp ltr" name="c" maxlength="6" style="flex:1;letter-spacing:3px;text-transform:uppercase" value="${window.NameKey.genCode()}">
-                    <button type="button" class="btn ghost" id="stGen">رمز ثاني</button></span></label>
-                <div class="btns" style="margin-top:16px"><button class="btn" type="submit" style="flex:1">إضافة</button><button class="btn ghost" type="button" id="stX">إلغاء</button></div></form>`;
-        document.body.appendChild(bg);
-        const close = () => bg.remove();
-        bg.addEventListener('click', e => { if (e.target === bg) close(); });
-        bg.querySelector('#stX').onclick = close;
-        const busy = (b, t) => { bg.querySelectorAll('button').forEach(x => x.disabled = !!t); if (t) b.textContent = t; };
-        const done = (n, c, title) => {
-            route();
-            const d = document.createElement('div'); d.className = 'sheet-bg';
-            d.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3><p style="margin:0 0 4px">${esc(n)}</p>
-                <p class="faint" style="margin:0 0 12px">الرمز: <b class="ltr" style="letter-spacing:2px">${esc(c)}</b></p>
-                <div class="stack"><button class="btn block" id="dCopy">نسخ رسالة الدخول</button><button class="btn ghost block" id="dX">تم</button></div></div>`;
-            document.body.appendChild(d);
-            d.querySelector('#dCopy').onclick = () => copyLoginMsg(n, c);
-            d.querySelector('#dX').onclick = () => d.remove();
-            d.addEventListener('click', e => { if (e.target === d) d.remove(); });
-        };
-        if (editing) {
-            bg.querySelector('#stCopy').onclick = () => copyLoginMsg(n0, c0);
-            bg.querySelector('#stDel').onclick = async e => {
-                if (!confirm(`حذف ${n0} من ${g0.name}؟\nما راح يكدر يسجل دخول بعد.`)) return;
-                busy(e.target, 'جارٍ الحذف…');
-                try {
-                    const names = namesCache[g0.id].filter((_, i) => i !== idx);
-                    await writeNames(g0, names, [await window.NameKey.keys(n0, c0)], []);
-                    close(); toast(`انحذف ${n0.split(' ')[0]}`); route();
-                } catch (err) { toast(err.message); close(); }
-            };
-            bg.querySelector('#stCode').onclick = async e => {
-                if (!confirm(`إنشاء رمز جديد لـ ${n0}؟\nالرمز القديم يوقف، ولازم ترسله الرمز الجديد.`)) return;
-                busy(e.target, 'جارٍ الإنشاء…');
-                try {
-                    const c = window.NameKey.genCode(), names = namesCache[g0.id].slice();
-                    names[idx] = [n0, c];
-                    await writeNames(g0, names, [await window.NameKey.keys(n0, c0)], [await window.NameKey.keys(n0, c)]);
-                    close(); done(n0, c, 'الرمز الجديد');
-                } catch (err) { toast(err.message); close(); }
-            };
-            return;
-        }
-        const f = bg.querySelector('form');
-        bg.querySelector('#stGen').onclick = () => { f.c.value = window.NameKey.genCode(); };
-        f.onsubmit = async e => {
-            e.preventDefault();
-            const n = f.n.value.trim().replace(/\s+/g, ' '), c = window.NameKey.normCode(f.c.value), g = list.find(x => String(x.id) === f.g.value);
-            const t = window.NameKey.tokens(n);
-            if (t.length < 3) return toast('اكتب الاسم الثلاثي على الأقل');
-            if (c.length !== 6) return toast('الرمز لازم 6 حروف وأرقام');
-            if (/[01OIL]/.test(c)) return toast('تجنب الحروف المتشابهة (0 و O و 1 و I و L)، أو اضغط «رمز ثاني»');
-            // نفس الاسم موجود؟
-            for (const x of list) for (const [m] of (namesCache[x.id] || [])) {
-                const tm = window.NameKey.tokens(m);
-                if (tm.join('') === t.join('')) return toast(`الاسم موجود من قبل بـ ${x.name}`);
-                if (tm.slice(0, 3).join('') === t.slice(0, 3).join('') && !confirm(`أكو طالب بنفس الاسم الثلاثي: ${m} (${x.name}).\nالاثنين لازم يدخلون بالاسم الرباعي. تكمل؟`)) return;
-            }
-            busy(f.querySelector('[type=submit]'), 'جارٍ الإضافة…');
-            try {
-                await writeNames(g, (namesCache[g.id] || []).concat([[n, c]]), [], [await window.NameKey.keys(n, c)]);
-                close(); done(n, c, `انضاف إلى ${g.name}`);
-            } catch (err) { toast(err.message); close(); }
-        };
-        setTimeout(() => f.n.focus(), 50);
-    }
-
-    // ===== الجدول =====
-    function timetable(groupId) {
-        setTab('timetable'); setHead('الجدول الأسبوعي');
-        const gs = sortGroups();
-        let gid = groupId && byId(DB.groups, groupId) ? groupId : (myGroup() ? myGroup().id : '');
-        const today = new Date().getDay();
-        let day = DAYS.some(d => d[0] === today) ? today : DAYS[0][0];
-        $view.innerHTML = `
-            ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
-            <div class="seg days" id="days"></div>
-            <div id="classes"></div>`;
-        function draw() {
-            const $g = document.getElementById('gchips');
-            if ($g) {
-                $g.innerHTML = `<button data-g="" class="${gid ? '' : 'on'}">كل الدفعة</button>` + gs.map(g => `<button data-g="${esc(g.id)}" class="${String(g.id) === String(gid) ? 'on' : ''}">${esc(g.name)}</button>`).join('');
-                $g.querySelectorAll('button').forEach(b => b.onclick = () => { gid = b.dataset.g; draw(); });
-            }
-            const $d = document.getElementById('days');
-            $d.innerHTML = DAYS.map(([d, n]) => `<button data-d="${d}" class="${d === day ? 'on' : ''}">${n}${d === today ? '<i class="dot"></i>' : ''}</button>`).join('');
-            $d.querySelectorAll('button').forEach(b => b.onclick = () => { day = +b.dataset.d; draw(); });
-            const list = classesOf(day, gid);
-            document.getElementById('classes').innerHTML = !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
-                : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty">لا توجد محاضرات يوم ${dayName(day)}</div>`;
-        }
-        draw();
-    }
-
-    // ===== القاعات =====
-    // ===== خريطة الجامعة: اضغط البناية ← اختار الطابق ← القاعة =====
-    // مواقع البنايات على الصورة (img/campus.webp، 1119×896)، والطوابق 5 بكل بناية
-    const CAMPUS = { w: 1119, h: 896 };
-    const BLDS = [
-        { id: 'A', role: 'العمادة', pts: '590,318 960,318 965,508 590,508', chip: [775, 452] },
-        { id: 'B', role: 'مختبرات', note: 'خلف البناية A ومتصلة بيها', pts: '550,182 940,182 940,318 550,318', chip: [760, 272], letter: [760, 214] },
-        { id: 'C', role: 'مختبرات', pts: '153,62 460,40 460,165 153,172', chip: [311, 140] },
-        { id: 'D', role: 'قسم الهندسة', pts: '500,18 805,18 833,40 833,152 500,152', chip: [665, 120] }
-    ];
-    const FLOORS = 5, FLOOR_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
-    const floorName = n => `الطابق ${FLOOR_NAMES[n - 1] || n}`;
-    // بناية وطابق القاعة من بياناتها: «بناية D» و«الطابق الخامس»، أو من الاسم مثل D502
-    function hallLoc(h) {
-        const code = String(h.name || '').match(/\b([A-D])\s?(\d)\d{2}\b/i);
-        const b = (String(h.building || '').match(/[A-D]/i) || [])[0] || (code && code[1]) || null;
-        const ft = String(h.floor || '');
-        let f = +(ft.match(/\d/) || [0])[0] || FLOOR_NAMES.findIndex(n => ft.includes(n)) + 1 || (code ? +code[2] : 0);
-        if (f < 1 || f > FLOORS) f = 0;
-        return { b: b ? b.toUpperCase() : null, f };
-    }
-    const hallsIn = id => sortHalls().filter(h => hallLoc(h).b === id);
-    const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
     function campusMap(active) {
         return `<div class="campus${active ? ' focus' : ''}"${active ? ` data-zoom="${active}"` : ''}><div class="campus-in"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
                 width="${CAMPUS.w}" height="${CAMPUS.h}" alt="خريطة الجامعة من فوق" decoding="async">

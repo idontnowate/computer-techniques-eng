@@ -830,3 +830,32 @@ html[data-theme="light"] .bld-sheet .bs-head .x { background: rgba(0, 0, 0, .05)
 .floors button.on i { color: #fff; background: #050608; box-shadow: 0 0 0 1.5px #fff }
 html[data-theme="light"] .floors button.on i { color: #0B0B0C; background: #fff; box-shadow: 0 0 0 1.5px #0B0B0C }
 .floors button i { font-size: 11px; font-weight: 700; line-height: 18px; text-align: center }
+
+/* ===== حسابي: بطاقة بروفايل + اختصارات + إعدادات مختصرة ===== */
+.hero.profile { text-align: center; padding: 22px 18px 16px }
+.hero.profile .hero-ic { width: 72px; height: 72px; margin: 0 auto; border-radius: 24px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); box-shadow: var(--rim) }
+.hero.profile h2 { margin: 12px 0 2px; font-size: 20px }
+.hero.profile p { margin: 0; color: var(--muted); font-size: 13px }
+.pstats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border) }
+.pstats > div + div { border-inline-start: 1px solid var(--border) }
+.pstats b { display: block; font-size: 21px; line-height: 1.3 }
+.pstats span { font-size: 11.5px; color: var(--faint) }
+.me-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+.me-tiles > * { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 18px; cursor: pointer; text-align: start;
+    font: 600 14px/1.3 inherit; font-family: inherit; color: var(--text); background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--border) }
+.me-tiles i { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--border) }
+.me-tiles .out { color: #ff6b6b }
+.settings .set-row { flex-wrap: nowrap }
+.tgl { flex: none; position: relative; width: 50px; height: 30px; border: 0; border-radius: 15px; cursor: pointer; background: rgba(255, 255, 255, .14); transition: background .2s }
+.tgl i { position: absolute; top: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); transition: inset-inline-start .2s, background .2s }
+.tgl.on { background: #F5F5F7 }
+.tgl.on i { inset-inline-start: 23px; background: #050608 }
+.tgl:disabled { opacity: .5 }
+.sheet.report .phone { display: block; margin-top: 10px; font-size: 18px }
+html[data-theme="light"] .hero.profile .hero-ic, html[data-theme="light"] .me-tiles i { background: rgba(0, 0, 0, .05) }
+html[data-theme="light"] .me-tiles > * { background: rgba(255, 255, 255, .6) }
+html[data-theme="light"] .me-tiles .out { color: #d62d2d }
+html[data-theme="light"] .tgl { background: rgba(0, 0, 0, .12) }
+html[data-theme="light"] .tgl.on { background: #0B0B0C }
+html[data-theme="light"] .tgl.on i { background: #fff }
+@media (max-width: 360px) { .settings .set-row { flex-wrap: wrap } }
