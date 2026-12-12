@@ -119,7 +119,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=45';
+        const s = document.createElement('script'); s.src = 'admin.js?v=46';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -561,6 +561,7 @@
                 <div class="set-row"><div><b>صوت الفتح</b><span class="faint">صوت خفيف ويه انميشن الفتح</span></div>${tg('sound', window.Prefs.get('sound') !== 'off')}</div>
                 <div class="set-row"><div><b>التنبيهات</b><span class="faint">${pushRowText(ps)}</span></div>
                     ${['on', 'off'].includes(ps) ? tg('push', ps === 'on') : ''}</div>
+                ${ps === 'on' ? `<div class="set-row"><div><b>صوت الإشعار</b><span class="faint">جرّب إشعار حتى تسمع الصوت</span></div><button type="button" class="btn sm ghost" id="testPush">جرّب</button></div>` : ''}
             </div>
             ${CREDIT}`;
         bindInstall($view); bindPush($view);
@@ -580,6 +581,15 @@
             const on = pushState() !== 'on'; flip($p, on); $p.disabled = true;
             try { if (on) await pushOn(); else await pushOff(); } catch (e) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
             route();
+        };
+        const $tp = document.getElementById('testPush');
+        // إشعار تجربة من الجهاز نفسه: يطلع بعد ثانيتين حتى تلحق تطلع من التطبيق وتسمع الصوت مثل الإشعار الحقيقي
+        if ($tp) $tp.onclick = async () => {
+            try {
+                const reg = await navigator.serviceWorker.ready; $tp.disabled = true; toast('بعد ثانيتين يوصلك إشعار تجربة');
+                setTimeout(() => { $tp.disabled = false; reg.showNotification('\u200fإشعار تجربة', { body: '\u200fهيج راح يوصلك إشعار المحاضرة أو الإعلان', tag: 'test', lang: 'ar', dir: 'rtl',
+                    icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', silent: false, renotify: true, vibrate: [180, 80, 180], data: { url: './#/me' } }); }, 2000);
+            } catch (e) { toast('تعذر إرسال الإشعار'); }
         };
         document.getElementById('report').onclick = () => {
             const bg = document.createElement('div'); bg.className = 'sheet-bg';

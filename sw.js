@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '45';
+const V = '46';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -59,7 +59,10 @@ self.addEventListener('push', e => {
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
     e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : Promise.resolve(d)).then(tidy).then(d => self.registration.showNotification(d.title || 'CTE', {
         body: d.body || '', tag: d.tag, lang: d.lang || 'ar', dir: d.dir || 'rtl',
-        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', timestamp: Date.now(), data: { url: d.url || './' }
+        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', timestamp: Date.now(), data: { url: d.url || './' },
+        // صوت واهتزاز: الصوت نفسه صوت إشعارات الجهاز (المتصفح ما يسمح بصوت خاص)، و renotify يخلّي الإشعار اللي يحل محل
+        // إشعار قديم بنفس الـ tag (مثل «محاضرات جديدة») يرن من جديد بدل ما ينزل ساكت
+        silent: false, renotify: !!d.tag, vibrate: [180, 80, 180]
     })));
 });
 self.addEventListener('notificationclick', e => {
