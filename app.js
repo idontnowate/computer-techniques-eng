@@ -119,7 +119,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=44';
+        const s = document.createElement('script'); s.src = 'admin.js?v=45';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -574,7 +574,7 @@
         const $m = $view.querySelector('[data-tgl="motion"]');
         $m.onclick = () => { const on = window.Prefs.get('motion') === 'off'; window.Prefs.set('motion', on ? 'on' : 'off'); flip($m, on); };
         const $s = $view.querySelector('[data-tgl="sound"]');
-        $s.onclick = () => { const on = window.Prefs.get('sound') === 'off'; window.Prefs.set('sound', on ? 'on' : 'off'); flip($s, on); if (on) { try { const a = new Audio('img/splash.mp4?v=1'); a.volume = .8; a.play().catch(() => {}); } catch (e) { /* */ } } };
+        $s.onclick = () => { const on = window.Prefs.get('sound') === 'off'; window.Prefs.set('sound', on ? 'on' : 'off'); flip($s, on); if (on) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + .05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } } };
         const $p = $view.querySelector('[data-tgl="push"]');
         if ($p) $p.onclick = async () => {
             const on = pushState() !== 'on'; flip($p, on); $p.disabled = true;
@@ -1362,26 +1362,51 @@
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-    // شاشة الفتح: فيديو الشعار (img/splash.mp4) ويه صوته إذا «صوت الفتح» شغّال.
-    // المتصفح يمنع الصوت قبل أول لمسة (الآيفون دائمًا، وأندرويد أحيانًا): هنا الفيديو يكمل بلا صوت ويطلع زر «شغّل الصوت».
-    // الضغط على أي مكان ثاني يخلّي الشاشة تختفي فورًا، وإذا الفيديو ما اشتغل خلال ثانيتين تنشال.
+    // صوت شاشة الفتح: يتولّد بالكود (بدون ملف صوت) وواطي، ويمشي ويه الانميشن:
+    // همهمة وهو ينرسم الإطار، تكّات صغيرة ويه الأرجل، نفَس خفيف ويه الومضة، ورنّة ناعمة لمن تطلع CTE.
+    // المتصفح ممكن يمنع الصوت قبل أول لمسة (الآيفون دائمًا)، وهنا يبقى الانميشن بلا صوت بهدوء.
+    function splashSound(ctx, at) {
+        const out = ctx.createGain(); out.gain.value = 1.5; out.connect(ctx.destination);
+        const tone = (type, f0, f1, t, dur, vol, lp) => {
+            const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
+            o.frequency.setValueAtTime(f0, at + t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, at + t + dur);
+            g.gain.setValueAtTime(0, at + t); g.gain.linearRampToValueAtTime(vol, at + t + Math.min(.04, dur / 3)); g.gain.exponentialRampToValueAtTime(.0001, at + t + dur);
+            let node = o; if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); node = f; }
+            node.connect(g); g.connect(out); o.start(at + t); o.stop(at + t + dur + .05);
+        };
+        tone('sawtooth', 70, 140, .1, .65, .035, 420);                                   // الإطار ينرسم
+        for (let i = 0; i < 16; i++) tone('sine', 1300 + i * 45, 0, .62 + i * .03, .05, .012); // الأرجل
+        const n = ctx.sampleRate * .5, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+        const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();       // الومضة
+        ns.buffer = buf; bp.type = 'bandpass'; bp.frequency.setValueAtTime(600, at + 1); bp.frequency.exponentialRampToValueAtTime(3000, at + 1.4); bp.Q.value = .8;
+        ng.gain.setValueAtTime(0, at + 1); ng.gain.linearRampToValueAtTime(.025, at + 1.08); ng.gain.exponentialRampToValueAtTime(.0001, at + 1.5);
+        ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(at + 1); ns.stop(at + 1.55);
+        [[523.25, .045], [783.99, .03], [1046.5, .018]].forEach(([f, v]) => tone('sine', f, 0, 1.12, 1.3, v));   // CTE
+    }
+    window.SplashSound = splashSound;   // للمعاينة والاختبار
+    function playSplashSound() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            const ctx = new AC();
+            const stop = () => { if (ctx.state !== 'closed') ctx.close().catch(() => {}); };
+            const go = () => { if (ctx.state !== 'running') { stop(); return; }
+                // الانميشن بدأ ويه رسم الصفحة، فنلحقه: اللي فات وقته ما ينعزف
+                splashSound(ctx, ctx.currentTime - Math.min(performance.now() / 1000, 1)); setTimeout(stop, 3500); };
+            if (ctx.state === 'running') go();
+            else { ctx.resume().then(go, stop); setTimeout(() => { if (ctx.state !== 'running') stop(); }, 1500); }
+        } catch (e) { /* بلا صوت */ }
+    }
+    // شاشة الفتح: تنشال بعد الانميشن، والضغط عليها يخلّيها تختفي فورًا
     (function () {
         const sp = document.getElementById('splash'); if (!sp) return;
-        const v = sp.querySelector('video'), snd = document.getElementById('spsnd'), r = document.documentElement;
-        const gone = () => { if (!sp.isConnected) return; sp.classList.add('out'); try { v.pause(); } catch (e) { /* */ } setTimeout(() => sp.remove(), 320); };
-        if (r.classList.contains('no-splash') || r.dataset.motion === 'off' || !v) { sp.remove(); return; }
-        const wantSound = window.Prefs.get('sound') !== 'off';
-        if (window.Prefs.get('lang') === 'en') snd.lastChild.textContent = 'Play sound';
-        let started = false;
-        v.addEventListener('playing', () => { started = true; });
-        v.addEventListener('ended', gone);
-        v.addEventListener('error', gone);
-        const mutedPlay = () => { v.muted = true; return v.play().then(() => { if (wantSound) snd.hidden = false; }); };
-        (wantSound ? (v.muted = false, v.volume = .8, v.play()) : mutedPlay()).catch(() => mutedPlay()).catch(gone);
-        snd.addEventListener('click', e => { e.stopPropagation(); v.muted = false; v.volume = .8; snd.hidden = true; v.play().catch(() => {}); });
-        sp.addEventListener('click', gone);
-        setTimeout(() => { if (!started) gone(); }, 2000);
-        setTimeout(gone, 7000);
+        const r = document.documentElement;
+        if (r.classList.contains('no-splash') || r.dataset.motion === 'off') { sp.remove(); return; }
+        const gone = () => { if (sp.isConnected) sp.remove(); };
+        if (window.Prefs.get('sound') !== 'off') playSplashSound();
+        sp.addEventListener('animationend', e => { if (e.target === sp) gone(); });
+        sp.addEventListener('click', () => { sp.classList.add('skip'); setTimeout(gone, 260); });
+        setTimeout(gone, 3000);
     })();
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
