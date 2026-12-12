@@ -68,7 +68,7 @@
         'ابحث عن قاعة أو مختبر…': 'Search halls or labs…', 'قاعات أخرى': 'Other halls', 'لم تُضف القاعات بعد': 'No halls yet', 'لا توجد نتائج': 'No results',
         'الموقع غير محدد بعد': 'Location not set yet', 'القاعة غير موجودة': 'Hall not found', 'كيف أوصل؟': 'How to get there?',
         'فتح الموقع على الخريطة': 'Open in maps', 'المحاضرات في هذه القاعة': 'Classes in this hall',
-        'مختبر المعالج': 'Processor Lab', 'مختبر الرسم الهندسي': 'Engineering Drawing Lab', 'مختبر الورش الهندسية': 'Engineering Workshops Lab', 'مختبر الأسس': 'Fundamentals Lab',
+        'مختبر المعالج': 'Processor Lab', 'معالج وحاسبة دقيقة': 'Microprocessor & Microcomputer Lab', 'مختبر الرسم الهندسي': 'Engineering Drawing Lab', 'مختبر الورش الهندسية': 'Engineering Workshops Lab', 'مختبر الأسس': 'Fundamentals Lab',
         'الطابق الأرضي': 'Ground floor', 'الطابق الأول': '1st floor', 'الطابق الثاني': '2nd floor', 'الطابق الثالث': '3rd floor', 'الطابق الرابع': '4th floor', 'الطابق الخامس': '5th floor', 'الطابق السادس': '6th floor',
         'الدراسة المسائية · المستوى الأول': 'Evening study · First year',
         // المشرف والأسماء
