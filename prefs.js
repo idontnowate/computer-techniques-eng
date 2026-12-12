@@ -4,7 +4,7 @@
  */
 (function () {
     const KEY = 'prefs:v1';
-    const DEFAULTS = { theme: 'dark', lang: 'ar', motion: 'on' };
+    const DEFAULTS = { theme: 'dark', lang: 'ar', motion: 'on', sound: 'on' };
     let p;
     try { p = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { p = { ...DEFAULTS }; }
     const sysLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : { matches: false };

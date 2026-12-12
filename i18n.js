@@ -31,6 +31,7 @@
         'تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.': 'Could not verify on this browser. Update it and try again.',
         // حسابي والإعدادات
         'صار خطأ بفتح هاي الصفحة. غالبًا عندك نسخة قديمة من التطبيق.': 'This page failed to open. You probably have an old copy of the app.', 'تحديث التطبيق': 'Update the app',
+        'صوت الفتح': 'Opening sound', 'صوت خفيف ويه انميشن الفتح': 'A soft sound with the opening animation',
         'وين القاعة': 'Where is it?', 'محاضرات المادة': 'Subject lectures', 'آخر إعلان': 'Latest announcement',
         'بلّغ عن مشكلة': 'Report a problem', 'الخصوصية': 'Privacy', 'مواد': 'Subjects', 'الكروب': 'Group',
         'مشرف': 'Admin', 'الكروب غير معروف': 'Unknown group', 'جدولي': 'My timetable', 'تسجيل الخروج': 'Sign out',
