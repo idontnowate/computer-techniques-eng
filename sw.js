@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '43';
+const V = '44';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -81,6 +81,8 @@ self.addEventListener('fetch', e => {
     const isStorage = /\.supabase\.co$/.test(url.hostname) && url.pathname.includes('/storage/v1/object/public/');
     if (url.origin !== location.origin && !isStorage) return;   // قاعدة البيانات وأي موقع ثاني: بدون تدخل
 
+    // فيديو شاشة الفتح: يروح للمتصفح مباشرة (الآيفون يطلب الفيديو بقطع Range، والكاش هنا يرجّعه كامل فيعلّق)
+    if (url.pathname.endsWith('/img/splash.mp4')) return;
     // ملفات المحاضرات: المحفوظة أولًا
     if (isStorage || url.pathname.includes('/content/')) {
         e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(FILES_CACHE, req, res))));
