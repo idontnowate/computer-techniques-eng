@@ -132,7 +132,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=49';
+        const s = document.createElement('script'); s.src = 'admin.js?v=50';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -335,7 +335,23 @@
         $view.querySelectorAll('.seg [data-k]').forEach(b => b.onclick = () => location.replace(`#/s/${s.id}/${b.dataset.k}`));
     }
 
-    function fileType(f) { const u = String(f.type || f.url || '').toLowerCase(); return /pdf/.test(u) ? 'pdf' : /pptx?|powerpoint|presentation/.test(u) ? 'pptx' : 'other'; }
+    function fileType(f) {
+        const u = String(f.type || f.url || '').toLowerCase();
+        if (/video/.test(u) || /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(f.url || ''))) return 'video';
+        return /pdf/.test(u) ? 'pdf' : /pptx?|powerpoint|presentation/.test(u) ? 'pptx' : 'other';
+    }
+    // الفيديو يشتغل داخل الصفحة، وما يتحمّل إلا لما الطالب يضغط تشغيل (preload="none" ويا صورة الغلاف poster).
+    // إذا ما إله غلاف: يتحمّل بس أول جزء حتى تبين أول صورة (#t=0.5 علمود الآيفون)
+    function videoCard(f) {
+        const src = esc(safeUrl(f.url)), poster = f.poster ? esc(safeUrl(f.poster)) : '';
+        return `<div class="card vid">
+            <video controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${poster}"` : ''} src="${src}${poster ? '' : '#t=0.5'}"></video>
+            <div class="row file">
+                <span class="ic video">فيديو</span>
+                <span class="body"><span class="title">${esc(f.label || 'فيديو')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}</span>
+                <a class="btn sm ghost" href="${src}" download>تنزيل</a>
+            </div></div>`;
+    }
     function fileRow(f) {
         const t = fileType(f);
         return `<div class="row file">
@@ -369,8 +385,10 @@
         $view.querySelectorAll('.seg button').forEach(b => b.onclick = () => history.replaceState(null, '', `#/l/${l.id}/${b.dataset.t}`) || lecture(id, b.dataset.t));
         const $t = document.getElementById('tab');
         if (tab === 'quiz') return quiz($t, l);
-        $t.innerHTML = l.files.length ? `<div class="list">${l.files.map(fileRow).join('')}</div>
-            <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>`
+        // الفيديوهات فوق، وتحتها ملفات الـ PDF والعروض
+        const vids = l.files.filter(f => fileType(f) === 'video'), docs = l.files.filter(f => fileType(f) !== 'video');
+        $t.innerHTML = l.files.length ? vids.map(videoCard).join('') + (docs.length ? `<div class="list"${vids.length ? ' style="margin-top:12px"' : ''}>${docs.map(fileRow).join('')}</div>
+            <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '')
             : '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>';
     }
 

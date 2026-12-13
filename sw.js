@@ -2,11 +2,11 @@
  * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
  * - ملفات التطبيق المرقّمة (?v=…) والخطوط: من الجهاز مباشرة (لا تتغير إلا برقم جديد).
  * - seed.json والملفات الثانية: من الجهاز فورًا، وتتحدث بالخلفية.
- * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح.
+ * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح، إلا الفيديو: من الشبكة مباشرة (حجمه كبير ويتحمّل قطع).
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '49';
+const V = '50';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -83,6 +83,9 @@ self.addEventListener('fetch', e => {
     const url = new URL(req.url);
     const isStorage = /\.supabase\.co$/.test(url.hostname) && url.pathname.includes('/storage/v1/object/public/');
     if (url.origin !== location.origin && !isStorage) return;   // قاعدة البيانات وأي موقع ثاني: بدون تدخل
+
+    // الفيديو: من الشبكة مباشرة وبدون حفظ. المتصفح يطلبه قطعًا (Range)، والآيفون ما يشغّله إذا رجعناله الملف كامل من الحفظ
+    if (req.headers.has('range') || /\.(mp4|webm|m4v|mov)$/i.test(url.pathname)) return;
 
     // ملفات المحاضرات: المحفوظة أولًا
     if (isStorage || url.pathname.includes('/content/')) {
