@@ -62,10 +62,29 @@
         return out;
     }
 
+    // نسخ «مع الشرح» انشالت: كل محاضرة الأصلية + المترجمة (الورش عربية أصلاً: الأصلية بس).
+    // القاعدة بعدها بيها القوائم القديمة، فتتبدل هنا؛ بعد supabase/translated_lectures.sql هذا ما يغيّر شي.
+    const EXPLAINED = /(^|\/)(digital-l[12]|electrical-ch1|electrical-lab1|math-l[12]|workshops-l1)-explained\.pdf$/;
+    const TRANSLATED = {
+        'digital-1': 'content/digital-l1-translated.pdf', 'digital-2': 'content/digital-l2-translated.pdf',
+        'electrical-1': 'content/electrical-ch1-translated.pdf', 'electrical-lab-1': 'content/electrical-lab1-translated.pdf',
+        'math-1': 'content/math-l1-translated.pdf', 'math-2': 'content/math-l2-translated.pdf'
+    };
+    function lectureFiles(l) {
+        const files = (l.files || []).filter(f => !EXPLAINED.test((f && f.url) || ''));
+        const url = TRANSLATED[l.id];
+        if (url && !files.some(f => f && f.url === url)) {
+            const i = files.findIndex(f => /-original\.pdf$/.test((f && f.url) || ''));
+            const label = i >= 0 && /^الفصل/.test(files[i].label || '') ? 'الفصل المترجم' : 'المحاضرة المترجمة';
+            files.splice(i >= 0 ? i + 1 : files.length, 0, { label, url, type: 'pdf' });
+        }
+        return files;
+    }
+
     function normalize(d) {
         const out = {};
         TABLES.forEach(t => { out[t] = Array.isArray(d && d[t]) ? d[t] : []; });
-        out.lectures.forEach(l => { l.files = l.files || []; l.quiz = l.quiz || []; });
+        out.lectures.forEach(l => { l.files = lectureFiles(l); l.quiz = l.quiz || []; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
         out.admins = Array.isArray(d && d.admins) ? d.admins : [];   // بصمات أسماء المشرفين
         out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)

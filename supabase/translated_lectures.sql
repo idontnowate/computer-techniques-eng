@@ -8,6 +8,8 @@
 -- شغّله مرة وحدة من Supabase ← SQL Editor. يعدّل ملفات المحاضرات الموجودة بس:
 -- ما يضيف محاضرة وما يرسل إشعار، وإذا انعاد تشغيله ما يغيّر شي.
 -- آخر سطر يعرض جدول بملفات كل محاضرة حتى تتأكد.
+-- ملاحظة: التطبيق صار يبدّل هالملفات بنفسه (data.js)، فتشغيل هذا الملف اختياري:
+-- بس يخلي القاعدة نفسها مطابقة للي يشوفه الطلاب.
 begin;
 update lectures set files = $j$[{"label": "المحاضرة الأصلية", "url": "content/digital-l1-original.pdf", "type": "pdf"}, {"label": "المحاضرة المترجمة", "url": "content/digital-l1-translated.pdf", "type": "pdf"}]$j$::jsonb
 where id = 'digital-1';
