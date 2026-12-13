@@ -63,18 +63,23 @@
     }
 
     // نسخ «مع الشرح» انشالت: كل محاضرة الأصلية + المترجمة (الورش عربية أصلاً: الأصلية بس).
-    // القاعدة بعدها بيها القوائم القديمة، فتتبدل هنا؛ بعد supabase/translated_lectures.sql هذا ما يغيّر شي.
+    // القاعدة بعدها بيها القوائم القديمة، فتتبدل هنا. رابط المترجمة يحمل رقم نسخة (?v=): إذا انبنى الملف من جديد
+    // يتغير الرقم هنا، فالموبايلات تنزّل الجديد بدل المحفوظ عندها، حتى لو القاعدة بيها الرابط القديم.
     const EXPLAINED = /(^|\/)(digital-l[12]|electrical-ch1|electrical-lab1|math-l[12]|workshops-l1)-explained\.pdf$/;
     const TRANSLATED = {
-        'digital-1': 'content/digital-l1-translated.pdf', 'digital-2': 'content/digital-l2-translated.pdf',
-        'electrical-1': 'content/electrical-ch1-translated.pdf', 'electrical-lab-1': 'content/electrical-lab1-translated.pdf',
-        'math-1': 'content/math-l1-translated.pdf', 'math-2': 'content/math-l2-translated.pdf'
+        'digital-1': 'content/digital-l1-translated.pdf?v=2', 'digital-2': 'content/digital-l2-translated.pdf?v=2',
+        'electrical-1': 'content/electrical-ch1-translated.pdf?v=2', 'electrical-lab-1': 'content/electrical-lab1-translated.pdf?v=2',
+        'math-1': 'content/math-l1-translated.pdf?v=2', 'math-2': 'content/math-l2-translated.pdf?v=2'
     };
+    const noQuery = u => String(u || '').split('?')[0];
     function lectureFiles(l) {
-        const files = (l.files || []).filter(f => !EXPLAINED.test((f && f.url) || ''));
         const url = TRANSLATED[l.id];
-        if (url && !files.some(f => f && f.url === url)) {
-            const i = files.findIndex(f => /-original\.pdf$/.test((f && f.url) || ''));
+        const files = (l.files || []).filter(f => {
+            const u = (f && f.url) || '';
+            return !EXPLAINED.test(u) && !(url && noQuery(u) === noQuery(url));
+        });
+        if (url) {
+            const i = files.findIndex(f => /-original\.pdf$/.test(noQuery(f && f.url)));
             const label = i >= 0 && /^الفصل/.test(files[i].label || '') ? 'الفصل المترجم' : 'المحاضرة المترجمة';
             files.splice(i >= 0 ? i + 1 : files.length, 0, { label, url, type: 'pdf' });
         }
