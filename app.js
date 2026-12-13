@@ -28,7 +28,16 @@
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     const byId = (list, id) => list.find(x => String(x.id) === String(id));
     const subjectOf = l => byId(DB.subjects, l.subject_id) || {};
-    const lecturesOf = sid => DB.lectures.filter(l => String(l.subject_id) === String(sid)).sort((a, b) => (a.num || 0) - (b.num || 0));
+    // نوع المحاضرة: نظري أو عملي (المحاضرة بدون نوع تعتبر نظري)
+    const KINDS = { th: 'نظري', lab: 'عملي' };
+    const lecKind = l => (l.kind === 'عملي' ? 'lab' : 'th');
+    const lecturesOf = (sid, kind) => DB.lectures.filter(l => String(l.subject_id) === String(sid) && (!kind || lecKind(l) === kind)).sort((a, b) => (a.num || 0) - (b.num || 0));
+    // المادة اللي بالجدول (أو بمحاضراتها) إلها نظري وعملي، تنقسم بقائمة المواد لبطاقتين
+    const hasKinds = s => {
+        const k = new Set(DB.timetable.filter(c => String(c.subject_id) === String(s.id)).map(c => c.kind));
+        DB.lectures.forEach(l => { if (String(l.subject_id) === String(s.id) && l.kind) k.add(l.kind); });
+        return k.has('نظري') && k.has('عملي');
+    };
     const GLOWS = ['34, 211, 238', '167, 139, 250', '52, 211, 153', '96, 165, 250', '244, 114, 182', '251, 191, 36'];
     // اللون لازم يكون «R, G, B» أرقام فقط، حتى ما ينكسر الـ style
     const glow = s => (/^\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*$/.test(s.color || '') && s.color) || GLOWS[Math.max(0, DB.subjects.indexOf(s)) % GLOWS.length];
@@ -110,7 +119,7 @@
         if (page === 'me' && student()) return me();
         if (page === 'news') return news();
         if (page === 'subjects') return subjects();
-        if (page === 's' && id) return subject(id);
+        if (page === 's' && id) return subject(id, sub);
         if (page === 'l' && id) return lecture(id, sub);
         if (page === 'timetable') return timetable(id);
         if (page === 'halls') return halls(id, sub);
@@ -119,18 +128,19 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=47';
+        const s = document.createElement('script'); s.src = 'admin.js?v=48';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
 
     // ===== أجزاء مشتركة =====
-    const subjectCard = s => {
-        const n = lecturesOf(s.id).length;
-        return `<a class="subject" href="#/s/${esc(s.id)}" style="--glow:${glow(s)}">
+    const subjectCard = (s, kind) => {
+        const n = lecturesOf(s.id, kind).length;
+        return `<a class="subject" href="#/s/${esc(s.id)}${kind ? '/' + kind : ''}" style="--glow:${glow(s)}">
             <span class="count">${!n ? 'قريبًا' : `${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 ? 'محاضرات' : 'محاضرة'}`}</span>
             <div class="emoji">${subIcon(s, 30)}</div>
             <h4>${esc(s.name)}</h4>
+            ${kind ? `<span class="badge kind ${kind === 'lab' ? 'warn' : ''}">${KINDS[kind]}</span>` : ''}
             ${s.name_en ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
         </a>`;
     };
@@ -140,7 +150,7 @@
         return `<a class="row" href="#/l/${esc(l.id)}">
             <span class="num">${esc(l.num ?? '•')}</span>
             <span class="body"><span class="title">${esc(l.title)}</span>
-            <span class="sub">${esc(s.name || '')}${l.title_en ? ` · <span dir="ltr">${esc(l.title_en)}</span>` : ''}</span></span>
+            <span class="sub">${esc(s.name || '')}${s.id && hasKinds(s) ? ` · ${KINDS[lecKind(l)]}` : ''}${l.title_en ? ` · <span dir="ltr">${esc(l.title_en)}</span>` : ''}</span></span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}
             ${ICON.chev}</a>`;
     };
@@ -285,15 +295,21 @@
 
     function subjects() {
         setTab('subjects'); setHead('المواد');
-        $view.innerHTML = DB.subjects.length ? `<div class="grid">${DB.subjects.map(subjectCard).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>';
+        $view.innerHTML = DB.subjects.length ? `<div class="grid">${[...DB.subjects.filter(hasKinds), ...DB.subjects.filter(s => !hasKinds(s))].map(s => hasKinds(s) ? subjectCard(s, 'th') + subjectCard(s, 'lab') : subjectCard(s)).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>';
     }
 
-    function subject(id) {
+    function subject(id, kind) {
         const s = byId(DB.subjects, id);
         setTab('subjects');
         if (!s) { setHead('المادة', '#/subjects'); $view.innerHTML = '<div class="card empty">المادة غير موجودة</div>'; return; }
-        setHead(s.name, '#/subjects');
-        const lec = lecturesOf(id);
+        const split = hasKinds(s);
+        if (!split || !KINDS[kind]) kind = null;
+        setHead(kind ? `${s.name} · ${KINDS[kind]}` : s.name, '#/subjects');
+        const list = l => l.length ? `<div class="list">${l.map(lectureRow).join('')}</div>` : '<div class="card empty">لا توجد محاضرات بعد</div>';
+        // المادة اللي إلها نظري وعملي: زرين للتبديل، وبدون نوع بالرابط يطلع القسمين
+        const body = !split ? `<div class="section-title"><h3>المحاضرات</h3></div>${list(lecturesOf(id))}`
+            : kind ? `<div class="seg">${Object.entries(KINDS).map(([k, t]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t} (${lecturesOf(id, k).length})</button>`).join('')}</div>${list(lecturesOf(id, kind))}`
+            : Object.entries(KINDS).map(([k, t]) => `<div class="section-title"><h3>${t}</h3></div>${list(lecturesOf(id, k))}`).join('');
         $view.innerHTML = `
             <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
                 <div class="hero-ic">${subIcon(s, 34)}</div>
@@ -301,8 +317,9 @@
                 ${s.name_en ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
             </section>
-            <div class="section-title"><h3>المحاضرات</h3></div>
-            ${lec.length ? `<div class="list">${lec.map(lectureRow).join('')}</div>` : '<div class="card empty">لا توجد محاضرات بعد</div>'}`;
+            ${body}`;
+        // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
+        $view.querySelectorAll('.seg [data-k]').forEach(b => b.onclick = () => location.replace(`#/s/${s.id}/${b.dataset.k}`));
     }
 
     function fileType(f) { const u = String(f.type || f.url || '').toLowerCase(); return /pdf/.test(u) ? 'pdf' : /pptx?|powerpoint|presentation/.test(u) ? 'pptx' : 'other'; }
@@ -323,7 +340,7 @@
         if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = '<div class="card empty">المحاضرة غير موجودة</div>'; return; }
         try { localStorage.setItem(LAST_LEC, l.id); } catch (e) { /* */ }   // لقسم «كمّل الدراسة» بالرئيسية
         const s = subjectOf(l);
-        setHead(l.title, `#/s/${s.id}`);
+        setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
         tab = tab || 'files';
         const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]];
         $view.innerHTML = `

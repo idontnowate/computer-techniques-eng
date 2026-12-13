@@ -70,10 +70,12 @@ Q: What is the unit of current?
         lectures: {
             label: 'المحاضرات', table: 'lectures', icon: 'file',
             list: () => [...DB.lectures].sort((a, b) => String(a.subject_id).localeCompare(String(b.subject_id)) || (a.num || 0) - (b.num || 0)),
-            line: l => [`${l.num != null ? l.num + '. ' : ''}${l.title}`, `${(DB.subjects.find(s => s.id === l.subject_id) || {}).name || ''} · ${l.files.length} ملف · ${l.quiz.length} سؤال`],
+            line: l => [`${l.num != null ? l.num + '. ' : ''}${l.title}`, `${(DB.subjects.find(s => s.id === l.subject_id) || {}).name || ''}${l.kind ? ' · ' + l.kind : ''} · ${l.files.length} ملف · ${l.quiz.length} سؤال`],
             fields: () => [
                 { k: 'subject_id', t: 'select', label: 'المادة', req: true, opts: subjectOpts() },
                 { k: 'num', t: 'number', label: 'رقم المحاضرة' },
+                // حقل النوع يطلع بس بعد تشغيل supabase/lecture_kind.sql (عمود kind موجود)
+                ...(DB.lectures.some(l => 'kind' in l) ? [{ k: 'kind', t: 'select', label: 'النوع', opts: [['نظري', 'نظري'], ['عملي', 'عملي']] }] : []),
                 { k: 'title', label: 'العنوان', req: true },
                 { k: 'title_en', label: 'العنوان بالإنجليزي', ltr: true },
                 { k: 'summary', t: 'textarea', label: 'نبذة قصيرة (اختياري)' },

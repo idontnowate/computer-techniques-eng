@@ -122,6 +122,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 .subject .emoji { line-height: 1; color: #fff }
 .subject h4 { margin: 10px 0 2px; font-size: 16px; line-height: 1.4 }
 .subject .faint { display: block }
+.subject .badge.kind { display: inline-block; margin: 2px 0 4px; font-size: 11px; padding: 2px 9px }
 .subject .count { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 700; color: rgb(var(--glow)); text-shadow: 0 0 16px rgba(var(--glow), .6) }
 
 /* قوائم */

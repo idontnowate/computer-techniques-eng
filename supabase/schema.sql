@@ -23,6 +23,7 @@ create table if not exists lectures (
     summary    text,
     files      jsonb not null default '[]',   -- [{label, url, type}]
     quiz       jsonb not null default '[]',   -- [{q, options[], answer, explain, q_en, options_en[], explain_en}]
+    kind       text,      -- نظري / عملي (فارغ = نظري)
     created_at timestamptz not null default now()
 );
 create index if not exists lectures_subject_idx on lectures(subject_id);
