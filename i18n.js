@@ -60,6 +60,7 @@
         'فيديو': 'Video', 'فيديو الشرح': 'Explanation video', 'صوت إنكليزي مع ترجمة عربية': 'English voice with Arabic subtitles',
         'ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PDF files open directly on your phone. PowerPoint files download and open in a slides app.',
         'المحاضرة مع الشرح': 'Lecture with explanation', 'المحاضرة الأصلية': 'Original lecture', 'الفصل مع الشرح': 'Chapter with explanation', 'الفصل الأصلي': 'Original chapter',
+        'المحاضرة المترجمة': 'Translated lecture', 'الفصل المترجم': 'Translated chapter',
         'السؤال': 'Question', 'من': 'of', 'التالي': 'Next', 'النتيجة': 'Result', 'إعادة الاختبار': 'Retake quiz', 'إجابات صحيحة': 'correct answers',
         'ممتاز! كل الإجابات صحيحة': 'Excellent! All answers are correct', 'أداء رائع': 'Great job',
         'جيد، راجع الأسئلة التي أخطأت فيها': 'Good, review the questions you missed', 'راجع شرح المحاضرة ثم أعد المحاولة': 'Review the lecture explanation and try again',
