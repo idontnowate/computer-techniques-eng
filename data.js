@@ -78,6 +78,9 @@
             { label: 'فيديو الشرح بالإنكليزي', note: 'صوت إنكليزي مع ترجمة عربية', url: 'content/electrical-ch1-video.mp4', type: 'video', poster: 'content/electrical-ch1-video.jpg' }
         ]
     };
+    // قاعة تغيّر اسمها (عملي المبادئ الرقمية، بناية B الطابق الرابع). إذا القاعدة بعدها بالاسم القديم ينعرض الجديد،
+    // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
+    const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
     const noQuery = u => String(u || '').split('?')[0];
     function lectureFiles(l) {
         const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
@@ -97,6 +100,7 @@
         const out = {};
         TABLES.forEach(t => { out[t] = Array.isArray(d && d[t]) ? d[t] : []; });
         out.lectures.forEach(l => { l.files = lectureFiles(l); l.quiz = l.quiz || []; });
+        out.halls.forEach(h => { const n = HALL_NAMES[h.id]; if (n && String(h.name || '').trim() === n[0]) h.name = n[1]; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
         out.admins = Array.isArray(d && d.admins) ? d.admins : [];   // بصمات أسماء المشرفين
         out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)

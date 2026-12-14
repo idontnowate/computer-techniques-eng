@@ -111,7 +111,7 @@
         document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
         document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
-        if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload) : loadAdmin(); }
+        if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload, parts.slice(1)) : loadAdmin(); }
         if (page === 'groups') return groups();
         if (page === 'privacy') return privacy();
         // إخلاء المسؤولية: لازم يوافق عليه قبل أي صفحة ثانية (مرة وحدة على كل جهاز)
@@ -132,7 +132,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=54';
+        const s = document.createElement('script'); s.src = 'admin.js?v=55';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -985,6 +985,8 @@
         return { b: b ? b.toUpperCase() : null, f };
     }
     const hallsIn = id => sortHalls().filter(h => hallLoc(h).b === id);
+    // أزرار «إضافة قاعة» و«تعديل القاعة» للمشرف فقط: تفتح نموذج القاعة بلوحة المشرف (#/admin/halls/new/B/4 أو #/admin/halls/edit/<id>)
+    const isAdmin = () => !!(student() || {}).admin;
     const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
     function campusMap(active) {
         return `<div class="campus${active ? ' focus' : ''}"${active ? ` data-zoom="${active}"` : ''}><div class="campus-in"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
@@ -1041,7 +1043,8 @@
             $h.innerHTML = `<p class="bs-floor">${cur ? floorName(cur) : 'طابق غير محدد'}</p>` + (list.length
                 ? `<div class="list">${list.map(h => `<a class="row" href="#/hall/${esc(h.id)}"><span class="hall-ic">${ICON.pin}</span>
                     <span class="body"><span class="title">${esc(h.name)}</span>${h.location ? `<span class="sub">${esc(h.location)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`
-                : `<div class="card empty">ما مضافة قاعات بهذا الطابق بعد</div>`);
+                : `<div class="card empty">ما مضافة قاعات بهذا الطابق بعد</div>`)
+                + (isAdmin() ? `<a class="btn sm ghost" style="margin-top:10px" href="#/admin/halls/new/${id}${cur ? '/' + cur : ''}">${I('plus')} إضافة قاعة بهذا الطابق</a>` : '');
         };
         const close = () => {
             if (bg.classList.contains('closing')) return;
@@ -1069,7 +1072,8 @@
     function halls(openB, openF) {
         setTab('halls'); setHead('القاعات والمختبرات');
         const mapHtml = `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}
-            <div class="bld-pills">${BLDS.map(b => `<button data-b="${b.id}"><b>${b.id}</b><span>${esc(b.role)}</span></button>`).join('')}</div>`;
+            <div class="bld-pills">${BLDS.map(b => `<button data-b="${b.id}"><b>${b.id}</b><span>${esc(b.role)}</span></button>`).join('')}</div>
+            ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/halls/new">${I('plus')} إضافة قاعة</a>` : ''}`;
         if (!DB.halls.length) { $view.innerHTML = mapHtml + '<div class="card empty" style="margin-top:12px">لم تُضف القاعات بعد</div>'; bindCampus($view); return; }
         // تجميع حسب البناية، والقاعات بلا بناية بالأخير
         const groups = [];
@@ -1112,7 +1116,8 @@
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
             ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(safeUrl(h.map_url))}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
             ${byDay.length ? `<div class="section-title"><h3>${I('cal')} المحاضرات في هذه القاعة</h3></div>
-                ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}`;
+                ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}
+            ${isAdmin() ? `<a class="btn ghost block" style="margin-top:14px" href="#/admin/halls/edit/${encodeURIComponent(h.id)}">${I('pen')} تعديل القاعة</a>` : ''}`;
         const hm = $view.querySelector('.campus[data-zoom]');
         if (hm) setTimeout(() => zoomTo(hm, hm.dataset.zoom), 250);   // الخريطة تقرّب على بناية القاعة
     }

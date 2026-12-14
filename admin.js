@@ -7,7 +7,7 @@
     const { esc, toast } = window.App;
     const I = (n, size) => window.Icons.svg(n, size);
     const A = window.AppData.admin;
-    let $root, DB, reload, tab = 'lectures';
+    let $root, DB, reload, tab = 'lectures', want = null;
 
     // ===== صيغة كتابة الاختبار =====
     // س: السؤال بالعربي          Q: السؤال بالإنجليزي (اختياري)
@@ -65,6 +65,7 @@ Q: What is the unit of current?
     // ===== تعريف الأقسام =====
     const DAY_ORDER = [6, 0, 1, 2, 3, 4];
     const DAY_NAMES = { 6: 'السبت', 0: 'الأحد', 1: 'الاثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة' };
+    const FLOOR_AR = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
     const subjectOpts = (empty) => (empty ? [['', empty]] : []).concat(DB.subjects.map(s => [s.id, s.name]));
     const SECTIONS = {
         lectures: {
@@ -124,7 +125,7 @@ Q: What is the unit of current?
                 { k: 'name', label: 'اسم القاعة (مثل: قاعة 5 أو مختبر الحاسوب 2)', req: true },
                 { k: 'building', t: 'select', label: 'البناية (تطلع القاعة بخريطة الجامعة)', opts: [['', '— غير محددة —'], ['بناية A', 'بناية A · العمادة'], ['بناية B', 'بناية B · مختبرات (خلف A)'], ['بناية C', 'بناية C · مختبرات'], ['بناية D', 'بناية D · قسم الهندسة']]
                     .concat(DB.halls.map(h => h.building).filter(v => v && !/^بناية [A-D]$/.test(v)).map(v => [v, v])) },
-                { k: 'floor', t: 'select', label: 'الطابق', opts: [['', '— غير محدد —']].concat(['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'].map(n => ['الطابق ' + n, 'الطابق ' + n]))
+                { k: 'floor', t: 'select', label: 'الطابق', opts: [['', '— غير محدد —']].concat(FLOOR_AR.map(n => ['الطابق ' + n, 'الطابق ' + n]))
                     .concat(DB.halls.map(h => h.floor).filter(v => v && !/^الطابق (الأول|الثاني|الثالث|الرابع|الخامس)$/.test(v)).map(v => [v, v])) },
                 { k: 'location', t: 'textarea', label: 'كيف أوصل؟ (وصف الطريق)' },
                 { k: 'map_url', label: 'رابط Google Maps (اختياري)', ltr: true },
@@ -165,9 +166,26 @@ Q: What is the unit of current?
         } catch (e) { return file; }
     }
 
+    // ===== رابط مباشر من صفحات التطبيق =====
+    // #/admin/halls ← قسم القاعات، #/admin/halls/new/B/4 ← قاعة جديدة بالبناية B الطابق الرابع، #/admin/halls/edit/<id> ← تعديل قاعة.
+    // إذا المشرف مو داخل، يطلع الدخول أول وبعده ينفتح النموذج.
+    function deepLink([t, act, a, b] = []) {
+        if (!SECTIONS[t]) return null;
+        if (act === 'edit' && a) { try { a = decodeURIComponent(a); } catch (e) { /* يبقى مثل ما هو */ } return { tab: t, edit: a }; }
+        if (act !== 'new') return { tab: t };
+        const add = {};
+        if (t === 'halls') {
+            if (/^[A-D]$/i.test(a || '')) add.building = 'بناية ' + a.toUpperCase();
+            if (FLOOR_AR[+b - 1]) add.floor = 'الطابق ' + FLOOR_AR[+b - 1];
+        }
+        return { tab: t, add };
+    }
+
     // ===== الواجهة =====
-    async function render($el, db, reloadFn) {
+    // link: أجزاء الرابط بعد #/admin (من app.js). بدونه (إعادة الرسم من داخل اللوحة) يبقى الطلب السابق
+    async function render($el, db, reloadFn, link) {
         $root = $el; DB = db; reload = reloadFn;
+        if (link) want = deepLink(link);
         if (!A.configured()) return notConfigured();
         $root.innerHTML = '<div class="empty">جارٍ التحقق…</div>';
         let session;
@@ -212,12 +230,14 @@ Q: What is the unit of current?
             e.preventDefault();
             const f = e.target, btn = f.querySelector('button');
             btn.disabled = true;
-            try { await A.signIn(f.email.value.trim(), f.password.value); render($root, DB, reload); }
+            try { await A.signIn(f.email.value.trim(), f.password.value); render($root, DB, reload); }   // الطلب المفتوح (want) يكمل بعد الدخول
             catch (err) { toast(/invalid/i.test(err.message) ? 'البريد أو كلمة المرور غير صحيحة' : err.message); btn.disabled = false; }
         };
     }
 
     function panel(session) {
+        const go = want; want = null;
+        if (go) { tab = go.tab; if (location.hash !== '#/admin') history.replaceState(null, '', '#/admin'); }
         const sec = SECTIONS[tab];
         const items = sec.list();
         $root.innerHTML = `
@@ -236,10 +256,11 @@ Q: What is the unit of current?
                 <div style="margin-top:8px"><button class="btn sm" id="seed">استيراد المحتوى الأولي</button></div></div>` : ''}`;
         $root.querySelector('#out').onclick = async () => { await A.signOut(); toast('تم تسجيل الخروج'); render($root, DB, reload); };
         $root.querySelectorAll('.chips button').forEach(b => b.onclick = () => { tab = b.dataset.k; panel(session); });
-        $root.querySelector('#add').onclick = () => {
+        const add = preset => {
             if ((tab === 'lectures' || tab === 'timetable') && !DB.subjects.length) return toast('أضف مادة أولًا');
-            form(sec, {}, session);
+            form(sec, preset || {}, session);
         };
+        $root.querySelector('#add').onclick = () => add();
         $root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => form(sec, items.find(x => String(x.id) === b.dataset.edit), session));
         const seed = $root.querySelector('#seed');
         if (seed) seed.onclick = async () => {
@@ -247,6 +268,11 @@ Q: What is the unit of current?
             try { await A.importSeed(); await refresh(session); toast('تم استيراد المحتوى'); }
             catch (e) { toast(e.message); seed.disabled = false; seed.textContent = 'استيراد المحتوى الأولي'; }
         };
+        if (go && go.add) add(go.add);
+        if (go && go.edit) {
+            const it = items.find(x => String(x.id) === go.edit);
+            if (it) form(sec, it, session); else toast('ما لكيت هذا العنصر، يمكن انحذف');
+        }
     }
 
     async function refresh(session) {
@@ -264,6 +290,7 @@ Q: What is the unit of current?
         if (sec.table === 'lectures') { row.files = row.files || []; row.quiz = row.quiz || []; }
         if (sec.table === 'timetable' && row.kind == null) row.kind = 'نظري';
         if (sec.table === 'timetable' && row.day == null) row.day = 6;
+        if (sec.table === 'halls' && !row.id && row.sort == null) row.sort = Math.max(0, ...DB.halls.map(h => +h.sort || 0)) + 1;   // القاعة الجديدة آخر القائمة
         const bg = document.createElement('div');
         bg.className = 'sheet-bg';
         const input = f => {

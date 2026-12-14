@@ -68,6 +68,7 @@
         // الجدول والقاعات
         'كل الدفعة': 'Whole batch', 'لا توجد محاضرات اليوم': 'No classes today', 'اليوم عطلة': 'Day off today', 'لم يُضف الجدول بعد': 'No timetable yet',
         'القاعة غير محددة': 'Hall not set', 'نظري': 'Lecture', 'عملي': 'Lab', 'مناقشة': 'Tutorial',
+        'إضافة قاعة': 'Add hall', 'إضافة قاعة بهذا الطابق': 'Add a hall on this floor', 'تعديل القاعة': 'Edit hall',
         'ابحث عن قاعة أو مختبر…': 'Search halls or labs…', 'قاعات أخرى': 'Other halls', 'لم تُضف القاعات بعد': 'No halls yet', 'لا توجد نتائج': 'No results',
         'الموقع غير محدد بعد': 'Location not set yet', 'القاعة غير موجودة': 'Hall not found', 'كيف أوصل؟': 'How to get there?',
         'فتح الموقع على الخريطة': 'Open in maps', 'المحاضرات في هذه القاعة': 'Classes in this hall',
