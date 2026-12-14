@@ -71,19 +71,26 @@
         'electrical-1': 'content/electrical-ch1-translated.pdf?v=2', 'electrical-lab-1': 'content/electrical-lab1-translated.pdf?v=2',
         'math-1': 'content/math-l1-translated.pdf?v=2', 'math-2': 'content/math-l2-translated.pdf?v=2'
     };
+    // فيديوهات الشرح بالترتيب: تنحط أول القائمة بدل أي نسخة منها بالقاعدة
+    const VIDEOS = {
+        'electrical-1': [
+            { label: 'فيديو الشرح', note: 'صوت عربي', url: 'content/electrical-ch1-video-ar.mp4', type: 'video', poster: 'content/electrical-ch1-video-ar.jpg' },
+            { label: 'فيديو الشرح بالإنكليزي', note: 'صوت إنكليزي مع ترجمة عربية', url: 'content/electrical-ch1-video.mp4', type: 'video', poster: 'content/electrical-ch1-video.jpg' }
+        ]
+    };
     const noQuery = u => String(u || '').split('?')[0];
     function lectureFiles(l) {
-        const url = TRANSLATED[l.id];
+        const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
         const files = (l.files || []).filter(f => {
-            const u = (f && f.url) || '';
-            return !EXPLAINED.test(u) && !(url && noQuery(u) === noQuery(url));
+            const u = noQuery(f && f.url);
+            return !EXPLAINED.test(u) && !(url && u === noQuery(url)) && !vids.some(v => u === v.url);
         });
         if (url) {
             const i = files.findIndex(f => /-original\.pdf$/.test(noQuery(f && f.url)));
             const label = i >= 0 && /^الفصل/.test(files[i].label || '') ? 'الفصل المترجم' : 'المحاضرة المترجمة';
             files.splice(i >= 0 ? i + 1 : files.length, 0, { label, url, type: 'pdf' });
         }
-        return files;
+        return [...vids.map(v => ({ ...v })), ...files];
     }
 
     function normalize(d) {

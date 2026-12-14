@@ -58,6 +58,7 @@
         'لم تُرفع ملفات لهذه المحاضرة بعد': 'No files uploaded for this lecture yet', 'لا يوجد اختبار لهذه المحاضرة بعد': 'No quiz for this lecture yet',
         'فتح': 'Open', 'تنزيل': 'Download', 'ملف': 'file',
         'فيديو': 'Video', 'فيديو الشرح': 'Explanation video', 'صوت إنكليزي مع ترجمة عربية': 'English voice with Arabic subtitles',
+        'فيديو الشرح بالإنكليزي': 'Explanation video (English)', 'صوت عربي': 'Arabic voice',
         'ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PDF files open directly on your phone. PowerPoint files download and open in a slides app.',
         'المحاضرة مع الشرح': 'Lecture with explanation', 'المحاضرة الأصلية': 'Original lecture', 'الفصل مع الشرح': 'Chapter with explanation', 'الفصل الأصلي': 'Original chapter',
         'المحاضرة المترجمة': 'Translated lecture', 'الفصل المترجم': 'Translated chapter',

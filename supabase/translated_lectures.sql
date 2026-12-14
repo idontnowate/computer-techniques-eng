@@ -1,7 +1,7 @@
 -- translated_lectures.sql — كل محاضرة صارت نسختين بس: الأصلية + المترجمة
 -- (الترجمة العربية داخل نفس الورقة، تحت كل فقرة أو شريحة)، ونسخ «مع الشرح» تنشال من التطبيق.
 --   المبادئ الرقمية: المحاضرة 1 و 2
---   مبادئ الهندسة الكهربائية: الفصل الأول (فيديو الشرح يبقى مثل ما هو) + التجربة الأولى بالعملي
+--   مبادئ الهندسة الكهربائية: الفصل الأول (فيديو الشرح بصوت عربي، والإنكليزي تحته) + التجربة الأولى بالعملي
 --   رياضيات 1: الفصل الأول والثاني
 --   الورش الهندسية: السلامة والصحة المهنية مكتوبة بالعربي أصلاً، فتبقى إلها الأصلية بس
 -- الملفات المترجمة مرفوعة ويا الموقع بمجلد content/
@@ -15,7 +15,7 @@ update lectures set files = $j$[{"label": "المحاضرة الأصلية", "ur
 where id = 'digital-1';
 update lectures set files = $j$[{"label": "المحاضرة الأصلية", "url": "content/digital-l2-original.pdf", "type": "pdf"}, {"label": "المحاضرة المترجمة", "url": "content/digital-l2-translated.pdf?v=2", "type": "pdf"}]$j$::jsonb
 where id = 'digital-2';
-update lectures set files = $j$[{"label": "فيديو الشرح", "note": "صوت إنكليزي مع ترجمة عربية", "url": "content/electrical-ch1-video.mp4", "type": "video", "poster": "content/electrical-ch1-video.jpg"}, {"label": "الفصل الأصلي", "url": "content/electrical-ch1-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/electrical-ch1-translated.pdf?v=2", "type": "pdf"}]$j$::jsonb
+update lectures set files = $j$[{"label": "فيديو الشرح", "note": "صوت عربي", "url": "content/electrical-ch1-video-ar.mp4", "type": "video", "poster": "content/electrical-ch1-video-ar.jpg"}, {"label": "فيديو الشرح بالإنكليزي", "note": "صوت إنكليزي مع ترجمة عربية", "url": "content/electrical-ch1-video.mp4", "type": "video", "poster": "content/electrical-ch1-video.jpg"}, {"label": "الفصل الأصلي", "url": "content/electrical-ch1-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/electrical-ch1-translated.pdf?v=2", "type": "pdf"}]$j$::jsonb
 where id = 'electrical-1';
 update lectures set files = $j$[{"label": "المحاضرة الأصلية", "url": "content/electrical-lab1-original.pdf", "type": "pdf"}, {"label": "المحاضرة المترجمة", "url": "content/electrical-lab1-translated.pdf?v=2", "type": "pdf"}]$j$::jsonb
 where id = 'electrical-lab-1';

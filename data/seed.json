@@ -411,6 +411,13 @@
    "files": [
     {
      "label": "فيديو الشرح",
+     "note": "صوت عربي",
+     "url": "content/electrical-ch1-video-ar.mp4",
+     "type": "video",
+     "poster": "content/electrical-ch1-video-ar.jpg"
+    },
+    {
+     "label": "فيديو الشرح بالإنكليزي",
      "note": "صوت إنكليزي مع ترجمة عربية",
      "url": "content/electrical-ch1-video.mp4",
      "type": "video",
