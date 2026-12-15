@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '56';
+const V = '57';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [

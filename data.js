@@ -75,15 +75,16 @@
     // فيديوهات الشرح بالترتيب: تنحط أول القائمة بدل أي نسخة منها بالقاعدة
     const VIDEOS = {
         'electrical-1': [
-            { label: 'فيديو الشرح', note: 'صوت عربي', url: 'content/electrical-ch1-video-ar.mp4', type: 'video', poster: 'content/electrical-ch1-video-ar.jpg' },
-            { label: 'فيديو الشرح بالإنكليزي', note: 'صوت إنكليزي مع ترجمة عربية', url: 'content/electrical-ch1-video.mp4', type: 'video', poster: 'content/electrical-ch1-video.jpg' }
+            { label: 'فيديو الشرح', note: 'صوت عربي', url: 'content/electrical-ch1-video-ar.mp4', type: 'video', poster: 'content/electrical-ch1-video-ar.jpg' }
         ]
     };
+    // ملفات انشالت من التطبيق: إذا القاعدة بعدها بيها ما تنعرض (فيديو الشرح الإنكليزي للفصل الأول)
+    const DROPPED = new Set(['content/electrical-ch1-video.mp4']);
     // قاعة تغيّر اسمها (عملي المبادئ الرقمية، بناية B الطابق الرابع). إذا القاعدة بعدها بالاسم القديم ينعرض الجديد،
     // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
     const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
     // محاضرات جديدة تنعرض للكل حتى قبل ما ينضاف سجلها بالقاعدة. أول ما ينحفظ سجل بنفس المعرف
-    // (من لوحة المشرف أو supabase/electrical_ch2.sql) القاعدة تغلب وهذا ما يسوي شي.
+    // (من لوحة المشرف أو supabase/electrical_ch1_ch2.sql) القاعدة تغلب وهذا ما يسوي شي.
     const EXTRA_LECTURES = [{
         id: "electrical-2",
         subject_id: "electrical",
@@ -112,7 +113,7 @@
         const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
         const files = (l.files || []).filter(f => {
             const u = noQuery(f && f.url);
-            return !EXPLAINED.test(u) && !(url && u === noQuery(url)) && !vids.some(v => u === v.url);
+            return !EXPLAINED.test(u) && !DROPPED.has(u) && !(url && u === noQuery(url)) && !vids.some(v => u === v.url);
         });
         if (url) {
             const i = files.findIndex(f => /-original\.pdf$/.test(noQuery(f && f.url)));
