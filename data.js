@@ -69,7 +69,8 @@
     const TRANSLATED = {
         'digital-1': 'content/digital-l1-translated.pdf?v=2', 'digital-2': 'content/digital-l2-translated.pdf?v=2',
         'electrical-1': 'content/electrical-ch1-translated.pdf?v=2', 'electrical-lab-1': 'content/electrical-lab1-translated.pdf?v=2',
-        'math-1': 'content/math-l1-translated.pdf?v=2', 'math-2': 'content/math-l2-translated.pdf?v=2'
+        'math-1': 'content/math-l1-translated.pdf?v=2', 'math-2': 'content/math-l2-translated.pdf?v=2',
+        'electrical-2': 'content/electrical-ch2-translated.pdf?v=1'
     };
     // فيديوهات الشرح بالترتيب: تنحط أول القائمة بدل أي نسخة منها بالقاعدة
     const VIDEOS = {
@@ -81,6 +82,31 @@
     // قاعة تغيّر اسمها (عملي المبادئ الرقمية، بناية B الطابق الرابع). إذا القاعدة بعدها بالاسم القديم ينعرض الجديد،
     // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
     const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
+    // محاضرات جديدة تنعرض للكل حتى قبل ما ينضاف سجلها بالقاعدة. أول ما ينحفظ سجل بنفس المعرف
+    // (من لوحة المشرف أو supabase/electrical_ch2.sql) القاعدة تغلب وهذا ما يسوي شي.
+    const EXTRA_LECTURES = [{
+        id: "electrical-2",
+        subject_id: "electrical",
+        num: 2,
+        kind: null,
+        title: "الفصل الثاني: تحويلات الدوائر",
+        title_en: "Chapter 2: Circuit Transformations",
+        summary: "دوائر التوالي والتوازي، قاعدتا مقسم الجهد ومقسم التيار، أرضي الدائرة، دوائر التوالي-التوازي، مصادر التيار على التوازي وتحويل المصادر، تحويلات النجمة-المثلث (Y-Δ)، والدائرة المفتوحة ودائرة القصر.",
+        created_at: "2026-12-15T08:00:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/electrical-ch2-original.pdf", "type": "pdf"}],
+        quiz: [
+            {"q": "ثلاث مقاومات 3Ω و 5Ω و 4Ω على التوالي مع مصدر 36V. التيار =", "q_en": "Three resistors of 3 Ω, 5 Ω and 4 Ω are in series with a 36 V source. The current is:", "options": ["12A", "3A", "9A", "0.33A"], "options_en": ["12 A", "3 A", "9 A", "0.33 A"], "answer": 1, "explain": "RT = 3 + 5 + 4 = 12 Ω، I = E/RT = 36/12 = 3 A", "explain_en": "RT = 3 + 5 + 4 = 12 Ω, I = E/RT = 36/12 = 3 A"},
+            {"q": "مصدر 20V يغذي مقاومتين 2kΩ و 8kΩ على التوالي. الجهد على المقاومة 8kΩ =", "q_en": "A 20 V source feeds 2 kΩ and 8 kΩ in series. The voltage across the 8 kΩ resistor is:", "options": ["4V", "10V", "16V", "8V"], "options_en": ["4 V", "10 V", "16 V", "8 V"], "answer": 2, "explain": "قاعدة مقسم الجهد: vx = E × Rx/RT = 20 × 8/10 = 16 V", "explain_en": "Voltage divider rule: vx = E × Rx/RT = 20 × 8/10 = 16 V"},
+            {"q": "جهد النقطة a يساوي 9V وجهد النقطة b يساوي 4V بالنسبة للأرضي. الجهد Vab =", "q_en": "Point a is at 9 V and point b is at 4 V with respect to ground. The voltage Vab is:", "options": ["5V", "13V", "2.25V", "36V"], "options_en": ["5 V", "13 V", "2.25 V", "36 V"], "answer": 0, "explain": "Vab = Va − Vb = 9 − 4 = 5 V", "explain_en": "Vab = Va − Vb = 9 − 4 = 5 V"},
+            {"q": "مقاومتان 6Ω و 3Ω على التوازي. المقاومة المكافئة =", "q_en": "Two resistors, 6 Ω and 3 Ω, are in parallel. The equivalent resistance is:", "options": ["9Ω", "4.5Ω", "18Ω", "2Ω"], "options_en": ["9 Ω", "4.5 Ω", "18 Ω", "2 Ω"], "answer": 3, "explain": "RT = (R1 × R2)/(R1 + R2) = (6 × 3)/9 = 2 Ω، وهي أصغر من أصغر مقاومة.", "explain_en": "RT = (R1 × R2)/(R1 + R2) = (6 × 3)/9 = 2 Ω, which is smaller than the smallest resistor."},
+            {"q": "أربع مقاومات متساوية، قيمة كل منها 20Ω، موصولة على التوازي. المقاومة الكلية =", "q_en": "Four equal 20 Ω resistors are connected in parallel. The total resistance is:", "options": ["80Ω", "5Ω", "20Ω", "10Ω"], "options_en": ["80 Ω", "5 Ω", "20 Ω", "10 Ω"], "answer": 1, "explain": "RT = R/N = 20/4 = 5 Ω", "explain_en": "RT = R/N = 20/4 = 5 Ω"},
+            {"q": "تيار كلي 12A يدخل فرعين متوازيين: R1 = 2Ω و R2 = 4Ω. التيار I1 =", "q_en": "A total current of 12 A enters two parallel branches, R1 = 2 Ω and R2 = 4 Ω. The current I1 is:", "options": ["8A", "4A", "6A", "3A"], "options_en": ["8 A", "4 A", "6 A", "3 A"], "answer": 0, "explain": "قاعدة مقسم التيار: I1 = IT × R2/(R1 + R2) = 12 × 4/6 = 8 A", "explain_en": "Current divider rule: I1 = IT × R2/(R1 + R2) = 12 × 4/6 = 8 A"},
+            {"q": "مصدرا تيار على التوازي: الأول 5A باتجاه الأعلى، والثاني 2A باتجاه الأسفل. المصدر المكافئ =", "q_en": "Two current sources are in parallel: 5 A pointing up and 2 A pointing down. The equivalent source is:", "options": ["7A للأعلى", "3A للأسفل", "3A للأعلى", "7A للأسفل"], "options_en": ["7 A up", "3 A down", "3 A up", "7 A down"], "answer": 2, "explain": "نجمع التيارات التي باتجاه واحد ونطرح المعاكسة: I = 5 − 2 = 3 A، والمكافئ باتجاه الأكبر (للأعلى).", "explain_en": "Add the currents in one direction and subtract the opposite ones: I = 5 − 2 = 3 A, pointing like the larger one (up)."},
+            {"q": "مصدر جهد 12V موصول معه على التوالي مقاومة 4Ω. عند تحويله إلى مصدر تيار يصبح:", "q_en": "A 12 V voltage source has a 4 Ω series resistor. Converted to a current source, it becomes:", "options": ["48A مع 4Ω على التوازي", "3A مع 4Ω على التوالي", "12A مع 4Ω على التوازي", "3A مع 4Ω على التوازي"], "options_en": ["48 A with 4 Ω in parallel", "3 A with 4 Ω in series", "12 A with 4 Ω in parallel", "3 A with 4 Ω in parallel"], "answer": 3, "explain": "I = E/Rs = 12/4 = 3 A، وتبقى Rs = 4 Ω نفسها لكن على التوازي مع مصدر التيار.", "explain_en": "I = E/Rs = 12/4 = 3 A, and the same Rs = 4 Ω goes in parallel with the current source."},
+            {"q": "شبكة نجمة (Y) متوازنة، مقاومة كل ذراع فيها 10Ω. مقاومة كل ضلع في المثلث (Δ) المكافئ =", "q_en": "A balanced wye (Y) network has 10 Ω in each arm. Each resistor of the equivalent delta (Δ) is:", "options": ["3.33Ω", "30Ω", "10Ω", "20Ω"], "options_en": ["3.33 Ω", "30 Ω", "10 Ω", "20 Ω"], "answer": 1, "explain": "في الشبكة المتوازنة: RΔ = 3RY = 3 × 10 = 30 Ω", "explain_en": "For a balanced network: RΔ = 3RY = 3 × 10 = 30 Ω"},
+            {"q": "دائرة القصر (Short circuit) بين طرفين يكون فيها:", "q_en": "A short circuit between two terminals has:", "options": ["التيار صفر دائماً", "الجهد يساوي جهد المصدر دائماً", "الجهد بين الطرفين صفر، والتيار قد يكون بأي مقدار", "مقاومة لا نهائية"], "options_en": ["Always zero current", "Always the full source voltage across it", "Zero voltage across it, while the current can be any value", "Infinite resistance"], "answer": 2, "explain": "دائرة القصر مقاومتها صفر، فالجهد عليها صفر دائماً ويمكن أن يمر فيها أي تيار. أما الدائرة المفتوحة فتيارها صفر.", "explain_en": "A short circuit has zero resistance, so its voltage is always zero while any current can flow. It is the open circuit that has zero current."}
+        ]
+    }];
     const noQuery = u => String(u || '').split('?')[0];
     function lectureFiles(l) {
         const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
@@ -99,6 +125,7 @@
     function normalize(d) {
         const out = {};
         TABLES.forEach(t => { out[t] = Array.isArray(d && d[t]) ? d[t] : []; });
+        EXTRA_LECTURES.forEach(x => { if (!out.lectures.some(l => String(l.id) === x.id)) out.lectures.push(JSON.parse(JSON.stringify(x))); });
         out.lectures.forEach(l => { l.files = lectureFiles(l); l.quiz = l.quiz || []; });
         out.halls.forEach(h => { const n = HALL_NAMES[h.id]; if (n && String(h.name || '').trim() === n[0]) h.name = n[1]; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
