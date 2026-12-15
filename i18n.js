@@ -12,6 +12,8 @@
     const TEXT = {
         // التنقل والعناوين
         'الرئيسية': 'Home', 'المواد': 'Subjects', 'الجدول': 'Timetable', 'القاعات': 'Halls', 'حسابي': 'Account',
+        // المختبر الافتراضي (باقي نصوصه بالعربي والإنكليزي داخل lab.js)
+        'المختبر': 'Lab', 'المختبر الافتراضي': 'Virtual Lab', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.': 'Could not load the lab. Check your connection and open the tab again.',
         'محاضرات الدفعة': 'CTE Lectures', 'لوحة المشرف': 'Admin panel', 'رجوع': 'Back', 'التنقل': 'Navigation',
         'الجدول الأسبوعي': 'Weekly timetable', 'القاعات والمختبرات': 'Halls & labs', 'القاعة': 'Hall', 'المادة': 'Subject', 'المحاضرة': 'Lecture',
         'الكروبات والأسماء': 'Groups & names', 'الإعلانات': 'Announcements', 'محاضرات اليوم': "Today's classes", 'آخر المحاضرات': 'Latest lectures',

@@ -8,6 +8,7 @@
  * #/timetable/<gid>  الجدول الأسبوعي حسب الكروب
  * #/halls            القاعات والمختبرات حسب البناية
  * #/hall/<id>        موقع قاعة ومحاضراتها
+ * #/lab/<تجربة>      المختبر الافتراضي (lab.js، يتحمّل أول مرة ينفتح)
  * #/admin            لوحة المشرف (admin.js)
  */
 (function () {
@@ -28,9 +29,6 @@
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     const byId = (list, id) => list.find(x => String(x.id) === String(id));
     const subjectOf = l => byId(DB.subjects, l.subject_id) || {};
-    // «أساسيات»: مادة خاصة (اسمها أساسيات) ما تطلع بقائمة المواد، ومحاضراتها تطلع بتبويب أساسيات
-    const isBasics = s => !!s && (s.id === 'basics' || String(s.name || '').trim() === 'أساسيات');
-    const realSubjects = () => DB.subjects.filter(s => !isBasics(s));
     // نوع المحاضرة: نظري أو عملي (المحاضرة بدون نوع تعتبر نظري)
     const KINDS = { th: 'نظري', lab: 'عملي' };
     const lecKind = l => (l.kind === 'عملي' ? 'lab' : 'th');
@@ -122,7 +120,9 @@
         if (page === 'me' && student()) return me();
         if (page === 'news') return news();
         if (page === 'subjects') return subjects();
-        if (page === 'basics') return basics();
+        // تبويب «أساسيات» القديم صار «المختبر»: الرابط القديم يفتح المختبر
+        if (page === 'basics') { history.replaceState(null, '', '#/lab'); return lab([]); }
+        if (page === 'lab') return lab(parts.slice(1));
         if (page === 's' && id) return subject(id, sub);
         if (page === 'l' && id) return lecture(id, sub);
         if (page === 'timetable') return timetable(id);
@@ -132,8 +132,22 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=58';
+        const s = document.createElement('script'); s.src = 'admin.js?v=59';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
+        document.head.appendChild(s);
+    }
+    // المختبر الافتراضي: ملفه يتحمّل أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت
+    let labLoading = false;
+    function lab(parts) {
+        setTab('lab');
+        if (window.Lab) return window.Lab.render($view, parts, { setHead });
+        setHead('المختبر الافتراضي', parts[0] ? '#/lab' : '');
+        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+        if (labLoading) return;
+        labLoading = true;
+        const s = document.createElement('script'); s.src = 'lab.js?v=59';
+        s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
+        s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
     }
 
@@ -299,20 +313,12 @@
 
     function subjects() {
         setTab('subjects'); setHead('المواد');
-        const subs = realSubjects();
+        const subs = DB.subjects;
         $view.innerHTML = subs.length ? `<div class="grid">${[...subs.filter(hasKinds), ...subs.filter(s => !hasKinds(s))].map(s => hasKinds(s) ? subjectCard(s, 'th') + subjectCard(s, 'lab') : subjectCard(s)).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>';
-    }
-
-    function basics() {
-        setTab('basics'); setHead('أساسيات');
-        const s = DB.subjects.find(isBasics);
-        const lecs = s ? lecturesOf(s.id) : [];
-        $view.innerHTML = lecs.length ? `<div class="list">${lecs.map(lectureRow).join('')}</div>` : '<div class="card empty">لا توجد ملفات بعد</div>';
     }
 
     function subject(id, kind) {
         const s = byId(DB.subjects, id);
-        if (isBasics(s)) return basics();
         setTab('subjects');
         if (!s) { setHead('المادة', '#/subjects'); $view.innerHTML = '<div class="card empty">المادة غير موجودة</div>'; return; }
         const split = hasKinds(s);
@@ -369,8 +375,7 @@
         if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = '<div class="card empty">المحاضرة غير موجودة</div>'; return; }
         try { localStorage.setItem(LAST_LEC, l.id); } catch (e) { /* */ }   // لقسم «كمّل الدراسة» بالرئيسية
         const s = subjectOf(l);
-        if (isBasics(s)) { setTab('basics'); setHead(l.title, '#/basics'); }
-        else setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
+        setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
         tab = tab || 'files';
         const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]];
         $view.innerHTML = `
@@ -587,7 +592,7 @@
                 <div class="pstats">
                     <div><b class="ltr">${g ? esc(String(g.name).replace(/^كروب\s*/, '')) : '—'}</b><span>الكروب</span></div>
                     <div><b>${today}</b><span>محاضرات اليوم</span></div>
-                    <div><b>${realSubjects().length}</b><span>مواد</span></div>
+                    <div><b>${DB.subjects.length}</b><span>مواد</span></div>
                 </div>
             </section>
             ${st.admin ? `<div class="card" style="margin-top:12px"><span class="badge ok">مشرف</span>

@@ -1,0 +1,1299 @@
+/* lab.js — المختبر الافتراضي: تجارب تفاعلية تشتغل على الجهاز نفسه
+ * (يتحمّل أول مرة يفتح الطالب تبويب «المختبر»، مثل admin.js، وبعدها ينحفظ بالجهاز ويشتغل بدون إنترنت)
+ *
+ * #/lab            قائمة التجارب
+ * #/lab/circuits   الدوائر الكهربائية: قانون أوم وألوان المقاومة، التوالي والتوازي والمختلط، النجمة والمثلث
+ * #/lab/gates      البوابات المنطقية: مفاتيح ومصباح، جدول الحقيقة، أرجل الدائرة المتكاملة، تحدَّ نفسك
+ * #/lab/digital    المحاكاة الرقمية: نصف وكامل الجامع، المختار، عارض الأرقام، القلابات، العداد
+ * #/lab/cpu        تجارب المعالج: معالج 8085 مبسّط (مجمّع، سجلات، أعلام، ذاكرة، خطوة بخطوة)
+ *
+ * - بدون قاعدة بيانات: القيم والقراءات والبرنامج تبقى بالذاكرة طول ما التطبيق مفتوح.
+ * - النصوص عربي وإنكليزي هنا مباشرة: T('عربي', 'English') حسب لغة التطبيق.
+ * - الرسوم SVG من اليسار لليمين (اتجاه سريان الإشارة) حتى بالواجهة العربية. التنسيق بـ style.css ← «المختبر الافتراضي».
+ * - لا نضيف مستمعين على #view نفسه (يبقى بين الصفحات)، فقط على عناصر داخله تنمسح ويا الصفحة.
+ */
+(function () {
+    'use strict';
+    const EN = document.documentElement.lang === 'en';
+    const T = (ar, en) => (EN ? en : ar);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+    const I = (n, size) => (window.Icons ? window.Icons.svg(n, size) : '');
+    const motionOn = () => !window.Prefs || window.Prefs.motionOn();
+    const toast = m => window.App && window.App.toast ? window.App.toast(m) : null;
+    const ov = s => `<span class="ov">${s}</span>`;   // خط فوق الرمز (النفي)
+    const ic = d => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const IC = {
+        play: ic('<path d="M7 4.5l12 7.5-12 7.5z"/>'),
+        pause: ic('<path d="M8 5v14M16 5v14"/>'),
+        step: ic('<path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/>'),
+        reset: ic('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>'),
+        clock: ic('<path d="M2.5 16h4V8h5v8h5V8h5"/>'),
+        gate: ic('<path d="M5 5h6a7 7 0 0 1 0 14H5z"/><path d="M1.5 9H5M1.5 15H5M18 12h4.5"/>')
+    };
+    const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>';
+
+    // ===== الحالة: تبقى طول ما التطبيق مفتوح =====
+    const S = {
+        circuits: 'ohm', gate: 'AND', digital: 'half',
+        ohm: { v: 6, ri: 20, rec: [] },                       // ri: رقم القيمة بقائمة RVALS (20 ← 470 Ω)
+        sp: { mode: 'series', v: 12, r: [12, 16, 18] },       // 100 و220 و330 Ω
+        yd: { dir: 'd2y', d: [18, 16, 12], y: [12, 16, 20] },  // المثلث Ra Rb Rc، النجمة R1 R2 R3
+        g: { a: 0, b: 0, q: null, score: [0, 0] },
+        half: { A: 0, B: 0 }, full: { A: 0, B: 0, Ci: 0 },
+        mux: { D: [0, 1, 0, 1], S1: 0, S0: 0 },
+        bcd: [0, 1, 0, 1],                                     // D C B A
+        ff: { t: 'JK', in: { S: 0, R: 0, D: 0, J: 0, K: 0, T: 0 }, q: 0, hist: [] },
+        cnt: { n: 0, mod: 16, dir: 1, auto: 0, hist: [] },
+        cpu: null
+    };
+
+    // ===== أرقام ووحدات =====
+    // ثلاث خانات مهمة بدون أصفار زايدة: 12.8، 0.0256، 470
+    function sig(x, n) {
+        if (!isFinite(x)) return '∞';
+        if (Math.abs(x) < 1e-12) return '0';
+        const d = clamp((n || 3) - 1 - Math.floor(Math.log10(Math.abs(x))), 0, 6);
+        return String(+x.toFixed(d));
+    }
+    // الرقم مع البادئة المناسبة: 0.0128 A ← 12.8 mA، 4700 Ω ← 4.7 kΩ
+    function fmt(x, unit) {
+        const a = Math.abs(x);
+        if (!isFinite(x)) return '∞ ' + unit;
+        if (a < 1e-12) return '0 ' + unit;
+        const [m, p] = a >= 1e6 ? [1e-6, 'M'] : a >= 1e3 ? [1e-3, 'k'] : a >= 1 ? [1, ''] : a >= 1e-3 ? [1e3, 'm'] : [1e6, 'µ'];
+        return sig(x * m) + ' ' + p + unit;
+    }
+    const hx = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
+    const hx2 = n => hx(n, 2);
+    const h2 = n => { const s = hx(n, 2); return (/^[A-F]/.test(s) ? '0' : '') + s + 'H'; };   // مثل 0FH (الرقم الست عشري يبدأ برقم)
+    const h4 = n => hx(n, 4) + 'H';
+    const bin = (n, w) => n.toString(2).padStart(w || 8, '0');
+
+    // ===== قيم المقاومات القياسية (E12) وألوانها =====
+    const RVALS = [];   // 10 Ω … 10 kΩ
+    [1, 10, 100].forEach(m => [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82].forEach(v => RVALS.push(v * m)));
+    RVALS.push(10000);
+    const COLORS = [['#1a1a1a', 'أسود', 'black'], ['#8b4513', 'بني', 'brown'], ['#e53935', 'أحمر', 'red'], ['#fb8c00', 'برتقالي', 'orange'], ['#fdd835', 'أصفر', 'yellow'],
+        ['#43a047', 'أخضر', 'green'], ['#1e88e5', 'أزرق', 'blue'], ['#8e24aa', 'بنفسجي', 'violet'], ['#9e9e9e', 'رمادي', 'grey'], ['#fafafa', 'أبيض', 'white']];
+    const GOLD = ['#d4af37', 'ذهبي', 'gold'], SILVER = ['#c0c0c0', 'فضي', 'silver'];
+    // 470 ← [4, 7, 1]: رقمان ومضاعف (القيمة = الرقمين × 10 أس المضاعف)
+    function bands(r) {
+        if (!(r >= 0.1)) return null;
+        let m = 0;
+        while (r >= 99.5) { r /= 10; m++; }
+        while (r < 9.95) { r *= 10; m--; }
+        let v = Math.round(r);
+        if (v >= 100) { v = 10; m++; }
+        return m < -2 || m > 9 ? null : [Math.floor(v / 10), v % 10, m];
+    }
+    const multColor = m => (m >= 0 ? COLORS[m] : m === -1 ? GOLD : SILVER);
+
+    // ===== أدوات الرسم (SVG) =====
+    const svgOpen = (w, h, label, cls) => `<svg class="lsv${cls ? ' ' + cls : ''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">`;
+    const W = (d, on, cls) => `<path class="w${on ? ' on' : ''}${cls ? ' ' + cls : ''}" d="${d}"/>`;
+    const dot = (x, y, on) => `<circle class="jn${on ? ' on' : ''}" cx="${x}" cy="${y}" r="3.4"/>`;
+    const txt = (x, y, s, cls, anchor) => `<text x="${x}" y="${y}"${cls ? ` class="${cls}"` : ''} text-anchor="${anchor || 'middle'}">${s}</text>`;
+    const arrowDown = (x, y) => `<path class="arr" d="M${x - 5} ${y - 5}L${x} ${y + 4}L${x + 5} ${y - 5}Z"/>`;
+    const meter = (x, y, ch) => `<g class="meter"><circle cx="${x}" cy="${y}" r="14"/>${txt(x, y + 5, ch, 'ml')}</g>`;
+    const qbar = (x, y, cls) => txt(x, y, 'Q', cls || 'lb') + `<line class="ovl" x1="${x - 4.5}" y1="${y - 11}" x2="${x + 4.5}" y2="${y - 11}"/>`;
+    // البطارية عمودية: اللوح الطويل موجب (فوق) والقصير سالب
+    function battery(x, yc) {
+        return `<line class="plate" x1="${x - 16}" y1="${yc - 6}" x2="${x + 16}" y2="${yc - 6}"/><line class="plate thick" x1="${x - 9}" y1="${yc + 6}" x2="${x + 9}" y2="${yc + 6}"/>` +
+            txt(x - 23, yc - 4, '+', 'pm') + txt(x - 23, yc + 17, '−', 'pm');
+    }
+    // مقاومة بشكلها الحقيقي: جسم بيج وحلقات الألوان (plain: بدون ألوان، للقيم المحسوبة)
+    function resistor(cx, cy, r, ang, o) {
+        o = o || {};
+        const L = o.len || 52, H = 15, b = o.plain ? null : bands(r);
+        let s = `<g class="res${o.hot ? ' hot' : ''}${o.plain ? ' plain' : ''}" transform="translate(${cx} ${cy}) rotate(${(ang || 0).toFixed(1)})"><rect class="res-body" x="${-L / 2}" y="${-H / 2}" width="${L}" height="${H}" rx="6"/>`;
+        if (b) [COLORS[b[0]], COLORS[b[1]], multColor(b[2]), GOLD].forEach((c, k) => {
+            s += `<rect x="${([-0.27, -0.12, 0.03, 0.27][k] * L - 2.3).toFixed(1)}" y="${-H / 2 + 0.6}" width="4.6" height="${H - 1.2}" fill="${c[0]}"/>`;
+        });
+        return s + '</g>';
+    }
+    // مفتاح (0/1) يتقلب بالضغط أو بالكيبورد
+    function sw(id, x, y, on, label) {
+        return `<g class="sw${on ? ' on' : ''}" data-in="${id}" role="switch" tabindex="0" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(label)}">` +
+            `<rect class="hit" x="${x - 44}" y="${y - 18}" width="70" height="36" rx="8"/>` + txt(x - 30, y + 4.5, label, 'sw-l') +
+            `<rect class="sw-t" x="${x - 17}" y="${y - 9}" width="34" height="18" rx="9"/><circle class="sw-k" cx="${x + (on ? 8 : -8)}" cy="${y}" r="7"/>` +
+            txt(x + (on ? 8 : -8), y + 3.3, on ? '1' : '0', 'sw-v') + '</g>';
+    }
+    // زر نبضة الساعة داخل الرسم
+    function clkBtn(x, y, on) {
+        return `<g class="clkb${on ? ' on' : ''}" data-in="clk" role="button" tabindex="0" aria-label="CLK"><rect class="hit" x="${x - 44}" y="${y - 18}" width="70" height="36" rx="8"/>` +
+            txt(x - 31, y + 4.5, 'CLK', 'sw-l sm') + `<rect class="clk-b" x="${x - 17}" y="${y - 11}" width="34" height="22" rx="6"/>` +
+            `<path class="clk-w" d="M${x - 12} ${y + 5}H${x - 6}V${y - 5}H${x + 3}V${y + 5}H${x + 12}"/></g>`;
+    }
+    function led(x, y, on, label) {
+        return `<g class="led${on ? ' on' : ''}"><circle class="led-g" cx="${x}" cy="${y}" r="17"/><circle class="led-b" cx="${x}" cy="${y}" r="10"/><circle class="led-h" cx="${x - 3.2}" cy="${y - 3.2}" r="2.6"/></g>` +
+            (label ? txt(x, y - 17, label, 'lb') : '') + txt(x, y + 25, on ? '1' : '0', 'rd');
+    }
+    // رمز البوابة (الشكل المعتمد بالكتب): يرجع الرسم ومواقع الأرجل (ins للمداخل و out للمخرج)
+    function gate(type, x0, y0, w, h) {
+        const base = { AND: 'AND', NAND: 'AND', OR: 'OR', NOR: 'OR', XOR: 'XOR', XNOR: 'XOR', NOT: 'NOT' }[type];
+        const inv = type[0] === 'N' || type === 'XNOR';
+        const r = +(w * 0.085).toFixed(2), k = w * 0.24, d = w * 0.14, yM = y0 + h / 2, yA = y0 + h / 4, yB = y0 + h * 3 / 4;
+        let body, ins, ox;
+        if (base === 'AND') {
+            const f = w - h / 2;
+            body = `M${x0} ${y0}H${x0 + f}A${h / 2} ${h / 2} 0 0 1 ${x0 + f} ${y0 + h}H${x0}Z`; ins = [[x0, yA], [x0, yB]]; ox = x0 + w;
+        } else if (base === 'NOT') {
+            body = `M${x0} ${y0 + h * 0.12}L${x0 + w * 0.75} ${yM}L${x0} ${y0 + h * 0.88}Z`; ins = [[x0, yM]]; ox = x0 + w * 0.75;
+        } else {
+            body = `M${x0} ${y0}Q${x0 + k} ${yM} ${x0} ${y0 + h}Q${x0 + w * 0.64} ${y0 + h} ${x0 + w} ${yM}Q${x0 + w * 0.64} ${y0} ${x0} ${y0}Z`;
+            const e = +(x0 + (base === 'XOR' ? -d : 0) + k * 0.375).toFixed(2);   // السلك يوصل للقوس الخلفي
+            ins = [[e, yA], [e, yB]]; ox = x0 + w;
+        }
+        let svg = `<path class="g" d="${body}"/>`;
+        if (base === 'XOR') svg += `<path class="g2" d="M${x0 - d} ${y0}Q${x0 - d + k} ${yM} ${x0 - d} ${y0 + h}"/>`;
+        if (inv) { svg += `<circle class="g" cx="${ox + r}" cy="${yM}" r="${r}"/>`; ox += 2 * r; }
+        return { svg, ins, out: [+ox.toFixed(2), yM] };
+    }
+    // رقم بالعارض السباعي: القطع المضاءة بالنص segs (مثل 'abcdefg')
+    const SEG7 = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+    function digitSVG(ox, oy, w, h, t, segs) {
+        const hs = t / 2, g = Math.max(1, t * 0.12);
+        const H = (x1, x2, y) => `${x1},${y} ${x1 + hs},${y - hs} ${x2 - hs},${y - hs} ${x2},${y} ${x2 - hs},${y + hs} ${x1 + hs},${y + hs}`;
+        const V = (x, y1, y2) => `${x},${y1} ${x + hs},${y1 + hs} ${x + hs},${y2 - hs} ${x},${y2} ${x - hs},${y2 - hs} ${x - hs},${y1 + hs}`;
+        const L = ox + hs, R = ox + w - hs, Tp = oy + hs, M = oy + h / 2, B = oy + h - hs;
+        const P = { a: H(L + g, R - g, Tp), b: V(R, Tp + g, M - g), c: V(R, M + g, B - g), d: H(L + g, R - g, B), e: V(L, M + g, B - g), f: V(L, Tp + g, M - g), g: H(L + g, R - g, M) };
+        // ميلان خفيف مثل العارض الحقيقي
+        return `<g transform="matrix(1 0 -0.08 1 ${(0.08 * M).toFixed(1)} 0)">` + Object.keys(P).map(k => `<polygon class="sg${segs.includes(k) ? ' on' : ''}" points="${P[k]}"/>`).join('') + '</g>';
+    }
+    // مخطط التوقيت: rows = [{name, v:[0/1...], clk}] و n عدد النبضات المعروضة
+    function timingSVG(rows, n) {
+        const LW = 44, Wd = 340, RH = 24, G = 7, cw = (Wd - LW - 8) / n, H = rows.length * (RH + G) + 6, len = rows[0] ? rows[0].v.length : 0;
+        const f = x => x.toFixed(1);
+        let s = svgOpen(Wd, H, T('مخطط التوقيت', 'Timing diagram'), 'lab-timing');
+        if (len) s += `<rect class="cur" x="${f(LW + (len - 1) * cw)}" y="0" width="${f(cw)}" height="${H}"/>`;
+        for (let i = 0; i <= n; i++) s += `<line class="gl" x1="${f(LW + i * cw)}" y1="0" x2="${f(LW + i * cw)}" y2="${H}"/>`;
+        rows.forEach((r, k) => {
+            const top = 3 + k * (RH + G), yH = top + 3, yL = top + RH - 3;
+            s += txt(LW - 8, top + RH / 2 + 4, r.name, 'tk b', 'end');
+            let d = '';
+            r.v.forEach((v, i) => {
+                const x = LW + i * cw;
+                if (r.clk) d += (i ? '' : `M${f(x)} ${yL}`) + `V${yH}H${f(x + cw / 2)}V${yL}H${f(x + cw)}`;
+                else d += (i ? `V${v ? yH : yL}` : `M${f(x)} ${v ? yH : yL}`) + `H${f(x + cw)}`;
+            });
+            if (d) s += `<path class="wave${r.clk ? ' clk' : ''}" d="${d}"/>`;
+        });
+        return s + '</svg>';
+    }
+
+    // ===== حركة التيار: نقاط تمشي على الأسلاك، أسرع كلما زاد التيار (تنطفي إذا الحركة مطفأة) =====
+    const flowPhase = {};
+    let flowRaf = 0, flowLast = 0;
+    const speed = i => clamp(22 * (Math.log10(i) + 5), 10, 120);
+    const flow = (id, d, i) => (i > 1e-9 ? `<path class="flow" data-f="${id}" data-v="${speed(i).toFixed(1)}" d="${d}"/>` : '');
+    function flowTick(ts) {
+        const els = document.querySelectorAll('.lsv .flow');
+        if (!els.length || !motionOn()) { flowRaf = 0; return; }
+        const dt = flowLast ? Math.min(0.1, (ts - flowLast) / 1000) : 0;
+        flowLast = ts;
+        els.forEach(el => {
+            const id = el.getAttribute('data-f'), p = ((flowPhase[id] || 0) + (+el.getAttribute('data-v') || 0) * dt) % 12;
+            flowPhase[id] = p;
+            el.style.strokeDashoffset = String(-p);
+        });
+        flowRaf = requestAnimationFrame(flowTick);
+    }
+    function startFlow() { if (!flowRaf && motionOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
+
+    // ===== أجزاء الصفحة =====
+    function slider(k, label, min, max, step, val) {
+        return `<label class="lab-sl"><span class="lab-sl-h"><b>${label}</b><output class="ltr" data-out="${k}"></output></span>` +
+            `<input type="range" dir="ltr" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${esc(label)}"></label>`;
+    }
+    const out = (root, k, s) => { const o = root.querySelector(`[data-out="${k}"]`); if (o) o.textContent = s; };
+    function bindSliders(root, set, upd) {
+        root.querySelectorAll('input[type=range][data-k]').forEach(inp => inp.addEventListener('input', () => { set(inp.getAttribute('data-k'), +inp.value); upd(); }));
+    }
+    const idea = (p, h) => `<div class="card lab-idea"><h4>${I('bulb')} ${h || T('الفكرة', 'The idea')}</h4><p>${p}</p></div>`;
+    const results = () => `<div class="section-title"><h3>${I('chart')} ${T('النتائج', 'Results')}</h3></div>`;
+    const segBtns = (cls, list, cur, ltr) => `<div class="seg ${cls}"${ltr ? ' dir="ltr"' : ''}>${list.map(([v, t]) => `<button data-v="${v}"${String(v) === String(cur) ? ' class="on"' : ''}>${t}</button>`).join('')}</div>`;
+    function bindSeg(el, pick) {
+        el.addEventListener('click', e => {
+            const b = e.target.closest('button[data-v]');
+            if (!b) return;
+            el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+            pick(b.getAttribute('data-v'));
+        });
+    }
+    // مفاتيح الرسم: الضغط أو Enter/مسافة
+    function bindSwitches(root, toggle) {
+        const go = (e, key) => {
+            const s = e.target.closest('[data-in]');
+            if (!s || !root.contains(s)) return;
+            if (key) e.preventDefault();
+            const id = s.getAttribute('data-in');
+            toggle(id);
+            if (key) { const n = root.querySelector(`[data-in="${id}"]`); if (n) n.focus(); }
+        };
+        root.addEventListener('click', e => go(e, false));
+        root.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e, true); });
+    }
+    // الضغط على سطر بجدول الحقيقة يجرّب مداخله
+    function bindRows(root, set) {
+        root.addEventListener('click', e => { const r = e.target.closest('tr[data-row]'); if (r && root.contains(r)) set(r.getAttribute('data-row').split('').map(Number)); });
+    }
+    // مؤقت يوقف نفسه إذا انسدت الصفحة اللي شغّلته
+    function every(ms, el, fn) {
+        const id = setInterval(() => { if (!el.isConnected) { clearInterval(id); return; } fn(); }, ms);
+        return id;
+    }
+    // جدول الحقيقة: ins أسماء المداخل، outs أسماء المخارج، f(صف) ← قيم المخارج، cur المداخل الحالية
+    function ttHTML(ins, outs, f, cur, cls) {
+        const n = ins.length, rows = [];
+        for (let i = 0; i < 1 << n; i++) rows.push(ins.map((_, k) => (i >> (n - 1 - k)) & 1));
+        return `<table class="lab-tbl tt${cls ? ' ' + cls : ''}" dir="ltr"><tr class="grp"><th colspan="${n}">${T('المداخل', 'Inputs')}</th><th class="sep" colspan="${outs.length}">${T('المخارج', 'Outputs')}</th></tr>` +
+            `<tr>${ins.map(h => `<th>${h}</th>`).join('')}${outs.map((h, k) => `<th${k ? '' : ' class="sep"'}>${h}</th>`).join('')}</tr>` +
+            rows.map(r => {
+                const o = f(r), on = r.every((v, k) => v === cur[k]);
+                return `<tr data-row="${r.join('')}"${on ? ' class="on"' : ''}>${r.map(v => `<td>${v}</td>`).join('')}${o.map((v, k) => `<td${k ? '' : ' class="sep"'}>${v}</td>`).join('')}</tr>`;
+            }).join('') + '</table>';
+    }
+    // صفحة فيها تجارب فرعية: أزرار فوق، وجسم يتبدل (جسم جديد كل مرة حتى ما تتكرر المستمعات)
+    function subPage(view, key, list, draw, ltr) {
+        view.innerHTML = `<div class="chips lab-pick"${ltr ? ' dir="ltr"' : ''}>${list.map(([id, t]) => `<button data-x="${id}"${id === S[key] ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="lab-body"></div>`;
+        let body = view.querySelector('.lab-body');
+        view.querySelector('.lab-pick').addEventListener('click', e => {
+            const b = e.target.closest('button[data-x]');
+            if (!b || b.getAttribute('data-x') === S[key]) return;
+            S[key] = b.getAttribute('data-x');
+            view.querySelectorAll('.lab-pick button').forEach(x => x.classList.toggle('on', x === b));
+            const nb = body.cloneNode(false);
+            body.replaceWith(nb); body = nb;
+            draw(body, S[key]);
+        });
+        draw(body, S[key]);
+    }
+
+    // ===================================================================== الصفحة الرئيسية للمختبر
+    function home(view) {
+        const items = [
+            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('قانون أوم وألوان المقاومة، التوالي والتوازي، تحويل النجمة والمثلث', "Ohm's law and the color code, series and parallel, star–delta")],
+            ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات: جدول الحقيقة وأرجل الدائرة المتكاملة واختبار سريع', 'Seven gates: truth tables, chip pinouts and a quick quiz')],
+            ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع، المختار، عارض الأرقام، القلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter')],
+            ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step')]
+        ];
+        const feats = [
+            T('جداول الحقيقة تتلوّن مع كل تغيير، واضغط أي سطر لتجربته', 'Truth tables highlight with every change; tap any row to try it'),
+            T('أجهزة قياس ورسم بياني للعلاقة بين الجهد والتيار', 'Meters and a live voltage–current graph'),
+            T('مخطط التوقيت للقلابات والعدادات مع كل نبضة ساعة', 'Timing diagrams for flip-flops and counters on every clock pulse'),
+            T('سجلات المعالج وذاكرته تتغير أمامك خطوة بخطوة', 'Processor registers and memory change in front of you, step by step')
+        ];
+        view.innerHTML = `
+            <section class="hero lab-hero">
+                <div class="hero-ic">${I('flask', 34)}</div>
+                <h2 style="margin-top:8px">${T('المختبر الافتراضي', 'Virtual Lab')}</h2>
+                <p>${T('جرّب تجارب المختبر بنفسك من الموبايل: غيّر القيم وشغّل المفاتيح، والنتائج تظهر وتتغير مباشرة.', 'Try the lab experiments yourself on your phone: change values and flip switches, and the results update instantly.')}</p>
+            </section>
+            <div class="list lab-list">${items.map(([id, icon, glow, t, sub]) => `
+                <a class="row" href="#/lab/${id}"><span class="lab-ic" style="--glow:${glow}">${icon}</span>
+                    <span class="body"><span class="title">${t}</span><span class="sub">${sub}</span></span>${CHEV}</a>`).join('')}</div>
+            <div class="card lab-idea">
+                <h4>${I('chart')} ${T('توضيح النتائج بشكل تفاعلي', 'Interactive results')}</h4>
+                <ul class="lab-feats">${feats.map(f => `<li>${I('check')}<span>${f}</span></li>`).join('')}</ul>
+            </div>`;
+    }
+
+    // ===================================================================== الدوائر الكهربائية
+    function circuitsPage(view) {
+        subPage(view, 'circuits', [['ohm', T('قانون أوم', "Ohm's law")], ['sp', T('التوالي والتوازي', 'Series & parallel')], ['yd', T('النجمة والمثلث', 'Star–delta')]],
+            (body, x) => (x === 'sp' ? seriesParallel : x === 'yd' ? starDelta : ohm)(body));
+    }
+
+    // ----- قانون أوم -----
+    function ohm(body) {
+        const st = S.ohm;
+        body.innerHTML = `
+            <div class="card lab-bench" data-bench></div>
+            <div class="card lab-ctl">
+                ${slider('v', T('جهد المصدر', 'Source voltage') + ' V', 0, 12, 0.5, st.v)}
+                ${slider('ri', T('المقاومة', 'Resistance') + ' R', 0, RVALS.length - 1, 1, st.ri)}
+                <div data-bands></div>
+                <div class="btns"><button class="btn sm" data-act="rec">${I('plus')} ${T('سجّل القراءة', 'Record reading')}</button>
+                    <button class="btn sm ghost" data-act="clr">${T('امسح القراءات', 'Clear readings')}</button></div>
+            </div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            ${idea(T('قانون أوم: التيار المار في المقاومة يساوي الجهد عليها مقسومًا على قيمتها، <span class="ltr">I = V / R</span>. إذا ضاعفت الجهد يتضاعف التيار، وإذا ضاعفت المقاومة يقل التيار إلى النصف. سجّل عدة قراءات بجهود مختلفة وستجد النقاط على خط مستقيم ميله <span class="ltr">1/R</span>.',
+                "Ohm's law: the current through a resistor equals the voltage across it divided by its resistance, I = V / R. Double the voltage and the current doubles; double the resistance and the current halves. Record several readings at different voltages and the points fall on a straight line with slope 1/R."))}`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]'), bandsEl = body.querySelector('[data-bands]');
+        const upd = () => {
+            const R = RVALS[st.ri], V = st.v, i = V / R, P = V * i;
+            out(body, 'v', fmt(V, 'V')); out(body, 'ri', fmt(R, 'Ω'));
+            bench.innerHTML = ohmSVG(V, R, i, P);
+            bandsEl.innerHTML = bandsHTML(R);
+            res.innerHTML = ohmRes(V, R, i, P);
+            startFlow();
+        };
+        bindSliders(body, (k, v) => { st[k] = v; }, upd);
+        body.querySelector('.lab-ctl .btns').addEventListener('click', e => {
+            const a = e.target.closest('[data-act]');
+            if (!a) return;
+            if (a.getAttribute('data-act') === 'rec') { st.rec.push({ v: st.v, r: RVALS[st.ri] }); if (st.rec.length > 12) st.rec.shift(); }
+            else st.rec = [];
+            upd();
+        });
+        upd();
+    }
+    function ohmSVG(V, R, i, P) {
+        const X1 = 36, X2 = 304, Y1 = 62, Y2 = 178, YB = 120;
+        const loop = `M${X1} ${YB - 6}V${Y1}H${X2}V${Y2}H${X1}V${YB + 6}`;
+        let s = svgOpen(340, 196, T('دائرة قانون أوم: بطارية وأميتر ومقاومة وفولتميتر', "Ohm's law circuit: battery, ammeter, resistor and voltmeter"));
+        s += W(loop) + W(`M156 ${Y1}V120H192M220 120H256V${Y1}`) + flow('ohm', loop, i);
+        s += dot(156, Y1) + dot(256, Y1) + battery(X1, YB);
+        s += meter(112, Y1, 'A') + resistor(206, Y1, R, 0, { hot: P > 0.25 }) + meter(206, 120, 'V');
+        s += txt(112, 36, fmt(i, 'A'), 'rd') + txt(206, 36, 'R = ' + fmt(R, 'Ω'), 'lb') + txt(206, 154, fmt(V, 'V'), 'rd');
+        s += txt(X1 + 26, YB + 5, fmt(V, 'V'), 'lb big', 'start') + arrowDown(X2, YB) + txt(X2 - 10, YB + 4, 'I', 'lb', 'end');
+        return s + '</svg>';
+    }
+    function bandsHTML(r) {
+        const b = bands(r), cs = [COLORS[b[0]], COLORS[b[1]], multColor(b[2]), GOLD];
+        return `<div class="lab-bands"><span class="faint">${T('ألوان الحلقات:', 'Color bands:')}</span>${cs.map(c => `<span class="band"><i style="background:${c[0]}"></i>${T(c[1], c[2])}</span>`).join('')}` +
+            `<span class="faint ltr">${b[0]}${b[1]} × 10<sup>${b[2]}</sup> Ω ±5%</span></div>`;
+    }
+    function ohmRes(V, R, i, P) {
+        const rec = S.ohm.rec;
+        let h = `<div class="lab-eq ltr">I = V / R = ${sig(V)} / ${sig(R)} = <b>${fmt(i, 'A')}</b></div>
+            <div class="lab-eq ltr">P = V × I = <b>${fmt(P, 'W')}</b></div>`;
+        if (P > 0.25) h += `<div class="note lab-note">${T('القدرة أكبر من ربع واط، وهي قدرة المقاومة الاعتيادية في المختبر، فالمقاومة الحقيقية ستسخن وقد تحترق. قلّل الجهد أو كبّر المقاومة.', 'The power is above a quarter watt, the usual rating of lab resistors, so a real resistor would overheat and may burn. Lower the voltage or raise the resistance.')}</div>`;
+        h += ivGraph(V, R);
+        h += rec.length
+            ? `<table class="lab-tbl" dir="ltr"><tr><th>#</th><th>V</th><th>R</th><th>I</th><th>V / I</th></tr>${rec.map((p, k) => `<tr><td>${k + 1}</td><td>${fmt(p.v, 'V')}</td><td>${fmt(p.r, 'Ω')}</td><td>${fmt(p.v / p.r, 'A')}</td><td>${p.v ? fmt(p.r, 'Ω') : '—'}</td></tr>`).join('')}</table>`
+            : `<p class="faint lab-hint">${T('غيّر الجهد واضغط «سجّل القراءة» عدة مرات حتى يمتلئ الجدول والرسم.', 'Change the voltage and press “Record reading” a few times to fill the table and graph.')}</p>`;
+        return h;
+    }
+    // أعلى قيمة مقرّبة للمحور، ومسافة التدريج، وعدد التدريجات
+    function nice(max) {
+        if (!(max > 0)) return [1, 0.2, 5];
+        const p = Math.pow(10, Math.floor(Math.log10(max)));
+        for (const [m, n] of [[1, 5], [2, 4], [2.5, 5], [5, 5], [10, 5]]) if (m * p >= max * 0.9999) return [m * p, m * p / n, n];
+        return [10 * p, 2 * p, 5];
+    }
+    const PALETTE = ['#22d3ee', '#a78bfa', '#fbbf24', '#34d399', '#f472b6'];
+    function ivGraph(V, R) {
+        const rec = S.ohm.rec, keep = [...new Set([...rec.map(p => p.r), R])].slice(-5);
+        const [top, step, n] = nice(Math.max(...keep.map(r => 12 / r)));
+        const mA = top < 1, k = mA ? 1000 : 1, x0 = 46, x1 = 328, y0 = 170, y1 = 22;
+        const X = v => +(x0 + v / 12 * (x1 - x0)).toFixed(1), Y = c => +(y0 - c / top * (y0 - y1)).toFixed(1);
+        let s = svgOpen(340, 200, T('رسم العلاقة بين الجهد والتيار', 'Voltage–current graph'));
+        for (let v = 0; v <= 12; v += 2) s += `<line class="gl" x1="${X(v)}" y1="${y1}" x2="${X(v)}" y2="${y0}"/>` + txt(X(v), y0 + 14, v, 'tk');
+        for (let j = 0; j <= n; j++) { const c = j * step; s += `<line class="gl" x1="${x0}" y1="${Y(c)}" x2="${x1}" y2="${Y(c)}"/>` + txt(x0 - 6, Y(c) + 3.5, sig(c * k), 'tk', 'end'); }
+        s += `<path class="ax" d="M${x0} ${y1 - 6}V${y0}H${x1 + 6}"/>` + txt(x1, y0 + 28, 'V (V)', 'tk b', 'end') + txt(x0 + 6, 12, mA ? 'I (mA)' : 'I (A)', 'tk b', 'start');
+        keep.forEach((r, c) => { s += `<line class="ln" stroke="${PALETTE[c]}" x1="${X(0)}" y1="${Y(0)}" x2="${X(12)}" y2="${Y(12 / r)}"/>`; });
+        rec.forEach(p => { const c = keep.indexOf(p.r); if (c >= 0) s += `<circle class="pt" fill="${PALETTE[c]}" cx="${X(p.v)}" cy="${Y(p.v / p.r)}" r="4.5"/>`; });
+        s += `<circle class="live" cx="${X(V)}" cy="${Y(V / R)}" r="7"/></svg>`;
+        return `<div>${s}<div class="lab-legend ltr">${keep.map((r, c) => `<span class="lg"><i style="background:${PALETTE[c]}"></i>R = ${fmt(r, 'Ω')}</span>`).join('')}</div></div>`;
+    }
+
+    // ----- التوالي والتوازي والمختلط -----
+    function spSolve(mode, V, R) {
+        const [R1, R2, R3] = R;
+        let RT, Vk, Ik;
+        if (mode === 'series') { RT = R1 + R2 + R3; const I0 = V / RT; Ik = [I0, I0, I0]; Vk = R.map(r => I0 * r); }
+        else if (mode === 'parallel') { RT = 1 / (1 / R1 + 1 / R2 + 1 / R3); Vk = [V, V, V]; Ik = R.map(r => V / r); }
+        else { const Rp = R2 * R3 / (R2 + R3), I0 = V / (R1 + Rp), Vp = I0 * Rp; RT = R1 + Rp; Vk = [I0 * R1, Vp, Vp]; Ik = [I0, Vp / R2, Vp / R3]; }
+        const I0 = V / RT;
+        return { RT, I: I0, Vk, Ik, Pk: Vk.map((v, k) => v * Ik[k]), P: V * I0 };
+    }
+    function seriesParallel(body) {
+        const st = S.sp;
+        body.innerHTML = `
+            ${segBtns('lab-mode', [['series', T('توالي', 'Series')], ['parallel', T('توازي', 'Parallel')], ['mixed', T('مختلط', 'Mixed')]], st.mode)}
+            <div class="card lab-bench" data-bench></div>
+            <div class="card lab-ctl">
+                ${slider('v', T('جهد المصدر', 'Source voltage') + ' V', 0, 24, 0.5, st.v)}
+                ${[0, 1, 2].map(k => slider('r' + k, 'R' + (k + 1), 0, RVALS.length - 1, 1, st.r[k])).join('')}
+            </div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            <div data-idea></div>`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]'), ideaEl = body.querySelector('[data-idea]');
+        const IDEAS = {
+            series: T('في التوالي يمر التيار نفسه في كل المقاومات، ويتوزع جهد المصدر عليها بنسبة قيمها، فالمقاومة الأكبر يكون عليها جهد أكبر. ومجموع الجهود يساوي جهد المصدر، وهذا قانون كيرشوف للجهد.', "In series the same current flows through every resistor, and the source voltage divides among them in proportion to their values, so the larger resistor takes the larger voltage. The voltages add up to the source voltage: Kirchhoff's voltage law."),
+            parallel: T('في التوازي يكون الجهد نفسه على كل المقاومات، ويتوزع التيار عليها، والمقاومة الأصغر يمر فيها التيار الأكبر. والتيار الداخل إلى نقطة التفرع يساوي مجموع التيارات الخارجة منها، وهذا قانون كيرشوف للتيار.', "In parallel every resistor has the same voltage, and the current splits among them; the smaller resistor carries the larger current. The current entering a junction equals the sum of the currents leaving it: Kirchhoff's current law."),
+            mixed: T('هنا R2 و R3 على التوازي، ومكافئهما على التوالي مع R1. نحسب مكافئ التوازي أولًا، ثم نجمعه مع R1 لنحصل على المقاومة الكلية.', 'Here R2 and R3 are in parallel, and their equivalent is in series with R1. Work out the parallel equivalent first, then add R1 to get the total resistance.')
+        };
+        const upd = () => {
+            const R = st.r.map(k => RVALS[k]), s = spSolve(st.mode, st.v, R);
+            out(body, 'v', fmt(st.v, 'V')); R.forEach((r, k) => out(body, 'r' + k, fmt(r, 'Ω')));
+            bench.innerHTML = spSVG(st.mode, st.v, R, s);
+            res.innerHTML = spRes(st.mode, st.v, R, s);
+            ideaEl.innerHTML = idea(IDEAS[st.mode]);
+            startFlow();
+        };
+        bindSliders(body, (k, v) => { if (k === 'v') st.v = v; else st.r[+k.slice(1)] = v; }, upd);
+        bindSeg(body.querySelector('.lab-mode'), m => { st.mode = m; upd(); });
+        upd();
+    }
+    function spSVG(mode, V, R, s) {
+        const X1 = 36, hot = k => s.Pk[k] > 0.25;
+        let g = svgOpen(340, 224, T('دائرة المقاومات', 'Resistor circuit'));
+        if (mode === 'series') {
+            const Y1 = 66, Y2 = 192, YB = 129, X2 = 304, xs = [108, 178, 248];
+            const loop = `M${X1} ${YB - 6}V${Y1}H${X2}V${Y2}H${X1}V${YB + 6}`;
+            g += W(loop) + flow('s0', loop, s.I) + battery(X1, YB);
+            xs.forEach((x, k) => { g += resistor(x, Y1, R[k], 0, { hot: hot(k), len: 50 }) + txt(x, Y1 - 30, 'R' + (k + 1), 'lb') + txt(x, Y1 - 16, fmt(R[k], 'Ω'), 'lb sm') + txt(x, Y1 + 28, fmt(s.Vk[k], 'V'), 'rd'); });
+            g += txt(X1 + 26, YB + 5, fmt(V, 'V'), 'lb big', 'start') + arrowDown(X2, YB) + txt(X2 - 10, YB + 4, 'I', 'lb', 'end') + txt(170, Y2 + 22, 'I = ' + fmt(s.I, 'A'), 'rd');
+        } else if (mode === 'parallel') {
+            const Y1 = 50, Y2 = 196, YB = 123, bx = [122, 194, 266], I23 = s.Ik[1] + s.Ik[2];
+            g += W(`M${X1} ${YB - 6}V${Y1}H${bx[2]}V${Y2}H${X1}V${YB + 6}`) + W(`M${bx[0]} ${Y1}V${Y2}M${bx[1]} ${Y1}V${Y2}`);
+            g += flow('p0', `M${X1} ${YB - 6}V${Y1}H${bx[0]}`, s.I) + flow('p1', `M${bx[0]} ${Y1}H${bx[1]}`, I23) + flow('p2', `M${bx[1]} ${Y1}H${bx[2]}`, s.Ik[2]);
+            bx.forEach((x, k) => { g += flow('pb' + k, `M${x} ${Y1}V${Y2}`, s.Ik[k]); });
+            g += flow('p3', `M${bx[2]} ${Y2}H${bx[1]}`, s.Ik[2]) + flow('p4', `M${bx[1]} ${Y2}H${bx[0]}`, I23) + flow('p5', `M${bx[0]} ${Y2}H${X1}V${YB + 6}`, s.I);
+            g += dot(bx[0], Y1) + dot(bx[1], Y1) + dot(bx[0], Y2) + dot(bx[1], Y2) + battery(X1, YB);
+            bx.forEach((x, k) => { g += resistor(x, YB, R[k], 90, { hot: hot(k), len: 46 }) + txt(x + 13, YB - 15, 'R' + (k + 1), 'lb', 'start') + txt(x + 13, YB - 1, fmt(R[k], 'Ω'), 'lb sm', 'start') + txt(x + 13, YB + 24, fmt(s.Ik[k], 'A'), 'rd', 'start'); });
+            g += txt(X1 + 26, YB + 5, fmt(V, 'V'), 'lb big', 'start') + txt(80, Y2 + 20, 'I = ' + fmt(s.I, 'A'), 'rd');
+        } else {
+            const Y1 = 50, Y2 = 196, YB = 123, xr = 108, bx = [206, 276];
+            g += W(`M${X1} ${YB - 6}V${Y1}H${bx[1]}V${Y2}H${X1}V${YB + 6}`) + W(`M${bx[0]} ${Y1}V${Y2}`);
+            g += flow('m0', `M${X1} ${YB - 6}V${Y1}H${bx[0]}`, s.I) + flow('m1', `M${bx[0]} ${Y1}H${bx[1]}`, s.Ik[2]) + flow('mb1', `M${bx[0]} ${Y1}V${Y2}`, s.Ik[1]) +
+                flow('mb2', `M${bx[1]} ${Y1}V${Y2}`, s.Ik[2]) + flow('m2', `M${bx[1]} ${Y2}H${bx[0]}`, s.Ik[2]) + flow('m3', `M${bx[0]} ${Y2}H${X1}V${YB + 6}`, s.I);
+            g += dot(bx[0], Y1) + dot(bx[0], Y2) + battery(X1, YB);
+            g += resistor(xr, Y1, R[0], 0, { hot: hot(0), len: 50 }) + txt(xr, Y1 - 16, 'R1 = ' + fmt(R[0], 'Ω'), 'lb') + txt(xr, Y1 + 28, fmt(s.Vk[0], 'V'), 'rd');
+            bx.forEach((x, k) => { g += resistor(x, YB, R[k + 1], 90, { hot: hot(k + 1), len: 46 }) + txt(x + 13, YB - 15, 'R' + (k + 2), 'lb', 'start') + txt(x + 13, YB - 1, fmt(R[k + 1], 'Ω'), 'lb sm', 'start') + txt(x + 13, YB + 24, fmt(s.Ik[k + 1], 'A'), 'rd', 'start'); });
+            g += txt(X1 + 26, YB + 5, fmt(V, 'V'), 'lb big', 'start') + txt(150, Y2 + 20, 'I = ' + fmt(s.I, 'A'), 'rd');
+        }
+        return g + '</svg>';
+    }
+    function spRes(mode, V, R, s) {
+        const ok = `<span class="badge ok">${T('صحيح', 'checks')}</span>`;
+        const u = s.I >= 1 ? ['A', 1] : ['mA', 1000], ia = x => sig(x * u[1]);
+        const sum = a => a.map(x => sig(x)).join(' + ');
+        let eq;
+        if (mode === 'series') eq = `<div class="lab-eq ltr">R<sub>T</sub> = R1 + R2 + R3 = ${sum(R)} = <b>${fmt(s.RT, 'Ω')}</b></div>
+            <div class="lab-eq ltr">I = V / R<sub>T</sub> = <b>${fmt(s.I, 'A')}</b></div>
+            <div class="lab-eq ltr">V1 + V2 + V3 = ${sum(s.Vk)} = ${sig(s.Vk[0] + s.Vk[1] + s.Vk[2])} V = V ${ok}</div>`;
+        else if (mode === 'parallel') eq = `<div class="lab-eq ltr">1 / R<sub>T</sub> = 1/R1 + 1/R2 + 1/R3 → R<sub>T</sub> = <b>${fmt(s.RT, 'Ω')}</b></div>
+            <div class="lab-eq ltr">I = V / R<sub>T</sub> = <b>${fmt(s.I, 'A')}</b></div>
+            <div class="lab-eq ltr">I1 + I2 + I3 = ${s.Ik.map(ia).join(' + ')} = ${ia(s.Ik[0] + s.Ik[1] + s.Ik[2])} ${u[0]} = I ${ok}</div>`;
+        else eq = `<div class="lab-eq ltr">R<sub>T</sub> = R1 + (R2 ∥ R3) = ${sig(R[0])} + ${sig(s.RT - R[0])} = <b>${fmt(s.RT, 'Ω')}</b></div>
+            <div class="lab-eq ltr">I = I1 = I2 + I3 = ${ia(s.Ik[1])} + ${ia(s.Ik[2])} = ${ia(s.Ik[1] + s.Ik[2])} ${u[0]} ${ok}</div>
+            <div class="lab-eq ltr">V = V1 + V2 = ${sig(s.Vk[0])} + ${sig(s.Vk[1])} = ${sig(s.Vk[0] + s.Vk[1])} V ${ok}</div>`;
+        const rows = [0, 1, 2].map(k => `<tr><th>R${k + 1}</th><td>${fmt(R[k], 'Ω')}</td><td>${fmt(s.Vk[k], 'V')}</td><td>${fmt(s.Ik[k], 'A')}</td><td>${fmt(s.Pk[k], 'W')}</td></tr>`).join('');
+        const hot = s.Pk.some(p => p > 0.25) ? `<div class="note lab-note">${T('إحدى المقاومات قدرتها أكبر من ربع واط (ملوّنة بالأحمر في الرسم)، وفي المختبر الحقيقي ستسخن.', 'A resistor dissipates more than a quarter watt (red in the drawing); a real one would overheat.')}</div>` : '';
+        return eq + hot + `<table class="lab-tbl" dir="ltr"><tr><th></th><th>R</th><th>V</th><th>I</th><th>P</th></tr>${rows}<tr class="tot"><th>${T('الكلي', 'Total')}</th><td>${fmt(s.RT, 'Ω')}</td><td>${fmt(V, 'V')}</td><td>${fmt(s.I, 'A')}</td><td>${fmt(s.P, 'W')}</td></tr></table>`;
+    }
+
+    // ----- النجمة والمثلث (بنفس تسمية المحاضرة الثانية: Ra مقابل R1، Rb مقابل R2، Rc مقابل R3) -----
+    const toStar = ([Ra, Rb, Rc]) => { const s = Ra + Rb + Rc; return [Rb * Rc / s, Ra * Rc / s, Ra * Rb / s]; };
+    const toDelta = ([R1, R2, R3]) => { const p = R1 * R2 + R2 * R3 + R3 * R1; return [p / R1, p / R2, p / R3]; };
+    function starDelta(body) {
+        const st = S.yd;
+        body.innerHTML = `
+            ${segBtns('lab-mode', [['d2y', T('من المثلث إلى النجمة', 'Delta to star')], ['y2d', T('من النجمة إلى المثلث', 'Star to delta')]], st.dir)}
+            <div class="card lab-bench" data-bench></div>
+            <div class="card lab-ctl" data-ctl></div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            ${idea(T('عندما لا تكون المقاومات على التوالي ولا على التوازي (مثل دائرة القنطرة)، نحوّل جزءًا من الدائرة من شكل المثلث Δ إلى النجمة Y أو بالعكس ثم نكمل الحل. الشبكتان متكافئتان: المقاومة بين أي طرفين هي نفسها في الاثنتين، كما يظهر في جدول التحقق.',
+                'When resistors are neither in series nor in parallel (like a bridge circuit), convert part of the circuit from a delta Δ to a star Y or back, then carry on. The two networks are equivalent: the resistance between any two terminals is the same in both, as the check table shows.'))}`;
+        const bench = body.querySelector('[data-bench]'), ctl = body.querySelector('[data-ctl]'), res = body.querySelector('[data-res]');
+        const upd = () => {
+            const d2y = st.dir === 'd2y';
+            const D = d2y ? st.d.map(k => RVALS[k]) : toDelta(st.y.map(k => RVALS[k]));
+            const Y = d2y ? toStar(D) : st.y.map(k => RVALS[k]);
+            (d2y ? D : Y).forEach((r, k) => out(ctl, 'x' + k, fmt(r, 'Ω')));
+            bench.innerHTML = ydSVG(D, Y, d2y);
+            res.innerHTML = ydRes(D, Y, d2y);
+        };
+        const controls = () => {
+            const d2y = st.dir === 'd2y', arr = d2y ? st.d : st.y;
+            ctl.innerHTML = (d2y ? ['Ra', 'Rb', 'Rc'] : ['R1', 'R2', 'R3']).map((n, k) => slider('x' + k, n, 0, RVALS.length - 1, 1, arr[k])).join('');
+            bindSliders(ctl, (k, v) => { arr[+k.slice(1)] = v; }, upd);
+        };
+        bindSeg(body.querySelector('.lab-mode'), m => { st.dir = m; controls(); upd(); });
+        controls(); upd();
+    }
+    function ydSVG(D, Y, fromDelta) {
+        const dn = [[70, 46], [170, 46], [120, 156]], yn = [[230, 46], [330, 46], [280, 156]], O = [280, 92];
+        const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+        const edge = (a, b, r, plain) => `<line class="w" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` + resistor((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, r, ang(a, b), { len: 34, plain });
+        const lab = (x, y, name, r, anchor) => txt(x, y, name, 'lb', anchor) + txt(x, y + 13, fmt(r, 'Ω'), 'lb sm', anchor);
+        const term = (p, n, dx, dy) => `<circle class="term" cx="${p[0]}" cy="${p[1]}" r="4.5"/>` + txt(p[0] + dx, p[1] + dy, n, 'tk b');
+        let g = svgOpen(360, 196, T('شبكتا المثلث والنجمة', 'Delta and star networks'));
+        // المثلث: Rc بين 1 و2، Rb بين 1 و3، Ra بين 2 و3
+        g += `<g class="${fromDelta ? 'src' : 'dst'}">` + edge(dn[0], dn[1], D[2], !fromDelta) + edge(dn[0], dn[2], D[1], !fromDelta) + edge(dn[1], dn[2], D[0], !fromDelta) + '</g>';
+        // النجمة: R1 من 1 للمركز، R2 من 2، R3 من 3
+        g += `<g class="${fromDelta ? 'dst' : 'src'}">` + edge(yn[0], O, Y[0], fromDelta) + edge(yn[1], O, Y[1], fromDelta) + edge(O, yn[2], Y[2], fromDelta) + dot(O[0], O[1]) + '</g>';
+        g += term(dn[0], '1', -12, 4) + term(dn[1], '2', 12, 4) + term(dn[2], '3', 0, 20) + term(yn[0], '1', -12, 4) + term(yn[1], '2', 12, 4) + term(yn[2], '3', 0, 20);
+        g += lab(120, 17, 'Rc', D[2]) + lab(84, 100, 'Rb', D[1], 'end') + lab(156, 100, 'Ra', D[0], 'start');
+        g += lab(250, 96, 'R1', Y[0], 'end') + lab(312, 96, 'R2', Y[1], 'start') + lab(292, 128, 'R3', Y[2], 'start');
+        g += txt(120, 190, 'Δ', 'lb big') + txt(280, 190, 'Y', 'lb big');
+        g += `<path class="arr2" d="M184 150H216M210 145L216 150L210 155M190 145L184 150L190 155"/>`;
+        return g + '</svg>';
+    }
+    function ydRes(D, Y, fromDelta) {
+        const [Ra, Rb, Rc] = D, [R1, R2, R3] = Y, s = Ra + Rb + Rc, p = R1 * R2 + R2 * R3 + R3 * R1;
+        const ok = `<span class="badge ok">${T('متساوية', 'equal')}</span>`;
+        const eqs = fromDelta ? [
+            `R1 = (Rb × Rc) / (Ra + Rb + Rc) = (${sig(Rb)} × ${sig(Rc)}) / ${sig(s)} = <b>${fmt(R1, 'Ω')}</b>`,
+            `R2 = (Ra × Rc) / (Ra + Rb + Rc) = (${sig(Ra)} × ${sig(Rc)}) / ${sig(s)} = <b>${fmt(R2, 'Ω')}</b>`,
+            `R3 = (Ra × Rb) / (Ra + Rb + Rc) = (${sig(Ra)} × ${sig(Rb)}) / ${sig(s)} = <b>${fmt(R3, 'Ω')}</b>`
+        ] : [
+            `R1R2 + R2R3 + R3R1 = ${sig(p, 4)} Ω²`,
+            `Ra = (R1R2 + R2R3 + R3R1) / R1 = <b>${fmt(Ra, 'Ω')}</b>`,
+            `Rb = (R1R2 + R2R3 + R3R1) / R2 = <b>${fmt(Rb, 'Ω')}</b>`,
+            `Rc = (R1R2 + R2R3 + R3R1) / R3 = <b>${fmt(Rc, 'Ω')}</b>`
+        ];
+        const par = (a, b) => a * b / (a + b);
+        const pairs = [['1 – 2', par(Rc, Ra + Rb), R1 + R2], ['1 – 3', par(Rb, Ra + Rc), R1 + R3], ['2 – 3', par(Ra, Rb + Rc), R2 + R3]];
+        const src = fromDelta ? D : Y, bal = src[0] === src[1] && src[1] === src[2];
+        return eqs.map(e => `<div class="lab-eq ltr">${e}</div>`).join('') +
+            (bal ? `<div class="note lab-note">${T('الشبكة متوازنة (المقاومات الثلاث متساوية)، لذلك', 'The network is balanced (all three equal), so')} <span class="ltr">R<sub>Y</sub> = R<sub>Δ</sub> / 3</span></div>` : '') +
+            `<h4 class="lab-h">${T('التحقق: المقاومة بين كل طرفين', 'Check: resistance between each pair of terminals')}</h4>
+            <table class="lab-tbl" dir="ltr"><tr><th>${T('الطرفان', 'Terminals')}</th><th>Δ</th><th>Y</th><th></th></tr>${pairs.map(([n, a, b]) => `<tr><td>${n}</td><td>${fmt(a, 'Ω')}</td><td>${fmt(b, 'Ω')}</td><td>${ok}</td></tr>`).join('')}</table>
+            <p class="faint lab-hint ltr">Δ: R<sub>12</sub> = Rc ∥ (Ra + Rb) &nbsp; · &nbsp; Y: R<sub>12</sub> = R1 + R2</p>`;
+    }
+
+    // ===================================================================== البوابات المنطقية
+    const QUAD = ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'];   // 7400 و 7408 و 7432 و 7486
+    const GATES = {
+        AND: { ic: '7408', pins: QUAD, f: (a, b) => a & b, ex: 'Y = A · B', d: T('المخرج 1 فقط عندما يكون المدخلان كلاهما 1.', 'The output is 1 only when both inputs are 1.') },
+        OR: { ic: '7432', pins: QUAD, f: (a, b) => a | b, ex: 'Y = A + B', d: T('المخرج 1 عندما يكون أحد المدخلين على الأقل 1.', 'The output is 1 when at least one input is 1.') },
+        NOT: { ic: '7404', pins: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'], f: a => 1 - a, ex: 'Y = ' + ov('A'), d: T('تعكس المدخل: 1 يصبح 0، و0 يصبح 1.', 'Inverts the input: 1 becomes 0 and 0 becomes 1.') },
+        NAND: { ic: '7400', pins: QUAD, f: (a, b) => 1 - (a & b), ex: 'Y = ' + ov('A · B'), d: T('عكس AND: المخرج 0 فقط عندما يكون المدخلان 1. تسمى بوابة عامة لأن أي دائرة منطقية يمكن بناؤها منها وحدها.', 'The inverse of AND: the output is 0 only when both inputs are 1. It is a universal gate: any logic circuit can be built from NAND alone.') },
+        NOR: { ic: '7402', pins: ['1Y', '1A', '1B', '2Y', '2A', '2B', 'GND', '3A', '3B', '3Y', '4A', '4B', '4Y', 'VCC'], f: (a, b) => 1 - (a | b), ex: 'Y = ' + ov('A + B'), d: T('عكس OR: المخرج 1 فقط عندما يكون المدخلان 0. وهي أيضًا بوابة عامة.', 'The inverse of OR: the output is 1 only when both inputs are 0. It is also a universal gate.') },
+        XOR: { ic: '7486', pins: QUAD, f: (a, b) => a ^ b, ex: 'Y = A <span class="xo">⊕</span> B', d: T('المخرج 1 عندما يختلف المدخلان، وهي أساس دائرة الجمع.', 'The output is 1 when the inputs differ; it is the heart of the adder.') },
+        XNOR: { ic: '74266', pins: ['1A', '1B', '1Y', '2Y', '2A', '2B', 'GND', '3A', '3B', '3Y', '4Y', '4A', '4B', 'VCC'], f: (a, b) => 1 - (a ^ b), ex: 'Y = ' + ov('A <span class="xo">⊕</span> B'), d: T('المخرج 1 عندما يتساوى المدخلان، لذلك تستخدم للمقارنة.', 'The output is 1 when the inputs are equal, so it is used for comparison.') }
+    };
+    const icName = G => '74LS' + G.ic.slice(2);
+    function gatesPage(view) {
+        subPage(view, 'gate', Object.keys(GATES).map(g => [g, g]), gatesBody, true);
+    }
+    function gatesBody(body, t) {
+        const st = S.g, G = GATES[t];
+        body.innerHTML = `
+            <div class="card lab-bench" data-bench></div>
+            <div class="lab-2col">
+                <div class="card lab-res">
+                    <div class="lab-eq ltr big">${G.ex}</div>
+                    <p class="lab-desc">${G.d}</p>
+                    <div data-tt></div>
+                </div>
+                <div class="card lab-res">
+                    <h4 class="lab-h">${I('cpu')} ${T('الدائرة المتكاملة', 'The chip')} <span class="ltr">${icName(G)}</span></h4>
+                    ${dipSVG(G)}
+                    <p class="lab-desc">${wiring(t)}</p>
+                </div>
+            </div>
+            <div class="section-title"><h3>${I('trophy')} ${T('تحدَّ نفسك', 'Challenge yourself')}</h3></div>
+            <div class="card lab-q" data-quiz></div>`;
+        const bench = body.querySelector('[data-bench]'), tt = body.querySelector('[data-tt]'), qz = body.querySelector('[data-quiz]');
+        const one = t === 'NOT';
+        const upd = () => {
+            bench.innerHTML = gateSVG(t, st.a, st.b);
+            tt.innerHTML = ttHTML(one ? ['A'] : ['A', 'B'], ['Y'], r => [G.f(r[0], r[1])], one ? [st.a] : [st.a, st.b]);
+        };
+        bindSwitches(bench, id => { st[id] ^= 1; upd(); });
+        bindRows(tt, r => { st.a = r[0]; if (r.length > 1) st.b = r[1]; upd(); });
+        qz.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            const q = st.q;
+            if (b.hasAttribute('data-ans') && q.ans == null) { q.ans = +b.getAttribute('data-ans'); st.score[1]++; if (q.ans === GATES[q.t].f(q.a, q.b)) st.score[0]++; }
+            if (b.getAttribute('data-act') === 'next') st.q = newQ();
+            qz.innerHTML = quizHTML();
+        });
+        upd();
+        qz.innerHTML = quizHTML();
+    }
+    function gateSVG(t, a, b) {
+        const one = t === 'NOT', G = gate(t, 150, 45, 60, 60), y = GATES[t].f(a, b);
+        let s = svgOpen(340, 152, T(`بوابة ${t}`, `${t} gate`));
+        if (one) s += W(`M61 75H${G.ins[0][0]}`, a);
+        else s += W(`M61 45H110V60H${G.ins[0][0]}`, a) + W(`M61 105H110V90H${G.ins[1][0]}`, b);
+        s += W(`M${G.out[0]} 75H289`, y) + G.svg + led(300, 75, y, 'Y');
+        s += one ? sw('a', 44, 75, a, 'A') : sw('a', 44, 45, a, 'A') + sw('b', 44, 105, b, 'B');
+        s += txt(178, 130, t, 'lb') + txt(178, 145, icName(GATES[t]), 'lb sm');
+        return s + '</svg>';
+    }
+    // الدائرة المتكاملة من فوق: الأرجل 1–7 تحت من اليسار، و8–14 فوق من اليمين (الحز على اليسار)
+    function dipSVG(G) {
+        let s = svgOpen(340, 134, 'IC ' + icName(G));
+        s += '<rect class="dip-body" x="40" y="34" width="260" height="64" rx="6"/><path class="dip-notch" d="M40 56A10 10 0 0 1 40 76Z"/><circle class="dip-dot" cx="58" cy="84" r="3.5"/>';
+        s += txt(176, 71, icName(G), 'dip-name');
+        G.pins.forEach((lab, k) => {
+            const bottom = k < 7, x = (64 + (bottom ? k : 13 - k) * 35.3).toFixed(1);
+            const cls = lab === 'VCC' ? 'vcc' : lab === 'GND' ? 'gnd' : lab[0] === '1' ? 'use' : '';
+            s += `<rect class="dip-pin${cls ? ' ' + cls : ''}" x="${(+x - 5).toFixed(1)}" y="${bottom ? 98 : 22}" width="10" height="12" rx="1.5"/>`;
+            s += txt(x, bottom ? 93 : 45, k + 1, 'dip-num') + txt(x, bottom ? 125 : 15, lab, 'dip-lab' + (cls ? ' ' + cls : ''));
+        });
+        return s + '</svg>';
+    }
+    function wiring(t) {
+        const p = GATES[t].pins, n = l => p.indexOf(l) + 1;
+        const ins = t === 'NOT' ? T(`المدخل على الرجل ${n('1A')}`, `the input on pin ${n('1A')}`) : T(`المدخلان على الرجلين ${n('1A')} و${n('1B')}`, `the inputs on pins ${n('1A')} and ${n('1B')}`);
+        let s = T(`وصّل الرجل 14 (VCC) بـ <span class="ltr">+5 V</span> والرجل 7 (GND) بالأرضي. للبوابة الأولى: ${ins}، والمخرج من الرجل ${n('1Y')} إلى LED عبر مقاومة <span class="ltr">330 Ω</span>.`,
+            `Connect pin 14 (VCC) to +5 V and pin 7 (GND) to ground. For the first gate: ${ins}, and the output from pin ${n('1Y')} to an LED through a 330 Ω resistor.`);
+        if (t === 'XNOR') s += ' ' + T('مخارج 74LS266 من نوع المجمّع المفتوح (open collector)، فتحتاج مقاومة سحب (pull-up) بحدود <span class="ltr">1 kΩ</span> إلى <span class="ltr">+5 V</span>.', 'The 74LS266 has open-collector outputs, so add a pull-up resistor of about 1 kΩ to +5 V.');
+        return s;
+    }
+    function newQ() {
+        const ks = Object.keys(GATES), t = ks[Math.floor(Math.random() * ks.length)];
+        return { t, a: Math.random() < 0.5 ? 1 : 0, b: Math.random() < 0.5 ? 1 : 0, ans: null };
+    }
+    function quizHTML() {
+        const st = S.g, q = st.q || (st.q = newQ()), y = GATES[q.t].f(q.a, q.b), done = q.ans != null;
+        const cls = v => (!done ? 'ghost' : v === y ? 'ok' : v === q.ans ? 'bad' : 'ghost');
+        return `<p class="faint lab-hint">${T('ما مخرج هذه البوابة؟', 'What is the output of this gate?')}</p>
+            <div class="lab-q-p ltr"><b>${q.t}</b> &nbsp; A = ${q.a}${q.t === 'NOT' ? '' : `, B = ${q.b}`} &nbsp;→&nbsp; Y = ${done ? y : '?'}</div>
+            <div class="btns">${[0, 1].map(v => `<button class="btn ${cls(v)}" data-ans="${v}"${done ? ' disabled' : ''}>${v}</button>`).join('')}${done ? `<button class="btn sm" data-act="next">${T('سؤال جديد', 'Next question')}</button>` : ''}</div>
+            ${done ? `<p class="msg ${q.ans === y ? 'ok' : 'bad'}">${q.ans === y ? T('صحيح!', 'Correct!') : T(`خطأ، الجواب ${y}`, `Not quite, the answer is ${y}`)}</p>` : ''}
+            <p class="faint lab-hint">${T(`النتيجة: ${st.score[0]} من ${st.score[1]}`, `Score: ${st.score[0]} of ${st.score[1]}`)}</p>`;
+    }
+
+    // ===================================================================== المحاكاة الرقمية
+    function digitalPage(view) {
+        subPage(view, 'digital', [['half', T('نصف الجامع', 'Half adder')], ['full', T('الجامع الكامل', 'Full adder')], ['mux', T('المختار 4 إلى 1', '4-to-1 MUX')],
+            ['bcd', T('عارض الأرقام', '7-segment')], ['ff', T('القلابات', 'Flip-flops')], ['cnt', T('العداد', 'Counter')]],
+            (body, x) => ({ half: halfAdder, full: fullAdder, mux: muxExp, bcd: sevenSeg, ff: flipFlop, cnt: counter })[x](body));
+    }
+    // تجربة منطقية: رسم بمفاتيح، ونتائج فيها جدول حقيقة يُضغط
+    function logicExp(body, o) {
+        body.innerHTML = `<div class="card lab-bench" data-bench></div>${results()}<div class="card lab-res" data-res></div>${idea(o.idea)}`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]');
+        const upd = () => { bench.innerHTML = o.svg(); res.innerHTML = o.res(); };
+        bindSwitches(bench, id => { o.toggle(id); upd(); });
+        bindRows(res, r => { o.row(r); upd(); });
+        upd();
+    }
+    // ----- نصف الجامع -----
+    function halfAdder(body) {
+        const st = S.half;
+        logicExp(body, {
+            idea: T('نصف الجامع يجمع بتين: المجموع <span class="ltr">S = A <span class="xo">⊕</span> B</span> من بوابة XOR، والحمل <span class="ltr">C = A · B</span> من بوابة AND. عندما يكون <span class="ltr">A = B = 1</span> يكون الناتج 2، وهو 10 بالثنائي، فيظهر 0 في S و1 في الحمل. في المختبر نبنيه بالدائرتين 7486 و7408.',
+                'A half adder adds two bits: the sum S = A <span class="xo">⊕</span> B from an XOR gate and the carry C = A · B from an AND gate. When A = B = 1 the result is 2, which is 10 in binary, so S shows 0 and the carry shows 1. In the lab it is built with the 7486 and 7408 chips.'),
+            svg: () => halfSVG(st.A, st.B),
+            res: () => {
+                const s = st.A ^ st.B, c = st.A & st.B;
+                return `<div class="lab-eq ltr">S = A <span class="xo">⊕</span> B = <b>${s}</b> &nbsp;·&nbsp; C = A · B = <b>${c}</b></div>
+                    <div class="lab-eq ltr">${st.A} + ${st.B} = ${st.A + st.B} = (${c}${s})<sub>2</sub></div>` + ttHTML(['A', 'B'], ['C', 'S'], r => [r[0] & r[1], r[0] ^ r[1]], [st.A, st.B]);
+            },
+            toggle: id => { st[id] ^= 1; },
+            row: r => { st.A = r[0]; st.B = r[1]; }
+        });
+    }
+    function halfSVG(A, B) {
+        const s = A ^ B, c = A & B, X = gate('XOR', 150, 40, 50, 40), N = gate('AND', 150, 120, 50, 40);
+        let g = svgOpen(340, 186, T('نصف الجامع', 'Half adder'));
+        g += W(`M61 50H${X.ins[0][0]}`, A) + W(`M110 50V130H124A6 6 0 0 1 136 130H${N.ins[0][0]}`, A);   // قفزة فوق سلك B
+        g += W(`M61 150H${N.ins[1][0]}`, B) + W(`M130 150V70H${X.ins[1][0]}`, B) + dot(110, 50, A) + dot(130, 150, B);
+        g += W(`M${X.out[0]} 60H289`, s) + W(`M${N.out[0]} 140H289`, c) + X.svg + N.svg;
+        g += sw('A', 44, 50, A, 'A') + sw('B', 44, 150, B, 'B') + led(300, 60, s, 'S') + led(300, 140, c, 'C');
+        g += txt(175, 100, 'XOR', 'lb xs') + txt(175, 180, 'AND', 'lb xs');
+        return g + '</svg>';
+    }
+    // ----- الجامع الكامل -----
+    function fullAdder(body) {
+        const st = S.full;
+        logicExp(body, {
+            idea: T('الجامع الكامل يجمع ثلاثة بتات: A و B والحمل الداخل Cin القادم من المرتبة السابقة. يتكون من نصفي جامع وبوابة OR. وبربط أربعة منه نحصل على جامع لعددين من أربعة بتات مثل الدائرة 7483.',
+                'A full adder adds three bits: A, B and the carry-in Cin from the previous stage. It is made of two half adders and an OR gate. Chain four of them and you get a 4-bit adder like the 7483 chip.'),
+            svg: () => fullSVG(st.A, st.B, st.Ci),
+            res: () => {
+                const p = st.A ^ st.B, s = p ^ st.Ci, co = (st.A & st.B) | (p & st.Ci), n = st.A + st.B + st.Ci;
+                return `<div class="lab-eq ltr">S = A <span class="xo">⊕</span> B <span class="xo">⊕</span> C<sub>in</sub> = <b>${s}</b></div>
+                    <div class="lab-eq ltr">C<sub>out</sub> = A · B + C<sub>in</sub> · (A <span class="xo">⊕</span> B) = <b>${co}</b></div>
+                    <div class="lab-eq ltr">${st.A} + ${st.B} + ${st.Ci} = ${n} = (${co}${s})<sub>2</sub></div>` +
+                    ttHTML(['A', 'B', 'Cin'], ['Cout', 'S'], r => { const q = r[0] ^ r[1]; return [(r[0] & r[1]) | (q & r[2]), q ^ r[2]]; }, [st.A, st.B, st.Ci]);
+            },
+            toggle: id => { st[id] ^= 1; },
+            row: r => { st.A = r[0]; st.B = r[1]; st.Ci = r[2]; }
+        });
+    }
+    function fullSVG(A, B, Ci) {
+        const P = A ^ B, s = P ^ Ci, G1 = A & B, G2 = P & Ci, Co = G1 | G2;
+        const X1 = gate('XOR', 140, 80, 50, 40), A1 = gate('AND', 140, 160, 50, 40), X2 = gate('XOR', 245, 40, 50, 40), A2 = gate('AND', 245, 110, 50, 40), O = gate('OR', 305, 150, 50, 40);
+        let g = svgOpen(400, 214, T('الجامع الكامل', 'Full adder'));
+        g += W(`M61 30H225V120H${A2.ins[0][0]}`, Ci) + W(`M225 50H${X2.ins[0][0]}`, Ci) + dot(225, 50, Ci);
+        g += W(`M61 90H${X1.ins[0][0]}`, A) + W(`M125 90V170H${A1.ins[0][0]}`, A) + dot(125, 90, A);
+        g += W(`M61 140H110V110H119A6 6 0 0 1 131 110H${X1.ins[1][0]}`, B) + W(`M110 140V190H${A1.ins[1][0]}`, B) + dot(110, 140, B);
+        g += W(`M${X1.out[0]} 100H210V70H219A6 6 0 0 1 231 70H${X2.ins[1][0]}`, P) + W(`M210 100V140H${A2.ins[1][0]}`, P) + dot(210, 100, P);
+        g += W(`M${A2.out[0]} 130H300V160H${O.ins[0][0]}`, G2) + W(`M${A1.out[0]} 180H${O.ins[1][0]}`, G1);
+        g += W(`M${X2.out[0]} 60H369`, s) + W(`M${O.out[0]} 170H369`, Co);
+        g += X1.svg + A1.svg + X2.svg + A2.svg + O.svg;
+        g += sw('Ci', 44, 30, Ci, 'Cin') + sw('A', 44, 90, A, 'A') + sw('B', 44, 140, B, 'B') + led(380, 60, s, 'S') + led(380, 170, Co, 'Cout');
+        return g + '</svg>';
+    }
+    // ----- المختار 4 إلى 1 -----
+    function muxExp(body) {
+        const st = S.mux;
+        logicExp(body, {
+            idea: T('المختار (Multiplexer) يمرر مدخلًا واحدًا من عدة مداخل إلى المخرج، وخطوط الاختيار تحدد أيّها. بخطّي اختيار نختار من أربعة مداخل لأن <span class="ltr">2² = 4</span>. الدائرة المتكاملة 74153 فيها مختاران من هذا النوع.',
+                'A multiplexer passes one of several inputs to the output, and the select lines decide which. Two select lines choose among four inputs because 2² = 4. The 74153 chip contains two of these.'),
+            svg: () => muxSVG(st),
+            res: () => {
+                const sel = st.S1 * 2 + st.S0;
+                return `<div class="lab-eq ltr">S1 S0 = ${st.S1}${st.S0} → Y = D${sel} = <b>${st.D[sel]}</b></div>
+                    <div class="lab-eq ltr sm">Y = ${ov('S1')}·${ov('S0')}·D0 + ${ov('S1')}·S0·D1 + S1·${ov('S0')}·D2 + S1·S0·D3</div>
+                    <table class="lab-tbl tt" dir="ltr"><tr><th>S1</th><th>S0</th><th class="sep">Y</th><th></th></tr>${[0, 1, 2, 3].map(k => `<tr data-row="${k >> 1}${k & 1}"${k === sel ? ' class="on"' : ''}><td>${k >> 1}</td><td>${k & 1}</td><td class="sep">D${k}</td><td>${st.D[k]}</td></tr>`).join('')}</table>`;
+            },
+            toggle: id => { if (id[0] === 'd') st.D[+id[1]] ^= 1; else if (id === 's1') st.S1 ^= 1; else st.S0 ^= 1; },
+            row: r => { st.S1 = r[0]; st.S0 = r[1]; }
+        });
+    }
+    function muxSVG(st) {
+        const sel = st.S1 * 2 + st.S0, y = st.D[sel], ys = [40, 80, 120, 160];
+        const edge = x => +(178 - (x - 150) * 0.375).toFixed(2);   // الحافة السفلى للمختار
+        let g = svgOpen(340, 236, T('المختار 4 إلى 1', '4-to-1 multiplexer'));
+        ys.forEach((yy, k) => { g += W(`M61 ${yy}H150`, st.D[k]); });
+        g += W(`M160 206V${edge(160)}`, st.S1) + W(`M250 206V196H205V${edge(205)}`, st.S0);
+        g += '<path class="g blk" d="M150 22L230 52V148L150 178Z"/>' + txt(200, 32, 'MUX', 'lb xs');
+        g += W(`M158 ${ys[sel]}L222 100`, y) + dot(158, ys[sel], y) + dot(222, 100, y);
+        g += W('M230 100H289', y) + led(300, 100, y, 'Y');
+        ys.forEach((yy, k) => { g += sw('d' + k, 44, yy, st.D[k], 'D' + k); });
+        g += sw('s1', 160, 215, st.S1, 'S1') + sw('s0', 250, 215, st.S0, 'S0');
+        return g + '</svg>';
+    }
+    // ----- عارض الأرقام (BCD إلى سبع قطع) -----
+    function sevenSeg(body) {
+        const b = S.bcd;
+        logicExp(body, {
+            idea: T('كل رقم عشري يُكتب بأربعة بتات (BCD)، والمفكك يحولها إلى سبع إشارات تضيء القطع a إلى g. في المختبر تستخدم الدائرة 7447 مع العارض ذي الأنود المشترك، أو 7448 مع العارض ذي الكاثود المشترك.',
+                'Each decimal digit is written as four bits (BCD), and the decoder turns them into seven signals that light segments a to g. In the lab the 7447 drives a common-anode display and the 7448 a common-cathode one.'),
+            svg: () => bcdSVG(b),
+            res: () => {
+                const v = b[0] * 8 + b[1] * 4 + b[2] * 2 + b[3];
+                let h = `<div class="lab-eq ltr">DCBA = ${b.join('')} = 8·${b[0]} + 4·${b[1]} + 2·${b[2]} + 1·${b[3]} = <b>${v}</b></div>`;
+                if (v > 9) h += `<div class="note lab-note">${T(`القيمة ${v} ليست رقمًا عشريًا، فترميز BCD يقبل من 0 إلى 9 فقط، لذلك يبقى العارض مطفأ هنا.`, `${v} is not a decimal digit: BCD only covers 0 to 9, so the display stays dark here.`)}</div>`;
+                h += `<table class="lab-tbl tt sm" dir="ltr"><tr class="grp"><th colspan="4">${T('المداخل', 'Inputs')}</th><th class="sep" colspan="7">${T('المخارج', 'Outputs')}</th><th></th></tr>
+                    <tr><th>D</th><th>C</th><th>B</th><th>A</th>${'abcdefg'.split('').map((g, k) => `<th${k ? '' : ' class="sep"'}>${g}</th>`).join('')}<th></th></tr>`;
+                for (let n = 0; n < 10; n++) h += `<tr data-row="${bin(n, 4)}"${n === v ? ' class="on"' : ''}>${bin(n, 4).split('').map(x => `<td>${x}</td>`).join('')}${'abcdefg'.split('').map((g, k) => `<td${k ? '' : ' class="sep"'}>${SEG7[n].includes(g) ? 1 : 0}</td>`).join('')}<td><b>${n}</b></td></tr>`;
+                return h + '</table>';
+            },
+            toggle: id => { b[+id[1]] ^= 1; },
+            row: r => { r.forEach((v, k) => { b[k] = v; }); }
+        });
+    }
+    function bcdSVG(b) {
+        const v = b[0] * 8 + b[1] * 4 + b[2] * 2 + b[3], segs = v < 10 ? SEG7[v] : '';
+        const ys = [36, 76, 116, 156], names = ['D', 'C', 'B', 'A'], wts = [8, 4, 2, 1];
+        let g = svgOpen(340, 196, T('مفكك BCD إلى العارض السباعي', 'BCD to 7-segment decoder'));
+        ys.forEach((y, k) => { g += W(`M61 ${y}H112`, b[k]) + sw('b' + k, 44, y, b[k], names[k]) + txt(14, y + 21, '(' + wts[k] + ')', 'lb xs'); });
+        g += '<rect class="g blk" x="112" y="18" width="76" height="160" rx="8"/>' + txt(146, 94, 'BCD', 'lb') + txt(146, 110, '7-SEG', 'lb xs');
+        'abcdefg'.split('').forEach((s, k) => { const y = 30 + k * 22; g += txt(182, y + 4, s, 'lb xs', 'end') + W(`M188 ${y}H214`, segs.includes(s)); });
+        g += '<rect class="seg7-box" x="214" y="12" width="112" height="172" rx="12"/>' + digitSVG(240, 28, 64, 140, 13, segs);
+        return g + '</svg>';
+    }
+    // ----- القلابات -----
+    const FF = {
+        SR: { ins: ['S', 'R'], next: (i, q) => (i.S && i.R ? q : i.S ? 1 : i.R ? 0 : q), rows: [['00', 'Q', T('لا تغيير', 'no change')], ['01', '0', T('تصفير', 'reset')], ['10', '1', T('ضبط', 'set')], ['11', '?', T('غير مسموح', 'not allowed')]],
+            idea: T('القلاب SR يحفظ بتًا واحدًا: S تجعل <span class="ltr">Q = 1</span> و R تجعل <span class="ltr">Q = 0</span>، وبدونهما يبقى Q كما هو. الحالة <span class="ltr">S = R = 1</span> غير مسموحة لأنها تجعل المخرجين Q و Q̅ غير متعاكسين.', 'The SR flip-flop stores one bit: S sets Q = 1, R resets Q = 0, and with neither Q holds. S = R = 1 is not allowed because Q and Q̅ would no longer be opposites.') },
+        D: { ins: ['D'], next: i => i.D, rows: [['0', '0', T('تصفير', 'reset')], ['1', '1', T('ضبط', 'set')]],
+            idea: T('القلاب D ينسخ قيمة D إلى Q عند حافة نبضة الساعة ويحفظها حتى النبضة التالية، ولذلك تُبنى منه السجلات والذاكرة.', 'The D flip-flop copies D to Q on the clock edge and keeps it until the next pulse, which is why registers and memory are built from it.') },
+        JK: { ins: ['J', 'K'], next: (i, q) => (i.J && i.K ? 1 - q : i.J ? 1 : i.K ? 0 : q), rows: [['00', 'Q', T('لا تغيير', 'no change')], ['01', '0', T('تصفير', 'reset')], ['10', '1', T('ضبط', 'set')], ['11', ov('Q'), T('عكس', 'toggle')]],
+            idea: T('القلاب JK مثل SR، لكن الحالة <span class="ltr">J = K = 1</span> مسموحة فيه وتعكس المخرج مع كل نبضة، ولهذا تُبنى منه العدادات. في المختبر تستخدم الدائرة 7476.', 'The JK flip-flop is like SR, but J = K = 1 is allowed and toggles the output on every pulse, which is why counters are built from it. In the lab you use the 7476 chip.') },
+        T: { ins: ['T'], next: (i, q) => (i.T ? 1 - q : q), rows: [['0', 'Q', T('لا تغيير', 'no change')], ['1', ov('Q'), T('عكس', 'toggle')]],
+            idea: T('القلاب T يعكس المخرج مع كل نبضة إذا كان <span class="ltr">T = 1</span>، فيقسم تردد الساعة على 2. نحصل عليه بربط J و K معًا في القلاب JK.', 'The T flip-flop toggles its output on every pulse when T = 1, dividing the clock frequency by 2. You get it by tying J and K together on a JK flip-flop.') }
+    };
+    function flipFlop(body) {
+        const st = S.ff;
+        body.innerHTML = `
+            ${segBtns('lab-mode', Object.keys(FF).map(t => [t, t]), st.t, true)}
+            <div class="card lab-bench" data-bench></div>
+            <div class="btns lab-act"><button class="btn" data-act="clk">${IC.clock} ${T('نبضة ساعة', 'Clock pulse')}</button><button class="btn ghost" data-act="clr">${IC.reset} ${T('تصفير', 'Clear')}</button></div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            <div data-idea></div>`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]'), ideaEl = body.querySelector('[data-idea]');
+        let pulse = false;
+        const upd = () => { bench.innerHTML = ffSVG(st, pulse); res.innerHTML = ffRes(st); ideaEl.innerHTML = idea(FF[st.t].idea); };
+        const clock = () => {
+            st.q = FF[st.t].next(st.in, st.q);
+            st.hist.push({ in: { ...st.in }, q: st.q });
+            if (st.hist.length > 12) st.hist.shift();
+            pulse = true; upd();
+            setTimeout(() => { pulse = false; if (bench.isConnected) upd(); }, 320);
+        };
+        bindSwitches(bench, id => { if (id === 'clk') clock(); else { st.in[id] ^= 1; upd(); } });
+        bindSeg(body.querySelector('.lab-mode'), t => { st.t = t; st.hist = []; upd(); });
+        body.querySelector('.lab-act').addEventListener('click', e => {
+            const a = e.target.closest('[data-act]');
+            if (!a) return;
+            if (a.getAttribute('data-act') === 'clk') clock(); else { st.q = 0; st.hist = []; upd(); }
+        });
+        upd();
+    }
+    function ffSVG(st, pulse) {
+        const F = FF[st.t], two = F.ins.length === 2, yIn = two ? [46, 124] : [56], yClk = two ? 85 : 112;
+        let g = svgOpen(340, 170, T(`القلاب ${st.t}`, `${st.t} flip-flop`));
+        F.ins.forEach((n, k) => { g += W(`M61 ${yIn[k]}H140`, st.in[n]); });
+        g += W(`M61 ${yClk}H140`, pulse);
+        g += '<rect class="g" x="140" y="24" width="80" height="122" rx="8"/>';
+        F.ins.forEach((n, k) => { g += txt(150, yIn[k] + 4.5, n, 'lb', 'start'); });
+        g += `<path class="g2" d="M140 ${yClk - 7}L151 ${yClk}L140 ${yClk + 7}"/>` + txt(155, yClk + 4, 'CLK', 'lb xs', 'start');
+        g += txt(206, 60, 'Q', 'lb') + qbar(206, 120) + txt(180, 140, st.t, 'lb xs');
+        g += W('M220 56H289', st.q) + W('M220 116H289', 1 - st.q) + led(300, 56, st.q, 'Q') + led(300, 116, 1 - st.q, '') + qbar(300, 99);
+        F.ins.forEach((n, k) => { g += sw(n, 44, yIn[k], st.in[n], n); });
+        g += clkBtn(44, yClk, pulse);
+        return g + '</svg>';
+    }
+    function ffRes(st) {
+        const F = FF[st.t], cur = F.ins.map(n => st.in[n]).join('');
+        const bad = st.t === 'SR' && cur === '11';
+        let h = `<h4 class="lab-h">${T('جدول القلاب', 'Characteristic table')} <span class="faint">${T('(السطر الملوّن: ما سيحدث عند النبضة القادمة)', '(highlighted: what the next pulse will do)')}</span></h4>
+            <table class="lab-tbl tt" dir="ltr"><tr>${F.ins.map(n => `<th>${n}</th>`).join('')}<th class="sep">Q<sub>n+1</sub></th><th></th></tr>` +
+            F.rows.map(([k, q, m]) => `<tr${k === cur ? ` class="${bad ? 'bad' : 'on'}"` : ''}>${k.split('').map(v => `<td>${v}</td>`).join('')}<td class="sep">${q}</td><td>${m}</td></tr>`).join('') + '</table>';
+        if (bad) h += `<div class="note lab-note">${T('S = R = 1 حالة غير مسموحة في القلاب SR. غيّر أحد المدخلين قبل النبضة.', 'S = R = 1 is not allowed on an SR flip-flop. Change one input before the pulse.')}</div>`;
+        h += `<h4 class="lab-h">${T('مخطط التوقيت', 'Timing diagram')}</h4>`;
+        h += st.hist.length
+            ? timingSVG([{ name: 'CLK', clk: 1, v: st.hist.map(() => 1) }, ...F.ins.map(n => ({ name: n, v: st.hist.map(x => x.in[n]) })), { name: 'Q', v: st.hist.map(x => x.q) }], 12)
+            : `<p class="faint lab-hint">${T('غيّر المداخل واضغط «نبضة ساعة» عدة مرات ليُرسم المخطط.', 'Set the inputs and press “Clock pulse” a few times to draw the diagram.')}</p>`;
+        return h;
+    }
+    // ----- العداد -----
+    function counter(body) {
+        const st = S.cnt;
+        st.auto = 0;   // التشغيل التلقائي يتوقف لمن تطلع من الصفحة
+        body.innerHTML = `
+            <div class="card lab-bench" data-bench></div>
+            <div class="btns lab-act">
+                <button class="btn" data-act="clk">${IC.clock} ${T('نبضة ساعة', 'Clock pulse')}</button>
+                <button class="btn ghost" data-act="auto"></button>
+                <button class="btn ghost" data-act="rst">${IC.reset} ${T('تصفير', 'Reset')}</button>
+            </div>
+            ${segBtns('lab-dir', [[1, T('تصاعدي', 'Count up')], [-1, T('تنازلي', 'Count down')]], st.dir)}
+            ${segBtns('lab-mod', [[16, T('ثنائي MOD-16', 'Binary MOD-16')], [10, T('عشري MOD-10', 'Decade MOD-10')]], st.mod)}
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            ${idea(T('العداد مجموعة قلابات: Q0 يتغير مع كل نبضة، وQ1 كل نبضتين، وQ2 كل أربع، وQ3 كل ثمان. لذلك تردد Q0 نصف تردد الساعة وتردد Q3 جزء من 16 منه، فيُستخدم العداد أيضًا لتقسيم التردد. العداد الثنائي مثل الدائرة 7493، والعشري مثل 7490 يرجع إلى الصفر بعد 9.',
+                'A counter is a chain of flip-flops: Q0 changes on every pulse, Q1 every two, Q2 every four and Q3 every eight. So Q0 runs at half the clock frequency and Q3 at one sixteenth, which is why counters also divide frequency. A binary counter is like the 7493, and a decade counter like the 7490 goes back to zero after 9.'))}`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]'), autoBtn = body.querySelector('[data-act="auto"]');
+        let pulse = false;
+        const upd = () => {
+            bench.innerHTML = cntSVG(st, pulse);
+            autoBtn.innerHTML = st.auto ? `${IC.pause} ${T('إيقاف', 'Stop')}` : `${IC.play} ${T('تشغيل تلقائي', 'Auto run')}`;
+            res.innerHTML = `<div class="lab-eq ltr">Q3 Q2 Q1 Q0 = <b>${bin(st.n, 4)}</b><sub>2</sub> = <b>${st.n}</b></div>
+                <h4 class="lab-h">${T('مخطط التوقيت', 'Timing diagram')}</h4>` + (st.hist.length
+                ? timingSVG([{ name: 'CLK', clk: 1, v: st.hist.map(() => 1) }, ...[0, 1, 2, 3].map(b => ({ name: 'Q' + b, v: st.hist.map(n => n >> b & 1) }))], 16)
+                : `<p class="faint lab-hint">${T('اضغط «نبضة ساعة» أو «تشغيل تلقائي» ليُرسم المخطط.', 'Press “Clock pulse” or “Auto run” to draw the diagram.')}</p>`);
+        };
+        const clock = () => {
+            st.n = (st.n + st.dir + st.mod) % st.mod;
+            st.hist.push(st.n);
+            if (st.hist.length > 16) st.hist.shift();
+            pulse = true; upd();
+            setTimeout(() => { pulse = false; if (bench.isConnected) upd(); }, 220);
+        };
+        const stopAuto = () => { if (st.auto) { clearInterval(st.auto); st.auto = 0; } };
+        bindSwitches(bench, id => { if (id === 'clk') clock(); });
+        body.querySelector('.lab-act').addEventListener('click', e => {
+            const a = e.target.closest('[data-act]');
+            if (!a) return;
+            const act = a.getAttribute('data-act');
+            if (act === 'clk') clock();
+            else if (act === 'auto') { if (st.auto) stopAuto(); else st.auto = every(650, bench, clock); upd(); }
+            else { stopAuto(); st.n = 0; st.hist = []; upd(); }
+        });
+        bindSeg(body.querySelector('.lab-dir'), v => { st.dir = +v; });
+        bindSeg(body.querySelector('.lab-mod'), v => { st.mod = +v; st.n = 0; st.hist = []; upd(); });
+        upd();
+    }
+    function cntSVG(st, pulse) {
+        let g = svgOpen(340, 146, T('عداد 4 بت', '4-bit counter'));
+        g += W('M61 70H84', pulse) + '<rect class="g" x="84" y="22" width="164" height="100" rx="10"/>' + `<path class="g2" d="M84 63L95 70L84 77"/>` + txt(166, 138, '4-BIT COUNTER', 'lb xs');
+        [3, 2, 1, 0].forEach((b, k) => { const x = 120 + k * 36; g += led(x, 58, st.n >> b & 1, 'Q' + b) + txt(x, 108, 1 << b, 'lb xs'); });
+        g += '<rect class="seg7-box" x="258" y="22" width="76" height="100" rx="10"/>';
+        const tens = Math.floor(st.n / 10);
+        g += digitSVG(268, 36, 26, 72, 6, tens ? SEG7[tens] : '') + digitSVG(299, 36, 26, 72, 6, SEG7[st.n % 10]);
+        return g + clkBtn(44, 70, pulse) + '</svg>';
+    }
+
+    // ===================================================================== المعالج: 8085 مبسّط
+    const MEM = 64, DATA = 0x30, MAX_STEPS = 3000;
+    const RN = ['B', 'C', 'D', 'E', 'H', 'L', 'M', 'A'];   // ترقيم السجلات بتشفير 8085 (M غير مدعوم هنا)
+    const OPS = {
+        NOP: ['', 0x00], HLT: ['', 0x76], MOV: ['rr', 0x40], MVI: ['rn', 0x06], INR: ['d', 0x04], DCR: ['d', 0x05],
+        ADD: ['r', 0x80], SUB: ['r', 0x90], ANA: ['r', 0xA0], XRA: ['r', 0xA8], ORA: ['r', 0xB0], CMP: ['r', 0xB8],
+        ADI: ['n', 0xC6], SUI: ['n', 0xD6], ANI: ['n', 0xE6], XRI: ['n', 0xEE], ORI: ['n', 0xF6], CPI: ['n', 0xFE],
+        LDA: ['a', 0x3A], STA: ['a', 0x32], JMP: ['a', 0xC3], JNZ: ['a', 0xC2], JZ: ['a', 0xCA], JNC: ['a', 0xD2], JC: ['a', 0xDA]
+    };
+    const SIZE = { '': 1, rr: 1, d: 1, r: 1, rn: 2, n: 2, a: 3 };
+    const NEED = { '': 0, rr: 2, rn: 2, d: 1, r: 1, n: 1, a: 1 };
+    const ALU = { ADI: 'ADD', SUI: 'SUB', ANI: 'ANA', XRI: 'XRA', ORI: 'ORA', CPI: 'CMP' };
+    const DEC = [];   // البايت ← التعليمة
+    Object.keys(OPS).forEach(m => {
+        const [k, base] = OPS[m], regs = [0, 1, 2, 3, 4, 5, 7];
+        if (k === 'rr') regs.forEach(d => regs.forEach(s => { DEC[base | d << 3 | s] = { m, k, d, s }; }));
+        else if (k === 'rn' || k === 'd') regs.forEach(d => { DEC[base | d << 3] = { m, k, d }; });
+        else if (k === 'r') regs.forEach(s => { DEC[base | s] = { m, k, s }; });
+        else DEC[base] = { m, k };
+    });
+    const sample = (op, k) => ({ '': op, rr: 'MOV B, A', rn: op + ' B, 05H', d: op + ' B', r: op + ' B', n: op + ' 05H', a: op + (op[0] === 'J' ? ' LOOP' : ' 0030H') }[k]);
+    function asmNum(t) {
+        t = String(t).trim().toUpperCase();
+        if (/^[0-9][0-9A-F]*H$/.test(t)) return parseInt(t, 16);
+        if (/^0X[0-9A-F]+$/.test(t)) return parseInt(t.slice(2), 16);
+        if (/^[0-9]+$/.test(t)) return parseInt(t, 10);
+        return NaN;
+    }
+    // المجمّع: مرور أول للعناوين والتسميات، وثاني للتشفير
+    function assemble(src) {
+        const labels = Object.create(null), items = [], found = [];
+        const err = (i, m) => { found.push([i, m]); };
+        let pc = 0, pend = null;
+        src.split('\n').forEach((raw, i) => {
+            let s = raw.replace(/;.*/, '').trim();
+            if (!s) return;
+            const lm = s.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
+            if (lm) {
+                const L = lm[1].toUpperCase();
+                if (L in labels) err(i, T(`التسمية ${L} معرّفة مرتين`, `Label ${L} is defined twice`));
+                labels[L] = pc; pend = L; s = lm[2].trim();
+                if (!s) return;
+            }
+            const om = s.match(/^([A-Za-z]+)\b\s*(.*)$/);
+            if (!om) { err(i, T('سطر غير مفهوم', 'Unreadable line')); return; }
+            const op = om[1].toUpperCase(), args = om[2].trim() ? om[2].split(',').map(x => x.trim()) : [];
+            const it = { i, op, args, addr: pc, label: pend };
+            pend = null;
+            if (op === 'ORG') {
+                const a = args.length === 1 ? asmNum(args[0]) : NaN;
+                if (!(a >= 0 && a < MEM)) err(i, T('ORG يحتاج عنوانًا من 0000H إلى 003FH', 'ORG needs an address from 0000H to 003FH'));
+                else pc = a;
+                return;
+            }
+            if (op === 'DB') {
+                if (!args.length) { err(i, T('DB يحتاج رقمًا واحدًا على الأقل، مثل DB 05H', 'DB needs at least one number, e.g. DB 05H')); return; }
+                it.size = args.length;
+            } else if (OPS[op]) it.size = SIZE[OPS[op][0]];
+            else { err(i, T(`تعليمة غير معروفة: ${op}`, `Unknown instruction: ${op}`)); return; }
+            pc += it.size; items.push(it);
+        });
+        const mem = new Array(MEM).fill(0), kind = new Array(MEM).fill(''), list = [];
+        const byte = (t, i) => {
+            const v = asmNum(t);
+            if (v >= 0 && v <= 255) return v;
+            err(i, isNaN(v) ? T(`رقم غير صحيح: ${t} (الست عشري ينتهي بـ H ويبدأ برقم، مثل 0FH)`, `Invalid number: ${t} (hex ends with H and starts with a digit, e.g. 0FH)`)
+                : T(`${t} أكبر من بايت (00H إلى 0FFH)`, `${t} does not fit in a byte (00H to 0FFH)`));
+            return null;
+        };
+        const reg = (t, i) => {
+            const r = String(t).toUpperCase(), k = RN.indexOf(r);
+            if (r === 'M') err(i, T('السجل M (الذاكرة عن طريق HL) غير مدعوم في هذا المحاكي، استخدم LDA و STA', 'Register M (memory via HL) is not supported here; use LDA and STA'));
+            else if (k < 0) err(i, T(`سجل غير معروف: ${t} (السجلات: A B C D E H L)`, `Unknown register: ${t} (registers: A B C D E H L)`));
+            return k < 0 || k === 6 ? null : k;
+        };
+        items.forEach(it => {
+            let bytes;
+            if (it.op === 'DB') bytes = it.args.map(a => byte(a, it.i));
+            else {
+                const [k, base] = OPS[it.op], a = it.args;
+                if (a.length !== NEED[k] || a.some(x => !x)) { err(it.i, T(`صيغة ${it.op} غير صحيحة. مثال: ${sample(it.op, k)}`, `Wrong ${it.op} format. Example: ${sample(it.op, k)}`)); return; }
+                if (k === '') bytes = [base];
+                else if (k === 'rr') { const d = reg(a[0], it.i), s = reg(a[1], it.i); bytes = [d == null || s == null ? null : base | d << 3 | s]; }
+                else if (k === 'rn') { const d = reg(a[0], it.i); bytes = [d == null ? null : base | d << 3, byte(a[1], it.i)]; }
+                else if (k === 'd') { const d = reg(a[0], it.i); bytes = [d == null ? null : base | d << 3]; }
+                else if (k === 'r') { const s = reg(a[0], it.i); bytes = [s == null ? null : base | s]; }
+                else if (k === 'n') bytes = [base, byte(a[0], it.i)];
+                else {
+                    const v = asmNum(a[0]), ad = isNaN(v) ? labels[a[0].toUpperCase()] : v;
+                    if (ad == null) { err(it.i, T(`تسمية غير معرّفة: ${a[0]}`, `Undefined label: ${a[0]}`)); return; }
+                    if (!(ad >= 0 && ad < MEM)) { err(it.i, T(`العنوان ${a[0]} خارج ذاكرة المحاكي (0000H إلى 003FH)`, `Address ${a[0]} is outside the simulator memory (0000H to 003FH)`)); return; }
+                    bytes = [base, ad & 255, ad >> 8];
+                }
+            }
+            if (bytes.some(b => b == null)) return;
+            if (it.addr + bytes.length > MEM) { err(it.i, T('البرنامج أكبر من ذاكرة المحاكي (64 بايت)', 'The program does not fit in the 64-byte memory')); return; }
+            bytes.forEach((b, k) => { mem[it.addr + k] = b; kind[it.addr + k] = it.op === 'DB' ? 'data' : 'code'; });
+            list.push({ addr: it.addr, bytes, label: it.label, db: it.op === 'DB', text: (it.op + ' ' + it.args.map(x => x.toUpperCase()).join(', ')).trim() });
+        });
+        list.sort((a, b) => a.addr - b.addr);
+        // الأخطاء مرتبة حسب السطر (أول 6 فقط)
+        const errs = found.sort((a, b) => a[0] - b[0]).slice(0, 6).map(([i, m]) => T(`السطر ${i + 1}: `, `Line ${i + 1}: `) + m);
+        return { mem, kind, list, labels, errs };
+    }
+    // سطر الوصف بالعربي قصير وبحروف وأرقام فقط، وتعليقات الأسطر بالرموز (A ← A + B): المحرر من اليسار لليمين،
+    // والحروف الإنكليزية وسط جملة عربية تقلب ترتيب كلماتها، والجملة الطويلة يختفي أولها على الموبايل
+    const EXAMPLES = [
+        { t: T('جمع عددين', 'Add two numbers'), src: [
+            `; ${T('جمع عددين من الذاكرة', 'Add two numbers from memory')}`,
+            '; [0032H] ← [0030H] + [0031H]',
+            '        LDA 0030H     ; A ← [0030H]',
+            '        MOV B, A      ; B ← A',
+            '        LDA 0031H     ; A ← [0031H]',
+            '        ADD B         ; A ← A + B',
+            '        STA 0032H     ; [0032H] ← A',
+            '        HLT',
+            '        ORG 0030H',
+            '        DB 05H, 03H'] },
+        { t: T('عدّ تنازلي', 'Countdown loop'), src: [
+            `; ${T('عدّ تنازلي من 5 إلى 0', 'Count down from 5 to 0')}`,
+            '        MVI B, 05H    ; B ← 5',
+            'LOOP:   DCR B         ; B ← B − 1  (Z = 1 ⇔ B = 0)',
+            '        JNZ LOOP      ; Z = 0 → LOOP',
+            '        HLT'] },
+        { t: T('الضرب بالجمع', 'Multiply by adding'), src: [
+            `; ${T('ضرب 4 في 3 بالجمع المتكرر', '4 × 3 by repeated addition')}`,
+            '; A = 4 + 4 + 4',
+            '        MVI A, 00H    ; A ← 0',
+            '        MVI B, 04H    ; B ← 4',
+            '        MVI C, 03H    ; C ← 3',
+            'LOOP:   ADD B         ; A ← A + B',
+            '        DCR C         ; C ← C − 1',
+            '        JNZ LOOP      ; Z = 0 → LOOP',
+            '        STA 0030H     ; [0030H] ← A = 0CH = 12',
+            '        HLT'] },
+        { t: T('الأكبر بين عددين', 'Larger of two'), src: [
+            `; ${T('الأكبر بين عددين في الذاكرة', 'The larger of two numbers')}`,
+            '; [0032H] ← max([0030H], [0031H])',
+            '        LDA 0030H     ; A ← [0030H]',
+            '        MOV B, A      ; B ← A',
+            '        LDA 0031H     ; A ← [0031H]',
+            '        CMP B         ; A − B  (A < B → CY = 1)',
+            '        JNC DONE      ; CY = 0 → DONE',
+            '        MOV A, B      ; A ← B',
+            'DONE:   STA 0032H     ; [0032H] ← A',
+            '        HLT',
+            '        ORG 0030H',
+            '        DB 09H, 0EH'] }
+    ].map(e => ({ t: e.t, src: e.src.join('\n') }));
+    function cpuReset(c) {
+        c.mem = c.prog.mem.slice(); c.r = [0, 0, 0, 0, 0, 0, 0, 0]; c.f = { S: 0, Z: 0, P: 0, CY: 0 };
+        c.pc = 0; c.ir = null; c.halted = false; c.err = ''; c.steps = 0; c.last = null; c.lastPc = -1;
+        c.chg = new Set(); c.fchg = new Set(); c.mchg = new Set(); c.seen = new Set();
+    }
+    function cpuLoad(c, src) {
+        const p = assemble(src);
+        if (p.errs.length) return p.errs;
+        if (!p.list.some(L => !L.db)) return [T('لا توجد تعليمات في البرنامج', 'The program has no instructions')];
+        c.src = src; c.prog = p; cpuReset(c);
+        return null;
+    }
+    function cpuNew(k) { const c = { ex: k, running: 0, speed: 1 }; cpuLoad(c, EXAMPLES[k].src); return c; }
+    function disasm(c, d, n, ad) {
+        const lab = () => { for (const k in c.prog.labels) if (c.prog.labels[k] === ad) return k; return h4(ad); };
+        switch (d.k) {
+            case '': return d.m;
+            case 'rr': return `MOV ${RN[d.d]}, ${RN[d.s]}`;
+            case 'rn': return `MVI ${RN[d.d]}, ${h2(n)}`;
+            case 'd': return `${d.m} ${RN[d.d]}`;
+            case 'r': return `${d.m} ${RN[d.s]}`;
+            case 'n': return `${d.m} ${h2(n)}`;
+            default: return `${d.m} ${d.m[0] === 'J' ? lab() : h4(ad)}`;
+        }
+    }
+    // تنفيذ تعليمة واحدة: جلب ← فك التشفير ← تنفيذ
+    function cpuStep(c) {
+        if (c.halted) return;
+        c.chg = new Set(); c.fchg = new Set(); c.mchg = new Set();
+        const pc = c.pc, fail = m => { c.err = m; c.halted = true; c.last = null; };
+        const pastEnd = T('عداد البرنامج PC خرج عن الذاكرة. هل نسيت HLT في نهاية البرنامج؟', 'PC ran past the end of memory. Did you forget HLT at the end?');
+        if (pc >= MEM) return fail(pastEnd);
+        const op = c.mem[pc], d = DEC[op];
+        if (!d) return fail(T(`البايت ${h2(op)} في العنوان ${h4(pc)} ليس تعليمة يعرفها المحاكي. ربما قفز البرنامج إلى منطقة البيانات.`, `Byte ${h2(op)} at ${h4(pc)} is not an instruction this simulator knows. The program may have jumped into data.`));
+        const size = SIZE[d.k];
+        if (pc + size > MEM) return fail(pastEnd);
+        const bytes = c.mem.slice(pc, pc + size), n = bytes[1], ad = size === 3 ? bytes[1] | bytes[2] << 8 : 0;
+        const R = c.r, f = c.f, A0 = R[7], F0 = { ...f }, rn = k => RN[k];
+        const dis = disasm(c, d, n, ad);
+        c.ir = op; c.lastPc = pc; c.pc = pc + size; c.steps++; c.chg.add('PC'); c.chg.add('IR');
+        const setR = (k, v) => { if (R[k] !== v) c.chg.add(RN[k]); R[k] = v; };
+        const szp = v => { f.S = v >> 7 & 1; f.Z = v ? 0 : 1; let p = 0; for (let x = v; x; x >>= 1) p ^= x & 1; f.P = p ? 0 : 1; };
+        const m = ALU[d.m] || d.m;
+        let ex;
+        if (m === 'NOP') ex = T('لا شيء، ينتقل المعالج للتعليمة التالية فقط.', 'Nothing; the processor just moves to the next instruction.');
+        else if (m === 'HLT') { c.halted = true; ex = T('توقف المعالج وانتهى البرنامج.', 'The processor halted; the program is finished.'); }
+        else if (m === 'MOV') { setR(d.d, R[d.s]); ex = T(`انسخ ${rn(d.s)} إلى ${rn(d.d)}، فصار ${rn(d.d)} = ${h2(R[d.d])}`, `Copy ${rn(d.s)} into ${rn(d.d)}, so ${rn(d.d)} = ${h2(R[d.d])}`); }
+        else if (m === 'MVI') { setR(d.d, n); ex = T(`ضع الرقم ${h2(n)} في السجل ${rn(d.d)}`, `Put ${h2(n)} into register ${rn(d.d)}`); }
+        else if (m === 'INR' || m === 'DCR') {
+            const old = R[d.d], v = (old + (m === 'INR' ? 1 : 255)) & 255;
+            setR(d.d, v); szp(v);
+            ex = `${rn(d.d)} = ${h2(old)} ${m === 'INR' ? '+' : '−'} 1 = ${h2(v)}` + (f.Z ? T('، والناتج صفر فصار Z = 1', '; the result is zero, so Z = 1') : '');
+        } else if (m === 'LDA' || m === 'STA') {
+            if (ad >= MEM) return fail(T(`العنوان ${h4(ad)} خارج ذاكرة المحاكي`, `Address ${h4(ad)} is outside the simulator memory`));
+            if (m === 'LDA') { setR(7, c.mem[ad]); ex = T(`اقرأ البايت من العنوان ${h4(ad)} إلى المركّم: A = ${h2(R[7])}`, `Read the byte at ${h4(ad)} into the accumulator: A = ${h2(R[7])}`); }
+            else { if (c.mem[ad] !== A0) c.mchg.add(ad); c.mem[ad] = A0; ex = T(`اكتب A = ${h2(A0)} في الذاكرة عند العنوان ${h4(ad)}`, `Write A = ${h2(A0)} to memory at ${h4(ad)}`); }
+        } else if (m[0] === 'J') {
+            const cond = { JMP: [true, ''], JZ: [f.Z === 1, 'Z = 1'], JNZ: [f.Z === 0, 'Z = 0'], JC: [f.CY === 1, 'CY = 1'], JNC: [f.CY === 0, 'CY = 0'] }[m];
+            const tgt = dis.split(' ')[1];
+            if (cond[0]) { c.pc = ad; ex = m === 'JMP' ? T(`اقفز إلى ${tgt}`, `Jump to ${tgt}`) : T(`الشرط ${cond[1]} متحقق، فاقفز إلى ${tgt}`, `${cond[1]} holds, so jump to ${tgt}`); }
+            else ex = T(`الشرط ${cond[1]} غير متحقق، فلا قفز ونكمل للتعليمة التالية`, `${cond[1]} does not hold, so no jump; carry on with the next instruction`);
+        } else {   // ADD SUB ANA XRA ORA CMP (والمباشرة منها)
+            const v = d.k === 'n' ? n : R[d.s], src = d.k === 'n' ? h2(n) : rn(d.s);
+            let res;
+            if (m === 'ADD') { res = A0 + v; f.CY = res > 255 ? 1 : 0; }
+            else if (m === 'SUB' || m === 'CMP') { res = A0 - v; f.CY = res < 0 ? 1 : 0; }
+            else { res = m === 'ANA' ? A0 & v : m === 'ORA' ? A0 | v : A0 ^ v; f.CY = 0; }
+            res &= 255; szp(res);
+            if (m !== 'CMP') setR(7, res);
+            if (m === 'ADD') ex = `A = A + ${src} = ${h2(A0)} + ${h2(v)} = ${h2(res)}` + (f.CY ? T(' (تجاوز 0FFH فصار CY = 1)', ' (passed 0FFH, so CY = 1)') : '');
+            else if (m === 'SUB') ex = `A = A − ${src} = ${h2(A0)} − ${h2(v)} = ${h2(res)}` + (f.CY ? T(' (استلاف فصار CY = 1)', ' (borrow, so CY = 1)') : '');
+            else if (m === 'CMP') ex = T(`قارن A مع ${src}: نطرح ${h2(A0)} − ${h2(v)} بدون تغيير A، فصار Z = ${f.Z} و CY = ${f.CY}`, `Compare A with ${src}: subtract ${h2(A0)} − ${h2(v)} without changing A, so Z = ${f.Z} and CY = ${f.CY}`);
+            else ex = `A = ${bin(A0)} ${{ ANA: 'AND', ORA: 'OR', XRA: 'XOR' }[m]} ${bin(v)} = ${bin(res)} = ${h2(res)}`;
+        }
+        ['S', 'Z', 'P', 'CY'].forEach(k => { if (f[k] !== F0[k]) c.fchg.add(k); });
+        c.last = { pc, bytes, dis, size, ex };
+    }
+    // خطوة مع حماية من الحلقات اللانهائية: المعالج بدون مداخل خارجية، فإذا رجع لنفس الحالة بالضبط فسيكرر نفسه للأبد
+    function cpuTick(c) {
+        if (c.halted) return;
+        cpuStep(c);
+        if (c.halted) return;
+        const key = c.pc + '|' + c.r.join(',') + '|' + c.f.S + c.f.Z + c.f.P + c.f.CY + '|' + c.mem.join(',');
+        if (c.seen.has(key)) { c.halted = true; c.err = T('دخل البرنامج في حلقة لا تنتهي: عاد إلى الحالة نفسها تمامًا (PC والسجلات والأعلام والذاكرة)، فسيكرر نفسه إلى الأبد. تأكد من شرط القفز.', 'The program is in an endless loop: it came back to exactly the same state (PC, registers, flags and memory), so it would repeat forever. Check the jump condition.'); }
+        else if (c.steps >= MAX_STEPS) { c.halted = true; c.err = T(`توقف التشغيل بعد ${MAX_STEPS} خطوة، ربما البرنامج في حلقة لا تنتهي.`, `Stopped after ${MAX_STEPS} steps; the program may be stuck in an endless loop.`); }
+        else c.seen.add(key);
+    }
+    const FLAGS = [['S', T('الإشارة', 'sign')], ['Z', T('الصفر', 'zero')], ['P', T('التكافؤ', 'parity')], ['CY', T('الحمل', 'carry')]];
+    function regsHTML(c) {
+        const box = (k, label, cls) => `<div class="cpu-reg${cls ? ' ' + cls : ''}${c.chg.has(RN[k]) ? ' chg' : ''}"><b>${label}</b><span class="ltr">${hx2(c.r[k])}</span><small class="ltr">${c.r[k]}</small></div>`;
+        const status = c.err ? `<span class="badge danger">${T('خطأ', 'Error')}</span>` : c.halted ? `<span class="badge ok">${T('توقف (HLT)', 'Halted (HLT)')}</span>`
+            : c.running ? `<span class="badge">${T('يعمل…', 'Running…')}</span>` : `<span class="badge warn">${T('جاهز', 'Ready')}</span>`;
+        return `<div class="cpu-regs">${box(7, T('A · المركّم', 'A · accumulator'), 'acc')}${[0, 1, 2, 3, 4, 5].map(k => box(k, RN[k])).join('')}
+            <div class="cpu-reg wide${c.chg.has('PC') ? ' chg' : ''}"><b>PC · ${T('عداد البرنامج', 'program counter')}</b><span class="ltr">${hx(c.pc, 4)}</span></div>
+            <div class="cpu-reg wide${c.chg.has('IR') ? ' chg' : ''}"><b>IR · ${T('سجل التعليمة', 'instruction register')}</b><span class="ltr">${c.ir == null ? '--' : hx2(c.ir)}</span></div></div>
+            <div class="cpu-flags">${FLAGS.map(([k, t]) => `<div class="cpu-flag${c.f[k] ? ' on' : ''}${c.fchg.has(k) ? ' chg' : ''}"><b>${k}</b><span>${c.f[k]}</span><small>${t}</small></div>`).join('')}</div>
+            <div class="cpu-st">${status}<span class="faint">${T('الخطوات', 'Steps')}: ${c.steps}</span></div>`;
+    }
+    function expHTML(c) {
+        if (c.err) return `<div class="lab-err">${esc(c.err)}</div>`;
+        if (!c.last) return `<h4 class="lab-h">${IC.step} ${T('دورة التعليمة', 'Instruction cycle')}</h4><p class="lab-desc">${T('اضغط «خطوة» لتنفيذ أول تعليمة وترى مراحلها الثلاث: الجلب ثم فك التشفير ثم التنفيذ. أو اضغط «تشغيل» لتنفيذ البرنامج كله.', 'Press “Step” to run the first instruction and see its three stages: fetch, decode, execute. Or press “Run” to run the whole program.')}</p>`;
+        const L = c.last, by = L.bytes.map(hx2).join(' ');
+        return `<h4 class="lab-h">${IC.step} ${T('آخر تعليمة', 'Last instruction')} <span class="ltr">${esc(L.dis)}</span></h4><div class="cpu-exp">
+            <div class="cpu-ph"><b>${T('1. الجلب', '1. Fetch')}</b><span>${T(`من العنوان ${h4(L.pc)} (قيمة PC) قُرئ <span class="ltr mono">${by}</span>`, `read <span class="ltr mono">${by}</span> from ${h4(L.pc)} (the PC)`)}</span></div>
+            <div class="cpu-ph"><b>${T('2. فك التشفير', '2. Decode')}</b><span><span class="ltr mono">${esc(L.dis)}</span> · ${L.size} ${T('بايت', L.size > 1 ? 'bytes' : 'byte')}</span></div>
+            <div class="cpu-ph"><b>${T('3. التنفيذ', '3. Execute')}</b><span>${esc(L.ex)}</span></div></div>`;
+    }
+    function listHTML(c) {
+        return `<div class="cpu-list ltr">${c.prog.list.map(L => {
+            const cls = L.db ? 'db' : !c.halted && L.addr === c.pc ? 'pc' : L.addr === c.lastPc ? 'last' : '';
+            return `<div class="cpu-pl${cls ? ' ' + cls : ''}"><span class="ad">${hx(L.addr, 4)}</span><span class="by">${L.bytes.map(hx2).join(' ')}</span><span class="tx">${L.label ? `<i>${esc(L.label)}:</i> ` : ''}${esc(L.text)}</span></div>`;
+        }).join('')}</div>`;
+    }
+    function memHTML(c) {
+        const dc = !c.halted && c.pc < MEM ? DEC[c.mem[c.pc]] : null, cur = dc ? SIZE[dc.k] : 0;
+        let h = `<div class="cpu-mem ltr"><span></span>${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<span class="cpu-mh">+${k}</span>`).join('')}`;
+        for (let row = 0; row < MEM; row += 8) {
+            h += `<span class="cpu-mh">${hx(row, 4)}</span>`;
+            for (let a = row; a < row + 8; a++) {
+                const kd = c.prog.kind[a] || (a >= DATA ? 'data' : '');
+                h += `<button class="cpu-mc${kd ? ' ' + kd : ''}${a >= c.pc && a < c.pc + cur ? ' pc' : ''}${c.mchg.has(a) ? ' chg' : ''}" data-a="${a}" aria-label="${hx(a, 4)}H">${hx2(c.mem[a])}</button>`;
+            }
+        }
+        return h + `</div><div class="lab-legend"><span class="lg"><i class="code"></i>${T('تعليمات', 'code')}</span><span class="lg"><i class="data"></i>${T('بيانات', 'data')}</span><span class="lg"><i class="pc"></i>${T('التعليمة التالية', 'next instruction')}</span></div>
+            <p class="faint lab-hint">${T('اضغط أي خانة لتغيير قيمتها.', 'Tap any cell to change its value.')}</p>`;
+    }
+    const REF = [
+        ['MVI r, n', T('ضع الرقم n في السجل r', 'Put the number n into register r')],
+        ['MOV r1, r2', T('انسخ محتوى r2 إلى r1', 'Copy r2 into r1')],
+        ['LDA addr', T('حمّل A من الذاكرة', 'Load A from memory')],
+        ['STA addr', T('خزّن A في الذاكرة', 'Store A into memory')],
+        ['ADD r · ADI n', 'A ← A + r'],
+        ['SUB r · SUI n', 'A ← A − r'],
+        ['INR r · DCR r', T('زيادة أو نقصان السجل بمقدار 1', 'Add or subtract 1')],
+        ['ANA · ORA · XRA', T('AND و OR و XOR مع A (ومعها ANI و ORI و XRI)', 'AND, OR, XOR with A (also ANI, ORI, XRI)')],
+        ['CMP r · CPI n', T('قارن مع A: يطرح بدون أن يغيّر A، ويغيّر الأعلام فقط', 'Compare with A: subtracts without changing A, sets the flags only')],
+        ['JMP addr', T('اقفز دائمًا', 'Always jump')],
+        ['JZ · JNZ', T('اقفز إذا Z = 1 أو إذا Z = 0', 'Jump if Z = 1 / if Z = 0')],
+        ['JC · JNC', T('اقفز إذا CY = 1 أو إذا CY = 0', 'Jump if CY = 1 / if CY = 0')],
+        ['HLT', T('أوقف المعالج', 'Halt the processor')],
+        ['ORG addr · DB n', T('ضع بيانات في عنوان معيّن من الذاكرة', 'Place data at a memory address')]
+    ];
+    function cpuPage(view) {
+        const c = S.cpu || (S.cpu = cpuNew(0));
+        if (c.running) { clearInterval(c.running); c.running = 0; }
+        view.innerHTML = `
+            <div class="chips lab-pick">${EXAMPLES.map((e, k) => `<button data-ex="${k}"${c.ex === k ? ' class="on"' : ''}>${e.t}</button>`).join('')}</div>
+            <div class="card lab-bench cpu-box" data-regs></div>
+            <div class="cpu-ctl">
+                <button class="btn" data-act="step">${IC.step} ${T('خطوة', 'Step')}</button>
+                <button class="btn" data-act="run"></button>
+                <button class="btn ghost" data-act="reset">${IC.reset} ${T('إعادة', 'Reset')}</button>
+            </div>
+            ${segBtns('mini cpu-speed', [[0, T('بطيء', 'Slow')], [1, T('عادي', 'Normal')], [2, T('سريع', 'Fast')]], c.speed)}
+            <div class="card" data-exp></div>
+            <div class="lab-2col">
+                <div class="card"><h4 class="lab-h">${I('file')} ${T('البرنامج في الذاكرة', 'Program in memory')}</h4><div data-list></div></div>
+                <div class="card"><h4 class="lab-h">${I('db')} ${T('الذاكرة', 'Memory')} <span class="faint ltr">0000H – 003FH</span></h4><div data-mem></div></div>
+            </div>
+            <div class="card">
+                <h4 class="lab-h">${I('pen')} ${T('محرر البرنامج', 'Program editor')}</h4>
+                <textarea class="cpu-src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" rows="11" aria-label="${T('محرر البرنامج', 'Program editor')}"></textarea>
+                <div data-err></div>
+                <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="load">${T('جمّع وحمّل البرنامج', 'Assemble and load')}</button></div>
+            </div>
+            <details class="card lab-ref"><summary>${T('التعليمات المتاحة', 'Available instructions')}</summary>
+                <table class="lab-tbl">${REF.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+                <p class="faint">${T('السجلات: A B C D E H L. الرقم الست عشري ينتهي بـ H ويبدأ برقم (مثل 0FH)، والتسمية تنتهي بنقطتين (<span class="ltr">LOOP:</span>)، والتعليق يبدأ بفاصلة منقوطة. الذاكرة هنا 64 بايت فقط.', 'Registers: A B C D E H L. Hex numbers end with H and start with a digit (e.g. 0FH), labels end with a colon (LOOP:), comments start with a semicolon. Memory here is just 64 bytes.')}</p>
+            </details>
+            ${idea(T('المعالج ينفّذ البرنامج تعليمة بعد أخرى، وكل تعليمة تمر بثلاث مراحل: يجلبها من الذاكرة من العنوان الموجود في عداد البرنامج PC، ثم يفك تشفيرها ليعرف المطلوب، ثم ينفّذها فتتغير السجلات أو الذاكرة أو الأعلام. لاحظ أن التعليمات والبيانات كلها بايتات في الذاكرة نفسها.',
+                'The processor runs a program one instruction at a time, and each instruction goes through three stages: it is fetched from memory at the address held in the program counter PC, decoded to work out what it means, then executed, changing registers, memory or flags. Notice that instructions and data are all bytes in the same memory.'))}`;
+        const $ = sel => view.querySelector(sel);
+        const regs = $('[data-regs]'), exp = $('[data-exp]'), list = $('[data-list]'), mem = $('[data-mem]'), src = $('.cpu-src'), errb = $('[data-err]'), runBtn = $('[data-act="run"]');
+        src.value = c.src;
+        const draw = () => {
+            regs.innerHTML = regsHTML(c); exp.innerHTML = expHTML(c); list.innerHTML = listHTML(c); mem.innerHTML = memHTML(c);
+            runBtn.innerHTML = c.running ? `${IC.pause} ${T('إيقاف', 'Pause')}` : `${IC.play} ${T('تشغيل', 'Run')}`;
+        };
+        const stop = () => { if (c.running) { clearInterval(c.running); c.running = 0; } };
+        const step = () => {
+            cpuTick(c);
+            if (c.halted) stop();
+            draw();
+        };
+        const start = () => { stop(); c.running = every([700, 250, 40][c.speed], regs, step); };
+        $('.cpu-ctl').addEventListener('click', e => {
+            const b = e.target.closest('[data-act]');
+            if (!b) return;
+            const a = b.getAttribute('data-act');
+            if (a === 'step') { stop(); if (c.halted) toast(T('انتهى البرنامج. اضغط «إعادة» حتى يبدأ من جديد.', 'The program has finished. Press “Reset” to start again.')); else step(); }
+            else if (a === 'run') { if (c.running) stop(); else { if (c.halted) cpuReset(c); start(); } draw(); }
+            else { stop(); cpuReset(c); draw(); }
+        });
+        bindSeg($('.cpu-speed'), v => { c.speed = +v; if (c.running) start(); });
+        const pickEx = k => { view.querySelectorAll('.lab-pick button').forEach(x => x.classList.toggle('on', +x.getAttribute('data-ex') === k)); };
+        $('.lab-pick').addEventListener('click', e => {
+            const b = e.target.closest('button[data-ex]');
+            if (!b) return;
+            const k = +b.getAttribute('data-ex');
+            stop(); cpuLoad(c, EXAMPLES[k].src); c.ex = k; src.value = c.src; errb.innerHTML = ''; pickEx(k); draw();
+        });
+        view.querySelector('[data-act="load"]').addEventListener('click', () => {
+            stop();
+            const errs = cpuLoad(c, src.value);
+            if (errs) { errb.innerHTML = `<div class="lab-err">${errs.map(x => `<div>${esc(x)}</div>`).join('')}</div>`; return; }
+            c.ex = EXAMPLES.findIndex(x => x.src === c.src); pickEx(c.ex);
+            errb.innerHTML = `<p class="lab-ok">${T('تم التجميع والتحميل في الذاكرة. اضغط «خطوة» أو «تشغيل».', 'Assembled and loaded into memory. Press “Step” or “Run”.')}</p>`;
+            draw();
+        });
+        mem.addEventListener('click', e => {
+            const b = e.target.closest('[data-a]');
+            if (!b || c.running) return;
+            const a = +b.getAttribute('data-a');
+            const v = window.prompt(T(`القيمة الجديدة للعنوان ${h4(a)} (رقم ست عشري من 00 إلى FF):`, `New value for ${h4(a)} (hex 00 to FF):`), hx2(c.mem[a]));
+            if (v == null) return;
+            const t = v.trim().replace(/h$/i, '').replace(/^0x/i, '');
+            if (!/^0?[0-9a-f]{1,2}$/i.test(t)) { toast(T('اكتب رقمًا ست عشريًا من 00 إلى FF', 'Type a hex number from 00 to FF')); return; }
+            c.mem[a] = c.prog.mem[a] = parseInt(t, 16);   // يبقى بعد «إعادة» أيضًا
+            c.mchg = new Set([a]); c.seen = new Set();
+            draw();
+        });
+        draw();
+    }
+
+    // ===================================================================== الدخول
+    const PAGES = {
+        '': [T('المختبر الافتراضي', 'Virtual Lab'), home],
+        circuits: [T('الدوائر الكهربائية', 'Electric circuits'), circuitsPage],
+        gates: [T('البوابات المنطقية', 'Logic gates'), gatesPage],
+        digital: [T('المحاكاة الرقمية', 'Digital simulation'), digitalPage],
+        cpu: [T('تجارب المعالج', 'Processor lab'), cpuPage]
+    };
+    // view: عنصر الصفحة، parts: ما بعد #/lab/، ctx.setHead من app.js
+    function render(view, parts, ctx) {
+        const page = PAGES[parts[0]] ? parts[0] : '';
+        const [title, draw] = PAGES[page];
+        ctx.setHead(title, page ? '#/lab' : '');
+        const first = view.firstElementChild;
+        if (first && first.getAttribute('data-lab') === page) return;   // نفس الصفحة (تحديث بيانات التطبيق): تبقى كما هي حتى ما تضيع القراءات
+        draw(view);
+        if (view.firstElementChild) view.firstElementChild.setAttribute('data-lab', page);
+    }
+    window.Lab = { render };
+})();
