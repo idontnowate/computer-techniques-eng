@@ -2,7 +2,7 @@
  * (يتحمّل أول مرة يفتح الطالب تبويب «المختبر»، مثل admin.js، وبعدها ينحفظ بالجهاز ويشتغل بدون إنترنت)
  *
  * #/lab            قائمة التجارب
- * #/lab/circuits   الدوائر الكهربائية: قانون أوم وألوان المقاومة، التوالي والتوازي والمختلط، النجمة والمثلث
+ * #/lab/circuits   الدوائر الكهربائية: قانون أوم وألوان المقاومة، كيرشوف للتيار وللجهد، التوالي والتوازي والمختلط، النجمة والمثلث
  * #/lab/gates      البوابات المنطقية: مفاتيح ومصباح، جدول الحقيقة، أرجل الدائرة المتكاملة، تحدَّ نفسك
  * #/lab/digital    المحاكاة الرقمية: نصف وكامل الجامع، المختار، عارض الأرقام، القلابات، العداد
  * #/lab/cpu        تجارب المعالج: معالج 8085 مبسّط (مجمّع، سجلات، أعلام، ذاكرة، خطوة بخطوة)
@@ -37,6 +37,7 @@
     const S = {
         circuits: 'ohm', gate: 'AND', digital: 'half',
         ohm: { v: 6, ri: 20, rec: [] },                       // ri: رقم القيمة بقائمة RVALS (20 ← 470 Ω)
+        kir: { e: [12, 9], r: [24, 26, 24], loop: 'L', k: 0 },  // كيرشوف (التيار والجهد يتشاركونها): E1 E2، و R1 R2 R3 = 1 و1.5 و1 kΩ، الحلقة، خطوة المشي
         sp: { mode: 'series', v: 12, r: [12, 16, 18] },       // 100 و220 و330 Ω
         yd: { dir: 'd2y', d: [18, 16, 12], y: [12, 16, 20] },  // المثلث Ra Rb Rc، النجمة R1 R2 R3
         g: { a: 0, b: 0, q: null, score: [0, 0] },
@@ -64,6 +65,7 @@
         const [m, p] = a >= 1e6 ? [1e-6, 'M'] : a >= 1e3 ? [1e-3, 'k'] : a >= 1 ? [1, ''] : a >= 1e-3 ? [1e3, 'm'] : [1e6, 'µ'];
         return sig(x * m) + ' ' + p + unit;
     }
+    const fmtS = (x, unit) => (x < -1e-12 ? '−' : '') + fmt(Math.abs(x), unit);   // بإشارة سالبة صحيحة (−) مثل قراءة الأميتر الرقمي
     const hx = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
     const hx2 = n => hx(n, 2);
     const h2 = n => { const s = hx(n, 2); return (/^[A-F]/.test(s) ? '0' : '') + s + 'H'; };   // مثل 0FH (الرقم الست عشري يبدأ برقم)
@@ -95,12 +97,15 @@
     const dot = (x, y, on) => `<circle class="jn${on ? ' on' : ''}" cx="${x}" cy="${y}" r="3.4"/>`;
     const txt = (x, y, s, cls, anchor) => `<text x="${x}" y="${y}"${cls ? ` class="${cls}"` : ''} text-anchor="${anchor || 'middle'}">${s}</text>`;
     const arrowDown = (x, y) => `<path class="arr" d="M${x - 5} ${y - 5}L${x} ${y + 4}L${x + 5} ${y - 5}Z"/>`;
+    // سهم بأي اتجاه (0 نزول، −90 يمين، 90 يسار، 180 صعود) ولون من PALETTE
+    const arrowAt = (x, y, deg, c) => `<path class="arr" style="fill:${PALETTE[c]}" transform="translate(${x} ${y}) rotate(${deg})" d="M-5 -5L0 4L5 -5Z"/>`;
     const meter = (x, y, ch) => `<g class="meter"><circle cx="${x}" cy="${y}" r="14"/>${txt(x, y + 5, ch, 'ml')}</g>`;
     const qbar = (x, y, cls) => txt(x, y, 'Q', cls || 'lb') + `<line class="ovl" x1="${x - 4.5}" y1="${y - 11}" x2="${x + 4.5}" y2="${y - 11}"/>`;
-    // البطارية عمودية: اللوح الطويل موجب (فوق) والقصير سالب
-    function battery(x, yc) {
+    // البطارية عمودية: اللوح الطويل موجب (فوق) والقصير سالب. right: علامتا + و − على يمينها (للبطارية اللي على يمين الرسم)
+    function battery(x, yc, right) {
+        const lx = right ? x + 23 : x - 23;
         return `<line class="plate" x1="${x - 16}" y1="${yc - 6}" x2="${x + 16}" y2="${yc - 6}"/><line class="plate thick" x1="${x - 9}" y1="${yc + 6}" x2="${x + 9}" y2="${yc + 6}"/>` +
-            txt(x - 23, yc - 4, '+', 'pm') + txt(x - 23, yc + 17, '−', 'pm');
+            txt(lx, yc - 4, '+', 'pm') + txt(lx, yc + 17, '−', 'pm');
     }
     // مقاومة بشكلها الحقيقي: جسم بيج وحلقات الألوان (plain: بدون ألوان، للقيم المحسوبة)
     function resistor(cx, cy, r, ang, o) {
@@ -200,6 +205,14 @@
         flowRaf = requestAnimationFrame(flowTick);
     }
     function startFlow() { if (!flowRaf && motionOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
+    // مسار من نقاط (null = فجوة، مثل مكان البطارية)
+    function poly(pts) {
+        let d = '', mv = true;
+        pts.forEach(p => { if (!p) { mv = true; return; } d += (mv ? 'M' : 'L') + p[0] + ' ' + p[1]; mv = false; });
+        return d;
+    }
+    // النقاط تمشي باتجاه التيار الحقيقي: إذا طلع التيار سالبًا ينقلب المسار
+    const flowP = (id, pts, i) => flow(id, poly(i < 0 ? pts.slice().reverse() : pts), Math.abs(i));
 
     // ===== أجزاء الصفحة =====
     function slider(k, label, min, max, step, val) {
@@ -273,7 +286,7 @@
     // ===================================================================== الصفحة الرئيسية للمختبر
     function home(view) {
         const items = [
-            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('قانون أوم وألوان المقاومة، التوالي والتوازي، تحويل النجمة والمثلث', "Ohm's law and the color code, series and parallel, star–delta")],
+            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('قانون أوم وألوان المقاومة، قانونا كيرشوف للتيار والجهد، التوالي والتوازي، تحويل النجمة والمثلث', "Ohm's law and the color code, Kirchhoff's current and voltage laws, series and parallel, star–delta")],
             ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات: جدول الحقيقة وأرجل الدائرة المتكاملة واختبار سريع', 'Seven gates: truth tables, chip pinouts and a quick quiz')],
             ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع، المختار، عارض الأرقام، القلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter')],
             ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step')]
@@ -281,6 +294,7 @@
         const feats = [
             T('جداول الحقيقة تتلوّن مع كل تغيير، واضغط أي سطر لتجربته', 'Truth tables highlight with every change; tap any row to try it'),
             T('أجهزة قياس ورسم بياني للعلاقة بين الجهد والتيار', 'Meters and a live voltage–current graph'),
+            T('ميزان التيارات عند العقدة، ومشي خطوة بخطوة حول الحلقة لقانوني كيرشوف', 'A current balance at the node and a step-by-step walk around the loop for Kirchhoff’s laws'),
             T('مخطط التوقيت للقلابات والعدادات مع كل نبضة ساعة', 'Timing diagrams for flip-flops and counters on every clock pulse'),
             T('سجلات المعالج وذاكرته تتغير أمامك خطوة بخطوة', 'Processor registers and memory change in front of you, step by step')
         ];
@@ -301,8 +315,9 @@
 
     // ===================================================================== الدوائر الكهربائية
     function circuitsPage(view) {
-        subPage(view, 'circuits', [['ohm', T('قانون أوم', "Ohm's law")], ['sp', T('التوالي والتوازي', 'Series & parallel')], ['yd', T('النجمة والمثلث', 'Star–delta')]],
-            (body, x) => (x === 'sp' ? seriesParallel : x === 'yd' ? starDelta : ohm)(body));
+        subPage(view, 'circuits', [['ohm', T('قانون أوم', "Ohm's law")], ['kcl', T('كيرشوف للتيار', 'Kirchhoff: current')], ['kvl', T('كيرشوف للجهد', 'Kirchhoff: voltage')],
+            ['sp', T('التوالي والتوازي', 'Series & parallel')], ['yd', T('النجمة والمثلث', 'Star–delta')]],
+            (body, x) => ({ kcl, kvl, sp: seriesParallel, yd: starDelta }[x] || ohm)(body));
     }
 
     // ----- قانون أوم -----
@@ -390,6 +405,207 @@
         return `<div>${s}<div class="lab-legend ltr">${keep.map((r, c) => `<span class="lg"><i style="background:${PALETTE[c]}"></i>R = ${fmt(r, 'Ω')}</span>`).join('')}</div></div>`;
     }
 
+    // ----- قانونا كيرشوف: دائرة بمصدرين (شبكة T) يتشاركها تبويبا التيار والجهد -----
+    // E1 مع R1 يسارًا، E2 مع R2 يمينًا، و R3 بالوسط من العقدة a إلى b (الأرضي).
+    // الاتجاهات المفروضة: I1 و I2 داخلان إلى a، و I3 خارج منها نزولًا. جهد a من معادلة العقدة ومنه التيارات،
+    // والتيار السالب اتجاهه الحقيقي عكس المفروض (مثل ما يقرأ الأميتر الرقمي إذا انربط بالعكس).
+    function kirSolve(E, R) {
+        const [E1, E2] = E, [R1, R2, R3] = R;
+        const Va = (E1 / R1 + E2 / R2) / (1 / R1 + 1 / R2 + 1 / R3);
+        const I = [(E1 - Va) / R1, (E2 - Va) / R2, Va / R3];
+        return { Va, I, V: I.map((i, k) => i * R[k]), P: I.map((i, k) => i * i * R[k]) };
+    }
+    // الحلقات مع عقارب الساعة ابتداءً من b: المرور بالمصدر من السالب إلى الموجب ارتفاع (+E)، وبالمقاومة باتجاه تيارها
+    // المفروض انخفاض (−IR) وبعكسه ارتفاع (+IR). النقطة c فوق E1 و d فوق E2.
+    const LOOPS = { L: ['E1+', 'R1-', 'R3-'], R: ['R3+', 'R2+', 'E2-'], O: ['E1+', 'R1-', 'R2+', 'E2-'] };
+    const LNODES = { L: 'bcab', R: 'badb', O: 'bcadb' };
+    function kirLoop(loop, E, s) {
+        return LOOPS[loop].map((x, j) => {
+            const id = x.slice(0, 2), k = +x[1] - 1, src = x[0] === 'E', sg = x[2] === '+' ? 1 : -1, val = src ? E[k] : s.V[k];
+            return { id, src, sg, val, d: sg * val, sym: src ? id : `I${k + 1}·R${k + 1}`, node: LNODES[loop][j + 1] };
+        });
+    }
+    // داخل المعادلات: إشارة قبل كل حد، والقيمة السالبة بين قوسين
+    const kNum = x => (x < -1e-12 ? `(−${sig(-x)})` : sig(x));
+    const kSg = (p, first) => (p > 0 ? (first ? '+' : ' + ') : (first ? '−' : ' − '));
+    const okBadge = () => `<span class="badge ok">${T('صحيح', 'checks')}</span>`;
+    const hotNote = () => `<div class="note lab-note">${T('إحدى المقاومات قدرتها أكبر من ربع واط (ملوّنة بالأحمر في الرسم)، وفي المختبر الحقيقي ستسخن.', 'A resistor dissipates more than a quarter watt (red in the drawing); a real one would overheat.')}</div>`;
+    const kirSliders = st => slider('e0', T('المصدر', 'Source') + ' E1', 0, 24, 0.5, st.e[0]) + slider('e1', T('المصدر', 'Source') + ' E2', 0, 24, 0.5, st.e[1]) +
+        [0, 1, 2].map(k => slider('r' + k, 'R' + (k + 1), 0, RVALS.length - 1, 1, st.r[k])).join('');
+    const kirSet = st => (k, v) => { (k[0] === 'e' ? st.e : st.r)[+k.slice(1)] = v; };
+    function kirOut(root, st, R) {
+        st.e.forEach((v, k) => out(root, 'e' + k, fmt(v, 'V')));
+        R.forEach((r, k) => out(root, 'r' + k, fmt(r, 'Ω')));
+    }
+
+    // كيرشوف للتيار: العقدة a، وميزان الداخل والخارج
+    function kcl(body) {
+        const st = S.kir;
+        body.innerHTML = `
+            <div class="card lab-bench" data-bench></div>
+            <div class="card lab-ctl">${kirSliders(st)}</div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            ${idea(T('قانون كيرشوف للتيار: المجموع الجبري للتيارات الداخلة إلى أي عقدة يساوي صفرًا، أي أن مجموع التيارات الداخلة إلى العقدة يساوي مجموع التيارات الخارجة منها، لأن الشحنة لا تتجمع في العقدة ولا تختفي. عند الحل نفرض اتجاهًا لكل تيار، فإذا ظهر أحدها سالبًا فاتجاهه الحقيقي عكس المفروض والقانون يبقى صحيحًا. اخفض E2 حتى يصبح I2 سالبًا، وراقب كيف ينتقل من «الداخل» إلى «الخارج».',
+                "Kirchhoff's current law: the algebraic sum of the currents entering any node is zero; in other words, the currents flowing into a node add up to the currents flowing out of it, because charge neither piles up at the node nor disappears. When solving, we assume a direction for each current; if one comes out negative, its real direction is the opposite one and the law still holds. Lower E2 until I2 turns negative and watch it move from “Into a” to “Out of a”."))}`;
+        const bench = body.querySelector('[data-bench]'), res = body.querySelector('[data-res]');
+        const hint = `<p class="faint lab-hint">${T('الأسهم الملونة عند a هي الاتجاهات المفروضة للتيارات، والأميتر يقرأ موجبًا إذا كان التيار باتجاه سهمه وسالبًا إذا كان بعكسه.', 'The colored arrows at a are the assumed current directions; each ammeter reads positive when its current flows along the arrow and negative when it flows the other way.')}</p>`;
+        const upd = () => {
+            const R = st.r.map(k => RVALS[k]), s = kirSolve(st.e, R);
+            kirOut(body, st, R);
+            bench.innerHTML = kirSVG(false, st.e, R, s) + hint;
+            res.innerHTML = kclRes(st.e, R, s);
+            startFlow();
+        };
+        bindSliders(body, kirSet(st), upd);
+        upd();
+    }
+    function kclRes(E, R, s) {
+        const [I1, I2, I3] = s.I, mx = Math.max(...s.I.map(Math.abs));
+        if (mx < 1e-12) return `<p class="faint lab-hint">${T('المصدران على صفر فلا يمر تيار. ارفع جهد أحدهما.', 'Both sources are at zero, so no current flows. Raise one of them.')}</p>`;
+        const big = mx >= 1, u = big ? 'A' : 'mA', m = big ? 1 : 1000, n = x => kNum(x * m);
+        // الداخل والخارج بالاتجاه الحقيقي: I1 و I2 مفروضان داخلين، و I3 خارجًا
+        const ins = [], outs = [];
+        [I1, I2, -I3].forEach((v, c) => { if (v > 1e-12) ins.push([c, v]); else if (v < -1e-12) outs.push([c, -v]); });
+        const tin = ins.reduce((a, x) => a + x[1], 0), tout = outs.reduce((a, x) => a + x[1], 0);
+        const bar = arr => `<span class="kb-bar" dir="ltr">${arr.map(([c, v]) => `<i style="flex:${Math.max(1, Math.round(v / tin * 1000))} 1 0;background:${PALETTE[c]}">${v / tin >= 0.14 ? 'I' + (c + 1) : ''}</i>`).join('')}</span>`;
+        let h = `<div class="lab-eq ltr">ΣI = I1 + I2 − I3 = ${n(I1)} + ${n(I2)} − ${n(I3)} = <b>${sig((I1 + I2 - I3) * m)} ${u}</b> ${okBadge()}</div>`;
+        h += `<div class="kcl-bal"><span class="kb-h">${T('الداخل إلى a', 'Into a')}</span>${bar(ins)}<b class="ltr">${sig(tin * m)} ${u}</b>` +
+            `<span class="kb-h">${T('الخارج من a', 'Out of a')}</span>${bar(outs)}<b class="ltr">${sig(tout * m)} ${u}</b></div>`;
+        [0, 1].forEach(k => {
+            if (s.I[k] >= -1e-12) return;
+            const nm = 'I' + (k + 1), src = 'E' + (k + 1), chg = E[k] > 0;
+            h += `<div class="note lab-note">${T(`التيار ${nm} ظهر سالبًا: اتجاهه الحقيقي عكس السهم المفروض، فهو يخرج من العقدة a نحو ${src}` + (chg ? `، أي أن المصدر ${src} يُشحن بدل أن يجهّز الدائرة.` : '.'),
+                `${nm} came out negative: its real direction is opposite to the assumed arrow, so it leaves node a towards ${src}` + (chg ? `; ${src} is being charged instead of supplying the circuit.` : '.'))}</div>`;
+        });
+        if (s.P.some(p => p > 0.25)) h += hotNote();
+        return h + `<table class="lab-tbl" dir="ltr"><tr><th></th><th>R</th><th>I</th><th>${T('الاتجاه الحقيقي', 'Real direction')}</th></tr>` +
+            s.I.map((i, k) => {
+                const v = k < 2 ? i : -i;   // موجب = داخل إلى a
+                return `<tr><th>I${k + 1}</th><td>${fmt(R[k], 'Ω')}</td><td>${fmtS(i, 'A')}</td><td dir="auto">${Math.abs(v) < 1e-12 ? '—' : v > 0 ? T('داخل إلى a', 'into a') : T('خارج من a', 'out of a')}</td></tr>`;
+            }).join('') + '</table>';
+    }
+
+    // كيرشوف للجهد: نختار حلقة ونمشي حولها خطوة خطوة
+    function kvl(body) {
+        const st = S.kir;
+        body.innerHTML = `
+            ${segBtns('lab-mode', [['L', T('الحلقة اليسرى', 'Left loop')], ['R', T('الحلقة اليمنى', 'Right loop')], ['O', T('الحلقة الخارجية', 'Outer loop')]], st.loop)}
+            <div class="card lab-bench" data-bench></div>
+            <div class="card kvl-walk">
+                <h4 class="lab-h">${IC.step} ${T('امشِ حول الحلقة', 'Walk around the loop')}</h4>
+                <div data-walk></div>
+                <div class="btns"><button class="btn sm" data-act="next">${IC.step} ${T('الخطوة التالية', 'Next step')}</button>
+                    <button class="btn sm ghost" data-act="reset">${IC.reset} ${T('من البداية', 'Start over')}</button></div>
+            </div>
+            <div class="card lab-ctl">${kirSliders(st)}</div>
+            ${results()}
+            <div class="card lab-res" data-res></div>
+            ${idea(T('قانون كيرشوف للجهد: المجموع الجبري لجميع الجهود حول أي مسار مغلق يساوي صفرًا. ابدأ من نقطة ودُر حول الحلقة باتجاه واحد: عند المرور بالمصدر من قطبه السالب إلى الموجب يرتفع الجهد فنكتبه موجبًا، وعند المرور بمقاومة باتجاه تيارها ينخفض الجهد فنكتبه سالبًا، وبعكس تيارها يرتفع. وعندما ترجع إلى نقطة البداية يعود الجهد إلى قيمته الأولى، لذلك يكون المجموع صفرًا. جرّب الحلقات الثلاث، فالقانون يتحقق في أي مسار مغلق.',
+                "Kirchhoff's voltage law: the algebraic sum of all the voltages around any closed path is zero. Start at a point and go round the loop in one direction: crossing a source from its negative to its positive terminal raises the potential, so it is written positive; crossing a resistor in the direction of its current lowers the potential, so it is written negative, and against its current it rises. Back at the starting point the potential returns to its first value, so the sum is zero. Try all three loops: the law holds for any closed path."))}`;
+        const bench = body.querySelector('[data-bench]'), walk = body.querySelector('[data-walk]'), res = body.querySelector('[data-res]');
+        const next = body.querySelector('[data-act="next"]'), reset = body.querySelector('[data-act="reset"]');
+        const hint = `<p class="faint lab-hint">${T('الأسهم على الحلقة اتجاه الدوران، والإشارتان (+) و(−) على كل مقاومة قطبية الجهد عليها: التيار يدخل من طرفها الموجب.', 'The arrows on the loop show the direction of travel; the (+) and (−) on each resistor show the polarity of its voltage: current enters at the positive end.')}</p>`;
+        const upd = () => {
+            const R = st.r.map(k => RVALS[k]), s = kirSolve(st.e, R), steps = kirLoop(st.loop, st.e, s);
+            kirOut(body, st, R);
+            bench.innerHTML = kirSVG(true, st.e, R, s, st.loop, st.k, steps) + hint;
+            walk.innerHTML = kvlWalk(steps, st.k);
+            res.innerHTML = kvlRes(steps, s);
+            const had = document.activeElement === next;
+            next.disabled = st.k >= steps.length;
+            if (had && next.disabled) reset.focus();
+            startFlow();
+        };
+        bindSliders(body, kirSet(st), upd);
+        bindSeg(body.querySelector('.lab-mode'), m => { st.loop = m; st.k = 0; upd(); });
+        body.querySelector('.kvl-walk .btns').addEventListener('click', e => {
+            const a = e.target.closest('[data-act]');
+            if (!a) return;
+            st.k = a.getAttribute('data-act') === 'next' ? Math.min(LOOPS[st.loop].length, st.k + 1) : 0;
+            upd();
+        });
+        upd();
+    }
+    // رسم الجهد عند كل نقطة حول الحلقة: المصدر قفزة، والمقاومة منحدر، والسلك مستوٍ
+    function kvlWalk(steps, k) {
+        const n = steps.length, pts = [0];
+        steps.forEach(x => pts.push(pts[pts.length - 1] + x.d));
+        const [top, stp, nt] = nice(Math.max(...pts));
+        const x0 = 44, x1 = 328, y0 = 150, y1 = 26, w = (x1 - x0) / n;
+        const X = j => +(x0 + j * w).toFixed(1), Y = v => +(y0 - Math.max(0, v) / top * (y0 - y1)).toFixed(1);
+        let g = svgOpen(340, 176, T('الجهد عند كل نقطة حول الحلقة', 'Potential at each point around the loop'));
+        for (let j = 0; j <= nt; j++) { const v = j * stp; g += `<line class="gl" x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}"/>` + txt(x0 - 6, Y(v) + 3.5, sig(v), 'tk', 'end'); }
+        g += `<path class="ax" d="M${x0} ${y1 - 8}V${y0}H${x1 + 4}"/>` + txt(x0 + 6, 14, 'V (V)', 'tk b', 'start');
+        steps.forEach((x, j) => {
+            const xa = X(j), xb = X(j + 1), xc = +((xa + xb) / 2).toFixed(1), ya = Y(pts[j]), yb = Y(pts[j + 1]);
+            const d = x.src ? `M${xa} ${ya}H${xc}V${yb}H${xb}` : `M${xa} ${ya}H${(xa + 0.2 * w).toFixed(1)}L${(xa + 0.8 * w).toFixed(1)} ${yb}H${xb}`;
+            const cls = j < k ? (x.d >= 0 ? 'up' : 'dn') : 'dim';
+            g += `<path class="pot ${cls}" d="${d}"/>` + txt(xc, y0 + 17, x.id, 'lb sm');
+            if (j < k) g += txt(xc, Math.min(ya, yb) - 8, (x.d >= 0 ? '+' : '−') + sig(Math.abs(x.d)), cls);
+        });
+        pts.forEach((v, j) => { g += `<circle class="pnode" cx="${X(j)}" cy="${Y(v)}" r="3.6"/>` + txt(X(j), y0 + 17, j ? steps[j - 1].node : 'b', 'tk b'); });
+        g += `<circle class="walker" cx="${X(k)}" cy="${Y(pts[k])}" r="8"/></svg>`;
+        const run = k ? steps.slice(0, k).map((x, j) => kSg(x.sg, !j) + kNum(x.val)).join('') + ` = <b>${sig(pts[k])} V</b>` : 'V<sub>b</sub> = <b>0 V</b>';
+        const msg = !k ? T('ابدأ من النقطة b وجهدها صفر، ثم اضغط «الخطوة التالية» لتمر بعناصر الحلقة واحدًا بعد الآخر.', 'Start at point b, whose potential is zero, then press “Next step” to pass the elements of the loop one by one.')
+            : k < n ? T(`مررت بـ ${steps[k - 1].id} ووصلت إلى النقطة ${steps[k - 1].node}، وجهدها <span class="ltr">${sig(pts[k])} V</span>.`, `You passed ${steps[k - 1].id} and reached point ${steps[k - 1].node}, at <span class="ltr">${sig(pts[k])} V</span>.`)
+                : T('رجعت إلى النقطة b: المجموع صفر، وهذا هو قانون كيرشوف للجهد.', 'Back at point b: the sum is zero, and that is Kirchhoff’s voltage law.') + ' ' + okBadge();
+        return g + `<div class="lab-eq ltr">${run}</div><p class="lab-desc">${msg}</p>`;
+    }
+    function kvlRes(steps, s) {
+        const sum = steps.reduce((a, x) => a + x.d, 0);
+        let h = `<div class="lab-eq ltr">${steps.map((x, j) => kSg(x.sg, !j) + x.sym).join('')} = 0<br>${steps.map((x, j) => kSg(x.sg, !j) + kNum(x.val)).join('')} = <b>${sig(sum)} V</b> ${okBadge()}</div>`;
+        // الصيغة نفسها بشكل ΣE = ΣIR: المصادر يسارًا والهبوط على المقاومات يمينًا (نقلب الإشارات إذا كانت المصادر كلها سالبة)
+        let src = steps.filter(x => x.src).map(x => [x.sg, x]), drp = steps.filter(x => !x.src).map(x => [-x.sg, x]);
+        if (src.every(([p]) => p < 0)) { src = src.map(([p, x]) => [-p, x]); drp = drp.map(([p, x]) => [-p, x]); }
+        const side = (a, f) => a.map(([p, x], j) => (p > 0 ? (j ? ' + ' : '') : (j ? ' − ' : '−')) + f(x)).join('');
+        const tot = src.reduce((a, [p, x]) => a + p * x.val, 0);
+        h += `<div class="lab-eq ltr">ΣE = ΣIR: ${side(src, x => x.sym)} = ${side(drp, x => x.sym)}<br>${side(src, x => kNum(x.val))} = ${side(drp, x => kNum(x.val))} = <b>${sig(tot)} V</b> ${okBadge()}</div>`;
+        return s.P.some(p => p > 0.25) ? h + hotNote() : h;
+    }
+    // الدائرة نفسها للتجربتين: للتيار أميترات وأسهم عند a، وللجهد الحلقة المختارة وقطبية كل مقاومة ومكان المشي
+    const KBOX = { E1: [14, 118, 40, 28], E2: [286, 118, 40, 28], R1: [93, 53, 54, 22], R2: [193, 53, 54, 22], R3: [159, 89, 22, 54] };
+    const KLOOP = {
+        L: { d: 'M34 200V64H170V200Z', walk: [[34, 200], [34, 64], [170, 64], [170, 200]], arr: [[34, 96, -90], [78, 64, 0], [170, 168, 90], [100, 200, 180]] },
+        R: { d: 'M170 200V64H306V200Z', walk: [[170, 200], [170, 64], [306, 64], [306, 200]], arr: [[170, 168, -90], [266, 64, 0], [306, 96, 90], [238, 200, 180]] },
+        O: { d: 'M34 200V64H306V200Z', walk: [[34, 200], [34, 64], [170, 64], [306, 64], [306, 200]], arr: [[34, 96, -90], [78, 64, 0], [266, 64, 0], [306, 96, 90], [238, 200, 180], [100, 200, 180]] }
+    };
+    function kirSVG(kvlMode, E, R, s, loop, k, steps) {
+        const X1 = 34, XM = 170, X3 = 306, Y1 = 64, Y2 = 200, YB = 132, [I1, I2, I3] = s.I;
+        const left = [[XM, Y2], [X1, Y2], [X1, YB + 6], null, [X1, YB - 6], [X1, Y1], [XM, Y1]];
+        const right = [[XM, Y2], [X3, Y2], [X3, YB + 6], null, [X3, YB - 6], [X3, Y1], [XM, Y1]];
+        const mid = [[XM, Y1], [XM, Y2]];
+        let g = svgOpen(340, 228, T('دائرة بمصدرين: E1 و R1 يسارًا، E2 و R2 يمينًا، و R3 بين العقدتين a و b', 'Two-source circuit: E1 and R1 on the left, E2 and R2 on the right, R3 between nodes a and b'));
+        if (kvlMode) {
+            g += `<path class="loop-hl" d="${KLOOP[loop].d}"/>`;
+            if (k > 0) { const [x, y, w, h] = KBOX[steps[k - 1].id]; g += `<rect class="step-hl" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`; }
+        } else g += `<circle class="node-hl" cx="${XM}" cy="${Y1}" r="12"/>`;
+        g += W(poly(left)) + W(poly(right)) + W(poly(mid)) + flowP('k1', left, I1) + flowP('k2', right, I2) + flowP('k3', mid, I3);
+        g += dot(XM, Y1) + dot(XM, Y2) + battery(X1, YB) + battery(X3, YB, true);
+        g += resistor(120, Y1, R[0], 0, { hot: s.P[0] > 0.25, len: 44 }) + resistor(220, Y1, R[1], 0, { hot: s.P[1] > 0.25, len: 44 }) + resistor(XM, 116, R[2], 90, { hot: s.P[2] > 0.25, len: 44 });
+        g += txt(120, Y1 + 27, 'R1', 'lb') + txt(120, Y1 + 41, fmt(R[0], 'Ω'), 'lb sm') + txt(220, Y1 + 27, 'R2', 'lb') + txt(220, Y1 + 41, fmt(R[1], 'Ω'), 'lb sm') +
+            txt(XM + 14, 112, 'R3', 'lb', 'start') + txt(XM + 14, 126, fmt(R[2], 'Ω'), 'lb sm', 'start');
+        g += txt(X1 + 24, YB - 5, 'E1', 'lb', 'start') + txt(X1 + 24, YB + 13, fmt(E[0], 'V'), 'lb big', 'start') +
+            txt(X3 - 24, YB - 5, 'E2', 'lb', 'end') + txt(X3 - 24, YB + 13, fmt(E[1], 'V'), 'lb big', 'end');
+        g += txt(XM, Y1 - 16, 'a', 'tk b') + txt(XM, Y2 + 18, 'b', 'tk b');
+        if (kvlMode) {
+            const pm = (x, y, plus) => txt(x, y, plus ? '+' : '−', 'pm');
+            if (Math.abs(I1) > 1e-12) g += pm(92, Y1 - 6, I1 > 0) + pm(148, Y1 - 6, I1 < 0);       // I1 مفروض من اليسار لليمين
+            if (Math.abs(I2) > 1e-12) g += pm(248, Y1 - 6, I2 > 0) + pm(192, Y1 - 6, I2 < 0);      // I2 مفروض من اليمين لليسار
+            if (Math.abs(I3) > 1e-12) g += pm(XM - 13, 101, I3 > 0) + pm(XM - 13, 143, I3 < 0);    // I3 مفروض نزولًا
+            g += txt(120, Y1 - 24, 'V1 = ' + fmt(Math.abs(s.V[0]), 'V'), 'rd') + txt(220, Y1 - 24, 'V2 = ' + fmt(Math.abs(s.V[1]), 'V'), 'rd') + txt(XM + 14, 162, 'V3 = ' + fmt(Math.abs(s.V[2]), 'V'), 'rd', 'start');
+            g += txt(X1 - 8, Y1 - 7, 'c', 'tk b', 'end') + txt(X3 + 8, Y1 - 7, 'd', 'tk b', 'start');
+            g += KLOOP[loop].arr.map(([x, y, a]) => `<path class="loop-arr" transform="translate(${x} ${y}) rotate(${a})" d="M-5 -4.5L4.5 0L-5 4.5Z"/>`).join('');
+            const [wx, wy] = KLOOP[loop].walk[k];
+            g += `<circle class="walker" cx="${wx}" cy="${wy}" r="9"/>`;
+        } else {
+            g += meter(70, Y1, 'A') + meter(270, Y1, 'A') + meter(XM, 166, 'A');
+            g += txt(70, Y1 - 24, 'I1 = ' + fmtS(I1, 'A'), 'rd') + txt(270, Y1 - 24, 'I2 = ' + fmtS(I2, 'A'), 'rd') + txt(XM + 20, 170, 'I3 = ' + fmtS(I3, 'A'), 'rd', 'start');
+            g += arrowAt(152, Y1, -90, 0) + arrowAt(188, Y1, 90, 1) + arrowAt(XM, 82, 0, 2);
+        }
+        return g + '</svg>';
+    }
+
     // ----- التوالي والتوازي والمختلط -----
     function spSolve(mode, V, R) {
         const [R1, R2, R3] = R;
@@ -475,7 +691,7 @@
             <div class="lab-eq ltr">I = I1 = I2 + I3 = ${ia(s.Ik[1])} + ${ia(s.Ik[2])} = ${ia(s.Ik[1] + s.Ik[2])} ${u[0]} ${ok}</div>
             <div class="lab-eq ltr">V = V1 + V2 = ${sig(s.Vk[0])} + ${sig(s.Vk[1])} = ${sig(s.Vk[0] + s.Vk[1])} V ${ok}</div>`;
         const rows = [0, 1, 2].map(k => `<tr><th>R${k + 1}</th><td>${fmt(R[k], 'Ω')}</td><td>${fmt(s.Vk[k], 'V')}</td><td>${fmt(s.Ik[k], 'A')}</td><td>${fmt(s.Pk[k], 'W')}</td></tr>`).join('');
-        const hot = s.Pk.some(p => p > 0.25) ? `<div class="note lab-note">${T('إحدى المقاومات قدرتها أكبر من ربع واط (ملوّنة بالأحمر في الرسم)، وفي المختبر الحقيقي ستسخن.', 'A resistor dissipates more than a quarter watt (red in the drawing); a real one would overheat.')}</div>` : '';
+        const hot = s.Pk.some(p => p > 0.25) ? hotNote() : '';
         return eq + hot + `<table class="lab-tbl" dir="ltr"><tr><th></th><th>R</th><th>V</th><th>I</th><th>P</th></tr>${rows}<tr class="tot"><th>${T('الكلي', 'Total')}</th><td>${fmt(s.RT, 'Ω')}</td><td>${fmt(V, 'V')}</td><td>${fmt(s.I, 'A')}</td><td>${fmt(s.P, 'W')}</td></tr></table>`;
     }
 

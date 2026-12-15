@@ -941,7 +941,7 @@ html[data-theme="light"] {
 .lab-list + .lab-idea { margin-top: 16px }
 
 /* أجزاء التجارب */
-.lab-pick { margin-bottom: 2px }
+.lab-pick { margin-bottom: 2px; flex-wrap: wrap }   /* كل التجارب تبين بدون سحب جانبي */
 .lab-bench { padding: 10px 6px; overflow: hidden }
 .lab-bench .lsv { max-width: 560px; margin: 0 auto }
 .lab-ctl .btns { margin-top: 4px }
@@ -953,7 +953,7 @@ html[data-theme="light"] {
 .lab-hint { margin: 0; text-align: center }
 .lab-note { font-size: 14px; line-height: 1.75 }
 .lab-eq { padding: 8px 12px; border-radius: 12px; background: var(--lab-tint); font-size: 14.5px; line-height: 1.7; text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-.lab-eq b { color: var(--lab-read) }
+.lab-eq b { color: var(--lab-read); white-space: nowrap }
 .lab-eq.big { font-size: 21px; font-weight: 700; text-align: center }
 .lab-eq.sm { font-size: 12.5px }
 .lab-eq .badge { margin-inline-start: 4px; vertical-align: 1px }
@@ -1079,8 +1079,31 @@ html[data-theme="light"] {
 .lsv .dip-pin.gnd, .lsv .dip-lab.gnd { fill: #60a5fa }
 .lsv .dip-pin.use { fill: #22d3ee }
 .lsv .dip-lab.use { fill: var(--lab-on); font-weight: 700 }
+/* قانونا كيرشوف: العقدة والحلقة، ورسم الجهد حول الحلقة، وميزان التيارات */
+.lsv .node-hl { fill: rgba(34, 211, 238, .14); stroke: var(--lab-on); stroke-width: 1.6 }
+.lsv .loop-hl { fill: rgba(34, 211, 238, .06); stroke: rgba(34, 211, 238, .26); stroke-width: 12; stroke-linejoin: round }
+.lsv .loop-arr { fill: var(--lab-on) }
+.lsv .step-hl { fill: rgba(52, 211, 153, .16); stroke: var(--ok); stroke-width: 1.6 }
+.lsv .walker { fill: none; stroke: var(--ok); stroke-width: 2.6 }
+.lsv .pot { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.lsv .pot.up { stroke: var(--ok) }
+.lsv .pot.dn { stroke: var(--danger) }
+.lsv .pot.dim { stroke: var(--lab-wire); stroke-width: 1.8; stroke-dasharray: 4 5 }
+.lsv text.up { fill: var(--ok); font-weight: 700 }
+.lsv text.dn { fill: var(--danger); font-weight: 700 }
+.lsv .pnode { fill: var(--lab-solid); stroke: var(--text-2); stroke-width: 1.4 }
+.lab-bench .lab-hint { margin: 6px 8px 2px; font-size: 12.5px; line-height: 1.7 }
+.kcl-bal { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; font-size: 13.5px }
+.kcl-bal .kb-h { color: var(--muted); font-weight: 600; white-space: nowrap }
+.kcl-bal .kb-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; background: var(--lab-tint) }
+.kcl-bal .kb-bar i { display: grid; place-items: center; min-width: 0; overflow: hidden; font-style: normal; font-size: 12px; font-weight: 700; color: #0b0b0c }
+.kcl-bal b { color: var(--lab-read); font-variant-numeric: tabular-nums; white-space: nowrap }
+.kvl-walk .lab-h { margin-bottom: 4px }
+.kvl-walk .lsv { max-width: 560px; margin: 0 auto }
+.kvl-walk [data-walk] > * + * { margin-top: 8px }
+.kvl-walk .btns { justify-content: center; margin-top: 10px }
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion="off"]) .lsv .live { animation: lab-blink 1.4s ease-in-out infinite }
+    html:not([data-motion="off"]) .lsv .live, html:not([data-motion="off"]) .lsv .walker { animation: lab-blink 1.4s ease-in-out infinite }
 }
 @keyframes lab-blink { 50% { stroke-opacity: .3 } }
 
@@ -1162,6 +1185,9 @@ html[data-theme="light"] .lsv .res.plain .res-body { fill: #ede9fe; stroke: #7c3
 html[data-theme="light"] .lsv .dip-lab.vcc { fill: #dc2626 }
 html[data-theme="light"] .lsv .dip-lab.gnd { fill: #2563eb }
 html[data-theme="light"] .lsv .cur { fill: rgba(8, 145, 178, .1) }
+html[data-theme="light"] .lsv .node-hl { fill: rgba(8, 145, 178, .12) }
+html[data-theme="light"] .lsv .loop-hl { fill: rgba(8, 145, 178, .05); stroke: rgba(8, 145, 178, .22) }
+html[data-theme="light"] .lsv .step-hl { fill: rgba(5, 150, 105, .12) }
 html[data-theme="light"] .cpu-reg.chg { background: rgba(8, 145, 178, .14); box-shadow: inset 0 0 0 1px rgba(8, 145, 178, .45) }
 html[data-theme="light"] .cpu-flag.on { background: rgba(5, 150, 105, .12); box-shadow: inset 0 0 0 1px rgba(5, 150, 105, .4) }
 html[data-theme="light"] .cpu-pl.pc { background: rgba(8, 145, 178, .13) }
