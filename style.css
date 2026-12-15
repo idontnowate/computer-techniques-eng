@@ -1168,6 +1168,179 @@ html[data-theme="light"] {
 }
 @keyframes lab-flash { from { box-shadow: 0 0 0 4px rgba(52, 211, 153, .55) } }
 
+/* ===== العملي: منضدة القياس والأفوميتر وألوان المقاومة ===== */
+.ee-top + .lab-cols { margin-top: 12px }
+.lab-side > .card:first-child { margin-top: 12px }
+.ee-bcard { padding-bottom: 12px }
+.lab-bench .lsv.ee-board { max-width: 600px }
+/* مصدر الجهد */
+.lsv .ps-box { fill: #23272f; stroke: rgba(255, 255, 255, .16); stroke-width: 1.2 }
+.lsv .ps-t { fill: #aeb4bf; font-size: 8.5px; font-weight: 700; letter-spacing: .06em }
+.lsv .ps-lcd { fill: #0c130f; stroke: rgba(255, 255, 255, .1) }
+.lsv .ps-v { fill: #4ade80; font-family: var(--mono); font-size: 14px; font-weight: 700 }
+.lsv .ps-v.dim { fill: #3d6a4e }
+.lsv .ps-l { fill: #aeb4bf; font-size: 8.5px; font-weight: 700 }
+.lsv .ps-led { fill: #3a3f47 }
+.lsv .ps-led.on { fill: #4ade80 }
+.lsv .ps-led.cc.on { fill: #f87171 }
+.lsv .ps-btn, .lsv .ee-slot, .lsv .ee-jmp, .lsv .ee-pt, .lsv .dp, .lsv .ee-band { cursor: pointer; outline: none }
+.lsv .ps-key { fill: #3b414b; stroke: rgba(255, 255, 255, .22); stroke-width: 1.2 }
+.lsv .ps-btn.on .ps-key { fill: #16a34a; stroke: #4ade80 }
+.lsv .ps-k { fill: #fff; font-size: 12px; font-weight: 800; letter-spacing: .05em }
+.lsv .ps-btn:focus-visible .ps-key { stroke: #fff; stroke-width: 2.4 }
+.lsv .post { stroke-width: 1.6 }
+.lsv .post.r { fill: #ef4444; stroke: #7f1d1d }
+.lsv .post.b { fill: #27272a; stroke: #a1a1aa }
+.lsv .ps-pm { fill: #e5e7eb; font-size: 13px; font-weight: 800 }
+/* المقاومات والوصلة ونقاط القياس */
+.lsv .res.mf:not(.hot) .res-body { fill: #93bbe0; stroke: #3b6ea5 }
+.lsv .ee-ghost { fill: none; stroke: var(--faint); stroke-width: 1.4; stroke-dasharray: 4 3 }
+.lsv .ee-selbox { fill: rgba(34, 211, 238, .1); stroke: var(--lab-on); stroke-width: 1.6; stroke-dasharray: 5 3 }
+.lsv .ee-slot:focus-visible .hit, .lsv .ee-jmp:focus-visible .hit, .lsv .ee-band:focus-visible .hit { stroke: var(--text); stroke-width: 1.5 }
+.lsv .ee-jmp .jw { fill: none; stroke: var(--faint); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round }
+.lsv .ee-jmp.on .jw { stroke: var(--lab-wire); stroke-width: 2.6; stroke-dasharray: none }
+.lsv .ee-pt .pt { fill: var(--lab-solid); stroke: var(--text-2); stroke-width: 1.8 }
+.lsv .ee-pt.b .pt { stroke: #a1a1aa; stroke-width: 2.6 }
+.lsv .ee-pt.r .pt { stroke: #ef4444; stroke-width: 2.6 }
+.lsv .ee-pt:focus-visible .hit { stroke: var(--lab-on); stroke-width: 2 }
+.lsv .ee-pl { fill: var(--text); font-size: 12.5px; font-weight: 800 }
+@media (hover: hover) {
+    .lsv .ee-pt:hover .pt { stroke: var(--lab-on) }
+    .lsv .ee-slot:hover .hit, .lsv .ee-jmp:hover .hit, .lsv .ee-band:hover .hit { fill: rgba(255, 255, 255, .06) }
+    .lsv .dp:hover .dp-bg { stroke: #fbbf24 }
+}
+.lsv .probe { pointer-events: none }
+.lsv .pr-lead { fill: none; stroke-width: 3; stroke-linecap: round }
+.lsv .probe.r .pr-lead { stroke: #dc2626 }
+.lsv .probe.r .pr-body { fill: #ef4444; stroke: #7f1d1d; stroke-width: 1 }
+.lsv .probe.b .pr-lead { stroke: #52525b }
+.lsv .probe.b .pr-body { fill: #27272a; stroke: #a1a1aa; stroke-width: 1 }
+.lsv .pr-tip { fill: #d4d4d8 }
+.ee-probes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px }
+.ee-pr { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .05); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.ee-pr i { width: 12px; height: 12px; border-radius: 50%; flex: none }
+.ee-pr.r i { background: #ef4444 }
+.ee-pr.b i { background: #27272a; box-shadow: inset 0 0 0 1.5px #a1a1aa }
+.ee-pr b { min-width: 1em; color: var(--lab-read) }
+.ee-pr.on, .ee-ki.on, .ee-swb.on { border-color: var(--lab-on); background: rgba(34, 211, 238, .12); box-shadow: inset 0 0 0 1px var(--lab-on) }
+.ee-bcard .lab-hint { margin-top: 8px }
+/* الأفوميتر */
+.ee-meter { padding: 12px }
+.lsv.ee-dmm { max-width: 430px; margin: 0 auto }
+.lsv .dmm-body { fill: #f59e0b; stroke: #b45309; stroke-width: 2 }
+.lsv .dmm-face { fill: #26282d }
+.lsv .lcd-bg { fill: #b7c5a2; stroke: #6f7d5c; stroke-width: 1.5 }
+.ee-dmm .lcd .sg, .lsv .lcd-dp, .lsv .lcd-m { fill: rgba(24, 33, 15, .08) }
+.ee-dmm .lcd .sg.on, .lsv .lcd-dp.on, .lsv .lcd-m.on { fill: #18210f }
+.lsv .lcd-a { fill: #18210f; font-size: 9px; font-weight: 800 }
+.lsv .lcd-a.bad { fill: #b91c1c }
+.lsv .lcd-u { fill: #18210f; font-size: 13px; font-weight: 800 }
+.lsv .dmm-brand { fill: #9ca3af; font-size: 9px; font-weight: 700; letter-spacing: .12em }
+.lsv .dmm-l { fill: #e5e7eb; font-size: 9.5px; font-weight: 700 }
+.lsv .jack { fill: #111; stroke: #6b7280; stroke-width: 2 }
+.lsv .jack.r { stroke: #ef4444 }
+.lsv .jack.b { stroke: #a1a1aa }
+.lsv .jack-h { fill: #000 }
+.lsv .cable { fill: none; stroke-width: 5; stroke-linecap: round }
+.lsv .cable.r { stroke: #dc2626 }
+.lsv .cable.b { stroke: #3f3f46 }
+.lsv .plug.r { fill: #ef4444 }
+.lsv .plug.b { fill: #27272a; stroke: #71717a }
+.lsv .dp-bg { fill: #33363d; stroke: rgba(255, 255, 255, .12); stroke-width: 1.2 }
+.lsv .dp-t { fill: #e5e7eb; font-size: 9px; font-weight: 700 }
+.lsv .dp.V .dp-t { fill: #fde68a }
+.lsv .dp.A .dp-t { fill: #bfdbfe }
+.lsv .dp.R .dp-t { fill: #bbf7d0 }
+.lsv .dp.on .dp-bg { fill: #f59e0b; stroke: #fde68a }
+.lsv .dp.on .dp-t { fill: #1c1917 }
+.lsv .dp:focus-visible .dp-bg { stroke: #fff; stroke-width: 2.2 }
+.lsv .dg { font-size: 8px; font-weight: 800; fill: #9ca3af }
+.lsv .dg.V { fill: #fbbf24 }
+.lsv .dg.A { fill: #60a5fa }
+.lsv .dg.R { fill: #4ade80 }
+.lsv .knob-ring { fill: #1c1d21; stroke: rgba(255, 255, 255, .1) }
+.lsv .knob { fill: #3a3d44 }
+.lsv .knob-bar { fill: #585b63 }
+.lsv .knob-ptr { fill: #f59e0b }
+.ee-meter .seg.ee-fn { margin-top: 10px }
+.ee-rng { justify-content: center; flex-wrap: wrap; padding-top: 8px }
+.ee-mbtns { margin-top: 10px; justify-content: center }
+/* لوحة التحكم وعلبة المقاومات */
+.ee-ctl .seg { margin: 10px 0 }
+.ee-ctl .seg.ee-slotsel { margin-top: 0 }
+.ee-kh { margin-top: 14px }
+.ee-kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; margin-top: 8px }
+.ee-ki { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 8px 4px 7px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; cursor: pointer }
+.ee-ki .lsv.ee-mini { width: 64px; margin-bottom: 3px }
+.ee-ki b { font-size: 13.5px }
+.ee-ki span { font-size: 11.5px; color: var(--muted) }
+.ee-ki em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--lab-read) }
+.ee-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7 }
+/* النتائج */
+.ee-now > * + * { margin-top: 8px }
+.ee-tip { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.75; color: var(--text-2) }
+.ee-tip svg.i { flex: none; margin-top: 4px; color: #fbbf24 }
+.ee-tbl td:nth-child(3) { white-space: nowrap }
+.ee-tbl .pd { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; vertical-align: 1px }
+.ee-tbl .pd.r { background: #ef4444 }
+.ee-tbl .pd.b { background: #3f3f46; box-shadow: inset 0 0 0 1px #a1a1aa }
+.ee-rbtns { justify-content: center }
+/* ألوان المقاومة */
+.lsv.ee-big { max-width: 440px; margin: 0 auto }
+.lsv .ee-leg { stroke: #a1a1aa; stroke-width: 3.5; stroke-linecap: round }
+.lsv .ee-bsel { fill: none; stroke: var(--lab-on); stroke-width: 2.4 }
+.lsv .ee-noband { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 1.2; stroke-dasharray: 3 2 }
+.lsv .ee-bl { fill: var(--muted); font-size: 12px; font-weight: 700 }
+.lsv .ee-bl.on { fill: var(--lab-on) }
+.ee-bld .seg { margin: 0 0 10px }
+.ee-sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin-top: 8px }
+.ee-swb { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 6px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-size: 12.5px; text-align: center; cursor: pointer }
+.ee-swb i { height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) }
+.ee-swb i.none { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--faint) 3px 4px) }
+.ee-swb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ee-swb b { font-size: 11.5px; color: var(--muted) }
+.ee-val { margin: 12px 0 10px }
+.ee-val > * + * { margin-top: 8px }
+.ee-vb { font-size: 26px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums }
+.ee-vb span { font-size: 17px; color: var(--lab-read) }
+.ee-range { margin: 0; text-align: center }
+.ee-rev-f { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.ee-rev-f .inp { width: auto; flex: 1 1 90px; min-width: 0 }
+.ee-rev-f [data-ru] { flex: 0 0 82px }
+.ee-rev-f [data-rt] { flex: 1 1 150px }
+.ee-rev-f .btn { flex: 1 1 100% }
+.ee-rmsg { margin: 10px 0 0; line-height: 1.8 }
+.ee-rmsg:empty { display: none }
+.ee-quiz .lsv.ee-big { max-width: 380px }
+.ee-qo { margin-top: 4px }
+.lab-q .btns.ee-qbtns { justify-content: space-between; align-items: center; margin-top: 12px; direction: inherit }
+/* خطوات التجربة والمناقشة */
+.ee-obj ol, .ee-a ol { margin: 8px 0 0; padding-inline-start: 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.8 }
+.ee-step { display: flex; gap: 12px; align-items: flex-start }
+.ee-sn { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--lab-tint); box-shadow: inset 0 0 0 1px var(--border) }
+.ee-step.done .ee-sn { background: var(--ok); color: #052e1c; box-shadow: none }
+.ee-sb { flex: 1; min-width: 0 }
+.ee-sb > * + * { margin-top: 8px }
+.ee-sb > p { margin: 0 }
+.ee-sb > p:first-child { font-weight: 600; line-height: 1.7 }
+.ee-sb .lsv.ee-big { max-width: 320px }
+.ee-q p { margin: 0; line-height: 1.8 }
+.ee-q details { margin-top: 8px }
+.ee-q summary { cursor: pointer; color: var(--lab-read); font-weight: 700; font-size: 14px }
+.ee-a { margin-top: 8px; color: var(--text-2); font-size: 14.5px; line-height: 1.8 }
+.ee-a > * + * { margin-top: 8px }
+.ee-q .btns { margin-top: 10px }
+/* الكمبيوتر: التجربة عمودين، والمنضدة جنب الجهاز */
+@media (min-width: 1024px) {
+    .lab-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 18px; align-items: start }
+    .lab-cols > * > :first-child { margin-top: 0 }
+    .lab-bench .lsv { max-width: 640px }
+    .ee-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: stretch }
+    .ee-top > .ee-meter { display: flex; flex-direction: column; justify-content: center }   /* بطاقتان بنفس الطول، والجهاز بالنص */
+    .ee-top > .card + .card { margin-top: 0 }
+    .ee-top + .lab-cols { margin-top: 18px }
+}
+
 /* المختبر بالوضع الفاتح */
 html[data-theme="light"] .lab-ic { color: #fff; background: linear-gradient(135deg, rgba(var(--glow), 1), rgba(var(--glow), .72)); box-shadow: 0 6px 16px rgba(var(--glow), .3) }
 html[data-theme="light"] .lab-sl input[type=range]::-webkit-slider-runnable-track { background: rgba(0, 0, 0, .12) }
@@ -1201,3 +1374,40 @@ html[data-theme="light"] .lab-legend i.data { background: rgba(217, 119, 6, .35)
 html[data-theme="light"] .cpu-src { background: #fff }
 html[data-theme="light"] .cpu-src:focus { border-color: rgba(0, 0, 0, .35) }
 html[data-theme="light"] .lab-err { color: #b91c1c }
+html[data-theme="light"] .lsv .ee-ghost { stroke: rgba(0, 0, 0, .32) }
+html[data-theme="light"] .lsv .ee-selbox { fill: rgba(8, 145, 178, .08) }
+html[data-theme="light"] .ee-pr, html[data-theme="light"] .ee-ki, html[data-theme="light"] .ee-swb { background: rgba(0, 0, 0, .03) }
+html[data-theme="light"] .ee-pr.on, html[data-theme="light"] .ee-ki.on, html[data-theme="light"] .ee-swb.on { background: rgba(8, 145, 178, .1) }
+html[data-theme="light"] .ee-swb i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25) }
+html[data-theme="light"] .ee-step.done .ee-sn { color: #fff }
+html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
+
+/* ===== الكمبيوتر: الصفحة أعرض وتنقسم أعمدة حتى تعرض أكثر (الموبايل يبقى عمودًا واحدًا بنفس الترتيب) ===== */
+.lec-docs { margin-top: 12px }
+.hall-search { margin-top: 14px }
+@media (max-width: 1023.98px) {
+    .dk-only { display: none !important }
+    .home-anns > :nth-child(n+2) { display: none }   /* الرئيسية بالموبايل: آخر إعلان فقط */
+}
+@media (min-width: 1024px) {
+    .ph-only { display: none !important }
+    .wrap { max-width: 1240px; padding-inline: 28px }
+    .topbar { margin-inline: -28px; padding-inline: 28px }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start }
+    .cols > .col > :first-child { margin-top: 0 !important }
+    .cols > .col.lec-docs { margin-top: 0 }
+    .cols .today { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0 }
+    .view .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px }
+    .view .cols .list, .view .lab-cols .list, body.gated .view .list { display: flex }
+    /* المواد: عدد أعمدة زوجي حتى النظري والعملي لنفس المادة يبقون جنب بعض */
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px }
+    /* الجدول: الأسبوع كله بثلاث أعمدة */
+    .week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; align-items: start }
+    .week .section-title { margin: 10px 2px 10px }
+    .view .week .list { display: flex }
+    .wk-none { padding: 16px 10px; font-size: 13px }
+    .narrow, .view[data-page="admin"], .view[data-page="privacy"], .view[data-page="groups"], body.gated .view { max-width: 860px; margin-inline: auto }
+}
+@media (min-width: 1200px) {
+    .grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+}

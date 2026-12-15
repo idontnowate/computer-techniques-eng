@@ -105,6 +105,7 @@
     function routePage() {
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
+        $view.dataset.page = page || 'home';   // للتنسيق حسب الصفحة (مثل عرض لوحة المشرف على الكمبيوتر)
         window.scrollTo(0, 0);
         document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
@@ -132,7 +133,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=60';
+        const s = document.createElement('script'); s.src = 'admin.js?v=61';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -145,7 +146,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=60';
+        const s = document.createElement('script'); s.src = 'lab.js?v=61';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -273,8 +274,10 @@
         const st = student(), g = myGroup(), now = new Date();
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
         const last = byId(DB.lectures, localStorage.getItem(LAST_LEC));
-        const lecs = [...(last ? [last] : []), ...[...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).filter(l => l !== last)].slice(0, 3);
-        $view.innerHTML = `
+        const lecs = [...(last ? [last] : []), ...[...DB.lectures].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).filter(l => l !== last)].slice(0, 6);   // بالموبايل 3 وبالكمبيوتر 6
+        // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم وكمّل الدراسة، وجنبها الإعلانات. وبالموبايل نفس الترتيب القديم عمودًا واحدًا
+        const study = n => lecs.length ? `<div class="section-title"><h3>${I('book')} كمّل الدراسة</h3><a href="#/subjects">الكل</a></div><div class="list">${lecs.slice(0, n).map(miniLec).join('')}</div>` : '';
+        $view.innerHTML = `<div class="cols home-cols"><div class="col">
             <div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>
             ${nextCard()}
@@ -287,9 +290,12 @@
                 <a href="#/news"><i>${I('mega', 24)}</i>الإعلانات</a>
             </div>
             ${installBanner() || pushBanner()}
-            <div class="section-title"><h3>${I('mega')} آخر إعلان</h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
-            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 1).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
-            ${lecs.length ? `<div class="section-title"><h3>${I('book')} كمّل الدراسة</h3><a href="#/subjects">الكل</a></div><div class="list">${lecs.map(miniLec).join('')}</div>` : ''}`;
+            <div class="dk-only">${study(6)}</div>
+            </div><div class="col">
+            <div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
+            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
+            <div class="ph-only">${study(3)}</div>
+            </div></div>`;
         bindInstall($view); bindPush($view);
         // الإعلان الطويل يبين 3 أسطر، والضغط عليه يفتحه كامل
         $view.querySelectorAll('.home-anns .ann').forEach(c => {
@@ -308,7 +314,10 @@
     function news() {
         setTab('home'); setHead('الإعلانات', '#/');
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
-        $view.innerHTML = anns.length ? `<div class="stack">${anns.map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>';
+        // بالموبايل عمود واحد، وعلى الكمبيوتر عمودان كل واحد يتراكم لوحده (بلا فراغات بين البطاقات): الأحدث يمين ثم يسار وهكذا
+        const half = r => `<div class="col"><div class="stack">${anns.filter((a, i) => i % 2 === r).map(annCard).join('')}</div></div>`;
+        $view.innerHTML = !anns.length ? '<div class="card empty">لا توجد إعلانات بعد</div>'
+            : `<div class="stack news${anns.length > 1 ? ' ph-only' : ''}">${anns.map(annCard).join('')}</div>${anns.length > 1 ? `<div class="dk-only"><div class="cols">${half(0)}${half(1)}</div></div>` : ''}`;
     }
 
     function subjects() {
@@ -328,7 +337,7 @@
         // المادة اللي إلها نظري وعملي: زرين للتبديل، وبدون نوع بالرابط يطلع القسمين
         const body = !split ? `<div class="section-title"><h3>المحاضرات</h3></div>${list(lecturesOf(id))}`
             : kind ? `<div class="seg">${Object.entries(KINDS).map(([k, t]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t} (${lecturesOf(id, k).length})</button>`).join('')}</div>${list(lecturesOf(id, kind))}`
-            : Object.entries(KINDS).map(([k, t]) => `<div class="section-title"><h3>${t}</h3></div>${list(lecturesOf(id, k))}`).join('');
+            : `<div class="cols">${Object.entries(KINDS).map(([k, t]) => `<div class="col"><div class="section-title"><h3>${t}</h3></div>${list(lecturesOf(id, k))}</div>`).join('')}</div>`;
         $view.innerHTML = `
             <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
                 <div class="hero-ic">${subIcon(s, 34)}</div>
@@ -389,12 +398,15 @@
             <div id="tab"></div>`;
         $view.querySelectorAll('.seg button').forEach(b => b.onclick = () => history.replaceState(null, '', `#/l/${l.id}/${b.dataset.t}`) || lecture(id, b.dataset.t));
         const $t = document.getElementById('tab');
-        if (tab === 'quiz') return quiz($t, l);
+        if (tab === 'quiz') { $t.className = 'narrow'; return quiz($t, l); }
         // الفيديوهات فوق، وتحتها ملفات الـ PDF والعروض
         const vids = l.files.filter(f => fileType(f) === 'video'), docs = l.files.filter(f => fileType(f) !== 'video');
-        $t.innerHTML = l.files.length ? vids.map(videoCard).join('') + (docs.length ? `<div class="list"${vids.length ? ' style="margin-top:12px"' : ''}>${docs.map(fileRow).join('')}</div>
-            <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '')
-            : '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>';
+        // وعلى الكمبيوتر: الفيديو بعمود والملفات جنبه
+        const docsHtml = docs.length ? `<div class="list">${docs.map(fileRow).join('')}</div>
+            <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '';
+        $t.innerHTML = !l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
+            : vids.length && docs.length ? `<div class="cols"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}</div></div>`
+                : vids.map(videoCard).join('') + docsHtml;
     }
 
     // ===== الاختبار =====
@@ -584,7 +596,7 @@
         setTab('me'); setHead('حسابي');
         const today = g ? classesOf(new Date().getDay(), g.id).length : 0;
         const ps = pushState(), tg = (k, on) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-tgl="${k}"><i></i></button>`;
-        $view.innerHTML = `
+        $view.innerHTML = `<div class="cols me-cols"><div class="col">
             <section class="hero profile">
                 <div class="hero-ic">${I('users', 34)}</div>
                 <h2>${esc(st.name)}</h2>
@@ -605,6 +617,7 @@
                 <button id="out" class="out"><i>${I('out')}</i>تسجيل الخروج</button>
             </div>
             ${installCard()}
+            </div><div class="col">
             <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
             <div class="card settings">
                 <div class="set-row"><div><b>المظهر</b></div>
@@ -617,7 +630,8 @@
                     ${['on', 'off'].includes(ps) ? tg('push', ps === 'on') : ''}</div>
                 ${ps === 'on' ? `<div class="set-row"><div><b>صوت الإشعار</b><span class="faint">جرّب إشعار حتى تسمع الصوت</span></div><button type="button" class="btn sm ghost" id="testPush">جرّب</button></div>` : ''}
             </div>
-            ${CREDIT}`;
+            ${CREDIT}
+            </div></div>`;
         bindInstall($view); bindPush($view);
         $view.querySelectorAll('[data-pref]').forEach(seg => {
             const k = seg.dataset.pref;
@@ -950,8 +964,18 @@
         let day = DAYS.some(d => d[0] === today) ? today : DAYS[0][0];
         $view.innerHTML = `
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
-            <div class="seg days" id="days"></div>
-            <div id="classes"></div>`;
+            <div class="seg days ph-only" id="days"></div>
+            <div id="classes" class="ph-only"></div>
+            <div id="week" class="dk-only"></div>`;
+        // بالموبايل يوم واحد تختاره من الأزرار، وعلى الكمبيوتر الأسبوع كله بثلاث أعمدة (ph-only / dk-only بالـ CSS)
+        const lecN = n => n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : n <= 10 ? `${n} محاضرات` : `${n} محاضرة`;
+        const weekHtml = () => !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
+            : `<div class="week">${DAYS.map(([d, n]) => {
+                const l = classesOf(d, gid);
+                return `<section class="wk-day${d === today ? ' on' : ''}">
+                    <div class="section-title"><h3>${n}${d === today ? '<span class="badge">اليوم</span>' : ''}</h3>${l.length ? `<span class="faint">${lecN(l.length)}</span>` : ''}</div>
+                    ${l.length ? `<div class="list">${l.map(classRow).join('')}</div>` : '<div class="card empty wk-none">لا توجد محاضرات</div>'}</section>`;
+            }).join('')}</div>`;
         function draw() {
             const $g = document.getElementById('gchips');
             if ($g) {
@@ -964,6 +988,7 @@
             const list = classesOf(day, gid);
             document.getElementById('classes').innerHTML = !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
                 : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty">لا توجد محاضرات يوم ${dayName(day)}</div>`;
+            document.getElementById('week').innerHTML = weekHtml();
         }
         draw();
     }
@@ -1087,9 +1112,9 @@
             let g = groups.find(x => x[0] === k); if (!g) groups.push(g = [k, []]); g[1].push(h);
         });
         groups.sort((a, b) => (!a[0]) - (!b[0]) || a[0].localeCompare(b[0], 'ar'));
-        $view.innerHTML = `${mapHtml}
-            <div class="search" style="margin-top:14px">${ICON.search}<input id="hq" type="search" placeholder="ابحث عن قاعة أو مختبر…" autocomplete="off"></div>
-            <div id="hlist"></div>`;
+        $view.innerHTML = `<div class="cols"><div class="col">${mapHtml}</div><div class="col">
+            <div class="search hall-search">${ICON.search}<input id="hq" type="search" placeholder="ابحث عن قاعة أو مختبر…" autocomplete="off"></div>
+            <div id="hlist"></div></div></div>`;
         bindCampus($view);
         if (openB) setTimeout(() => buildingSheet(String(openB).toUpperCase(), +openF || 0), 60);
         const $q = document.getElementById('hq'), $l = document.getElementById('hlist');
@@ -1111,18 +1136,21 @@
         const here = DB.timetable.filter(c => String(c.hall_id) === String(h.id))
             .sort((a, b) => DAYS.findIndex(d => d[0] === +a.day) - DAYS.findIndex(d => d[0] === +b.day) || String(a.start_time).localeCompare(String(b.start_time)));
         const byDay = DAYS.map(([d, n]) => [n, here.filter(c => +c.day === d)]).filter(x => x[1].length);
-        $view.innerHTML = `
+        const c1 = `
             <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
                 <h2 style="margin-top:8px">${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
             ${(() => { const L = hallLoc(h); return L.b ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
                 <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>` : ''; })()}
-            ${h.photo_url ? `<img class="hall-photo" src="${esc(safeUrl(h.photo_url))}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}
+            ${h.photo_url ? `<img class="hall-photo" src="${esc(safeUrl(h.photo_url))}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}`;
+        const c2 = `
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
             ${h.map_url ? `<a class="btn block" style="margin-top:12px" href="${esc(safeUrl(h.map_url))}" target="_blank" rel="noopener">${I('map')} فتح الموقع على الخريطة</a>` : ''}
             ${byDay.length ? `<div class="section-title"><h3>${I('cal')} المحاضرات في هذه القاعة</h3></div>
                 ${byDay.map(([n, cs]) => `<p class="faint" style="margin:10px 2px 6px">${n}</p><div class="list">${cs.map(classRow).join('')}</div>`).join('')}` : ''}
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:14px" href="#/admin/halls/edit/${encodeURIComponent(h.id)}">${I('pen')} تعديل القاعة</a>` : ''}`;
+        // على الكمبيوتر عمودان (إذا القاعة إلها وصف أو محاضرات)، وبالموبايل نفس الترتيب
+        $view.innerHTML = c2.trim() ? `<div class="cols"><div class="col">${c1}</div><div class="col">${c2}</div></div>` : c1;
         const hm = $view.querySelector('.campus[data-zoom]');
         if (hm) setTimeout(() => zoomTo(hm, hm.dataset.zoom), 250);   // الخريطة تقرّب على بناية القاعة
     }
@@ -1385,10 +1413,13 @@
         lastAnimated = key;
         let i = 0;
         const items = [];
-        [...$view.children].forEach(el => {
-            if (el.matches('.list, .grid, .stack')) [...el.children].slice(0, 10).forEach(c => items.push(c));
+        const add = el => {
+            if (el.matches('.ph-only, .dk-only')) { if (el.getClientRects().length) [...el.children].forEach(add); }   // أغلفة تبين بحجم شاشة واحد: بس الظاهرة
+            else if (el.matches('.cols, .col')) [...el.children].forEach(add);
+            else if (el.matches('.list, .grid, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
             else items.push(el);
-        });
+        };
+        [...$view.children].forEach(add);
         items.slice(0, 16).forEach(el => { el.style.setProperty('--d', (i++ * 40) + 'ms'); el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); });
     }
 
