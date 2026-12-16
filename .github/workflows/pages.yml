@@ -25,7 +25,8 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest style.css *.js data content fonts icons img vendor _site/
+          cp -r index.html manifest.webmanifest style.css *.js data content fonts icons vendor _site/
+          if [ -d img ]; then cp -r img _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

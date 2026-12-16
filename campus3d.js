@@ -27,10 +27,10 @@
         const add = o => (O.push(o), o);
         // البنايات (A قدّام B ومتصلة بيها، والجهة المفتوحة من B على الشمال)
         const A = add(box(560, 400, 920, 560, HB, 'bld', { id: 'A', skip: 'n', door: 'atrium', letter: [740, 512] }));
-        add(box(560, 275, 700, 335, HB, 'bld', { id: 'B', skip: 's' }));
+        add(box(560, 275, 700, 335, HB, 'bld', { id: 'B', skip: 's', letter: [630, 307] }));
         add(box(780, 275, 920, 335, HB, 'bld', { id: 'B', skip: 's' }));
         add(box(560, 335, 700, 400, HB, 'bld', { id: 'B', skip: 'nes' }));
-        const Bm = add(box(700, 335, 780, 400, HB, 'bld', { id: 'B', skip: 'ews', letter: [740, 368] }));
+        const Bm = add(box(700, 335, 780, 400, HB, 'bld', { id: 'B', skip: 'ews' }));
         add(box(780, 335, 920, 400, HB, 'bld', { id: 'B', skip: 'nws' }));
         const C = add(box(90, 70, 400, 160, HB, 'bld', { id: 'C', door: 'door', letter: [215, 128] }));
         const D = add(box(500, 60, 810, 160, HB, 'bld', { id: 'D', door: 'door', letter: [625, 122] }));
