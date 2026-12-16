@@ -27,6 +27,46 @@
     // روابط آمنة فقط: https/http أو مسار داخلي (يمنع javascript: وغيرها)
     const safeUrl = u => { u = String(u || '').trim(); return /^https?:\/\//i.test(u) || !/^[a-z][\w+.-]*:/i.test(u) ? u : '#'; };
     const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    // نص عربي بيه أرقام ورموز: كل مقطع ما بيه حرف عربي (مثل (752)₈ أو 0111 1100 أو 2 + 40 = 42) ينعزل من اليسار لليمين.
+    // بدونها المتصفح يقلب ترتيب المجموعات المفصولة بمسافات، ويطلع الرقم الصغير ₈ قبل القوس.
+    // الفراغات وعلامات الترقيم بالطرفين، والقوس اللي ما إله زوج، تبقى برّه حتى ما تتلخبط الأقواس حول نص عربي.
+    const AR_RUN = /[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g;
+    function ltrRuns(s) {
+        const out = []; let m;
+        AR_RUN.lastIndex = 0;
+        while ((m = AR_RUN.exec(s))) {
+            let a = m.index, b = a + m[0].length;
+            for (;;) {
+                while (a < b && /[\s.,:;!?…]/.test(s[a])) a++;
+                while (b > a && /[\s.,:;!?…]/.test(s[b - 1])) b--;
+                const seg = s.slice(a, b), o = (seg.match(/[([{]/g) || []).length, c = (seg.match(/[)\]}]/g) || []).length;
+                if (o > c && /[([{]/.test(s[a])) { a++; continue; }
+                if (c > o && /[)\]}]/.test(s[b - 1])) { b--; continue; }
+                break;
+            }
+            if (b > a && /[0-9A-Za-z]/.test(s.slice(a, b))) out.push([a, b]);
+        }
+        return out;
+    }
+    function bidiRich(s) {
+        const t = document.createElement('template');
+        t.innerHTML = rich(s);
+        const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT), nodes = [];
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+            const str = n.data, rs = ltrRuns(str);
+            if (!rs.length) return;
+            const f = document.createDocumentFragment(); let last = 0;
+            rs.forEach(([a, b]) => {
+                if (a > last) f.append(str.slice(last, a));
+                const el = document.createElement('bdi'); el.dir = 'ltr'; el.textContent = str.slice(a, b); f.append(el);
+                last = b;
+            });
+            if (last < str.length) f.append(str.slice(last));
+            n.replaceWith(f);
+        });
+        return t.innerHTML;
+    }
     const byId = (list, id) => list.find(x => String(x.id) === String(id));
     const subjectOf = l => byId(DB.subjects, l.subject_id) || {};
     // نوع المحاضرة: نظري أو عملي (المحاضرة بدون نوع تعتبر نظري)
@@ -133,7 +173,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=62';
+        const s = document.createElement('script'); s.src = 'admin.js?v=63';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -146,7 +186,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=62';
+        const s = document.createElement('script'); s.src = 'lab.js?v=63';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -423,6 +463,8 @@
         let i = 0, right = 0;
         const L = 'أبجدهوز';
         const text = (q, k) => (lang === 'en' && q[k + '_en']) || q[k];
+        // بالعربي الأرقام والرموز تنعزل من اليسار لليمين (بالإنكليزي السطر أصلاً من اليسار)
+        const tx = s => (lang === 'en' && qs[i].q_en ? rich(s) : bidiRich(s));
         function show() {
             const q = qs[i], opts = text(q, 'options') || [];
             const dir = lang === 'en' && q.q_en ? 'ltr' : 'rtl';
@@ -432,8 +474,8 @@
                     ${hasEn ? `<span class="btns"><button class="btn sm ${lang === 'ar' ? '' : 'ghost'}" data-lang="ar">عربي</button><button class="btn sm ${lang === 'en' ? '' : 'ghost'}" data-lang="en">English</button></span>` : ''}
                 </div>
                 <div class="progress" style="margin-top:8px"><i style="width:${(i / qs.length) * 100}%"></i></div>
-                <div class="q no-i18n">${rich(text(q, 'q'))}</div>
-                ${opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="l">${dir === 'ltr' ? 'ABCDEFG'[k] : L[k]}</span><span class="no-i18n">${rich(o)}</span></button>`).join('')}
+                <div class="q no-i18n">${tx(text(q, 'q'))}</div>
+                ${opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="l">${dir === 'ltr' ? 'ABCDEFG'[k] : L[k]}</span><span class="no-i18n">${tx(o)}</span></button>`).join('')}
                 <div id="after"></div></div>`;
             $t.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('quizLang', lang); show(); });
             $t.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
@@ -447,7 +489,7 @@
             });
             const ex = text(q, 'explain');
             $t.querySelector('#after').innerHTML = `
-                ${ex ? `<div class="note explain no-i18n">${I(ok ? 'check' : 'bulb')} ${rich(ex)}</div>` : ''}
+                ${ex ? `<div class="note explain no-i18n">${I(ok ? 'check' : 'bulb')} <span>${tx(ex)}</span></div>` : ''}
                 <button class="btn block" style="margin-top:12px" id="next">${i + 1 < qs.length ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
             $t.querySelector('#next').onclick = () => { i++; i < qs.length ? show() : done(); };
             $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
