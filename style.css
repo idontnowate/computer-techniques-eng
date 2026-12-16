@@ -437,13 +437,6 @@ html[data-theme="light"] .privacy-link .ic { background: rgba(0,0,0,.06) }
 
 /* ===== خريطة الجامعة ===== */
 .campus { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--border); background: #120c24; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); line-height: 0 }
-.campus img { width: 100%; height: auto; display: block }
-.campus svg { position: absolute; inset: 0; width: 100%; height: 100% }
-.campus .bld { fill: rgba(34, 211, 238, 0); stroke: rgba(103, 232, 249, 0); stroke-width: 4; stroke-linejoin: round; cursor: pointer; transition: fill .25s, stroke .25s; -webkit-tap-highlight-color: transparent }
-.campus .bld:hover { fill: rgba(34, 211, 238, .12); stroke: rgba(103, 232, 249, .6) }
-.campus .bld.on { fill: rgba(34, 211, 238, .22); stroke: #67e8f9; filter: drop-shadow(0 0 10px #22d3ee) }
-.campus.focus .bld:not(.on) { fill: rgba(8, 6, 20, .45) }
-.campus .bld-letter { fill: #fff; font: 700 46px/1 system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: rgba(30, 20, 60, .6); stroke-width: 4; pointer-events: none }
 .campus .bld-chip {
     position: absolute; transform: translate(-50%, -50%); line-height: 1.2; white-space: nowrap; cursor: pointer;
     padding: 3px 9px; border-radius: 999px; font: 700 11.5px/1.3 inherit; color: #fff;
@@ -483,10 +476,8 @@ html[data-theme="light"] .floors button.on { background: linear-gradient(135deg,
 html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
 
 /* ===== حركة الخريطة: تقريب ناعم على البناية، والنافذة تطلع من جوه، والطوابق تصعد مثل المصعد ===== */
-.campus-in { position: relative; transform-origin: 0 0; transition: transform .55s cubic-bezier(.22, .8, .24, 1); will-change: transform }
 .campus .bld-chip { transition: transform .3s, background .3s, opacity .3s }
 .campus.zoomed .bld-chip:not(.on) { opacity: 0 }
-.campus .bld { transition: fill .35s, stroke .35s, opacity .35s }
 @media (prefers-reduced-motion: no-preference) {
     html:not([data-motion="off"]) .sheet-bg { animation: bg-in .28s ease-out both }
     html:not([data-motion="off"]) .sheet-bg .sheet { animation: sheet-up .42s cubic-bezier(.2, .85, .25, 1) both }
@@ -496,10 +487,9 @@ html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
     html:not([data-motion="off"]) .bld-sheet .bs-letter { animation: pop-in .45s .1s cubic-bezier(.3, 1.5, .5, 1) both }
     html:not([data-motion="off"]) .bs-halls.swap > * { animation: list-in .3s ease-out both }
     html:not([data-motion="off"]) .bs-halls.swap > *:nth-child(2) { animation-delay: .05s }
-    html:not([data-motion="off"]) .campus .bld.on { animation: bld-glow 1.8s ease-in-out .4s infinite }
 }
-html[data-motion="off"] .campus-in, html[data-motion="off"] .campus .bld-chip { transition: none }
-@media (prefers-reduced-motion: reduce) { .campus-in, .campus .bld-chip { transition: none } }
+html[data-motion="off"] .campus .bld-chip { transition: none }
+@media (prefers-reduced-motion: reduce) { .campus .bld-chip { transition: none } }
 @keyframes bg-in { from { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
 @keyframes bg-out { to { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
 @keyframes sheet-up { from { transform: translateY(100%); opacity: .6 } }
@@ -507,7 +497,6 @@ html[data-motion="off"] .campus-in, html[data-motion="off"] .campus .bld-chip { 
 @keyframes floor-in { from { transform: translateY(14px) scale(.92); opacity: 0 } }
 @keyframes pop-in { from { transform: scale(.4) rotate(-12deg); opacity: 0 } }
 @keyframes list-in { from { transform: translateY(8px); opacity: 0 } }
-@keyframes bld-glow { 50% { fill: rgba(34, 211, 238, .32); filter: drop-shadow(0 0 16px #22d3ee) } }
 @media (min-width: 700px) {
     @keyframes sheet-up { from { transform: translateY(40px) scale(.97); opacity: 0 } }
     @keyframes sheet-down { to { transform: translateY(30px) scale(.97); opacity: 0 } }
@@ -791,22 +780,13 @@ html[data-theme="light"] .greet h2 b, html[data-theme="light"] .credit b { backg
 
 /* ===== الخريطة بالغرافيت: الخريطة رمادية، والبناية المختارة تطلع بألوانها، والأزرار زجاجية ===== */
 .campus { border: 0; border-radius: 24px; background: #0B0C10; box-shadow: var(--rim), 0 18px 40px rgba(0, 0, 0, .45) }
-.campus img { filter: grayscale(1) contrast(1.15) brightness(.8) }
 .campus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--rim) }
-.campus .bld-img { opacity: 0; transition: opacity .35s; pointer-events: none }
-.campus .bld-img.on { opacity: 1 }
-.campus .bld { fill: rgba(255, 255, 255, 0); stroke: rgba(255, 255, 255, 0); stroke-width: 3 }
-.campus .bld:hover { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .5) }
-.campus .bld.on { fill: rgba(255, 255, 255, 0); stroke: #fff; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .45)) }
-.campus.focus .bld:not(.on) { fill: rgba(5, 6, 8, .5) }
-.campus .bld-letter { stroke: rgba(0, 0, 0, .55) }
 .campus .bld-chip {
     color: #fff; border: 0; padding: 4px 10px; font-weight: 600;
     background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(14, 15, 19, .55);
     box-shadow: var(--rim), 0 6px 16px rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%)
 }
 .campus:not(.focus) .bld-chip { animation: none !important }
-@keyframes bld-glow { 50% { filter: drop-shadow(0 0 16px rgba(255, 255, 255, .7)) } }
 
 .bld-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px }
 .bld-pills button {
@@ -825,9 +805,6 @@ html[data-theme="light"] .greet h2 b, html[data-theme="light"] .credit b { backg
 .bs-floor { color: var(--text) }
 
 html[data-theme="light"] .campus { background: #E9EAEE; box-shadow: var(--rim), 0 16px 34px rgba(0, 0, 0, .12) }
-html[data-theme="light"] .campus img { filter: grayscale(1) invert(1) contrast(.85) brightness(1.08) }
-html[data-theme="light"] .campus.focus .bld:not(.on) { fill: rgba(242, 242, 244, .45) }
-html[data-theme="light"] .campus .bld.on { stroke: #0B0B0C; filter: drop-shadow(0 0 8px rgba(0, 0, 0, .3)) }
 html[data-theme="light"] .campus .bld-chip { color: #0B0B0C; background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .6)); box-shadow: var(--rim), 0 6px 14px rgba(0, 0, 0, .12) }
 html[data-theme="light"] .campus .bld-chip.on, html[data-theme="light"] .bld-pills button.on { color: #fff; background: #0B0B0C }
 html[data-theme="light"] .bld-pills button { background: rgba(255, 255, 255, .6) }
@@ -1496,3 +1473,90 @@ html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
 @media (min-width: 1200px) {
     .grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
 }
+
+/* ===== خريطة الجامعة ثلاثية الأبعاد (campus3d.js): مجسّم مرسوم بالكود. الغامق ليلي بشبابيك مضوية، والفاتح نهاري ===== */
+.campus.c3d {
+    aspect-ratio: 1.3; line-height: normal; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background: radial-gradient(120% 90% at 50% 38%, #151821, #08090c 72%);
+    --land: #13161d; --slab-s: #0d0f14; --slab-e: #0a0b0f; --slab-w: #101218; --slab-n: #0b0c10;
+    --grnd: #181b23; --lawn: #15241c; --lawn2: #192a20; --path: #2a2e39; --plaza: #20232c; --ring: #343a48; --water: #173447;
+    --road: #1e2027; --curb: #343844; --dash: rgba(255, 255, 255, .42); --street: #17191e; --walk: #242731; --zebra: rgba(255, 255, 255, .22); --shadow: rgba(0, 0, 0, .5);
+    --b-t: #3b404c; --b-s: #2c313b; --b-w: #262a33; --b-e: #1e2129; --b-n: #1b1e25; --para: #525a6b; --sill: rgba(255, 255, 255, .07); --letter: rgba(255, 255, 255, .78);
+    --win: rgba(148, 163, 184, .2); --win-lit: rgba(186, 230, 253, .72); --door: rgba(186, 230, 253, .45); --atrium: rgba(125, 211, 252, .26); --mull: rgba(15, 23, 42, .6);
+    --on-t: #586072; --on-s: #424a5a; --on-w: #3a4150; --on-e: #313744; --on-n: #2c313d; --on-win: rgba(224, 242, 254, .92); --on-edge: #fff;
+    --wl-t: #4a505e; --wl-s: #30343e; --wl-w: #2a2e37; --wl-e: #23262e; --wl-n: #202329; --fence: rgba(255, 255, 255, .12);
+    --gt-t: #50586a; --gt-s: #363c48; --gt-w: #2f3440; --gt-e: #282c36; --gt-n: #24272f;
+    --un-t: #4d5361; --un-s: #343944; --un-w: #2e323c; --un-e: #272a33; --un-n: #23262e;
+    --car: #3b4252; --car2: #2c3240; --glass: rgba(186, 230, 253, .5);
+    --t1: #3f6a54; --t2: #284636; --t3: #1b3126; --trunk: #3a2f26; --palm: #2f5a42; --palm-c: #4a3b2c;
+    --gz-post: #9aa3b5; --gz-n: #6b4f5e; --gz-e: #5a4350; --gz-w: #7a5a6b; --gz-s: #8a6879;
+    --cmp: rgba(14, 15, 19, .6); --cmp-r: rgba(255, 255, 255, .2); --cmp-a: #fff; --cmp-s: rgba(255, 255, 255, .3); --cmp-t: rgba(255, 255, 255, .85); --lead: rgba(255, 255, 255, .55)
+}
+html[data-theme="light"] .campus.c3d {
+    background: radial-gradient(120% 90% at 50% 38%, #fbfcfd, #e6e9ef 75%);
+    --land: #e3e7ed; --slab-s: #ccd2db; --slab-e: #bcc3ce; --slab-w: #d4d9e1; --slab-n: #c3c9d3;
+    --grnd: #eef0f3; --lawn: #d3e5d1; --lawn2: #dcebd9; --path: #f6f7f9; --plaza: #e7e9ee; --ring: #c9ced8; --water: #a9d3ea;
+    --road: #c9cdd5; --curb: #dfe2e8; --dash: rgba(255, 255, 255, .95); --street: #c3c8d0; --walk: #e9ecf0; --zebra: rgba(255, 255, 255, .8); --shadow: rgba(30, 41, 59, .17);
+    --b-t: #fdfdfe; --b-s: #f1f3f6; --b-w: #e3e7ed; --b-e: #d4d9e1; --b-n: #cdd3dc; --para: #c9cfd9; --sill: rgba(15, 23, 42, .06); --letter: rgba(15, 23, 42, .5);
+    --win: rgba(71, 85, 105, .42); --win-lit: rgba(186, 225, 248, .9); --door: rgba(51, 65, 85, .55); --atrium: rgba(125, 180, 220, .45); --mull: rgba(255, 255, 255, .7);
+    --on-t: #ffffff; --on-s: #ffffff; --on-w: #f1f4f8; --on-e: #e6ebf1; --on-n: #e0e6ee; --on-win: rgba(14, 116, 144, .75); --on-edge: #0b0b0c;
+    --wl-t: #ffffff; --wl-s: #eceff3; --wl-w: #e0e4ea; --wl-e: #d3d8e0; --wl-n: #ccd2db; --fence: rgba(15, 23, 42, .08);
+    --gt-t: #ffffff; --gt-s: #e8ebf0; --gt-w: #dde1e8; --gt-e: #d0d5dd; --gt-n: #c8ced7;
+    --un-t: #f3f5f8; --un-s: #e1e5eb; --un-w: #d7dce3; --un-e: #cbd1da; --un-n: #c4cad4;
+    --car: #f8fafc; --car2: #dfe4ea; --glass: rgba(71, 85, 105, .55);
+    --t1: #b7d9b0; --t2: #8fc188; --t3: #6fa968; --trunk: #9c8b78; --palm: #86b97f; --palm-c: #a08a72;
+    --gz-post: #8a93a3; --gz-n: #c9a3b5; --gz-e: #bb94a6; --gz-w: #d8b6c5; --gz-s: #e3c4d2;
+    --cmp: rgba(255, 255, 255, .8); --cmp-r: rgba(15, 23, 42, .14); --cmp-a: #0b0b0c; --cmp-s: rgba(15, 23, 42, .25); --cmp-t: rgba(15, 23, 42, .8); --lead: rgba(15, 23, 42, .45)
+}
+.c3d .c3-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible }
+.c3d .g-land { fill: var(--land) } .c3d .g-base { fill: var(--grnd) } .c3d .g-lawn { fill: var(--lawn) } .c3d .g-lawn2 { fill: var(--lawn2) }
+.c3d .g-plaza { fill: var(--plaza) } .c3d .g-ring { fill: var(--ring) } .c3d .g-water { fill: var(--water) } .c3d .g-walk { fill: var(--walk) } .c3d .g-street { fill: var(--street) }
+.c3d .g-path { fill: none; stroke: var(--path); stroke-width: 12; stroke-linecap: round }
+.c3d .g-curb { fill: none; stroke: var(--curb); stroke-width: 100; stroke-linecap: round; stroke-linejoin: round }
+.c3d .g-road { fill: none; stroke: var(--road); stroke-width: 88; stroke-linecap: round; stroke-linejoin: round }
+.c3d .g-dash { fill: none; stroke: var(--dash); stroke-width: 2.4; stroke-dasharray: 14 12 }
+.c3d .g-zebra { stroke: var(--zebra); stroke-width: 6 }
+.c3d .g-shadow { fill: var(--shadow) } .c3d .g-shadow.t { opacity: .75 }
+.c3d .c3-slab-s { fill: var(--slab-s) } .c3d .c3-slab-e { fill: var(--slab-e) } .c3d .c3-slab-w { fill: var(--slab-w) } .c3d .c3-slab-n { fill: var(--slab-n) }
+.c3d .o-bld .f-t { fill: var(--b-t) } .c3d .o-bld .f-s { fill: var(--b-s) } .c3d .o-bld .f-w { fill: var(--b-w) } .c3d .o-bld .f-e { fill: var(--b-e) } .c3d .o-bld .f-n { fill: var(--b-n) }
+.c3d .o-wall .f-t { fill: var(--wl-t) } .c3d .o-wall .f-s { fill: var(--wl-s) } .c3d .o-wall .f-w { fill: var(--wl-w) } .c3d .o-wall .f-e { fill: var(--wl-e) } .c3d .o-wall .f-n { fill: var(--wl-n) }
+.c3d .o-gate .f-t, .c3d .o-gate2 .f-t { fill: var(--gt-t) } .c3d .o-gate .f-s, .c3d .o-gate2 .f-s { fill: var(--gt-s) } .c3d .o-gate .f-w, .c3d .o-gate2 .f-w { fill: var(--gt-w) }
+.c3d .o-gate .f-e, .c3d .o-gate2 .f-e { fill: var(--gt-e) } .c3d .o-gate .f-n, .c3d .o-gate2 .f-n { fill: var(--gt-n) }
+.c3d .o-unit .f-t, .c3d .o-canopy .f-t { fill: var(--un-t) } .c3d .o-unit .f-s, .c3d .o-canopy .f-s { fill: var(--un-s) } .c3d .o-unit .f-w, .c3d .o-canopy .f-w { fill: var(--un-w) }
+.c3d .o-unit .f-e, .c3d .o-canopy .f-e { fill: var(--un-e) } .c3d .o-unit .f-n, .c3d .o-canopy .f-n { fill: var(--un-n) }
+.c3d .o-car .f { fill: var(--car2) } .c3d .o-car .f-t { fill: var(--car) } .c3d .o-cab .f { fill: var(--car2) } .c3d .o-cab .f-t { fill: var(--car) } .c3d .glass { fill: var(--glass) }
+.c3d .win { fill: var(--win) } .c3d .win-lit { fill: var(--win-lit) } .c3d .door { fill: var(--door) } .c3d .atrium { fill: var(--atrium) }
+.c3d .mull { stroke: var(--mull); stroke-width: 1.4 } .c3d .sill { stroke: var(--sill); stroke-width: 1.2 } .c3d .fence { fill: var(--fence) }
+.c3d .para { fill: none; stroke: var(--para); stroke-width: 2.2 }
+.c3d .rl { fill: var(--letter); font: 800 62px/1 system-ui, sans-serif; text-anchor: middle; pointer-events: none }
+.c3d .tg1 { stop-color: var(--t1) } .c3d .tg2 { stop-color: var(--t2) } .c3d .tg3 { stop-color: var(--t3) }
+.c3d .trunk { fill: none; stroke: var(--trunk); stroke-linecap: round } .c3d .trunk-r { fill: var(--trunk) }
+.c3d .palm { fill: var(--palm) } .c3d .palm-c { fill: var(--palm-c) }
+.c3d .gz-post { stroke: var(--gz-post); stroke-width: 1.6 } .c3d .gz-roof.f-n { fill: var(--gz-n) } .c3d .gz-roof.f-e { fill: var(--gz-e) } .c3d .gz-roof.f-w { fill: var(--gz-w) } .c3d .gz-roof.f-s { fill: var(--gz-s) }
+.c3d .c3-compass circle { fill: var(--cmp); stroke: var(--cmp-r) } .c3d .c3-compass .cn { fill: var(--cmp-a) } .c3d .c3-compass .cs { fill: var(--cmp-s) }
+.c3d .c3-compass text { fill: var(--cmp-t); font: 700 10px/1 system-ui, sans-serif; text-anchor: middle }
+.c3d .c3-lead line { stroke: var(--lead); stroke-width: 1.2 } .c3d .c3-lead circle { fill: var(--lead) }
+.c3d .c3-lead.on line { stroke: var(--on-edge); stroke-width: 1.6 } .c3d .c3-lead.on circle { fill: var(--on-edge) }
+.c3d.zoomed .c3-lead:not(.on) { opacity: 0 } .c3d .c3-lead { transition: opacity .3s }
+.c3d .obj[data-b] { cursor: pointer }
+.c3d .c3-leads, .c3d .c3-compass, .c3d .c3-ground, .c3d .c3-slab { pointer-events: none }
+.c3d .obj.c3b:hover .f-t { fill: var(--on-t) }
+.c3d .obj.on .f { stroke: var(--on-edge); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round }
+.c3d .obj.on.o-bld .f-t { fill: var(--on-t) } .c3d .obj.on.o-bld .f-s { fill: var(--on-s) } .c3d .obj.on.o-bld .f-w { fill: var(--on-w) }
+.c3d .obj.on.o-bld .f-e { fill: var(--on-e) } .c3d .obj.on.o-bld .f-n { fill: var(--on-n) } .c3d .obj.on .win, .c3d .obj.on .win-lit { fill: var(--on-win) }
+.c3d .obj.on.o-bld .para { stroke: var(--on-edge) }
+.c3d.focus .obj[data-b]:not(.on) { opacity: .42 }
+.c3d.focus .obj.tree, .c3d.focus .obj.gz { opacity: .7 }
+.c3d .bld-chip { z-index: 2 }
+.c3d .c3-gate { cursor: default; opacity: .8; font-size: 10.5px; padding: 2px 8px; pointer-events: none }
+.c3d.zoomed .c3-gate { opacity: 0 }
+.c3d .c3-ctl { position: absolute; inset-inline-end: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 3; direction: ltr }
+.c3d .c3-ctl button { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: #fff;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(14, 15, 19, .55); box-shadow: var(--rim), 0 6px 16px rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+.c3d .c3-ctl svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.c3d .c3-ctl button:active { transform: scale(.92) }
+html[data-theme="light"] .c3d .c3-ctl button { color: #0B0B0C; background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .7)); box-shadow: var(--rim), 0 6px 14px rgba(0, 0, 0, .12) }
+.c3d.dragging { cursor: grabbing }
+.c3d.dragging .bld-chip { transition: none }
+.hall-map .c3d .c3-ctl { display: none }

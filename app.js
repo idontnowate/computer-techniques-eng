@@ -173,7 +173,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=63';
+        const s = document.createElement('script'); s.src = 'admin.js?v=64';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -186,7 +186,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=63';
+        const s = document.createElement('script'); s.src = 'lab.js?v=64';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -1041,13 +1041,12 @@
 
     // ===== القاعات =====
     // ===== خريطة الجامعة: اضغط البناية ← اختار الطابق ← القاعة =====
-    // مواقع البنايات على الصورة (img/campus.webp، 1119×896)، والطوابق 5 بكل بناية
-    const CAMPUS = { w: 1119, h: 896 };
+    // الخريطة مجسّم ثلاثي الأبعاد مرسوم بالكود (campus3d.js)، والطوابق 5 بكل بناية
     const BLDS = [
-        { id: 'A', role: 'العمادة', pts: '590,318 960,318 965,508 590,508', chip: [775, 452] },
-        { id: 'B', role: 'مختبرات', note: 'خلف البناية A ومتصلة بيها', pts: '550,182 940,182 940,318 550,318', chip: [760, 272], letter: [760, 214] },
-        { id: 'C', role: 'مختبرات', pts: '153,62 460,40 460,165 153,172', chip: [311, 140] },
-        { id: 'D', role: 'قسم الهندسة', pts: '500,18 805,18 833,40 833,152 500,152', chip: [665, 120] }
+        { id: 'A', role: 'العمادة' },
+        { id: 'B', role: 'مختبرات', note: 'خلف البناية A ومتصلة بيها' },
+        { id: 'C', role: 'مختبرات' },
+        { id: 'D', role: 'قسم الهندسة' }
     ];
     const FLOORS = 5, FLOOR_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
     const floorName = n => `الطابق ${FLOOR_NAMES[n - 1] || n}`;
@@ -1065,31 +1064,29 @@
     const isAdmin = () => !!(student() || {}).admin;
     const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
     function campusMap(active) {
-        return `<div class="campus${active ? ' focus' : ''}"${active ? ` data-zoom="${active}"` : ''}><div class="campus-in"><img src="img/campus.webp?v=1" srcset="img/campus-sm.webp?v=1 560w, img/campus.webp?v=1 1119w" sizes="(max-width: 600px) 100vw, 600px"
-                width="${CAMPUS.w}" height="${CAMPUS.h}" alt="خريطة الجامعة من فوق" decoding="async">
-            <svg viewBox="0 0 ${CAMPUS.w} ${CAMPUS.h}" aria-hidden="${active ? 'true' : 'false'}">
-                <defs>${BLDS.map(b => `<clipPath id="bc${b.id}${active || ''}"><polygon points="${b.pts}"/></clipPath>`).join('')}</defs>
-                ${BLDS.map(b => `<image class="bld-img${b.id === active ? ' on' : ''}" data-i="${b.id}" href="img/campus-sm.webp?v=1" width="${CAMPUS.w}" height="${CAMPUS.h}" clip-path="url(#bc${b.id}${active || ''})"/>`).join('')}
-                ${BLDS.map(b => `<polygon class="bld${b.id === active ? ' on' : ''}" data-b="${b.id}" points="${b.pts}"/>`).join('')}
-                ${BLDS.filter(b => b.letter).map(b => `<text class="bld-letter" x="${b.letter[0]}" y="${b.letter[1]}">${b.id}</text>`).join('')}
-            </svg>
-            ${BLDS.map(b => `<button class="bld-chip${b.id === active ? ' on' : ''}" data-b="${b.id}" style="left:${(b.chip[0] / CAMPUS.w * 100).toFixed(2)}%;top:${(b.chip[1] / CAMPUS.h * 100).toFixed(2)}%">${b.id === 'B' ? 'B · ' : ''}${esc(b.role)}</button>`).join('')}
-        </div></div>`;
+        return `<div class="campus c3d"${active ? ` data-zoom="${active}"` : ''} role="group" aria-label="خريطة الجامعة"></div>`;
     }
-    // تقريب ناعم على البناية: نحسب مركزها ونكبّر الخريطة حواليه (بدون فراغ على الأطراف)
+    // يرسم المجسّم بكل خريطة بالصفحة (مرة وحدة لكل خريطة)
+    function mountCampus(root, onPick) {
+        if (!window.Campus3D) return;
+        root.querySelectorAll('.campus.c3d').forEach(el => {
+            if (el.__c3d) return;
+            const roles = Object.fromEntries(BLDS.map(b => [b.id, b.role]));
+            window.Campus3D.mount(el, { roles, onPick, interactive: !el.closest('.hall-map') });
+        });
+    }
+    // البناية المختارة: تضوي بالمجسّم وبأزرار البنايات
+    function markBld(id) {
+        document.querySelectorAll('.campus.c3d').forEach(el => el.__c3d && el.__c3d.select(id));
+        document.querySelectorAll('.bld-pills button').forEach(el => el.classList.toggle('on', el.dataset.b === id));
+    }
+    // تقريب ناعم على البناية (والمجسّم يلف معه)، وبدون بناية يرجع للمنظر الكامل
     function zoomTo(campus, id) {
-        const inner = campus && campus.querySelector('.campus-in'); if (!inner) return;
-        const b = id && BLDS.find(x => x.id === id);
-        if (!b || !(window.Prefs ? window.Prefs.motionOn() : true)) { inner.style.transform = ''; campus.classList.remove('zoomed'); return; }
-        const p = b.pts.split(' ').map(s => s.split(',').map(Number));
-        const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-        const cx = (Math.min(...xs) + Math.max(...xs)) / 2 / CAMPUS.w * 100, cy = (Math.min(...ys) + Math.max(...ys)) / 2 / CAMPUS.h * 100;
-        const s = 1.75, clamp = v => Math.min(0, Math.max(100 - 100 * s, v));
-        inner.style.transform = `translate(${clamp(50 - cx * s).toFixed(2)}%, ${clamp(50 - cy * s).toFixed(2)}%) scale(${s})`;
-        campus.classList.add('zoomed');
+        if (campus && campus.__c3d) campus.__c3d.focus(id || null);
     }
     function bindCampus(root) {
-        root.querySelectorAll('.campus [data-b], .bld-pills [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
+        mountCampus(root, id => buildingSheet(id));
+        root.querySelectorAll('.bld-pills [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
     }
     function buildingSheet(id, floor) {
         const b = BLDS.find(x => x.id === id); if (!b || document.querySelector('.bld-bg')) return;
@@ -1097,9 +1094,9 @@
         const per = f => hs.filter(h => hallLoc(h).f === f);
         const unknown = hs.filter(h => !hallLoc(h).f);
         let cur = floor && floor >= 1 && floor <= FLOORS ? floor : ([1, 2, 3, 4, 5].find(f => per(f).length) || (unknown.length ? 0 : 1));
-        document.querySelectorAll('.campus .bld, .campus .bld-chip, .campus .bld-img, .bld-pills button').forEach(el => el.classList.toggle('on', (el.dataset.b || el.dataset.i) === id));
+        markBld(id);
         const map = document.querySelector('#view .campus:not([data-zoom])');
-        if (map) { map.classList.add('focus'); zoomTo(map, id); }
+        if (map) zoomTo(map, id);
         const bg = document.createElement('div'); bg.className = 'sheet-bg bld-bg';
         bg.innerHTML = `<div class="sheet bld-sheet" role="dialog" aria-label="البناية ${id}">
             <div class="bs-head"><span class="bs-letter">${id}</span><div><h3>البناية ${id}</h3>
@@ -1127,8 +1124,8 @@
             const anim = window.Prefs ? window.Prefs.motionOn() : true;
             bg.classList.add('closing');
             setTimeout(() => bg.remove(), anim ? 260 : 0);
-            if (map) { map.classList.remove('focus'); zoomTo(map, null); }
-            document.querySelectorAll('.campus .bld, .campus .bld-chip, .campus .bld-img, .bld-pills button').forEach(el => el.classList.remove('on'));
+            if (map) zoomTo(map, null);
+            markBld(null);
             if (/^#\/halls\/./.test(location.hash)) history.replaceState(null, '', '#/halls');
         };
         bg.addEventListener('click', e => {
@@ -1197,6 +1194,7 @@
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:14px" href="#/admin/halls/edit/${encodeURIComponent(h.id)}">${I('pen')} تعديل القاعة</a>` : ''}`;
         // على الكمبيوتر عمودان (إذا القاعة إلها وصف أو محاضرات)، وبالموبايل نفس الترتيب
         $view.innerHTML = c2.trim() ? `<div class="cols"><div class="col">${c1}</div><div class="col">${c2}</div></div>` : c1;
+        mountCampus($view);
         const hm = $view.querySelector('.campus[data-zoom]');
         if (hm) setTimeout(() => zoomTo(hm, hm.dataset.zoom), 250);   // الخريطة تقرّب على بناية القاعة
     }
