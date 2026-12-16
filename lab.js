@@ -3,12 +3,15 @@
  *
  * #/lab            قائمة التجارب
  * #/lab/eelab      العملي (مبادئ الهندسة الكهربائية): منضدة قياس بأفوميتر ومصدر ومقاومات تُبدَّل وتُصنع، وألوان المقاومة، وخطوات التجربة الأولى
+ * #/lab/build      مختبر الدوائر: لوحة مفتوحة يبني عليها الطالب أي دائرة (مصادر، مقاومات يصنعها، مفاتيح، مصابيح، LED، أميتر وفولتميتر) ويقيسها بالأفوميتر
+ *                  (#/lab/build/1_… رابط مشاركة دائرة)
  * #/lab/circuits   الدوائر الكهربائية: قانون أوم وألوان المقاومة، كيرشوف للتيار وللجهد، التوالي والتوازي والمختلط، النجمة والمثلث
  * #/lab/gates      البوابات المنطقية: مفاتيح ومصباح، جدول الحقيقة، أرجل الدائرة المتكاملة، تحدَّ نفسك
  * #/lab/digital    المحاكاة الرقمية: نصف وكامل الجامع، المختار، عارض الأرقام، القلابات، العداد
  * #/lab/cpu        تجارب المعالج: معالج 8085 مبسّط (مجمّع، سجلات، أعلام، ذاكرة، خطوة بخطوة)
  *
- * - بدون قاعدة بيانات: القيم والقراءات والبرنامج تبقى بالذاكرة طول ما التطبيق مفتوح.
+ * - بدون قاعدة بيانات: القيم والقراءات والبرنامج تبقى بالذاكرة طول ما التطبيق مفتوح. عدا مختبر الدوائر: دوائر الطالب والمقاومات
+ *   اللي يصنعها تنحفظ بجهازه نفسه (localStorage: lab:bld:v1 و lab:my:v1 و lab:kit:v1) وتنمسح بتسجيل الخروج.
  * - النصوص عربي وإنكليزي هنا مباشرة: T('عربي', 'English') حسب لغة التطبيق.
  * - الرسوم SVG من اليسار لليمين (اتجاه سريان الإشارة) حتى بالواجهة العربية. التنسيق بـ style.css ← «المختبر الافتراضي».
  * - على الشاشات العريضة تنقسم التجربة عمودين (cols): التجربة نفسها، وجنبها النتائج والشرح.
@@ -22,7 +25,7 @@
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const I = (n, size) => (window.Icons ? window.Icons.svg(n, size) : '');
     const motionOn = () => !window.Prefs || window.Prefs.motionOn();
-    const toast = m => window.App && window.App.toast ? window.App.toast(m) : null;
+    const toast = (m, ms) => window.App && window.App.toast ? window.App.toast(m, ms) : null;
     const ov = s => `<span class="ov">${s}</span>`;   // خط فوق الرمز (النفي)
     const ic = d => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const IC = {
@@ -32,7 +35,10 @@
         reset: ic('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>'),
         clock: ic('<path d="M2.5 16h4V8h5v8h5V8h5"/>'),
         gate: ic('<path d="M5 5h6a7 7 0 0 1 0 14H5z"/><path d="M1.5 9H5M1.5 15H5M18 12h4.5"/>'),
-        meter: ic('<rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="5.5" width="8" height="4.5" rx="1"/><circle cx="12" cy="15.5" r="3"/><path d="M12 15.5l1.7-1.7"/>')
+        meter: ic('<rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="5.5" width="8" height="4.5" rx="1"/><circle cx="12" cy="15.5" r="3"/><path d="M12 15.5l1.7-1.7"/>'),
+        build: ic('<circle cx="5" cy="5" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="5" r="1.4"/><circle cx="5" cy="19" r="1.4"/><circle cx="19" cy="19" r="1.4"/><path d="M3.5 12h3l1.4-3.2 2.8 6.4 2.8-6.4 1.4 3.2h4.6"/>'),
+        undo: ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+        redo: ic('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>')
     };
     const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>';
 
@@ -309,12 +315,14 @@
     function home(view) {
         const items = [
             ['eelab', IC.meter, '251, 113, 133', T('العملي: مبادئ الهندسة الكهربائية', 'Electrical principles: practical'), T('التجربة الأولى: اصنع المقاومات وبدّلها، وقِس المقاومة والجهد والتيار بالأفوميتر بنفسك', 'Experiment 1: make and swap resistors, and measure resistance, voltage and current with the multimeter yourself')],
+            ['build', IC.build, '96, 165, 250', T('مختبر الدوائر: ابنِ دائرتك', 'Circuit lab: build your own'), T('لوحة مفتوحة: صِل مصادر ومقاومات تصنعها بنفسك ومفاتيح ومصابيح وLED، وقِسها بالأفوميتر واحفظها وشاركها', 'An open board: wire up sources, resistors you make, switches, lamps and LEDs, then measure, save and share')],
             ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('قانون أوم وألوان المقاومة، قانونا كيرشوف للتيار والجهد، التوالي والتوازي، تحويل النجمة والمثلث', "Ohm's law and the color code, Kirchhoff's current and voltage laws, series and parallel, star–delta")],
             ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات: جدول الحقيقة وأرجل الدائرة المتكاملة واختبار سريع', 'Seven gates: truth tables, chip pinouts and a quick quiz')],
             ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع، المختار، عارض الأرقام، القلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter')],
             ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step')]
         ];
         const feats = [
+            T('مختبر دوائر مفتوح: ابنِ أي دائرة وقِسها، واحفظها في جهازك أو شاركها مع زملائك برابط', 'An open circuit lab: build and measure any circuit, then save it on your device or share it with classmates by link'),
             T('منضدة عملي فيها مصدر جهد وأفوميتر بمفتاح دوّار، ومقاومات تصنعها من ألوانها وتقيسها', 'A practical bench with a power supply, a multimeter with a rotary dial, and resistors you build from their colors and measure'),
             T('جداول الحقيقة تتلوّن مع كل تغيير، واضغط أي سطر لتجربته', 'Truth tables highlight with every change; tap any row to try it'),
             T('أجهزة قياس ورسم بياني للعلاقة بين الجهد والتيار', 'Meters and a live voltage–current graph'),
@@ -1558,7 +1566,32 @@
         { id: 'k47', c: [4, 7, 2, 10], tag: '' },
         { id: 'k10', c: [1, 0, 3, 10], tag: '' }
     ];
-    const eeKit = () => S.ee.kit || (S.ee.kit = EE_KIT.map(k => Object.assign({}, k)));
+    // المقاومات اللي يصنعها الطالب (حدها 8) تنحفظ بجهازه وتتشارك بين المنضدة ومختبر الدوائر
+    const KIT_KEY = 'lab:kit:v1', KIT_MAX = 8;
+    const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ } };
+    function eeKit() {
+        if (S.ee.kit) return S.ee.kit;
+        const kit = S.ee.kit = EE_KIT.map(k => Object.assign({}, k)), saved = lsGet(KIT_KEY);
+        (Array.isArray(saved) ? saved : []).slice(-KIT_MAX).forEach(u => {
+            if (!u || !/^u\d{1,6}$/.test(u.id) || !ckBandsOk(u.c) || kit.some(k => k.id === u.id || k.c.join() === u.c.join())) return;
+            kit.push({ id: u.id, c: u.c.slice(), tag: T('صنعتها', 'yours') });
+            S.ee.nk = Math.max(S.ee.nk || 0, +u.id.slice(1));
+        });
+        return kit;
+    }
+    const kitSave = () => lsSet(KIT_KEY, eeKit().filter(k => k.id[0] === 'u').map(k => ({ id: k.id, c: k.c })));
+    // ← {kd، same}: المقاومة نفسها إذا موجودة بالعلبة، وإلا تنضاف (وتطلع أقدم وحدة صنعها إذا صارن أكثر من 8)
+    function kitAdd(c) {
+        const kit = eeKit(), same = kit.find(k => k.c.join() === c.join());
+        if (same) return { kd: same, same: true };
+        const kd = { id: 'u' + (S.ee.nk = (S.ee.nk || 0) + 1), c: c.slice(), tag: T('صنعتها', 'yours') };
+        kit.push(kd);
+        const mine = kit.filter(k => k.id[0] === 'u');
+        if (mine.length > KIT_MAX) kit.splice(kit.indexOf(mine[0]), 1);
+        kitSave();
+        return { kd, same: false };
+    }
     const eeKind = id => (id ? eeKit().find(k => k.id === id) || null : null);
     function hash01(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; }
     // القيمة الحقيقية لمقاومة بخانة معينة: ثابتة لكل مقاومة، وضمن 80% من سماحيتها
@@ -1985,6 +2018,7 @@
                         <h4 class="lab-h ee-kh">${T('مصدر الجهد المستمر', 'DC power supply')}</h4>
                         ${slider('vs', T('جهد المصدر', 'Supply voltage') + ' V', 0, 20, 0.5, st.vs)}
                         <div class="btns ee-cbtns"><button class="btn sm" data-act="pwr"></button><button class="btn sm ghost" data-act="jmp"></button></div>
+                        <a class="ee-go" href="#/lab/build">${IC.build} ${T('تريد دائرة أخرى؟ ابنِها بنفسك في «مختبر الدوائر»', 'Want another circuit? Build it yourself in the circuit lab')}</a>
                     </div>
                 </div>
                 <div class="lab-side">
@@ -2202,15 +2236,9 @@
             upd();
         });
         $('[data-act="add"]').addEventListener('click', () => {
-            const kit = eeKit(), same = kit.find(k => k.c.join() === b.c.join());
-            let kd = same;
-            if (!kd) {
-                kd = { id: 'u' + (st.nk = (st.nk || 0) + 1), c: b.c.slice(), tag: T('صنعتها', 'yours') };
-                kit.push(kd);
-                const mine = kit.filter(k => k.id[0] === 'u');
-                if (mine.length > 6) kit.splice(kit.indexOf(mine[0]), 1);
-            }
+            const { kd, same } = kitAdd(b.c);
             st.slots[st.sel] = kd.id;
+            if (S.bld) { S.bld.rc = kd.c.slice(); ckSave(S.bld); }   // وتصير المقاومة الجاهزة بمختبر الدوائر
             toast(same ? T(`موجودة في العلبة، وركّبتها مكان R${st.sel + 1}.`, `Already in the box; it is now in R${st.sel + 1}.`)
                 : T(`أُضيفت إلى العلبة وركّبتها مكان R${st.sel + 1}. افتح «القياس بالأفوميتر» لتقيسها.`, `Added to the box and placed in R${st.sel + 1}. Open “Measuring” to measure it.`));
         });
@@ -2292,24 +2320,876 @@
             (body, x) => ({ colors: eeColors, steps: eeSteps }[x] || eeBench)(body));
     }
 
+    // ===================================================================== مختبر الدوائر: ابنِ دائرتك
+    // لوحة نقاط مفتوحة (8 أعمدة A–H × 6 صفوف): كل عنصر يربط نقطتين متجاورتين أفقيًا أو عموديًا. الضغط بين نقطتين يضع العنصر،
+    // أو نقطة ثم نقطة ثانية بالسطر أو العمود نفسه (العنصر بالوسط وأسلاك على الباقي). كل الأطراف على النقطة نفسها متصلة.
+    // الحل (ckSolve): الأسلاك والمفاتيح المغلقة والأميترات توصيل مثالي (تندمج نقاطها)، والباقي بتحليل العقد مع:
+    //  - المصدر: جهد ثابت لحد 1 A ثم يحدّ تياره (CC)، وبمقاومة داخلية صغيرة جدًا حتى ما يستحيل الحل عند القصر.
+    //  - الـ LED: مطفأ (مفتوح) أو مضيء (جهد أمامي + مقاومة صغيرة)، والحل يتكرر لحد ما تثبت الحالات. يحترق فوق 50 mA.
+    //  - المصباح 100 Ω (6 V، 0.36 W): يضيء حسب قدرته ويحترق فوق ضعفها.
+    //  - تيار الأسلاك والأميترات: توزيع التيار الداخل لكل نقطة على وصلاتها (السلك أسهل 100 مرة من الأميتر).
+    // الأفوميتر نفس جهاز المنضدة: المجسّان على أي نقطتين. الدائرة تنحفظ بالجهاز (localStorage) وتنشارك برابط #/lab/build/1_…
+    const CK = { c: 8, r: 6, g: 50, p: 26 }, CK_NN = CK.c * CK.r;
+    const ckX = n => n % CK.c, ckY = n => Math.floor(n / CK.c), ckN = (x, y) => y * CK.c + x;
+    const ckPos = n => [CK.p + ckX(n) * CK.g, CK.p + ckY(n) * CK.g];
+    const ckName = n => 'ABCDEFGH'[ckX(n)] + (ckY(n) + 1);   // اسم النقطة مثل C3
+    const ckAdj = (a, b) => a !== b && a >= 0 && b >= 0 && a < CK_NN && b < CK_NN && ((ckY(a) === ckY(b) && Math.abs(a - b) === 1) || (ckX(a) === ckX(b) && Math.abs(a - b) === CK.c));
+    const ckKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b);
+    // الأنواع: [الاسم، حرف الترقيم]. المصدر والـ LED والأميتر والفولتميتر لها اتجاه: الطرف b موجب المصدر، والطرف a موجب الأجهزة وأنود الـ LED
+    const CK_T = {
+        w: [T('سلك', 'Wire')], r: [T('مقاومة', 'Resistor'), 'R'], e: [T('مصدر جهد مستمر', 'DC voltage source'), 'E'], s: [T('مفتاح', 'Switch'), 'S'],
+        l: [T('مصباح', 'Lamp'), 'L'], d: [T('ثنائي ضوئي (LED)', 'LED'), 'D'], A: [T('أميتر', 'Ammeter'), 'A'], V: [T('فولتميتر', 'Voltmeter'), 'V']
+    };
+    const CK_PLACE = ['w', 'r', 'e', 's', 'l', 'd', 'A', 'V'];
+    const ckLbl = e => (CK_T[e.t][1] ? CK_T[e.t][1] + e.n : '');
+    const ckTN = e => CK_T[e.t][0];
+    const LED_C = [['#ff453a', T('أحمر', 'Red'), 1.8], ['#30d158', T('أخضر', 'Green'), 2.1], ['#ffd60a', T('أصفر', 'Yellow'), 2], ['#0a84ff', T('أزرق', 'Blue'), 3]];   // [اللون، الاسم، الجهد الأمامي]
+    const LAMP_R = 100, LAMP_P = 0.36, LED_RS = 15, LED_MAX = 0.05;
+    const RS = 1e-3, RV = 1e7, GMIN = 1e-12, GOFF = 1e-12, ITEST = 1e-3;   // مقاومة المصدر الداخلية، الفولتميتر 10 MΩ، تسريب صغير لكل نقطة، الـ LED المطفأ، وتيار الأوميتر
+    const CK_HALF = { r: 15, e: 6, s: 11, l: 10.5, d: 7, A: 10.5, V: 10.5 };   // نصف طول جسم العنصر على حافته
+    const B36 = '0123456789ab';
+    const CK_KEY = 'lab:bld:v1', CK_MY = 'lab:my:v1';
+    // قيمة المقاومة: المكتوبة، أو الحقيقية (ثابتة لكل مقاومة وضمن 80% من سماحيتها)
+    const ckR = (e, real) => { const r = rSpec(e.c); return real ? r.v * (1 + r.tol / 100 * 0.8 * (2 * hash01('ck/' + e.id + '/' + e.c.join('')) - 1)) : r.v; };
+    const ckClean = (x, eps) => (!isFinite(x) || Math.abs(x) < eps ? 0 : x);
+
+    // ----- الحل -----
+    // o.real: قيم المقاومات الحقيقية، o.dmm: {f، red، blk، fuse} الأفوميتر (جهد أو تيار) جزء من الدائرة، o.test: {red، blk} قياس المقاومة (المصادر مطفأة)
+    // يرجع: v(نقطة) ← الجهد، I[id] ← التيار من a إلى b، src[id] ← cv/cc+/cc-، led[id] ← مضيء؟، dmI ← تيار الجهاز
+    function ckSolve(els, o) {
+        o = o || {};
+        const U = uf(), used = new Set(), link = e => e.t === 'w' || e.t === 'A' || (e.t === 's' && e.on);
+        els.forEach(e => { used.add(e.a); used.add(e.b); if (link(e)) U.u(e.a, e.b); });
+        const dm = o.dmm && o.dmm.red != null && o.dmm.blk != null ? o.dmm : null, ts = o.test || null;
+        [dm, ts].forEach(q => { if (q) { used.add(q.red); used.add(q.blk); } });
+        const gl = [...new Set([...used].map(n => U.f(n)))], gi = {};
+        gl.forEach((g, i) => { gi[g] = i; });
+        const N = gl.length, gx = n => gi[U.f(n)];
+        const src = {}, led = {}, I = {};
+        els.forEach(e => { if (e.t === 'e') src[e.id] = 'cv'; else if (e.t === 'd') led[e.id] = false; });
+        const dmA = !!dm && dm.f === 'A' && dm.fuse, dmIn = dmA && gx(dm.red) !== gx(dm.blk);   // الأميتر بين مجموعتين مختلفتين: مقاومة صغيرة بالحل
+        const model = () => {   // [a، b، g، j، العنصر]: التيار من a إلى b = g(Va − Vb) − j
+            const L = [];
+            els.forEach(e => {
+                const a = gx(e.a), b = gx(e.b);
+                if (e.t === 'r') L.push([a, b, 1 / ckR(e, o.real), 0, e]);
+                else if (e.t === 'l') { if (!e.bad) L.push([a, b, 1 / LAMP_R, 0, e]); }
+                else if (e.t === 'V') L.push([a, b, 1 / RV, 0, e]);
+                else if (e.t === 'd') { if (!e.bad) L.push(led[e.id] ? [a, b, 1 / LED_RS, LED_C[e.col || 0][2] / LED_RS, e] : [a, b, GOFF, 0, e]); }
+                else if (e.t === 'e' && e.on && !ts) L.push(src[e.id] === 'cv' ? [a, b, 1 / RS, -e.v / RS, e] : [a, b, 0, src[e.id] === 'cc+' ? -ILIM : ILIM, e]);
+            });
+            if (dm && dm.f === 'V') L.push([gx(dm.red), gx(dm.blk), 1 / RV, 0, 'dmm']);
+            if (dmIn) L.push([gx(dm.red), gx(dm.blk), 1 / RM, 0, 'dmm']);
+            if (ts) L.push([gx(ts.red), gx(ts.blk), 0, ITEST, 'test']);   // الجهاز يدفع تياره من المجس الأحمر للدائرة ويرجع من الأسود
+            return L;
+        };
+        let L = [], x = [];
+        for (let it = 0; it < 40; it++) {
+            L = model();
+            const M = gl.map(() => new Array(N).fill(0)), rhs = new Array(N).fill(0);
+            for (let i = 0; i < N; i++) M[i][i] = GMIN;
+            L.forEach(([a, b, g, j]) => {
+                if (a === b) return;
+                M[a][a] += g; M[b][b] += g; M[a][b] -= g; M[b][a] -= g;
+                rhs[a] += j; rhs[b] -= j;
+            });
+            x = N ? gauss(M, rhs) || new Array(N).fill(0) : [];
+            let ch = false;
+            els.forEach(e => {
+                if (e.t === 'e' && e.on && !ts) {   // المصدر: جهد ثابت (CV) أو تيار محدود (CC)
+                    const vab = x[gx(e.b)] - x[gx(e.a)], s = src[e.id];
+                    let ns = s;
+                    if (s === 'cv') { const i = (e.v - vab) / RS; ns = i > ILIM ? 'cc+' : i < -ILIM ? 'cc-' : 'cv'; }
+                    else if ((s === 'cc+' && vab > e.v + 1e-9) || (s === 'cc-' && vab < e.v - 1e-9)) ns = 'cv';
+                    if (ns !== s) { src[e.id] = ns; ch = true; }
+                } else if (e.t === 'd' && !e.bad) {   // الـ LED: يضيء إذا جهده أكبر من جهده الأمامي، وينطفئ إذا انعكس تياره
+                    const vf = LED_C[e.col || 0][2], vab = x[gx(e.a)] - x[gx(e.b)], on = led[e.id];
+                    const nOn = on ? vab - vf >= -1e-12 : vab > vf + 1e-9;
+                    if (nOn !== on) { led[e.id] = nOn; ch = true; }
+                }
+            });
+            if (!ch) break;
+        }
+        let dmI = 0;
+        L.forEach(([a, b, g, j, e]) => {
+            const i = g * ((x[a] || 0) - (x[b] || 0)) - j;
+            if (e === 'dmm') dmI = i; else if (e !== 'test') I[e.id] = i;
+        });
+        els.forEach(e => { if (!(e.id in I)) I[e.id] = 0; });
+        // تيار الأسلاك والمفاتيح والأميترات: التيار الداخل لكل نقطة من باقي العناصر يتوزع على وصلاتها
+        const inj = {}, add = (n, v) => { inj[n] = (inj[n] || 0) + v; };
+        els.forEach(e => { if (!link(e)) { add(e.a, -I[e.id]); add(e.b, I[e.id]); } });
+        if (dm && (dm.f === 'V' || dmIn)) { add(dm.red, -dmI); add(dm.blk, dmI); }
+        if (ts) { add(ts.red, ITEST); add(ts.blk, -ITEST); }
+        const edges = els.filter(link).map(e => [e.a, e.b, e.t === 'A' ? 1 : 100, e.id]);
+        if (dmA && !dmIn) { dmI = 0; if (dm.red !== dm.blk) edges.push([dm.red, dm.blk, 1, 'dmm']); }   // الأميتر موازي لسلك: ياخذ جزءًا صغيرًا من التيار
+        const byG = {};
+        edges.forEach(ed => { const k = U.f(ed[0]); (byG[k] = byG[k] || []).push(ed); });
+        Object.keys(byG).forEach(k => {
+            const E = byG[k], ns = [...new Set(E.flatMap(ed => [ed[0], ed[1]]))], ix = {}, m = ns.length - 1;
+            ns.forEach((n, i) => { ix[n] = i; });
+            const M = Array.from({ length: m }, () => new Array(m).fill(0)), r = ns.slice(0, m).map(n => inj[n] || 0);
+            E.forEach(([a, b, g]) => {
+                const p = ix[a], q = ix[b];
+                if (p < m) M[p][p] += g;
+                if (q < m) M[q][q] += g;
+                if (p < m && q < m) { M[p][q] -= g; M[q][p] -= g; }
+            });
+            const y = m ? gauss(M, r) || new Array(m).fill(0) : [], pot = n => (ix[n] < m ? y[ix[n]] : 0);
+            E.forEach(([a, b, g, id]) => { const i = g * (pot(a) - pot(b)); if (id === 'dmm') dmI = i; else I[id] = i; });
+        });
+        return { v: n => { const i = gi[U.f(n)]; return i == null ? NaN : x[i]; }, I, src, led, dmI };
+    }
+    // الأوميتر: هل المجسّان على دائرة فيها مصدر شغّال؟ (عبر أي عنصر يوصّل، عدا الفولتميتر)
+    function ckLive(els, red, blk) {
+        const U = uf();
+        els.forEach(e => { if (e.t === 'e' || e.t === 'V' || (e.t === 's' && !e.on) || e.bad) return; U.u(e.a, e.b); });
+        const r = U.f(red), b = U.f(blk);
+        return els.some(e => e.t === 'e' && e.on && [U.f(e.a), U.f(e.b)].some(g => g === r || g === b));
+    }
+    // الحل مع قراءة الأفوميتر
+    function ckRun(B) {
+        const mm = B.m, p = dialAt(mm.dial), both = mm.red != null && mm.blk != null;
+        const sol = ckSolve(B.els, { real: B.real, dmm: both && (p.f === 'V' || p.f === 'A') ? { f: p.f, red: mm.red, blk: mm.blk, fuse: mm.fuse } : null });
+        const m = { p, x: 0, lcd: '', live: false, open: false, blow: false };
+        if (p.f === 'V') m.x = both ? ckClean(sol.v(mm.red) - sol.v(mm.blk), 1e-9) : 0;
+        else if (p.f === 'A') { m.x = both && mm.fuse ? ckClean(sol.dmI, 1e-11) : 0; m.blow = Math.abs(m.x) > FUSE; }
+        else if (p.f === 'R') {
+            if (!both) { m.x = Infinity; m.open = true; }
+            else if (ckLive(B.els, mm.red, mm.blk)) m.live = true;
+            else {
+                const t = ckSolve(B.els, { real: B.real, test: { red: mm.red, blk: mm.blk } }), d = (t.v(mm.red) - t.v(mm.blk)) / ITEST;
+                m.x = d < 1e11 ? Math.max(0, d) : Infinity;   // NaN (نقطة فارغة) أو مسار مقطوع ← مفتوح
+                m.open = !isFinite(m.x);
+            }
+        }
+        m.lcd = p.f === 'off' ? '' : m.live ? '----' : lcdStr(p, m.x);
+        m.ol = m.lcd === 'OL';
+        return { sol, m };
+    }
+    // الاحتراق وانقطاع الفيوز: يتسجل بالعنصر نفسه (يبقى محترقًا لحد ما يتبدل)
+    function ckBurn(B, R) {
+        const ev = [], I = R.sol.I;
+        B.els.forEach(e => {
+            if (e.bad) return;
+            if (e.t === 'd' && I[e.id] > LED_MAX) {
+                e.bad = true;
+                ev.push(T(`احترق ${ckLbl(e)}: مرّ فيه ${fmt(I[e.id], 'A')} وهو يتحمّل نحو 20 mA. ضع مقاومة على التوالي معه.`, `${ckLbl(e)} burned out: ${fmt(I[e.id], 'A')} flowed through it, but it takes about 20 mA. Put a resistor in series with it.`));
+            } else if (e.t === 'l' && I[e.id] * I[e.id] * LAMP_R > 2 * LAMP_P) {
+                e.bad = true;
+                ev.push(T(`احترق المصباح ${ckLbl(e)}: جهده أعلى بكثير من 6 V.`, `Lamp ${ckLbl(e)} burned out: its voltage is far above 6 V.`));
+            }
+        });
+        if (R.m.blow) { B.m.fuse = false; ev.push(T('انقطع فيوز الأفوميتر! الأميتر يوصل على التوالي.', 'The meter’s fuse blew! An ammeter goes in series.')); }
+        return ev;
+    }
+    // الجهد على العنصر والتيار فيه والقدرة (المصدر: جهد طرفيه والتيار الخارج من موجبه والقدرة التي يعطيها)
+    function ckVals(B, e, R) {
+        const s = R.sol, i = ckClean(s.I[e.id] || 0, 1e-9);
+        const v = ckClean(e.t === 'e' ? s.v(e.b) - s.v(e.a) : s.v(e.a) - s.v(e.b), 1e-9);
+        return { v, i, p: v * i };
+    }
+
+    // ----- الحفظ والمشاركة: كل عنصر «نوع.a.b[.قيم][.nرقم][.x]» وبينهم _ (مثل 1_e.17.9.90.1.n1_w.9.10) -----
+    const ckBandsOk = c => Array.isArray(c) && (c.length === 4 || c.length === 5) &&
+        c.slice(0, c.length - 2).every((k, i) => Number.isInteger(k) && k >= (i ? 0 : 1) && k <= 9) &&
+        Number.isInteger(c[c.length - 2]) && c[c.length - 2] >= 0 && c[c.length - 2] <= 11 && TOL_ORDER.includes(c[c.length - 1]);
+    function ckEncode(els, full) {
+        return ['1'].concat(els.map(e => {
+            const f = [e.t, e.a, e.b];
+            if (e.t === 'r') f.push(e.c.map(k => (k < 0 ? 'z' : B36[k])).join(''));
+            else if (e.t === 'e') f.push(Math.round(e.v * 10), e.on ? 1 : 0);
+            else if (e.t === 's') f.push(e.on ? 1 : 0);
+            else if (e.t === 'd') f.push(e.col || 0);
+            if (e.n) f.push('n' + e.n);
+            if (full && e.bad) f.push('x');
+            return f.join('.');
+        })).join('_');
+    }
+    // ← عناصر سليمة فقط (null إذا الرابط مو مال دائرة). كل قيمة تتحقق، والحافة المكررة تنهمل
+    function ckDecode(str) {
+        const parts = String(str || '').split('_');
+        if (parts[0] !== '1' || parts.length > 200) return null;
+        const out = [], seen = new Set(), int = s => (/^\d{1,3}$/.test(s || '') ? +s : -1);
+        parts.slice(1).forEach(tok => {
+            const f = tok.split('.'), t = f[0], a = int(f[1]), b = int(f[2]);
+            if (!Object.prototype.hasOwnProperty.call(CK_T, t) || a < 0 || b < 0 || a >= CK_NN || b >= CK_NN || !ckAdj(a, b) || seen.has(ckKey(a, b))) return;
+            const el = { t, a, b }, np = { r: 1, e: 2, s: 1, d: 1 }[t] || 0, p = f.slice(3, 3 + np);
+            if (p.length < np) return;
+            if (t === 'r') { const c = p[0].split('').map(ch => (ch === 'z' ? -1 : B36.indexOf(ch))); if (!ckBandsOk(c)) return; el.c = c; }
+            else if (t === 'e') { const v = int(p[0]); if (v < 0 || v > 300) return; el.v = v / 10; el.on = p[1] !== '0'; }
+            else if (t === 's') el.on = p[0] === '1';
+            else if (t === 'd') { const k = int(p[0]); el.col = k >= 0 && k < LED_C.length ? k : 0; }
+            f.slice(3 + np).forEach(z => { const m = /^n(\d{1,2})$/.exec(z); if (m && CK_T[t][1]) el.n = +m[1]; else if (z === 'x' && (t === 'l' || t === 'd')) el.bad = true; });
+            seen.add(ckKey(a, b));
+            out.push(el);
+        });
+        return out;
+    }
+    // كل نوع يترقم 1، 2، 3… بدون تكرار (اللي إله رقم صحيح يحتفظ بيه)
+    function ckNames(els) {
+        const used = {};
+        els.forEach(e => {
+            if (!CK_T[e.t][1]) { delete e.n; return; }
+            const u = used[e.t] = used[e.t] || new Set();
+            if (Number.isInteger(e.n) && e.n > 0 && !u.has(e.n)) u.add(e.n); else e.n = 0;
+        });
+        els.forEach(e => { if (CK_T[e.t][1] && !e.n) { const u = used[e.t]; let k = 1; while (u.has(k)) k++; e.n = k; u.add(k); } });
+        return els;
+    }
+    // الأمثلة الجاهزة: put عنصر على حافة (للمصدر: من السالب إلى الموجب)، و wire أسلاك على مسار نقاط
+    const CK_EX = [
+        ['ohm', T('قانون أوم', "Ohm's law"), T('مصدر ومقاومة، والأميتر على التوالي والفولتميتر على التوازي', 'A source and a resistor, with the ammeter in series and the voltmeter in parallel')],
+        ['series', T('التوالي', 'Series'), T('ثلاث مقاومات على التوالي: التيار واحد والجهد يتوزع', 'Three resistors in series: one current, the voltage divides')],
+        ['par', T('التوازي وقانون كيرشوف للتيار', 'Parallel and the current law'), T('أميتر لكل فرع: مجموع تياراتها يساوي التيار الكلي', 'An ammeter in each branch: they add up to the total current')],
+        ['div', T('مقسّم الجهد', 'Voltage divider'), T('مقاومتان على التوالي والفولتميتر على الثانية', 'Two resistors in series with a voltmeter across the second')],
+        ['bridge', T('قنطرة ويتستون', 'Wheatstone bridge'), T('متزنة: الفولتميتر بالوسط يقرأ صفرًا. غيّر R4 وراقب', 'Balanced: the middle voltmeter reads zero. Change R4 and watch')],
+        ['kvl', T('مصدران وقانونا كيرشوف', 'Two sources and Kirchhoff'), T('E1 و E2 وثلاث مقاومات وأميتر لكل فرع', 'E1, E2, three resistors and an ammeter in each branch')],
+        ['lamps', T('المصابيح: توالي وتوازي', 'Lamps: series and parallel'), T('أيهما يضيء أكثر؟', 'Which ones shine brighter?')],
+        ['led', T('LED مع مقاومة ومفتاح', 'LED with a resistor and a switch'), T('المقاومة تحدّ التيار حتى لا يحترق', 'The resistor limits the current so it does not burn')]
+    ];
+    function ckEx(id) {
+        const L = [], put = (t, x1, y1, x2, y2, o) => L.push(Object.assign({ t, a: ckN(x1, y1), b: ckN(x2, y2) }, o || {}));
+        const wire = (...pts) => pts.slice(1).forEach(([x2, y2], k) => {
+            let [x, y] = pts[k];
+            const dx = Math.sign(x2 - x), dy = Math.sign(y2 - y);
+            while (x !== x2 || y !== y2) { put('w', x, y, x + dx, y + dy); x += dx; y += dy; }
+        });
+        const E = (x1, y1, x2, y2, v) => put('e', x1, y1, x2, y2, { v, on: true });
+        const R = (x1, y1, x2, y2, v) => put('r', x1, y1, x2, y2, { c: toBands(v, 4, 10) });
+        const ex = {
+            ohm() { E(1, 2, 1, 1, 10); wire([1, 2], [1, 3], [6, 3], [6, 2]); wire([1, 1], [2, 1]); put('A', 2, 1, 3, 1); wire([3, 1], [6, 1]); R(4, 1, 4, 2, 1000); wire([4, 2], [4, 3]); put('V', 6, 1, 6, 2); },
+            series() {
+                E(1, 2, 1, 1, 12); wire([1, 1], [2, 1]); R(2, 1, 3, 1, 1000); wire([3, 1], [4, 1]); R(4, 1, 5, 1, 2200); wire([5, 1], [6, 1]); R(6, 1, 6, 2, 3300);
+                wire([6, 2], [6, 3], [3, 3]); put('A', 3, 3, 2, 3); wire([2, 3], [1, 3], [1, 2]); wire([4, 1], [4, 0]); put('V', 4, 0, 5, 0); wire([5, 0], [5, 1]);
+            },
+            par() {
+                E(0, 3, 0, 2, 9); wire([0, 2], [0, 1]); put('A', 0, 1, 1, 1); wire([1, 1], [6, 1]);
+                [[2, 1000], [4, 2200], [6, 4700]].forEach(([x, v]) => { put('A', x, 1, x, 2); R(x, 2, x, 3, v); wire([x, 3], [x, 4]); });
+                wire([6, 4], [0, 4], [0, 3]);
+            },
+            div() { E(1, 3, 1, 2, 10); wire([1, 2], [1, 1], [4, 1]); R(4, 1, 4, 2, 4700); R(4, 2, 4, 3, 4700); wire([4, 3], [4, 4], [1, 4], [1, 3]); wire([4, 2], [6, 2]); put('V', 6, 2, 6, 3); wire([6, 3], [6, 4], [4, 4]); },
+            bridge() {
+                E(0, 3, 0, 2, 10); wire([0, 2], [0, 1], [5, 1]); R(2, 1, 2, 2, 1000); R(2, 2, 2, 3, 2200); R(5, 1, 5, 2, 1000); R(5, 2, 5, 3, 2200);
+                wire([2, 2], [3, 2]); put('V', 3, 2, 4, 2); wire([4, 2], [5, 2]); wire([0, 3], [5, 3]);
+            },
+            kvl() {
+                E(0, 4, 0, 3, 12); wire([0, 3], [0, 1], [1, 1]); put('A', 1, 1, 2, 1); R(2, 1, 3, 1, 1000); wire([3, 1], [5, 1]);
+                R(5, 1, 6, 1, 1500); put('A', 7, 1, 6, 1); wire([7, 1], [7, 3]); E(7, 4, 7, 3, 9);
+                put('A', 4, 1, 4, 2); R(4, 2, 4, 3, 1000); wire([4, 3], [4, 4]); wire([0, 4], [7, 4]);
+            },
+            lamps() {
+                E(0, 3, 0, 2, 6); wire([0, 2], [0, 1]); put('l', 0, 1, 1, 1); put('l', 1, 1, 2, 1); wire([2, 1], [3, 1], [3, 3], [0, 3]);
+                E(4, 3, 4, 2, 6); wire([4, 2], [4, 1], [7, 1]); put('l', 5, 1, 5, 2); put('l', 7, 1, 7, 2); wire([5, 2], [5, 3]); wire([7, 2], [7, 3], [4, 3]);
+            },
+            led() { E(1, 3, 1, 2, 5); wire([1, 2], [1, 1]); put('s', 1, 1, 2, 1, { on: true }); wire([2, 1], [3, 1]); R(3, 1, 4, 1, 330); wire([4, 1], [5, 1]); put('d', 5, 1, 5, 2, { col: 0 }); wire([5, 2], [5, 3], [1, 3]); }
+        };
+        if (ex[id]) ex[id]();
+        return ckNames(L);
+    }
+
+    // ----- الحالة والتعديلات (كل تعديل يحفظ نسخة للتراجع، وينحفظ بالجهاز) -----
+    function ckState() {
+        if (S.bld) return S.bld;
+        const sv = lsGet(CK_KEY) || {};
+        const B = S.bld = {
+            els: [], nid: 1, tool: 'sel', sel: null, pend: null, panel: '', hist: [], fut: [], drag: false,
+            rc: ckBandsOk(sv.rc) ? sv.rc.slice() : [1, 0, 2, 10], ev: typeof sv.ev === 'number' && sv.ev >= 0 && sv.ev <= 30 ? sv.ev : 9,
+            dc: Number.isInteger(sv.dc) && sv.dc >= 0 && sv.dc < LED_C.length ? sv.dc : 0, real: sv.real === true,
+            m: { dial: 'off', rng: { V: 'v20', A: 'a20m', R: 'r2k' }, red: null, blk: null, next: null, fuse: true }
+        };
+        const els = typeof sv.code === 'string' ? ckDecode(sv.code) : null;
+        ckLoad(B, els || (typeof sv.code === 'string' ? [] : ckEx('ohm')));   // أول مرة: مثال قانون أوم
+        return B;
+    }
+    const ckSave = B => lsSet(CK_KEY, { code: ckEncode(B.els, true), rc: B.rc, ev: B.ev, dc: B.dc, real: B.real });
+    function ckLoad(B, list) { B.els = ckNames(list.map(e => Object.assign({}, e, { id: B.nid++ }))); }
+    function ckDo(B, fn) {
+        B.hist.push(JSON.stringify(B.els));
+        if (B.hist.length > 60) B.hist.shift();
+        B.fut = [];
+        fn();
+        ckSave(B);
+    }
+    function ckBack(B, from, to) {   // تراجع (من hist) أو إعادة (من fut)
+        if (!from.length) return false;
+        to.push(JSON.stringify(B.els));
+        B.els = JSON.parse(from.pop());
+        if (!B.els.some(e => e.id === B.sel)) B.sel = null;
+        ckSave(B);
+        return true;
+    }
+    const ckSel = B => (B.sel == null ? null : B.els.find(e => e.id === B.sel) || null);
+    function ckNew(B, t, a, b) {   // عنصر جديد بقيم الأداة الحالية، وأصغر رقم فارغ لنوعه
+        const e = { id: B.nid++, t, a, b };
+        if (t === 'r') e.c = B.rc.slice();
+        else if (t === 'e') { e.v = B.ev; e.on = true; }
+        else if (t === 's') e.on = false;
+        else if (t === 'd') e.col = B.dc;
+        if (CK_T[t][1]) { const used = new Set(B.els.filter(x => x.t === t).map(x => x.n)); let k = 1; while (used.has(k)) k++; e.n = k; }
+        return e;
+    }
+    function ckPut(B, t, a, b, keep) {   // keep: السلك ما يبدّل عنصرًا موجودًا على الحافة
+        const k = ckKey(a, b), old = B.els.find(e => ckKey(e.a, e.b) === k);
+        if (old && keep) return null;
+        if (old) B.els = B.els.filter(e => e !== old);
+        const e = ckNew(B, t, a, b);
+        B.els.push(e);
+        return e;
+    }
+    // من النقطة s إلى f بالسطر أو العمود نفسه: العنصر بالوسط وأسلاك على الباقي (اتجاهه من s إلى f)
+    function ckSpan(B, t, s, f) {
+        const st = ckY(s) === ckY(f) ? Math.sign(f - s) : Math.sign(f - s) * CK.c, ns = [s];
+        while (ns[ns.length - 1] !== f) ns.push(ns[ns.length - 1] + st);
+        const k = ns.length - 1, mid = t === 'w' ? -1 : Math.floor((k - 1) / 2);
+        let made = null;
+        for (let i = 0; i < k; i++) { const e = ckPut(B, i === mid ? t : 'w', ns[i], ns[i + 1], i !== mid); if (i === mid) made = e; }
+        return made;
+    }
+    // الضغط على نقطة: تركيب المجس المختار، أو بداية/نهاية عنصر ممتد
+    function ckTapNode(B, n) {
+        const mm = B.m;
+        if (mm.next) { mm[mm.next] = n; const o = mm.next === 'red' ? 'blk' : 'red'; mm.next = mm[o] == null ? o : null; return; }
+        if (!CK_PLACE.includes(B.tool)) { B.pend = null; B.sel = null; return; }
+        if (B.pend == null || B.pend === n) { B.pend = B.pend === n ? null : n; return; }
+        const s = B.pend;
+        B.pend = null;
+        if (ckX(s) !== ckX(n) && ckY(s) !== ckY(n)) { B.pend = n; toast(T('النقطتان يجب أن تكونا في السطر نفسه أو العمود نفسه.', 'Both dots must be on the same row or column.')); return; }
+        let made = null;
+        ckDo(B, () => { made = ckSpan(B, B.tool, s, n); });
+        B.sel = made ? made.id : null;
+    }
+    // الضغط بين نقطتين: يضع عنصر الأداة، أو يختار العنصر الموجود (والمفتاح ينقلب)، أو يمسحه بالممحاة
+    function ckTapEdge(B, key) {
+        const [a, b] = key.split('-').map(Number), el = B.els.find(e => ckKey(e.a, e.b) === ckKey(a, b));
+        B.pend = null;
+        if (B.tool === 'x') { if (el) { ckDo(B, () => { B.els = B.els.filter(x => x !== el); }); if (B.sel === el.id) B.sel = null; } return; }
+        if (el && (B.tool === 'sel' || el.t === B.tool)) { B.sel = el.id; if (el.t === 's') ckDo(B, () => { el.on = !el.on; }); return; }
+        if (B.tool === 'sel') { B.sel = null; return; }
+        // عنصر جديد: من اليسار لليمين، والعمودي من الأعلى للأسفل (التيار ينزل في الـ LED والأجهزة)، إلا المصدر فموجبه يمينًا أو فوق
+        const hz = ckY(a) === ckY(b), up = !hz && B.tool === 'e', p = hz ? Math.min(a, b) : up ? Math.max(a, b) : Math.min(a, b), q = hz ? Math.max(a, b) : up ? Math.min(a, b) : Math.max(a, b);
+        let made = null;
+        ckDo(B, () => { made = ckPut(B, B.tool, p, q, false); });
+        B.sel = B.tool === 'w' ? null : made.id;
+    }
+
+    // ----- الرسم -----
+    function ckBody(B, e, R) {
+        const [xa, ya] = ckPos(e.a), [xb, yb] = ckPos(e.b), mx = (xa + xb) / 2, my = (ya + yb) / 2, hz = ya === yb;
+        const ux = Math.sign(xb - xa), uy = Math.sign(yb - ya), ang = Math.round(Math.atan2(uy, ux) * 180 / Math.PI), i = R.sol.I[e.id] || 0;
+        const rot = inner => `<g transform="translate(${mx} ${my}) rotate(${ang})">${inner}</g>`;
+        const side = ckX(e.a) === CK.c - 1 ? -1 : 1;   // العمودي: الكتابة يمينه، إلا بآخر عمود فيساره
+        const lab = (name, val, vc) => (hz
+            ? (name ? txt(mx, my - 15, name, 'ck-lb') : '') + (val ? txt(mx, my + 23, val, vc || 'ck-val') : '')
+            : (name ? txt(mx + side * 15, my - 2, name, 'ck-lb', side > 0 ? 'start' : 'end') : '') + (val ? txt(mx + side * 15, my + 10, val, vc || 'ck-val', side > 0 ? 'start' : 'end') : ''));
+        const plus = s => (hz ? txt(mx + ux * 11 * s, my - 6, '+', 'ck-pl') : txt(mx - side * 10, my + uy * 11 * s + 4, '+', 'ck-pl'));   // s=1 جهة b، و−1 جهة a
+        if (e.t === 'r') return resC(mx, my, e.c, hz ? 0 : 90, { len: 30, h: 11, hot: i * i * ckR(e, B.real) > 0.25 }) + lab(ckLbl(e), fmtR(rSpec(e.c).v));
+        if (e.t === 'e') {
+            const st = R.sol.src[e.id], cc = e.on && st && st !== 'cv';
+            return `<g class="ck-src${e.on ? '' : ' off'}">${rot('<line class="ck-bat" x1="5" y1="-11" x2="5" y2="11"/><line class="ck-bat thick" x1="-5" y1="-6" x2="-5" y2="6"/>')}</g>` +
+                plus(1) + lab(ckLbl(e), e.on ? sig(e.v) + ' V' + (cc ? ' CC' : '') : 'OFF', cc ? 'ck-cc' : '');
+        }
+        if (e.t === 's') return `<g class="ck-swg${e.on ? ' on' : ''}">${rot(`<line class="ck-lev" x1="-9" y1="0" x2="${e.on ? 9 : 6.5}" y2="${e.on ? 0 : -9}"/><circle class="ck-ct" cx="-9" cy="0" r="2.6"/><circle class="ck-ct" cx="9" cy="0" r="2.6"/>`)}</g>` +
+            lab(ckLbl(e), e.on ? T('مغلق', 'closed') : T('مفتوح', 'open'));
+        if (e.t === 'l') {
+            const k = e.bad ? 0 : Math.min(1, i * i * LAMP_R / LAMP_P);
+            return `<g class="ck-lampg${e.bad ? ' bad' : ''}">` + (k > 0.02 ? `<circle class="ck-glow" cx="${mx}" cy="${my}" r="${(12 + 9 * k).toFixed(1)}" style="fill-opacity:${(0.15 + 0.45 * k).toFixed(2)}"/>` : '') +
+                `<circle class="ck-lamp" cx="${mx}" cy="${my}" r="10.5"${k > 0.02 ? ` style="fill:rgba(253,224,71,${(0.3 + 0.7 * k).toFixed(2)})"` : ''}/>` +
+                `<path class="ck-x" d="M${mx - 7} ${my - 7}L${mx + 7} ${my + 7}M${mx - 7} ${my + 7}L${mx + 7} ${my - 7}"/></g>` + lab(ckLbl(e), e.bad ? T('محترق', 'burnt') : '', 'ck-cc');
+        }
+        if (e.t === 'd') {
+            const c = LED_C[e.col || 0][0], on = !e.bad && i > 1e-6, k = Math.min(1, i / 0.02), sc = e.bad ? '#71717a' : c;
+            return `<g class="ck-led${e.bad ? ' bad' : ''}">` + (on ? `<circle cx="${mx}" cy="${my}" r="${(10 + 8 * k).toFixed(1)}" style="fill:${c};fill-opacity:${(0.15 + 0.45 * k).toFixed(2)}"/>` : '') +
+                rot(`<path class="ck-led-b" d="M-7 -8L-7 8L6 0Z" style="fill:${on ? c : 'var(--lab-solid)'};stroke:${sc}"/><line class="ck-led-bar" x1="6" y1="-8.5" x2="6" y2="8.5" style="stroke:${sc}"/>` +
+                    `<path class="ck-ray" d="M-1 -10.5l3.5 -4.5M2.5 -15l-2.4 .2M2.5 -15l-.2 2.4M4 -9l3.5 -4.5M7.5 -13.5l-2.4 .2M7.5 -13.5l-.2 2.4" style="stroke:${on ? c : 'var(--faint)'}"/>`) +
+                '</g>' + lab(ckLbl(e), e.bad ? T('محترق', 'burnt') : '', 'ck-cc');
+        }
+        if (e.t === 'A' || e.t === 'V') {
+            const val = e.t === 'A' ? fmtS(ckClean(i, 1e-9), 'A') : fmtS(ckClean(R.sol.v(e.a) - R.sol.v(e.b), 1e-9), 'V');
+            return `<circle class="ck-m" cx="${mx}" cy="${my}" r="10.5"/>${txt(mx, my + 4.2, e.t, 'ck-ml')}` + plus(-1) + lab(ckLbl(e), val, 'ck-rd');
+        }
+        return '';
+    }
+    const ckDesc = e => [ckTN(e), ckLbl(e), e.t === 'r' ? fmtR(rSpec(e.c).v) : e.t === 'e' ? sig(e.v) + ' V' : e.t === 's' ? (e.on ? T('مغلق', 'closed') : T('مفتوح', 'open')) : ''].filter(Boolean).join(' ');
+    function ckBoardSVG(B, R) {
+        const { c: C, r: Rw, g: G, p: P } = CK, Wd = 2 * P + (C - 1) * G, Ht = 2 * P + (Rw - 1) * G, sol = R.sol, mm = B.m;
+        const wait = mm.next != null || B.pend != null;   // ننتظر نقطة: النقاط أكبر للضغط، والحواف ما تنضغط
+        const deg = {}, occ = {};
+        B.els.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; occ[ckKey(e.a, e.b)] = e; });
+        let s = svgOpen(Wd, Ht, T('لوحة بناء الدوائر', 'Circuit building board'), 'ck-board' + (CK_PLACE.includes(B.tool) ? ' placing' : '') + (wait ? ' wait' : ''));
+        for (let x = 0; x < C; x++) s += txt(P + x * G, 11, 'ABCDEFGH'[x], 'ck-co');
+        for (let y = 0; y < Rw; y++) s += txt(9, P + y * G + 3.5, String(y + 1), 'ck-co');
+        for (let n = 0; n < CK_NN; n++) { const [x, y] = ckPos(n); s += `<circle class="ck-dot" cx="${x}" cy="${y}" r="1.9"/>`; }
+        if (B.pend != null) { const [x, y] = ckPos(B.pend); s += `<path class="ck-guide" d="M${P} ${y}H${P + (C - 1) * G}M${x} ${P}V${P + (Rw - 1) * G}"/>`; }
+        let w = '', fl = '', body = '';
+        B.els.forEach(e => {
+            const [xa, ya] = ckPos(e.a), [xb, yb] = ckPos(e.b), i = sol.I[e.id] || 0;
+            if (e.t !== 'V' && Math.abs(i) > 5e-6) fl += flowP('ck' + e.id, [[xa, ya], [xb, yb]], i);   // تيار الفولتميتر الصغير (µA) ما يتحرك
+            if (e.t === 'w') { w += `M${xa} ${ya}L${xb} ${yb}`; return; }
+            const h = CK_HALF[e.t], ux = Math.sign(xb - xa), uy = Math.sign(yb - ya), mx = (xa + xb) / 2, my = (ya + yb) / 2;
+            w += `M${xa} ${ya}L${mx - ux * h} ${my - uy * h}M${mx + ux * h} ${my + uy * h}L${xb} ${yb}`;
+            body += ckBody(B, e, R);
+        });
+        s += W(w) + fl + body;
+        Object.keys(deg).forEach(n => { if (deg[n] >= 3) { const [x, y] = ckPos(+n); s += dot(x, y); } });
+        const se = ckSel(B);
+        if (se) {
+            const [xa, ya] = ckPos(se.a), [xb, yb] = ckPos(se.b), mx = (xa + xb) / 2, my = (ya + yb) / 2, hz = ya === yb;
+            s += `<rect class="ck-sel" x="${hz ? mx - 22 : mx - 16}" y="${hz ? my - 16 : my - 22}" width="${hz ? 44 : 32}" height="${hz ? 32 : 44}" rx="9"/>`;
+        }
+        if (B.pend != null) { const [x, y] = ckPos(B.pend); s += `<circle class="ck-pend" cx="${x}" cy="${y}" r="8"/>`; }
+        // المجسّان: يميلان بعيدًا عن بعض، والأسفل منهما بالعمود نفسه ينزل لتحت (حتى ما يغطي العنصر بينهما)، وبالصف الأول ينزلان حتى ما ينقصّان
+        const probe = (n, red) => {
+            if (n == null) return '';
+            const o = red ? mm.blk : mm.red, same = o === n, col = o != null && !same && ckX(o) === ckX(n);
+            const lean = (o != null && !same && !col ? (ckX(n) < ckX(o) ? -30 : 30) : ckX(n) < C / 2 ? -30 : 30) * (!red && same ? -1 : 1);
+            const down = ckY(n) === 0 || (col && ckY(n) > ckY(o) && ckY(n) < Rw - 1);
+            const [x, y] = ckPos(n), a = down ? 180 - lean : lean, sg = lean < 0 ? -1 : 1;
+            return `<g class="probe ${red ? 'r' : 'b'}" transform="translate(${x} ${y}) rotate(${a})"><path class="pr-lead" d="M0 -38C0 -50 ${5 * sg} -56 ${12 * sg} -62"/>` +
+                '<rect class="pr-body" x="-4.5" y="-38" width="9" height="29" rx="4"/><path class="pr-tip" d="M-1.8 -9L0 0L1.8 -9Z"/></g>';
+        };
+        s += probe(mm.blk, false) + probe(mm.red, true);
+        // أماكن الضغط: النقاط، والحواف بين كل نقطتين متجاورتين
+        for (let n = 0; n < CK_NN; n++) { const [x, y] = ckPos(n); s += `<g class="ck-n" data-n="${n}"><circle class="hit" cx="${x}" cy="${y}" r="${wait ? 20 : 12}"/></g>`; }
+        if (!wait) for (let n = 0; n < CK_NN; n++) [n + 1, n + C].forEach(m => {
+            if (m >= CK_NN || (m === n + 1 && ckX(n) === C - 1)) return;
+            const e = occ[ckKey(n, m)], [xa, ya] = ckPos(n), hz = m === n + 1;
+            s += `<g class="ck-e${e ? ' on' : ''}" data-e="${n}-${m}"${e ? ` role="button" tabindex="0" aria-label="${esc(ckDesc(e))}"` : ''}>` +
+                `<rect class="hit" x="${hz ? xa + 12 : xa - 14}" y="${hz ? ya - 14 : ya + 12}" width="${hz ? G - 24 : 28}" height="${hz ? 28 : G - 24}" rx="7"/></g>`;
+        });
+        return s + '</svg>';
+    }
+
+    // ----- اللوحة الجانبية: خيارات الأداة، أو العنصر المختار، أو الأمثلة ودوائري والمشاركة -----
+    function ckRdHTML(B, e, R) {
+        const { v, i, p } = ckVals(B, e, R), b = (k, x) => `<span><i>${k}</i> <b>${x}</b></span>`;
+        if (e.t === 'A' || e.t === 'w' || e.t === 's') return b('I', fmtS(i, 'A'));
+        if (e.t === 'V') return b('V', fmtS(v, 'V'));
+        return b('V', fmtS(v, 'V')) + b('I', fmtS(i, 'A')) + b('P', fmtS(p, 'W'));
+    }
+    function ckKitHTML(cur) {
+        const key = cur.join();
+        return `<div class="ee-kit ck-kit">${eeKit().map(k => {
+            const r = rSpec(k.c), on = k.c.join() === key;
+            return `<button class="ee-ki${on ? ' on' : ''}" data-kit="${k.id}" aria-pressed="${on}" aria-label="${esc(`${fmtR(r.v)} ${tolTxt(r.tol)} ${k.tag}`)}">` +
+                `<svg class="lsv ee-mini" viewBox="0 0 64 20" aria-hidden="true"><path class="w" d="M1 10H63"/>${resC(32, 10, k.c, 0, { len: 42, h: 13 })}</svg>` +
+                `<b class="ltr">${fmtR(r.v)}</b><span class="ltr">${tolTxt(r.tol)}</span>${k.tag ? `<em>${k.tag}</em>` : ''}</button>`;
+        }).join('')}</div>`;
+    }
+    const ckMakeHTML = () => `<h4 class="lab-h ee-kh">${T('اصنع مقاومة', 'Make a resistor')}</h4>
+        <div class="ee-rev-f ck-make">
+            <input class="inp ltr" type="number" inputmode="decimal" min="0" step="any" placeholder="${T('مثلًا 2.5', 'e.g. 2.5')}" aria-label="${T('القيمة', 'Value')}" data-mv>
+            <select class="inp" aria-label="${T('الوحدة', 'Unit')}" data-mu><option value="1">Ω</option><option value="1000" selected>kΩ</option><option value="1000000">MΩ</option></select>
+            <select class="inp" aria-label="${T('السماحية', 'Tolerance')}" data-mt>${TOL_ORDER.map(k => `<option value="${k}">${tolTxt(TOL[k])} · ${bandName(k)}</option>`).join('')}</select>
+            <button class="btn sm" data-act="make">${I('plus')} ${T('اصنعها وضعها في العلبة', 'Make it and add it to the box')}</button>
+        </div>
+        <p class="faint ee-note">${T('أو اصنعها بالألوان من', 'Or build it from its colors in')} <a href="#/lab/eelab" data-act="colors">${T('ألوان المقاومة', 'Color code')}</a>${T('، وستجدها في هذه العلبة.', ', and you will find it in this box.')}</p>`;
+    const ckRealHTML = B => `<h4 class="lab-h ee-kh">${T('قيم المقاومات', 'Resistor values')}</h4>` +
+        segBtns('mini ck-real', [[0, T('المكتوبة عليها', 'As marked')], [1, T('الحقيقية', 'Real')]], B.real ? 1 : 0) +
+        `<p class="faint ee-note">${T('الحقيقية تختلف قليلًا عن المكتوبة ضمن سماحيتها، مثل مقاومات المختبر.', 'Real values differ slightly from the marked ones, within their tolerance, like lab resistors.')}</p>`;
+    const ckLedSeg = cur => segBtns('mini ck-dcol', LED_C.map((c, k) => [k, c[1]]), cur);
+    function ckToolHTML(B) {
+        const h = (t, p) => `<h4 class="lab-h">${t}</h4><p class="ck-p">${p}</p>`;
+        const place = T('اضغط بين نقطتين متجاورتين لتضعه بينهما، أو اضغط نقطة ثم نقطة أخرى في السطر أو العمود نفسه فيمتد بينهما بأسلاك.', 'Tap between two neighbouring dots to put it there, or tap a dot and then another one on the same row or column to stretch it between them with wires.');
+        switch (B.tool) {
+            case 'w': return h(T('سلك', 'Wire'), T('اضغط بين نقطتين متجاورتين لتصل بينهما بسلك، أو اضغط نقطة ثم نقطة أخرى في السطر أو العمود نفسه لسلك طويل. كل الأطراف التي على النقطة نفسها متصلة.', 'Tap between two neighbouring dots to join them with a wire, or tap a dot and then another one on the same row or column for a long wire. Everything on the same dot is connected.'));
+            case 'r': return h(T('مقاومة', 'Resistor'), T('اختر قيمتها من العلبة أو اصنع مقاومة جديدة، ثم ضعها على اللوحة. ', 'Pick its value from the box or make a new one, then put it on the board. ') + place) +
+                `<h4 class="lab-h ee-kh">${T('علبة المقاومات', 'Resistor box')}</h4>` + ckKitHTML(B.rc) + ckMakeHTML() + ckRealHTML(B);
+            case 'e': return h(T('مصدر جهد مستمر', 'DC voltage source'), T('اللوح الطويل هو الموجب (+). بالضغط بين نقطتين يكون الموجب يمينًا أو فوق، وبالضغط على نقطتين يكون جهة النقطة الثانية. يحدّ تياره عند 1 A.', 'The long plate is the positive (+). Tapping between two dots puts + to the right or top; tapping two dots puts it toward the second dot. Its current is limited to 1 A.')) +
+                slider('ev', T('جهد المصدر الجديد', 'New source voltage') + ' V', 0, 30, 0.5, B.ev);
+            case 's': return h(T('مفتاح', 'Switch'), T('يوضع مفتوحًا، واضغطه على اللوحة ليُغلق أو يُفتح. ', 'It is placed open; tap it on the board to close or open it. ') + place);
+            case 'l': return h(T('مصباح', 'Lamp'), T('مصباح 6 V بقدرة 0.36 W: يضيء حسب القدرة التي يأخذها، ويحترق إذا زاد جهده كثيرًا عن 6 V. ', 'A 6 V, 0.36 W lamp: it shines according to the power it takes, and burns out far above 6 V. ') + place);
+            case 'd': return h(T('ثنائي ضوئي (LED)', 'LED'), T('يمر التيار فيه باتجاه السهم فقط (من الأنود إلى الكاثود)، ويحتاج مقاومة على التوالي وإلا احترق. ', 'Current flows only in the arrow’s direction (anode to cathode), and it needs a series resistor or it burns out. ') + place) +
+                `<h4 class="lab-h ee-kh">${T('لونه', 'Colour')}</h4>` + ckLedSeg(B.dc);
+            case 'A': return h(T('أميتر', 'Ammeter'), T('يقيس التيار ويوصل على التوالي: افتح الدائرة وضعه مكان سلك. مقاومته شبه صفر، وطرفه (+) جهة دخول التيار. ', 'It measures current and goes in series: open the circuit and put it in place of a wire. Its resistance is almost zero, and its (+) end is where current enters. ') + place);
+            case 'V': return h(T('فولتميتر', 'Voltmeter'), T('يقيس الجهد ويوصل على التوازي بين طرفي العنصر. مقاومته كبيرة جدًا (10 MΩ)، وطرفه (+) جهة الجهد الأعلى. ', 'It measures voltage and goes in parallel across the component. Its resistance is very high (10 MΩ), and its (+) end goes to the higher potential. ') + place);
+            case 'x': return h(T('ممحاة', 'Eraser'), T('اضغط أي عنصر أو سلك لتمسحه، وزر «تراجع» يعيده.', 'Tap any component or wire to erase it; “Undo” brings it back.'));
+            default: return h(T('ابنِ دائرتك', 'Build your circuit'), T('اختر أداة من الأعلى وضع العناصر على اللوحة، أو افتح «أمثلة». اضغط أي عنصر لترى جهده وتياره وتعدّله، والمفتاح يُفتح ويُغلق بالضغط.', 'Pick a tool above and put components on the board, or open “Examples”. Tap any component to see and edit its voltage and current; tap a switch to open or close it.')) + ckRealHTML(B);
+        }
+    }
+    function ckElHTML(B, e, R) {
+        const btn = (act, t, cls) => `<button class="btn sm${cls ? ' ' + cls : ''}" data-act="${act}">${t}</button>`;
+        let h = `<h4 class="lab-h">${ckTN(e)} <span class="ltr">${ckLbl(e)}</span></h4><div class="ck-rd ltr" data-rd>${ckRdHTML(B, e, R)}</div>`, acts = '';
+        if (e.t === 'r') {
+            const r = rSpec(e.c);
+            h += `<div class="ck-rinfo"><svg class="lsv ck-rbig" viewBox="0 0 120 30" aria-hidden="true"><path class="ee-leg" d="M2 15H118"/>${resC(60, 15, e.c, 0, { len: 76, h: 22 })}</svg>` +
+                `<p class="ck-p"><b class="ltr">${fmtR(r.v)} ${tolTxt(r.tol)}</b> · ${colorsTxt(e.c)}${B.real ? ` · ${T('الحقيقية', 'actual')} <span class="ltr">${fmtR(ckR(e, true))}</span>` : ''}</p></div>` +
+                `<h4 class="lab-h ee-kh">${T('غيّر قيمتها من العلبة', 'Change it from the resistor box')}</h4>` + ckKitHTML(e.c) + ckMakeHTML();
+        } else if (e.t === 'e') {
+            h += slider('sv', T('جهد المصدر', 'Source voltage') + ' V', 0, 30, 0.5, e.v);
+            const st = R.sol.src[e.id];
+            if (e.on && st && st !== 'cv') h += `<p class="ee-tip">${I('bulb')}<span>${T('المصدر وصل حد التيار (1 A) فنزل جهده (وضع CC): هناك قصر أو مقاومة صغيرة جدًا.', 'The source hit its 1 A limit and its voltage dropped (CC mode): there is a short circuit or a very small resistance.')}</span></p>`;
+            acts += btn('pwr', e.on ? T('أطفئ المصدر', 'Turn it off') : T('شغّل المصدر', 'Turn it on'), e.on ? 'ghost' : '') + btn('flip', T('اعكس القطبية', 'Reverse polarity'), 'ghost');
+        } else if (e.t === 's') acts += btn('tog', e.on ? T('افتح المفتاح', 'Open the switch') : T('أغلق المفتاح', 'Close the switch'));
+        else if (e.t === 'l') {
+            const k = Math.round(Math.min(1, ckVals(B, e, R).p / LAMP_P) * 100);
+            h += `<p class="ck-p">${T('مصباح 6 V بقدرة 0.36 W (مقاومته 100 Ω). ', 'A 6 V, 0.36 W lamp (100 Ω). ')}${e.bad ? T('محترق: بدّله بعد إصلاح الدائرة.', 'Burnt out: replace it after fixing the circuit.') : T(`إضاءته ${k}%.`, `Brightness ${k}%.`)}</p>`;
+            if (e.bad) acts += btn('fix', T('بدّل المصباح', 'Replace the lamp'));
+        } else if (e.t === 'd') {
+            const vf = LED_C[e.col || 0][2];
+            h += ckLedSeg(e.col || 0) + `<p class="ck-p">${T(`جهده الأمامي نحو <span class="ltr">${vf} V</span>، ويضيء إذا كان الأنود (المثلث) جهة الموجب. يتحمّل نحو <span class="ltr">20 mA</span> ويحترق فوق <span class="ltr">50 mA</span>.`, `Its forward voltage is about ${vf} V, and it lights when the anode (triangle side) faces the positive. It takes about 20 mA and burns out above 50 mA.`)}${e.bad ? ' ' + T('<b>محترق</b>: بدّله بعد إصلاح الدائرة.', '<b>Burnt out</b>: replace it after fixing the circuit.') : ''}</p>`;
+            if (e.bad) acts += btn('fix', T('بدّل الـ LED', 'Replace the LED'));
+            acts += btn('flip', T('اعكس اتجاهه', 'Reverse it'), 'ghost');
+        } else if (e.t === 'A' || e.t === 'V') acts += btn('flip', T('اعكس طرفيه', 'Swap its ends'), 'ghost');
+        acts += btn('del', T('احذف', 'Delete'), 'ghost') + btn('desel', T('تم', 'Done'), 'ghost');
+        return h + `<div class="btns ck-ebtns">${acts}</div>`;
+    }
+    const ckBack2 = () => `<div class="btns ck-close"><button class="btn sm ghost" data-act="close">${T('رجوع', 'Back')}</button></div>`;
+    const ckExHTML = () => `<h4 class="lab-h">${T('أمثلة جاهزة', 'Ready-made examples')}</h4><p class="ck-p">${T('افتح مثالًا وعدّل عليه كما تريد. لوحتك الحالية تعود بزر «تراجع».', 'Open an example and change it as you like. “Undo” brings back your current board.')}</p>
+        <div class="ck-exs">${CK_EX.map(([id, t, d]) => `<button class="ck-ex" data-ex="${id}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>` + ckBack2();
+    const ckMy = () => { const L = lsGet(CK_MY); return Array.isArray(L) ? L.filter(x => x && typeof x.n === 'string' && typeof x.c === 'string').slice(0, 30) : []; };
+    const ckParts = n => T(n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصران' : n <= 10 ? `${n} عناصر` : `${n} عنصرًا`, n === 1 ? '1 part' : `${n} parts`);
+    function ckMyHTML() {
+        const L = ckMy(), day = t => { const d = new Date(t); return isNaN(d) ? '' : `<span class="ltr">${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}</span> · `; };
+        return `<h4 class="lab-h">${T('دوائري المحفوظة', 'My saved circuits')}</h4>
+            <div class="ck-save"><input class="inp" maxlength="40" data-myname placeholder="${T(`دائرة ${L.length + 1}`, `Circuit ${L.length + 1}`)}" aria-label="${T('اسم الدائرة', 'Circuit name')}"><button class="btn sm" data-act="save">${T('احفظ اللوحة الحالية', 'Save the current board')}</button></div>
+            ${L.length ? `<div class="ck-myl">${L.map((x, i) => `<div class="ck-myr"><span class="ck-myt"><b>${esc(x.n)}</b><small>${day(x.t)}${ckParts(x.c.split('_').slice(1).filter(z => z[0] !== 'w').length)}</small></span>` +
+                `<button class="btn sm" data-open="${i}">${T('افتح', 'Open')}</button><button class="btn sm ghost" data-delmy="${i}" aria-label="${esc(T('احذف', 'Delete') + ' ' + x.n)}">${T('احذف', 'Delete')}</button></div>`).join('')}</div>`
+                : `<p class="faint ck-p">${T('لم تحفظ دوائر بعد. الدوائر تُحفظ في هذا الجهاز فقط.', 'No saved circuits yet. Circuits are saved on this device only.')}</p>`}` + ckBack2();
+    }
+    function ckShareHTML(B) {
+        if (!B.els.length) return `<h4 class="lab-h">${T('شارك دائرتك', 'Share your circuit')}</h4><p class="ck-p">${T('اللوحة فارغة: ابنِ دائرة أولًا.', 'The board is empty: build a circuit first.')}</p>` + ckBack2();
+        const url = location.href.split('#')[0] + '#/lab/build/' + ckEncode(B.els);
+        return `<h4 class="lab-h">${T('شارك دائرتك', 'Share your circuit')}</h4><p class="ck-p">${T('من يفتح هذا الرابط من زملائك يرى الدائرة نفسها ويعدّل عليها في جهازه.', 'Classmates who open this link get the same circuit and can edit it on their own device.')}</p>
+            <input class="inp ltr ck-link" readonly value="${esc(url)}" data-link aria-label="${T('رابط الدائرة', 'Circuit link')}">
+            <div class="btns ck-close"><button class="btn sm" data-act="copy">${T('انسخ الرابط', 'Copy the link')}</button>${navigator.share ? `<button class="btn sm ghost" data-act="sys">${T('أرسله', 'Send it')}</button>` : ''}<button class="btn sm ghost" data-act="close">${T('رجوع', 'Back')}</button></div>`;
+    }
+    function ckPanelHTML(B, R) {
+        if (B.panel === 'ex') return ckExHTML();
+        if (B.panel === 'my') return ckMyHTML();
+        if (B.panel === 'share') return ckShareHTML(B);
+        const e = ckSel(B);
+        return e ? ckElHTML(B, e, R) : ckToolHTML(B);
+    }
+    // ----- النتائج: تنبيهات وجدول جهد وتيار وقدرة كل عنصر -----
+    function ckResHTML(B, R) {
+        const s = R.sol, els = B.els, tips = [], L = x => `<span class="ltr">${x}</span>`;
+        const tip = t => `<p class="ee-tip">${I('bulb')}<span>${t}</span></p>`;
+        if (!els.length) return tip(T('اللوحة فارغة: اختر أداة من الأعلى وابدأ، أو افتح «أمثلة» تحت اللوحة.', 'The board is empty: pick a tool above and start, or open “Examples” under the board.'));
+        const srcs = els.filter(e => e.t === 'e');
+        if (!srcs.length) tips.push(T('لا يوجد مصدر جهد بعد: أضف مصدرًا ليمر التيار.', 'There is no voltage source yet: add one so current can flow.'));
+        else if (!srcs.some(e => e.on)) tips.push(T('المصادر كلها مطفأة.', 'All the sources are off.'));
+        let flowing = false, rev = false;
+        els.forEach(e => {
+            const { v, i, p } = ckVals(B, e, R), nm = L(ckLbl(e));
+            if (Math.abs(i) > 1e-9 && e.t !== 'V') flowing = true;
+            if (e.t === 'e' && e.on && s.src[e.id] !== 'cv') tips.push(T(`${nm} وصل حد التيار (1 A) فنزل جهده إلى ${L(fmt(Math.abs(v), 'V'))}: هناك قصر أو مقاومة صغيرة جدًا.`, `${nm} hit its 1 A current limit and its voltage dropped to ${L(fmt(Math.abs(v), 'V'))}: there is a short circuit or a very small resistance.`));
+            if (e.t === 'r' && Math.abs(p) > 0.25) tips.push(T(`${nm} تسخن: قدرتها ${L(fmt(p, 'W'))} أكبر من ربع واط.`, `${nm} is getting hot: ${L(fmt(p, 'W'))} is more than a quarter watt.`));
+            if ((e.t === 'd' || e.t === 'l') && e.bad) tips.push(T(`${nm} محترق: اضغطه وبدّله بعد إصلاح الدائرة.`, `${nm} is burnt out: tap it and replace it after fixing the circuit.`));
+            if (e.t === 'd' && !e.bad && v < -0.5 && (rev = true)) tips.push(T(`${nm} معكوس فلا يضيء: يمر التيار فيه من الأنود إلى الكاثود فقط.`, `${nm} is reversed, so it does not light: current only flows from anode to cathode.`));
+        });
+        els.filter(e => e.t === 'V').forEach(e => {   // فولتميتر على التوالي: يمر فيه تيار مصدر كامل (صغير جدًا)
+            const iv = Math.abs(s.I[e.id] || 0);
+            if (iv > 1e-8 && srcs.some(x => x.on && Math.abs(Math.abs(s.I[x.id] || 0) - iv) < iv * 0.02)) tips.push(T(`${L(ckLbl(e))} موصول على التوالي فقطع التيار تقريبًا: الفولتميتر يوصل على التوازي بين طرفي العنصر.`, `${L(ckLbl(e))} is in series and almost stops the current: a voltmeter goes in parallel across the component.`));
+        });
+        if (srcs.some(e => e.on) && !flowing && !rev) tips.push(T('لا يمر تيار: الدائرة مفتوحة. تأكد أن كل الأطراف موصولة وأن المفاتيح مغلقة.', 'No current flows: the circuit is open. Check that every end is connected and the switches are closed.'));
+        let h = tips.map(tip).join('');
+        const rows = els.filter(e => e.t !== 'w' && e.t !== 's').sort((a, b) => 'erldAV'.indexOf(a.t) - 'erldAV'.indexOf(b.t) || a.n - b.n);
+        if (rows.length) {
+            let ps = 0, pl = 0;
+            h += `<table class="lab-tbl ck-tbl" dir="ltr"><tr><th></th><th>V</th><th>I</th><th>P</th></tr>` + rows.map(e => {
+                const { v, i, p } = ckVals(B, e, R), m = e.t === 'A' || e.t === 'V';
+                if (e.t === 'e') ps += p; else if (!m) pl += p;
+                return `<tr${e.id === B.sel ? ' class="on"' : ''}><td><b>${ckLbl(e)}</b></td><td>${e.t === 'A' ? '—' : fmtS(v, 'V')}</td><td>${e.t === 'V' ? '—' : fmtS(i, 'A')}</td><td>${m ? '—' : fmtS(p, 'W')}</td></tr>`;
+            }).join('') + '</table>';
+            if (ps > 1e-9) h += `<p class="faint ck-pw">${T(`حفظ القدرة: المصادر تعطي ${L(fmt(ps, 'W'))}، والعناصر تستهلك ${L(fmt(pl, 'W'))}.`, `Power balance: the sources give ${L(fmt(ps, 'W'))} and the components use ${L(fmt(pl, 'W'))}.`)}</p>`;
+        }
+        return h;
+    }
+    function ckTip(B) {
+        const mm = B.m;
+        if (mm.next) return mm.next === 'red' ? T('اضغط النقطة التي تريد تركيب المجس الأحمر عليها.', 'Tap the dot for the red probe.') : T('اضغط النقطة التي تريد تركيب المجس الأسود عليها.', 'Tap the dot for the black probe.');
+        if (B.pend != null) return T(`اخترت النقطة ${ckName(B.pend)}: اضغط نقطة ثانية في السطر أو العمود نفسه، أو اضغطها مرة أخرى للإلغاء.`, `Dot ${ckName(B.pend)} picked: tap another dot on the same row or column, or tap it again to cancel.`);
+        if (B.tool === 'sel') return T('اضغط أي عنصر لترى قيمه وتعدّله. المفتاح يُفتح ويُغلق بالضغط.', 'Tap any component to see and edit its values. Tap a switch to open or close it.');
+        if (B.tool === 'x') return T('اضغط العنصر الذي تريد مسحه.', 'Tap the component you want to erase.');
+        return T(`اضغط بين نقطتين متجاورتين لتضع ${CK_T[B.tool][0]}، أو نقطة ثم نقطة ثانية في السطر نفسه.`, `Tap between two neighbouring dots to place a ${CK_T[B.tool][0]}, or tap a dot and then another on the same line.`);
+    }
+    function ckMake(B, panel, el) {
+        const v = parseFloat(panel.querySelector('[data-mv]').value) * +panel.querySelector('[data-mu]').value, t = +panel.querySelector('[data-mt]').value;
+        const c = toBands(v, [10, 11, -1].includes(t) ? 4 : 5, t);
+        if (!c || !ckBandsOk(c)) { toast(T('اكتب قيمة صحيحة (مثل 2.5 kΩ).', 'Enter a valid value (e.g. 2.5 kΩ).')); return false; }
+        const { same } = kitAdd(c), r = rSpec(c);
+        B.rc = c.slice();
+        if (el && el.t === 'r') ckDo(B, () => { el.c = c.slice(); }); else ckSave(B);
+        toast(T(`${same ? 'موجودة في العلبة' : 'صُنعت'}: ${fmtR(r.v)} ${tolTxt(r.tol)} (${colorsTxt(c)}).`, `${same ? 'Already in the box' : 'Made'}: ${fmtR(r.v)} ${tolTxt(r.tol)} (${colorsTxt(c)}).`), 4000);
+        return true;
+    }
+    function ckSaveMy(B, panel) {
+        if (!B.els.length) { toast(T('اللوحة فارغة.', 'The board is empty.')); return false; }
+        const inp = panel.querySelector('[data-myname]'), n = ((inp && inp.value) || '').trim().slice(0, 40) || (inp && inp.placeholder) || T('دائرتي', 'My circuit');
+        const L = ckMy().filter(x => x.n !== n);
+        L.unshift({ n, c: ckEncode(B.els), t: Date.now() });
+        lsSet(CK_MY, L.slice(0, 30));
+        if (inp) inp.value = '';
+        toast(T(`حُفظت «${n}» في جهازك.`, `“${n}” saved on this device.`));
+        return true;
+    }
+    function ckShare(panel, act) {
+        const inp = panel.querySelector('[data-link]'), url = inp ? inp.value : '';
+        if (!url) return;
+        if (act === 'sys' && navigator.share) { navigator.share({ title: T('دائرتي من مختبر الدوائر', 'My circuit from the circuit lab'), url }).catch(() => {}); return; }
+        const done = () => toast(T('نُسخ الرابط.', 'Link copied.')), pick = () => { inp.focus(); inp.select(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, pick);
+        else { pick(); try { if (document.execCommand('copy')) done(); } catch (x) { /* */ } }
+    }
+
+    // ----- الصفحة -----
+    const CK_ICON = {
+        sel: '<path d="M5.5 3.5l13 7.5-5.6 1.6 3.6 6.2-2.6 1.5-3.6-6.2-4.3 4z"/>',
+        w: '<circle cx="4.5" cy="12" r="2"/><circle cx="19.5" cy="12" r="2"/><path d="M6.5 12h11"/>',
+        r: '<path d="M1.5 12h3.5l1.6-4 3 8 3-8 3 8 1.6-4h4.3"/>',
+        e: '<path d="M2 12h7.5M14.5 12H22M9.5 5.5v13"/><path d="M14.5 8.5v7" stroke-width="3.6"/><path d="M17.5 4h3.5M19.25 2.25v3.5"/>',
+        s: '<circle cx="5" cy="15" r="1.8"/><circle cx="19" cy="15" r="1.8"/><path d="M1.5 15h1.7M20.8 15h1.7M6.6 14l11-6"/>',
+        l: '<circle cx="12" cy="12" r="7"/><path d="M7 7l10 10M17 7L7 17M1.5 12H5M19 12h3.5"/>',
+        d: '<path d="M2 13h5M16 13h6M7 7.5v11l9-5.5zM16 7.5v11M12 6l2.5-3M15.5 7.5l2.5-3"/>',
+        A: '<circle cx="12" cy="12" r="8.5"/><path d="M8.7 16l3.3-8 3.3 8M9.9 13.2h4.2"/>',
+        V: '<circle cx="12" cy="12" r="8.5"/><path d="M8.7 8l3.3 8 3.3-8"/>',
+        x: '<path d="M15.5 4l5 5-9.5 9.5H6l-3-3zM11.5 8l5 5M10 20.5h10"/>'
+    };
+    const CK_TOOLS = [['sel', T('تحديد', 'Select')], ['w', T('سلك', 'Wire')], ['r', T('مقاومة', 'Resistor')], ['e', T('مصدر', 'Source')], ['s', T('مفتاح', 'Switch')],
+        ['l', T('مصباح', 'Lamp')], ['d', 'LED'], ['A', T('أميتر', 'Ammeter')], ['V', T('فولتميتر', 'Voltmeter')], ['x', T('ممحاة', 'Eraser')]];
+    function ckPage(view, extra) {
+        const B = ckState(), mm = B.m;
+        let msg = '';
+        if (extra && extra[0]) {   // دائرة من رابط مشاركة: تحل محل اللوحة (والسابقة ترجع بالتراجع)
+            const els = ckDecode(extra[0]);
+            if (els && els.length) {
+                ckDo(B, () => ckLoad(B, els));
+                Object.assign(B, { sel: null, panel: '' });
+                Object.assign(mm, { red: null, blk: null });
+                msg = T('فُتحت الدائرة من الرابط. لوحتك السابقة تعود بزر «تراجع».', 'Circuit opened from the link. “Undo” brings back your previous board.');
+            } else msg = T('رابط الدائرة غير صحيح.', 'The circuit link is not valid.');
+            try { history.replaceState(null, '', '#/lab/build'); } catch (e) { /* */ }
+        }
+        B.pend = null; mm.next = null;
+        view.innerHTML = `
+            <div class="ck-tools" role="toolbar" aria-label="${T('الأدوات', 'Tools')}">${CK_TOOLS.map(([id, t]) => `<button class="ck-tool" data-tool="${id}" aria-pressed="false">${ic(CK_ICON[id])}<span>${t}</span></button>`).join('')}</div>
+            <div class="lab-cols ck-cols">
+                <div class="lab-main">
+                    <div class="card lab-bench ck-bcard">
+                        <div data-board></div>
+                        <p class="faint lab-hint" data-tip></p>
+                        <div class="btns ck-acts">
+                            <button class="btn sm ghost" data-act="undo">${IC.undo}${T('تراجع', 'Undo')}</button><button class="btn sm ghost" data-act="redo">${IC.redo}${T('إعادة', 'Redo')}</button>
+                            <button class="btn sm ghost" data-act="clear">${T('مسح', 'Clear')}</button><button class="btn sm ghost" data-act="ex">${T('أمثلة', 'Examples')}</button>
+                            <button class="btn sm ghost" data-act="my">${T('دوائري', 'My circuits')}</button><button class="btn sm ghost" data-act="share">${T('مشاركة', 'Share')}</button>
+                        </div>
+                    </div>
+                    <div class="card lab-ctl ck-panel" data-panel></div>
+                </div>
+                <div class="lab-side">
+                    <div class="card ee-meter ck-meter">
+                        <div data-meter></div>
+                        ${segBtns('mini ee-fn', [['off', T('إطفاء', 'Off')], ['V', T('جهد V', 'Volts V')], ['A', T('تيار A', 'Amps A')], ['R', T('مقاومة Ω', 'Ohms Ω')]], dialAt(mm.dial).f)}
+                        <div class="chips ee-rng" data-rng></div>
+                        <div class="ee-probes ck-probes">
+                            <button class="ee-pr r" data-pr="red"><i></i>${T('المجس الأحمر', 'Red probe')}<b class="ltr" data-at="red"></b></button>
+                            <button class="ee-pr b" data-pr="blk"><i></i>${T('المجس الأسود', 'Black probe')}<b class="ltr" data-at="blk"></b></button>
+                            <button class="btn sm ghost" data-act="unplug">${T('افصلهما', 'Unplug')}</button>
+                            <button class="btn sm danger" data-act="fuse" hidden>${T('بدّل الفيوز', 'Replace the fuse')}</button>
+                        </div>
+                    </div>
+                    ${results()}
+                    <div class="card lab-res" data-res></div>
+                    ${idea(T('مختبر مفتوح: ابنِ أي دائرة تريدها. كل الأطراف التي تقع على النقطة نفسها متصلة، ومقاومة السلك صفر. المصدر يحدّ تياره عند 1 A، والأميتر يوصل على التوالي والفولتميتر على التوازي، والأوميتر يحتاج المصادر مطفأة. الدائرة تُحفظ في جهازك تلقائيًا، ويمكنك حفظ أكثر من دائرة في «دوائري» أو مشاركتها مع زملائك برابط.',
+                        'An open lab: build any circuit you like. Everything on the same dot is connected, and wires have zero resistance. Sources limit their current to 1 A; the ammeter goes in series and the voltmeter in parallel, and the ohmmeter needs the sources off. The circuit is saved on your device automatically; keep more circuits in “My circuits” or share one with classmates by link.'))}
+                </div>
+            </div>`;
+        const $ = q => view.querySelector(q);
+        const board = $('[data-board]'), panel = $('[data-panel]'), meter = $('[data-meter]'), res = $('[data-res]'), rng = $('[data-rng]');
+        const FORM = ['data-mv', 'data-mu', 'data-mt', 'data-myname'], smooth = () => (motionOn() ? 'smooth' : 'auto');
+        const upd = keep => {
+            let R = ckRun(B);
+            const ev = ckBurn(B, R);
+            if (ev.length) { ckSave(B); R = ckRun(B); toast(ev.join(' '), 6000); }
+            board.innerHTML = ckBoardSVG(B, R);
+            meter.innerHTML = eeMeterSVG(mm, R.m);
+            const e = ckSel(B);
+            if (keep) { const rd = panel.querySelector('[data-rd]'); if (rd && e) rd.innerHTML = ckRdHTML(B, e, R); }
+            else {   // نحتفظ باللي كتبه الطالب بالخانات
+                const vals = {};
+                FORM.forEach(a => { const x = panel.querySelector(`[${a}]`); if (x) vals[a] = x.value; });
+                panel.innerHTML = ckPanelHTML(B, R);
+                FORM.forEach(a => { const x = panel.querySelector(`[${a}]`); if (x && vals[a] != null) x.value = vals[a]; });
+            }
+            out(panel, 'ev', fmt(B.ev, 'V'));
+            if (e && e.t === 'e') out(panel, 'sv', fmt(e.v, 'V'));
+            res.innerHTML = ckResHTML(B, R);
+            $('[data-tip]').textContent = ckTip(B);
+            view.querySelectorAll('.ck-tool').forEach(b => { const on = b.getAttribute('data-tool') === B.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+            view.querySelectorAll('[data-pr]').forEach(b => { const on = mm.next === b.getAttribute('data-pr'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+            $('[data-at="red"]').textContent = mm.red == null ? '—' : ckName(mm.red);
+            $('[data-at="blk"]').textContent = mm.blk == null ? '—' : ckName(mm.blk);
+            $('.ee-fn').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === R.m.p.f));
+            rng.hidden = R.m.p.f === 'off';
+            rng.innerHTML = EE_DIAL.filter(q => q.f === R.m.p.f).sort((a, b) => a.fs - b.fs).map(q => `<button class="ltr${q.id === R.m.p.id ? ' on' : ''}" data-rg="${q.id}">${rangeName(q)}</button>`).join('');
+            $('[data-act="fuse"]').hidden = mm.fuse;
+            $('[data-act="undo"]').disabled = !B.hist.length;
+            $('[data-act="redo"]').disabled = !B.fut.length;
+            view.querySelectorAll('.ck-acts [data-act]').forEach(b => { const a = b.getAttribute('data-act'); b.classList.toggle('on', a === B.panel); });
+            startFlow();
+        };
+        // اللوحة
+        const tap = (t, key) => {
+            const n = t.closest('[data-n]'), ed = t.closest('[data-e]');
+            if (n) ckTapNode(B, +n.getAttribute('data-n'));
+            else if (ed) ckTapEdge(B, ed.getAttribute('data-e'));
+            else { B.pend = null; mm.next = null; if (B.tool === 'sel' || B.tool === 'x') B.sel = null; }
+            upd();
+            if (key && ed) { const f = board.querySelector(`[data-e="${ed.getAttribute('data-e')}"]`); if (f) f.focus(); }
+        };
+        board.addEventListener('click', e => tap(e.target, false));
+        board.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-e]')) { e.preventDefault(); tap(e.target, true); } });
+        $('.ck-tools').addEventListener('click', e => {
+            const b = e.target.closest('[data-tool]');
+            if (!b) return;
+            Object.assign(B, { tool: b.getAttribute('data-tool'), pend: null, sel: null, panel: '' });
+            mm.next = null;
+            upd();
+        });
+        $('.ck-acts').addEventListener('click', e => {
+            const b = e.target.closest('[data-act]');
+            if (!b) return;
+            const a = b.getAttribute('data-act');
+            B.pend = null;
+            if (a === 'undo') ckBack(B, B.hist, B.fut);
+            else if (a === 'redo') ckBack(B, B.fut, B.hist);
+            else if (a === 'clear') { if (B.els.length) { ckDo(B, () => { B.els = []; }); B.sel = null; toast(T('مُسحت اللوحة. زر «تراجع» يعيدها.', 'Board cleared. “Undo” brings it back.')); } }
+            else { B.panel = B.panel === a ? '' : a; B.sel = null; }
+            upd();
+            if (B.panel) panel.scrollIntoView({ block: 'nearest', behavior: smooth() });
+        });
+        // اللوحة الجانبية
+        panel.addEventListener('click', e => {
+            const q = s => e.target.closest(s), el = ckSel(B);
+            const kit = q('[data-kit]'), sg = q('.ck-dcol button[data-v], .ck-real button[data-v]'), ex = q('[data-ex]'), op = q('[data-open]'), dm = q('[data-delmy]'), a = q('[data-act]');
+            if (kit) {
+                const kd = eeKind(kit.getAttribute('data-kit'));
+                if (!kd) return;
+                B.rc = kd.c.slice();
+                if (el && el.t === 'r') ckDo(B, () => { el.c = kd.c.slice(); }); else ckSave(B);
+            } else if (sg) {
+                const v = +sg.getAttribute('data-v');
+                if (sg.closest('.ck-real')) { B.real = v === 1; ckSave(B); }
+                else if (el && el.t === 'd') ckDo(B, () => { el.col = v; });
+                else { B.dc = v; ckSave(B); }
+            } else if (ex || op) {
+                const x = op ? ckMy()[+op.getAttribute('data-open')] : null, els = ex ? ckEx(ex.getAttribute('data-ex')) : x ? ckDecode(x.c) : null;
+                if (!els) return;
+                ckDo(B, () => ckLoad(B, els));
+                Object.assign(B, { sel: null, panel: '' });
+                Object.assign(mm, { red: null, blk: null, next: null });
+                toast(x ? T(`فُتحت «${x.n}». لوحتك السابقة تعود بزر «تراجع».`, `Opened “${x.n}”. “Undo” brings back your previous board.`) : T('فُتح المثال. لوحتك السابقة تعود بزر «تراجع».', 'Example opened. “Undo” brings back your previous board.'));
+                board.scrollIntoView({ block: 'nearest', behavior: smooth() });
+            } else if (dm) {
+                const L = ckMy(), k = +dm.getAttribute('data-delmy'), x = L[k];
+                if (!x || !confirm(T(`حذف «${x.n}» من دوائرك؟`, `Delete “${x.n}” from your circuits?`))) return;
+                L.splice(k, 1);
+                lsSet(CK_MY, L);
+            } else if (a) {
+                const act = a.getAttribute('data-act');
+                if (act === 'colors') { S.eex = 'colors'; return; }   // الرابط نفسه يفتح صفحة الألوان
+                if (act === 'copy' || act === 'sys') { ckShare(panel, act); return; }
+                if (act === 'make') { if (!ckMake(B, panel, el)) return; }
+                else if (act === 'save') { if (!ckSaveMy(B, panel)) return; }
+                else if (act === 'close') B.panel = '';
+                else if (act === 'desel') B.sel = null;
+                else if (el && act === 'del') { ckDo(B, () => { B.els = B.els.filter(x => x !== el); }); B.sel = null; }
+                else if (el && act === 'flip') ckDo(B, () => { [el.a, el.b] = [el.b, el.a]; });
+                else if (el && (act === 'pwr' || act === 'tog')) ckDo(B, () => { el.on = !el.on; });
+                else if (el && act === 'fix') ckDo(B, () => { el.bad = false; });
+                else return;
+            } else return;
+            upd();
+        });
+        panel.addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            const f = e.target.closest('[data-mv], [data-myname]');
+            if (!f) return;
+            e.preventDefault();
+            const b = panel.querySelector(f.hasAttribute('data-mv') ? '[data-act="make"]' : '[data-act="save"]');
+            if (b) b.click();
+        });
+        // منزلقات الجهد: أثناء السحب ما تنرسم اللوحة الجانبية من جديد (حتى ما يضيع المنزلق)، وتنرسم عند الإفلات
+        panel.addEventListener('input', e => {
+            const inp = e.target.closest('input[type=range][data-k]');
+            if (!inp) return;
+            const k = inp.getAttribute('data-k'), v = +inp.value, el = ckSel(B);
+            if (k === 'ev') { B.ev = v; out(panel, 'ev', fmt(v, 'V')); ckSave(B); return; }
+            if (k === 'sv' && el && el.t === 'e') {
+                if (!B.drag) { ckDo(B, () => {}); B.drag = true; }
+                el.v = v;
+                ckSave(B);
+                out(panel, 'sv', fmt(v, 'V'));
+                upd(true);
+            }
+        });
+        panel.addEventListener('change', e => {
+            if (!e.target.matches('input[type=range][data-k="sv"]')) return;
+            B.drag = false;
+            upd();
+            const s = panel.querySelector('[data-k="sv"]');
+            if (s && (!document.activeElement || document.activeElement === document.body)) s.focus();
+        });
+        // الأفوميتر
+        const setDial = id => { mm.dial = id; const p = dialAt(id); if (p.f !== 'off') mm.rng[p.f] = id; };
+        meter.addEventListener('click', e => { const d = e.target.closest('[data-dial]'); if (d) { setDial(d.getAttribute('data-dial')); upd(); } });
+        meter.addEventListener('keydown', e => {
+            const d = e.target.closest('[data-dial]');
+            if (!d) return;
+            const i = EE_DIAL.findIndex(q => q.id === mm.dial), n = EE_DIAL.length;
+            const j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + n - 1) % n : e.key === 'Enter' || e.key === ' ' ? EE_DIAL.findIndex(q => q.id === d.getAttribute('data-dial')) : -1;
+            if (j < 0) return;
+            e.preventDefault();
+            setDial(EE_DIAL[j].id);
+            upd();
+            const f = meter.querySelector(`[data-dial="${mm.dial}"]`);
+            if (f) f.focus();
+        });
+        bindSeg($('.ee-fn'), f => { setDial(f === 'off' ? 'off' : mm.rng[f]); upd(); });
+        rng.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b) { setDial(b.getAttribute('data-rg')); upd(); } });
+        $('.ck-probes').addEventListener('click', e => {
+            const b = e.target.closest('[data-pr]');
+            if (b) {
+                const k = b.getAttribute('data-pr');
+                mm.next = mm.next === k ? null : k;
+                B.pend = null;
+                upd();
+                if (mm.next) board.scrollIntoView({ block: 'nearest', behavior: smooth() });
+                return;
+            }
+            const a = e.target.closest('[data-act]');
+            if (!a) return;
+            if (a.getAttribute('data-act') === 'fuse') {   // لتبديل الفيوز تنفصل أسلاك الجهاز عن الدائرة
+                Object.assign(mm, { fuse: true, red: null, blk: null, next: null });
+                toast(T('بدّلت الفيوز وفصلت المجسّين. صِل الأميتر على التوالي هذه المرة.', 'Fuse replaced and probes unplugged. Connect the ammeter in series this time.'));
+            } else Object.assign(mm, { red: null, blk: null, next: null });
+            upd();
+        });
+        upd();
+        if (msg) toast(msg, 4000);
+    }
+
     // ===================================================================== الدخول
     const PAGES = {
         '': [T('المختبر الافتراضي', 'Virtual Lab'), home],
         eelab: [T('عملي مبادئ الكهرباء', 'Electrical practical'), eePage],
+        build: [T('مختبر الدوائر', 'Circuit lab'), ckPage],
         circuits: [T('الدوائر الكهربائية', 'Electric circuits'), circuitsPage],
         gates: [T('البوابات المنطقية', 'Logic gates'), gatesPage],
         digital: [T('المحاكاة الرقمية', 'Digital simulation'), digitalPage],
         cpu: [T('تجارب المعالج', 'Processor lab'), cpuPage]
     };
-    // view: عنصر الصفحة، parts: ما بعد #/lab/، ctx.setHead من app.js
+    // view: عنصر الصفحة، parts: ما بعد #/lab/ (وبعد الصفحة: رابط دائرة مشاركة)، ctx.setHead من app.js
     function render(view, parts, ctx) {
         const page = PAGES[parts[0]] ? parts[0] : '';
-        const [title, draw] = PAGES[page];
+        const [title, draw] = PAGES[page], extra = parts.slice(1).filter(Boolean);
         ctx.setHead(title, page ? '#/lab' : '');
         const first = view.firstElementChild;
-        if (first && first.getAttribute('data-lab') === page) return;   // نفس الصفحة (تحديث بيانات التطبيق): تبقى كما هي حتى ما تضيع القراءات
-        draw(view);
+        if (first && first.getAttribute('data-lab') === page && !extra.length) return;   // نفس الصفحة (تحديث بيانات التطبيق): تبقى كما هي حتى ما تضيع القراءات
+        draw(view, extra);
         if (view.firstElementChild) view.firstElementChild.setAttribute('data-lab', page);
     }
     window.Lab = { render };
+    window.Lab.forget = () => { S.bld = null; S.ee.kit = null; S.ee.nk = 0; };   // تسجيل الخروج: تنسى دوائر الطالب ومقاوماته من الذاكرة أيضًا
 })();

@@ -1334,12 +1334,97 @@ html[data-theme="light"] {
 @media (min-width: 1024px) {
     .lab-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 18px; align-items: start }
     .lab-cols > * > :first-child { margin-top: 0 }
+    .lab-cols > .lab-side > :first-child { margin-top: 0 }   /* مختبر الدوائر: الأفوميتر بمستوى اللوحة */
     .lab-bench .lsv { max-width: 640px }
     .ee-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: stretch }
     .ee-top > .ee-meter { display: flex; flex-direction: column; justify-content: center }   /* بطاقتان بنفس الطول، والجهاز بالنص */
     .ee-top > .card + .card { margin-top: 0 }
     .ee-top + .lab-cols { margin-top: 18px }
 }
+
+/* ===== مختبر الدوائر: ابنِ دائرتك (لوحة نقاط وأدوات ولوحة جانبية) ===== */
+.ck-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 12px }
+.ck-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 7px 2px 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text-2); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer }
+.ck-tool svg.i { width: 24px; height: 24px; color: var(--text) }
+.ck-tool span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ck-tool.on { color: var(--text); border-color: var(--lab-on); background: rgba(34, 211, 238, .12); box-shadow: inset 0 0 0 1px var(--lab-on) }
+.ck-tool:focus-visible { outline: 2px solid var(--lab-on); outline-offset: 2px }
+.ck-bcard { padding-bottom: 12px }
+.lab-bench .lsv.ck-board { max-width: 640px }
+.ck-acts { justify-content: center; gap: 6px; margin-top: 10px }
+.ck-acts .btn { gap: 4px }
+.ck-acts .btn svg.i { width: 16px; height: 16px }
+.ck-acts .btn.on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--lab-on) }
+.ck-acts .btn:disabled { opacity: .4; cursor: default }
+.lsv .ck-co { fill: var(--faint); font-size: 9.5px; font-weight: 700; pointer-events: none }
+.lsv .ck-dot { fill: var(--faint); pointer-events: none }
+.lsv .ck-guide { fill: none; stroke: var(--lab-on); stroke-width: 1; stroke-dasharray: 2 6; opacity: .6; pointer-events: none }
+.lsv .ck-pend { fill: rgba(34, 211, 238, .22); stroke: var(--lab-on); stroke-width: 2; pointer-events: none }
+.lsv .ck-sel { fill: rgba(34, 211, 238, .08); stroke: var(--lab-on); stroke-width: 1.6; stroke-dasharray: 5 3; pointer-events: none }
+.lsv .ck-n, .lsv .ck-e { cursor: pointer; outline: none }
+.lsv .ck-e.on:focus-visible .hit { stroke: var(--lab-on); stroke-width: 1.6 }
+.lsv.ck-board.wait .ck-n .hit { fill: rgba(34, 211, 238, .06) }
+@media (hover: hover) {
+    .lsv.ck-board .ck-n:hover .hit { fill: rgba(34, 211, 238, .16) }
+    .lsv.ck-board.placing .ck-e:hover .hit { fill: rgba(34, 211, 238, .12) }
+    .lsv.ck-board .ck-e.on:hover .hit { fill: rgba(255, 255, 255, .07) }
+}
+.lsv .ck-lb { fill: var(--text-2); font-size: 10.5px; font-weight: 700; pointer-events: none }
+.lsv .ck-val { fill: var(--muted); font-size: 9.5px; pointer-events: none }
+.lsv .ck-rd { fill: var(--lab-read); font-size: 10px; font-weight: 800; pointer-events: none }
+.lsv .ck-cc { fill: #f87171; font-size: 9.5px; font-weight: 800; pointer-events: none }
+.lsv .ck-pl { fill: var(--muted); font-size: 10px; font-weight: 800; pointer-events: none }
+.lsv .ck-bat { stroke: var(--text); stroke-width: 2.2; stroke-linecap: round }
+.lsv .ck-bat.thick { stroke-width: 4.4 }
+.lsv .ck-src.off .ck-bat { stroke: var(--faint) }
+.lsv .ck-ct { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.4 }
+.lsv .ck-lev { stroke: var(--text); stroke-width: 2.2; stroke-linecap: round }
+.lsv .ck-lamp { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.5 }
+.lsv .ck-x { stroke: var(--text-2); stroke-width: 1.3; stroke-linecap: round }
+.lsv .ck-glow { fill: #fde047; pointer-events: none }
+.lsv .ck-lampg.bad .ck-lamp { fill: #3f3f46; stroke: #71717a }
+.lsv .ck-lampg.bad .ck-x { stroke: #a1a1aa; stroke-dasharray: 2 2 }
+.lsv .ck-led-b { stroke-width: 1.4; stroke-linejoin: round }
+.lsv .ck-led-bar { stroke-width: 2.4; stroke-linecap: round }
+.lsv .ck-ray { fill: none; stroke-width: 1.3; stroke-linecap: round }
+.lsv .ck-m { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.5 }
+.lsv .ck-ml { fill: var(--text); font-size: 11.5px; font-weight: 800; pointer-events: none }
+.ck-p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; line-height: 1.8 }
+.ck-rd { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--lab-tint); font-variant-numeric: tabular-nums }
+.ck-rd i { font-style: normal; color: var(--muted); font-weight: 700 }
+.ck-rd b { color: var(--lab-read) }
+.ck-rinfo { margin-top: 10px }
+.lsv.ck-rbig { max-width: 220px; margin: 0 auto }
+.ck-rinfo .ck-p { text-align: center }
+.ck-panel .seg.mini { margin: 10px 0 0 }
+.ck-panel .lab-sl { margin-top: 12px }
+.ck-panel .ee-tip { margin-top: 10px }
+.ck-ebtns, .ck-close { justify-content: center; margin-top: 12px }
+.ck-make [data-mu] { flex: 0 0 82px }
+.ck-make [data-mt] { flex: 1 1 150px }
+.ck-exs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 10px }
+.ck-ex { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; text-align: start; cursor: pointer }
+.ck-ex b { font-size: 14px }
+.ck-ex span { font-size: 12.5px; color: var(--muted); line-height: 1.6 }
+.ck-save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.ck-save .inp { flex: 1 1 160px; width: auto; min-width: 0 }
+.ck-myl { display: grid; gap: 8px; margin-top: 12px }
+.ck-myr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .03) }
+.ck-myt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.ck-myt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ck-myt small { color: var(--muted); font-size: 12px }
+.ck-link { margin-top: 10px; font-size: 12.5px }
+.ck-probes { margin-top: 10px }
+.ck-tbl td:first-child b { color: var(--text) }
+.ck-tbl + .ck-pw, .lab-res > .ck-pw { margin: 8px 0 0; text-align: center }
+.ee-go { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 13.5px; font-weight: 600 }
+.ee-go svg.i { width: 18px; height: 18px }
+html[data-theme="light"] .ck-tool, html[data-theme="light"] .ck-ex, html[data-theme="light"] .ck-myr { background: rgba(0, 0, 0, .03) }
+html[data-theme="light"] .ck-tool.on { background: rgba(8, 145, 178, .1) }
+html[data-theme="light"] .lsv .ck-pend, html[data-theme="light"] .lsv .ck-sel { fill: rgba(8, 145, 178, .1) }
+html[data-theme="light"] .lsv .ck-glow { fill: #facc15 }
+html[data-theme="light"] .lsv .ck-lampg.bad .ck-lamp { fill: #d4d4d8 }
+@media (min-width: 1024px) { .ck-tools { grid-template-columns: repeat(10, minmax(0, 1fr)) } }
 
 /* المختبر بالوضع الفاتح */
 html[data-theme="light"] .lab-ic { color: #fff; background: linear-gradient(135deg, rgba(var(--glow), 1), rgba(var(--glow), .72)); box-shadow: 0 6px 16px rgba(var(--glow), .3) }
