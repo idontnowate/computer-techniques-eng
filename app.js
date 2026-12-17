@@ -32,13 +32,21 @@
     // الفراغات وعلامات الترقيم بالطرفين، والقوس اللي ما إله زوج، تبقى برّه حتى ما تتلخبط الأقواس حول نص عربي.
     const AR_RUN = /[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g;
     function ltrRuns(s) {
+        // نص بلا أي حرف عربي (خيار إنكليزي مثلاً): كله مقطع واحد مع علامات ترقيمه
+        if (!/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s)) {
+            const a = s.search(/\S/), b = s.replace(/\s+$/, '').length;
+            return a >= 0 && /[0-9A-Za-z]/.test(s) ? [[a, b]] : [];
+        }
         const out = []; let m;
         AR_RUN.lastIndex = 0;
         while ((m = AR_RUN.exec(s))) {
-            let a = m.index, b = a + m[0].length;
+            let a = m.index, b = m.index + m[0].length;
             for (;;) {
-                while (a < b && /[\s.,:;!?…]/.test(s[a])) a++;
-                while (b > a && /[\s.,:;!?…]/.test(s[b - 1])) b--;
+                while (a < b && /[\s.,:;!?…)\]}]/.test(s[a])) a++;   // قوس إغلاق بالبداية يعود للنص العربي قبله
+                // جملة إنكليزية (3 كلمات أو أكثر) تحتفظ بنقطتها أو علامة استفهامها، وغيرها لا
+                const sentence = (s.slice(a, b).match(/[A-Za-z]+/g) || []).length >= 3;
+                const tail = sentence ? /[\s,:;…([{]/ : /[\s.,:;!?…([{]/;
+                while (b > a && tail.test(s[b - 1])) b--;
                 const seg = s.slice(a, b), o = (seg.match(/[([{]/g) || []).length, c = (seg.match(/[)\]}]/g) || []).length;
                 if (o > c && /[([{]/.test(s[a])) { a++; continue; }
                 if (c > o && /[)\]}]/.test(s[b - 1])) { b--; continue; }
@@ -173,7 +181,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=65';
+        const s = document.createElement('script'); s.src = 'admin.js?v=66';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -186,7 +194,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=65';
+        const s = document.createElement('script'); s.src = 'lab.js?v=66';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);

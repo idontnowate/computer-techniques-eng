@@ -2096,6 +2096,220 @@
      "explain_en": "From the safety rules: make sure the supply is off before starting, and reconnect it only after checking the voltage."
     }
    ]
+  },
+  {
+   "id": "english-1",
+   "subject_id": "english",
+   "num": 1,
+   "kind": null,
+   "title": "الضمائر، والأسئلة والأجوبة القصيرة",
+   "title_en": "Pronouns, Questions and Short Answers",
+   "summary": "ضمائر الفاعل والمفعول به، وصفات الملكية وضمائرها، وأسماء الإشارة، وأسئلة «نعم/لا» وأسئلة الاستفهام (Wh-) والأجوبة القصيرة، مع محادثة في مختبر الحاسوب وتمارين وعشرة مرادفات في هندسة الحاسوب.",
+   "created_at": "2026-12-17T10:00:00+00:00",
+   "files": [
+    {
+     "label": "المحاضرة الأصلية",
+     "url": "content/english-l1-original.pdf",
+     "type": "pdf"
+    },
+    {
+     "label": "المحاضرة المترجمة",
+     "url": "content/english-l1-translated.pdf?v=1",
+     "type": "pdf"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "اختر الضمير الصحيح: ___ is a computer student.",
+     "q_en": "Choose the correct pronoun: ___ is a computer student.",
+     "options": [
+      "He",
+      "Him",
+      "His",
+      "Hers"
+     ],
+     "options_en": [
+      "He",
+      "Him",
+      "His",
+      "Hers"
+     ],
+     "answer": 0,
+     "explain": "قبل الفعل يأتي ضمير الفاعل He، أما Him فضمير مفعول به.",
+     "explain_en": "A subject pronoun (He) comes before the verb; Him is an object pronoun."
+    },
+    {
+     "q": "اختر الضمير الصحيح: The teacher helps ___.",
+     "q_en": "Choose the correct pronoun: The teacher helps ___.",
+     "options": [
+      "we",
+      "us",
+      "our",
+      "ours"
+     ],
+     "options_en": [
+      "we",
+      "us",
+      "our",
+      "ours"
+     ],
+     "answer": 1,
+     "explain": "بعد الفعل يأتي ضمير المفعول به us.",
+     "explain_en": "After the verb we need the object pronoun us."
+    },
+    {
+     "q": "اختر الصحيح: This is Sara’s laptop. It is ___.",
+     "q_en": "Choose the correct word: This is Sara’s laptop. It is ___.",
+     "options": [
+      "her",
+      "hers",
+      "she",
+      "herself"
+     ],
+     "options_en": [
+      "her",
+      "hers",
+      "she",
+      "herself"
+     ],
+     "answer": 1,
+     "explain": "hers ضمير ملكية يحلّ محلّ her laptop، ولا يأتي بعده اسم.",
+     "explain_en": "hers is a possessive pronoun that replaces her laptop; no noun follows it."
+    },
+    {
+     "q": "ضمير الملكية المقابل للضمير we هو:",
+     "q_en": "The possessive pronoun for we is:",
+     "options": [
+      "our",
+      "ours",
+      "us",
+      "we"
+     ],
+     "options_en": [
+      "our",
+      "ours",
+      "us",
+      "we"
+     ],
+     "answer": 1,
+     "explain": "صفة الملكية our تأتي قبل الاسم (our lab)، أما ضمير الملكية ours فيأتي وحده.",
+     "explain_en": "The possessive adjective our comes before a noun (our lab); the possessive pronoun ours stands alone."
+    },
+    {
+     "q": "للإشارة إلى أشياء جمع بعيدة نستعمل:",
+     "q_en": "To point to plural things that are far away we use:",
+     "options": [
+      "this",
+      "these",
+      "that",
+      "those"
+     ],
+     "options_en": [
+      "this",
+      "these",
+      "that",
+      "those"
+     ],
+     "answer": 3,
+     "explain": "this و that للمفرد، و these و those للجمع؛ و these للقريب و those للبعيد.",
+     "explain_en": "this and that are singular, these and those are plural; these is near and those is far."
+    },
+    {
+     "q": "الجواب القصير الصحيح عن السؤال Do you study programming? (نعم) هو:",
+     "q_en": "The correct short answer to \"Do you study programming?\" (yes) is:",
+     "options": [
+      "Yes, I am.",
+      "Yes, I do.",
+      "Yes, I study.",
+      "Yes, you do."
+     ],
+     "options_en": [
+      "Yes, I am.",
+      "Yes, I do.",
+      "Yes, I study.",
+      "Yes, you do."
+     ],
+     "answer": 1,
+     "explain": "الجواب القصير يكرر الفعل المساعد الذي بدأ به السؤال: Do في السؤال و do في الجواب.",
+     "explain_en": "A short answer repeats the auxiliary that starts the question: Do in the question, do in the answer."
+    },
+    {
+     "q": "الجواب القصير الصحيح عن السؤال Is the technician repairing the computer? (لا) هو:",
+     "q_en": "The correct short answer to \"Is the technician repairing the computer?\" (no) is:",
+     "options": [
+      "No, he is not.",
+      "No, he does not.",
+      "No, he did not.",
+      "No, it is not."
+     ],
+     "options_en": [
+      "No, he is not.",
+      "No, he does not.",
+      "No, he did not.",
+      "No, it is not."
+     ],
+     "answer": 0,
+     "explain": "السؤال بدأ بـ Is فالجواب يكون بـ is، والفنّي شخص فضميره he.",
+     "explain_en": "The question starts with Is, so the answer uses is, and the technician is a person: he."
+    },
+    {
+     "q": "أداة الاستفهام التي تسأل عن المكان هي:",
+     "q_en": "The question word that asks about a place is:",
+     "options": [
+      "When",
+      "Where",
+      "Why",
+      "Which"
+     ],
+     "options_en": [
+      "When",
+      "Where",
+      "Why",
+      "Which"
+     ],
+     "answer": 1,
+     "explain": "Where تسأل عن المكان، و When عن الوقت، و Why عن السبب، و Which تطلب الاختيار.",
+     "explain_en": "Where asks about a place, When about time, Why about a reason, and Which asks you to choose."
+    },
+    {
+     "q": "حوّل الجملة إلى سؤال «نعم/لا»: She studies programming.",
+     "q_en": "Make a Yes/No question: She studies programming.",
+     "options": [
+      "Does she study programming?",
+      "Is she study programming?",
+      "Do she studies programming?",
+      "She studies programming?"
+     ],
+     "options_en": [
+      "Does she study programming?",
+      "Is she study programming?",
+      "Do she studies programming?",
+      "She studies programming?"
+     ],
+     "answer": 0,
+     "explain": "مع الفعل العادي والضمير she نستعمل Does، ويرجع الفعل إلى أصله study.",
+     "explain_en": "With an ordinary verb and she we use Does, and the verb goes back to its base form: study."
+    },
+    {
+     "q": "مرادف كلمة Error في سياق الحاسوب:",
+     "q_en": "A synonym of Error in computing is:",
+     "options": [
+      "Data",
+      "Fix",
+      "Fault / bug",
+      "Launch"
+     ],
+     "options_en": [
+      "Data",
+      "Fix",
+      "Fault / bug",
+      "Launch"
+     ],
+     "answer": 2,
+     "explain": "من جدول المرادفات: Error يقابلها Fault أو bug، أي عطل أو خلل برمجي.",
+     "explain_en": "From the synonyms table: Error matches fault or bug."
+    }
+   ]
   }
  ],
  "announcements": [
