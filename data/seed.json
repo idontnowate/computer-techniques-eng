@@ -1882,6 +1882,220 @@
     }
    ],
    "created_at": "2026-12-09T19:23:34.742493+00:00"
+  },
+  {
+   "id": "workshops-2",
+   "subject_id": "workshops",
+   "num": 2,
+   "kind": "عملي",
+   "title": "الورشة الكهربائية: دوائر الإنارة والأجراس ومصابيح الفلورسنت",
+   "title_en": "Electrical Workshop: Lighting, Bell and Fluorescent Circuits",
+   "summary": "الرموز الكهربائية ومقاسات الموصلات النحاسية وحمولاتها، توصيل المفاتيح المفردة والمزدوجة والبريزة، التوصيل على التوالي والتوازي، دائرة السلم (طرف ووسط سلم)، الخلية الضوئية، توصيل الجرس بضاغط وبعدة ضواغط ومع محوّل 12 فولت ومصباح بيان، وتوصيل مصابيح الفلورسنت بمفتاح مفرد ومزدوج.",
+   "created_at": "2026-12-17T09:00:00+00:00",
+   "files": [
+    {
+     "label": "المحاضرة الأصلية",
+     "url": "content/workshops-l2-original.pdf",
+     "type": "pdf"
+    },
+    {
+     "label": "المحاضرة المترجمة",
+     "url": "content/workshops-l2-translated.pdf?v=1",
+     "type": "pdf"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "في مخططات التوصيل، الرمز PE يعني:",
+     "q_en": "In the wiring diagrams, PE stands for:",
+     "options": [
+      "خط الطور (الفاز)",
+      "الخط المحايد (النيوترال)",
+      "الخط الأرضي (خط الحماية)",
+      "المصهر (الفيوز)"
+     ],
+     "options_en": [
+      "The phase line",
+      "The neutral line",
+      "The protective earth line",
+      "The fuse"
+     ],
+     "answer": 2,
+     "explain": "L1 خط الطور، و N الخط المحايد، و PE الخط الأرضي للحماية.",
+     "explain_en": "L1 is the phase, N the neutral and PE the protective earth."
+    },
+    {
+     "q": "للتحكم بمصباح واحد من مكانين نستخدم:",
+     "q_en": "To control one lamp from two places we use:",
+     "options": [
+      "مفتاحين مفردين على التوازي",
+      "مفتاحَي طرف سلم",
+      "مفتاحاً مزدوجاً",
+      "ضاغطاً"
+     ],
+     "options_en": [
+      "Two single switches in parallel",
+      "Two change-over (two-way) switches",
+      "A double switch",
+      "A push button"
+     ],
+     "answer": 1,
+     "explain": "هذه دائرة السلم: مفتاح طرف سلم في كل مكان، وكل واحد منهما يغيّر حالة المصباح.",
+     "explain_en": "This is the staircase circuit: one change-over switch at each place, and either one toggles the lamp."
+    },
+    {
+     "q": "في دائرة السلم التي تُشغَّل من ثلاثة أماكن، نضع بين مفتاحَي طرف السلم:",
+     "q_en": "In a staircase circuit controlled from three places, between the two change-over switches we put:",
+     "options": [
+      "مفتاح وسط سلم",
+      "مفتاحاً مفرداً",
+      "محوّلاً",
+      "خلية ضوئية"
+     ],
+     "options_en": [
+      "An intermediate switch",
+      "A single switch",
+      "A transformer",
+      "A photocell"
+     ],
+     "answer": 0,
+     "explain": "مفتاحا طرف سلم في الطرفين ومفتاح وسط سلم في المنتصف، كما في التمرين (2).",
+     "explain_en": "Two change-over switches at the ends and an intermediate switch in the middle, as in exercise (2)."
+    },
+    {
+     "q": "عند توصيل المصابيح على التوالي يكون:",
+     "q_en": "When lamps are connected in series:",
+     "options": [
+      "الجهد ثابتاً والتيار غير ثابت",
+      "التيار ثابتاً والجهد غير ثابت",
+      "التيار والجهد ثابتين",
+      "التيار والجهد صفراً"
+     ],
+     "options_en": [
+      "The voltage is constant and the current varies",
+      "The current is constant and the voltage varies",
+      "Both are constant",
+      "Both are zero"
+     ],
+     "answer": 1,
+     "explain": "على التوالي يمر التيار نفسه في كل المصابيح، ويتوزع الجهد عليها.",
+     "explain_en": "In series the same current flows through every lamp, and the voltage is shared among them."
+    },
+    {
+     "q": "عند توصيل المصابيح على التوازي يكون:",
+     "q_en": "When lamps are connected in parallel:",
+     "options": [
+      "الجهد ثابتاً والتيار غير ثابت",
+      "التيار ثابتاً والجهد غير ثابت",
+      "التيار والجهد ثابتين",
+      "التيار والجهد صفراً"
+     ],
+     "options_en": [
+      "The voltage is constant and the current varies",
+      "The current is constant and the voltage varies",
+      "Both are constant",
+      "Both are zero"
+     ],
+     "answer": 0,
+     "explain": "على التوازي يأخذ كل مصباح جهد المصدر كاملاً، ويتوزع التيار على الفروع.",
+     "explain_en": "In parallel every lamp gets the full supply voltage, and the current divides among the branches."
+    },
+    {
+     "q": "الخلية الضوئية (LCS) في دائرة الإنارة:",
+     "q_en": "In a lighting circuit, the photocell (LCS):",
+     "options": [
+      "تشغّل المصباح تلقائياً عند حلول الظلام",
+      "تخفض الجهد إلى 12 فولت",
+      "تحمي الدائرة من زيادة التيار",
+      "تشغّل الجرس"
+     ],
+     "options_en": [
+      "Switches the lamp on automatically when it gets dark",
+      "Lowers the voltage to 12 V",
+      "Protects the circuit from overcurrent",
+      "Rings the bell"
+     ],
+     "answer": 0,
+     "explain": "اسمها الإنكليزي Light control switch، أي مفتاح يتحكم بالإضاءة حسب ضوء النهار.",
+     "explain_en": "Its English name is light control switch: it switches the light according to daylight."
+    },
+    {
+     "q": "وظيفة المحوّل 220V/12V في دائرة الجرس:",
+     "q_en": "The role of the 220 V/12 V transformer in the bell circuit is:",
+     "options": [
+      "رفع الجهد إلى 220 فولت",
+      "خفض الجهد إلى 12 فولت لتشغيل الجرس",
+      "تحويل التيار المتناوب إلى مستمر",
+      "قطع التيار عند الخطر"
+     ],
+     "options_en": [
+      "Raising the voltage to 220 V",
+      "Lowering the voltage to 12 V to run the bell",
+      "Converting AC to DC",
+      "Cutting the current in danger"
+     ],
+     "answer": 1,
+     "explain": "الجرس في التمرينين (5) و(6) يعمل على جهد منخفض 12 فولت، والمحوّل يخفضه من 220 فولت.",
+     "explain_en": "In exercises (5) and (6) the bell runs on a low 12 V supply, stepped down from 220 V by the transformer."
+    },
+    {
+     "q": "حسب الجدول (1-1)، الموصل النحاسي الذي مساحته 4 ملم² يتحمل تياراً مقداره:",
+     "q_en": "From table (1-1), a 4 mm² copper conductor is rated for a current of:",
+     "options": [
+      "10 أمبير",
+      "15 أمبير",
+      "22 أمبير",
+      "28 أمبير"
+     ],
+     "options_en": [
+      "10 A",
+      "15 A",
+      "22 A",
+      "28 A"
+     ],
+     "answer": 2,
+     "explain": "من الجدول: 2 ملم² تتحمل 10 أمبير، و3 ملم² 15 أمبير، و4 ملم² 22 أمبير، و6 ملم² 28 أمبير.",
+     "explain_en": "From the table: 2 mm² carries 10 A, 3 mm² 15 A, 4 mm² 22 A and 6 mm² 28 A."
+    },
+    {
+     "q": "مصباح الفلورسنت الذي قدرته 40 واط طوله تقريباً:",
+     "q_en": "A 40 W fluorescent tube is about:",
+     "options": [
+      "30 سم (1 قدم)",
+      "60 سم (2 قدم)",
+      "120 سم (4 أقدام)",
+      "240 سم (8 أقدام)"
+     ],
+     "options_en": [
+      "30 cm (1 ft)",
+      "60 cm (2 ft)",
+      "120 cm (4 ft)",
+      "240 cm (8 ft)"
+     ],
+     "answer": 2,
+     "explain": "من الجدول (1-3): 10 واط طوله 30 سم، و20 واط 60 سم، و40 واط 120 سم.",
+     "explain_en": "From table (1-3): 10 W is 30 cm long, 20 W is 60 cm and 40 W is 120 cm."
+    },
+    {
+     "q": "قبل البدء بأي توصيل يجب أولاً:",
+     "q_en": "Before starting any wiring you must first:",
+     "options": [
+      "التأكد من فصل التيار من المصدر في موقع العمل",
+      "تشغيل المصباح للتجربة",
+      "لف الأسلاك بشريط لاصق",
+      "رفع جهد المصدر"
+     ],
+     "options_en": [
+      "Make sure the supply is disconnected at the work site",
+      "Switch the lamp on to test it",
+      "Wrap the wires with tape",
+      "Raise the supply voltage"
+     ],
+     "answer": 0,
+     "explain": "من إرشادات السلامة: التأكد من فصل التيار من المصدر قبل البدء، وعدم توصيل المصدر إلا بعد التأكد من الجهد.",
+     "explain_en": "From the safety rules: make sure the supply is off before starting, and reconnect it only after checking the voltage."
+    }
+   ]
   }
  ],
  "announcements": [
