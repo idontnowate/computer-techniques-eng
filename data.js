@@ -241,7 +241,7 @@
         title_en: "Pronouns, Questions and Short Answers",
         summary: "ضمائر الفاعل والمفعول به، وصفات الملكية وضمائرها، وأسماء الإشارة، وأسئلة «نعم/لا» وأسئلة الاستفهام (Wh-) والأجوبة القصيرة، مع محادثة في مختبر الحاسوب وتمارين وعشرة مرادفات في هندسة الحاسوب.",
         created_at: "2026-12-17T10:00:00+00:00",
-        files: [{"label": "المحاضرة الأصلية", "url": "content/english-l1-original.pdf", "type": "pdf"}, {"label": "المحاضرة المترجمة", "url": "content/english-l1-translated.pdf?v=1", "type": "pdf"}],
+        files: [{"label": "المحاضرة الأصلية", "url": "content/english-l1-original.pdf?v=2", "type": "pdf"}, {"label": "المحاضرة المترجمة", "url": "content/english-l1-translated.pdf?v=2", "type": "pdf"}],
         quiz: [
             {"q": "اختر الضمير الصحيح: ___ is a computer student.", "q_en": "Choose the correct pronoun: ___ is a computer student.", "options": ["He", "Him", "His", "Hers"], "options_en": ["He", "Him", "His", "Hers"], "answer": 0, "explain": "قبل الفعل يأتي ضمير الفاعل He، أما Him فضمير مفعول به.", "explain_en": "A subject pronoun (He) comes before the verb; Him is an object pronoun."},
             {"q": "اختر الضمير الصحيح: The teacher helps ___.", "q_en": "Choose the correct pronoun: The teacher helps ___.", "options": ["we", "us", "our", "ours"], "options_en": ["we", "us", "our", "ours"], "answer": 1, "explain": "بعد الفعل يأتي ضمير المفعول به us.", "explain_en": "After the verb we need the object pronoun us."},
@@ -256,12 +256,15 @@
         ]
     }];
     const noQuery = u => String(u || '').split('?')[0];
+    // ملفات انبنت من جديد بنفس الاسم: رقم نسخة جديد حتى الموبايلات تنزّل الجديد بدل المحفوظ عندها،
+    // حتى لو القاعدة بيها الرابط القديم (غلاف محاضرة الإنكليزي الأولى انشال منه اسم الجامعة)
+    const FILE_V = { 'content/english-l1-original.pdf': 2, 'content/english-l1-translated.pdf': 2 };
     function lectureFiles(l) {
         const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
         const files = (l.files || []).filter(f => {
             const u = noQuery(f && f.url);
             return !EXPLAINED.test(u) && !DROPPED.has(u) && !(url && u === noQuery(url)) && !vids.some(v => u === v.url);
-        });
+        }).map(f => (f && FILE_V[noQuery(f.url)] ? { ...f, url: `${noQuery(f.url)}?v=${FILE_V[noQuery(f.url)]}` } : f));
         if (url) {
             const i = files.findIndex(f => /-original\.pdf$/.test(noQuery(f && f.url)));
             const label = i >= 0 && /^الفصل/.test(files[i].label || '') ? 'الفصل المترجم' : 'المحاضرة المترجمة';

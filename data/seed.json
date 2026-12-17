@@ -2109,12 +2109,12 @@
    "files": [
     {
      "label": "المحاضرة الأصلية",
-     "url": "content/english-l1-original.pdf",
+     "url": "content/english-l1-original.pdf?v=2",
      "type": "pdf"
     },
     {
      "label": "المحاضرة المترجمة",
-     "url": "content/english-l1-translated.pdf?v=1",
+     "url": "content/english-l1-translated.pdf?v=2",
      "type": "pdf"
     }
    ],
