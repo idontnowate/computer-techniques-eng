@@ -235,7 +235,8 @@
      ]
     }
    ],
-   "created_at": "2026-10-05T08:00:00+00:00"
+   "created_at": "2026-10-05T08:00:00+00:00",
+   "kind": null
   },
   {
    "id": "digital-2",
@@ -410,7 +411,8 @@
      ]
     }
    ],
-   "created_at": "2026-10-12T08:00:00+00:00"
+   "created_at": "2026-10-12T08:00:00+00:00",
+   "kind": null
   },
   {
    "id": "electrical-1",
@@ -421,14 +423,21 @@
    "summary": "الشحنة والتيار والجهد والقدرة والطاقة، العناصر الفعالة والخاملة، قانون أوم، الدائرة القصيرة والمفتوحة، وقانونا كيرشوف KCL و KVL.",
    "files": [
     {
-     "url": "content/electrical-ch1-explained.pdf",
-     "type": "pdf",
-     "label": "الفصل مع الشرح"
+     "url": "content/electrical-ch1-video-ar.mp4",
+     "note": "صوت عربي",
+     "type": "video",
+     "label": "فيديو الشرح",
+     "poster": "content/electrical-ch1-video-ar.jpg"
     },
     {
      "url": "content/electrical-ch1-original.pdf",
      "type": "pdf",
      "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/electrical-ch1-translated.pdf?v=2",
+     "type": "pdf",
+     "label": "الفصل المترجم"
     }
    ],
    "quiz": [
@@ -585,7 +594,8 @@
      ]
     }
    ],
-   "created_at": "2026-10-14T08:00:00+00:00"
+   "created_at": "2026-10-14T08:00:00+00:00",
+   "kind": null
   },
   {
    "id": "math-1",
@@ -798,7 +808,2172 @@
      ]
     }
    ],
-   "created_at": "2026-12-09T19:23:34.742493+00:00"
+   "created_at": "2026-12-09T19:23:34.742493+00:00",
+   "kind": null
+  },
+  {
+   "id": "electrical-lab-1",
+   "subject_id": "electrical",
+   "num": 1,
+   "title": "التجربة الأولى: جهاز القياس المتعدد وشفرة ألوان المقاومات",
+   "title_en": "Experiment 1: The Multimeter & Resistor Color Code",
+   "summary": "جهاز الأفوميتر (AVO) واستخدامه لقياس الجهد والتيار والمقاومة، طريقة توصيل الفولتميتر والأميتر، شفرة ألوان المقاومات ذات الأربع والخمس حلقات مع أمثلة الشكل 2، خطوات العمل، وحل أسئلة المناقشة.",
+   "files": [
+    {
+     "url": "content/electrical-lab1-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "content/electrical-lab1-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "لقياس الجهد على طرفي مقاومة، نوصل الفولتميتر معها على:",
+     "q_en": "To measure the voltage across a resistor, the voltmeter is connected:",
+     "answer": 1,
+     "explain": "الفولتميتر يقيس فرق الجهد بين نقطتين، لذلك يوصل على التوازي، ومقاومته الداخلية كبيرة جداً حتى لا يسحب تياراً.",
+     "options": [
+      "التوالي",
+      "التوازي",
+      "التوالي مع البطارية",
+      "أي طريقة"
+     ],
+     "explain_en": "A voltmeter measures the potential difference between two points, so it goes in parallel; its internal resistance is very high, so it draws almost no current.",
+     "options_en": [
+      "In series",
+      "In parallel",
+      "In series with the battery",
+      "Either way"
+     ]
+    },
+    {
+     "q": "لقياس التيار المار في الدائرة، نوصل الأميتر:",
+     "q_en": "To measure the current in a circuit, the ammeter is connected:",
+     "answer": 2,
+     "explain": "التيار يجب أن يمر خلال الأميتر نفسه، لذلك نفتح الدائرة ونوصله على التوالي. ومقاومته الداخلية صغيرة جداً، فتوصيله على التوازي يسبب قصراً قد يتلفه.",
+     "options": [
+      "على التوازي مع المقاومة",
+      "على طرفي البطارية مباشرة",
+      "على التوالي",
+      "بعد فصل التغذية"
+     ],
+     "explain_en": "The current must flow through the ammeter, so we open the circuit and connect it in series. Its internal resistance is very small, so connecting it in parallel causes a short circuit that can damage it.",
+     "options_en": [
+      "In parallel with the resistor",
+      "Directly across the battery",
+      "In series",
+      "After switching off the supply"
+     ]
+    },
+    {
+     "q": "قبل قياس المقاومة بالأوميتر يجب:",
+     "q_en": "Before measuring resistance with an ohmmeter, you must:",
+     "answer": 0,
+     "explain": "الأوميتر يقيس باستخدام بطاريته الداخلية، ووجود جهد خارجي في الدائرة يعطي قراءة خاطئة وقد يتلف الجهاز.",
+     "options": [
+      "فصل الدائرة عن مصدر التغذية",
+      "تشغيل الدائرة على أعلى جهد",
+      "توصيل الأميتر معها",
+      "تبريد المقاومة بالماء"
+     ],
+     "explain_en": "The ohmmeter uses its own internal battery; any external voltage in the circuit gives a wrong reading and can damage the meter.",
+     "options_en": [
+      "Disconnect the circuit from the power supply",
+      "Run the circuit at maximum voltage",
+      "Connect an ammeter with it",
+      "Cool the resistor with water"
+     ]
+    },
+    {
+     "q": "مقاومة ألوانها: أصفر، بنفسجي، أحمر، ذهبي. قيمتها:",
+     "q_en": "A resistor has the bands Yellow, Violet, Red, Gold. Its value is:",
+     "answer": 2,
+     "explain": "أصفر = 4 وبنفسجي = 7، والأحمر مضاعف ⁦×100⁩، فتكون ⁦4700 Ω = 4.7 kΩ⁩، والذهبي سماحية ⁦±5%⁩.",
+     "options": [
+      "⁦47 Ω ±5%⁩",
+      "⁦470 Ω ±10%⁩",
+      "⁦4.7 kΩ ±5%⁩",
+      "⁦4.7 kΩ ±10%⁩"
+     ],
+     "explain_en": "Yellow = 4, Violet = 7, Red multiplier ×100 → 4700 Ω = 4.7 kΩ; Gold tolerance ±5%.",
+     "options_en": [
+      "47 Ω ±5%",
+      "470 Ω ±10%",
+      "4.7 kΩ ±5%",
+      "4.7 kΩ ±10%"
+     ]
+    },
+    {
+     "q": "مقاومة بخمس حلقات: بني، أسود، أسود، برتقالي، بني. قيمتها:",
+     "q_en": "A 5-band resistor has the bands Brown, Black, Black, Orange, Brown. Its value is:",
+     "answer": 0,
+     "explain": "الأرقام الثلاثة: بني 1، أسود 0، أسود 0، أي 100، والبرتقالي مضاعف ⁦×1000⁩، فتكون ⁦100 kΩ⁩، والبني سماحية ⁦±1%⁩.",
+     "options": [
+      "⁦100 kΩ ±1%⁩",
+      "⁦10 kΩ ±1%⁩",
+      "⁦1 MΩ ±1%⁩",
+      "⁦100 kΩ ±5%⁩"
+     ],
+     "explain_en": "Digits: Brown 1, Black 0, Black 0 → 100; Orange multiplier ×1000 → 100 kΩ; Brown tolerance ±1%.",
+     "options_en": [
+      "100 kΩ ±1%",
+      "10 kΩ ±1%",
+      "1 MΩ ±1%",
+      "100 kΩ ±5%"
+     ]
+    },
+    {
+     "q": "ألوان مقاومة ⁦330 Ω ±5%⁩ بأربع حلقات هي:",
+     "q_en": "The 4-band colors of a 330 Ω ±5% resistor are:",
+     "answer": 1,
+     "explain": "الرقم 3 لونه برتقالي (مرتين)، والمضاعف ⁦×10⁩ بني، والسماحية ⁦±5%⁩ ذهبي.",
+     "options": [
+      "برتقالي، برتقالي، أحمر، ذهبي",
+      "برتقالي، برتقالي، بني، ذهبي",
+      "أحمر، أحمر، بني، فضي",
+      "برتقالي، برتقالي، أسود، ذهبي"
+     ],
+     "explain_en": "3 = Orange (twice), multiplier ×10 = Brown, tolerance ±5% = Gold.",
+     "options_en": [
+      "Orange, Orange, Red, Gold",
+      "Orange, Orange, Brown, Gold",
+      "Red, Red, Brown, Silver",
+      "Orange, Orange, Black, Gold"
+     ]
+    },
+    {
+     "q": "مقاومة قيمتها الاسمية ⁦1 kΩ ±5%⁩ قيست بالأوميتر فكانت ⁦1040 Ω⁩. النتيجة:",
+     "q_en": "A 1 kΩ ±5% resistor measures 1040 Ω on the ohmmeter. The result is:",
+     "answer": 2,
+     "explain": "المدى المسموح من ⁦950 Ω⁩ إلى ⁦1050 Ω⁩، والقراءة داخله. ونسبة الخطأ: ⁦(1040 − 1000) / 1000 × 100 = 4%⁩.",
+     "options": [
+      "مرفوضة، ونسبة الخطأ ⁦4%⁩",
+      "مقبولة، ونسبة الخطأ ⁦40%⁩",
+      "مقبولة، ونسبة الخطأ ⁦4%⁩",
+      "مرفوضة، ونسبة الخطأ ⁦0.4%⁩"
+     ],
+     "explain_en": "The allowed range is 950 Ω to 1050 Ω, so the reading is inside it. Error = (1040 − 1000) / 1000 × 100 = 4%.",
+     "options_en": [
+      "Rejected, error 4%",
+      "Accepted, error 40%",
+      "Accepted, error 4%",
+      "Rejected, error 0.4%"
+     ]
+    },
+    {
+     "q": "ثلاث مقاومات متساوية قيمة كل منها ⁦300 Ω⁩ موصولة على التوازي. المقاومة المكافئة:",
+     "q_en": "Three equal 300 Ω resistors are connected in parallel. The equivalent resistance is:",
+     "answer": 3,
+     "explain": "للمقاومات المتساوية على التوازي: ⁦R/n = 300/3 = 100 Ω⁩.",
+     "options": [
+      "⁦900 Ω⁩",
+      "⁦150 Ω⁩",
+      "⁦300 Ω⁩",
+      "⁦100 Ω⁩"
+     ],
+     "explain_en": "For n equal resistors in parallel: R/n = 300/3 = 100 Ω.",
+     "options_en": [
+      "900 Ω",
+      "150 Ω",
+      "300 Ω",
+      "100 Ω"
+     ]
+    },
+    {
+     "q": "مصدر ⁦12 V⁩ موصول بمقاومة ⁦2 kΩ⁩. التيار المار:",
+     "q_en": "A 12 V source is connected to a 2 kΩ resistor. The current is:",
+     "answer": 1,
+     "explain": "من قانون أوم: ⁦I = V/R = 12/2000 = 0.006 A = 6 mA⁩.",
+     "options": [
+      "⁦24 mA⁩",
+      "⁦6 mA⁩",
+      "⁦6 A⁩",
+      "⁦0.6 mA⁩"
+     ],
+     "explain_en": "Ohm's law: I = V/R = 12/2000 = 0.006 A = 6 mA.",
+     "options_en": [
+      "24 mA",
+      "6 mA",
+      "6 A",
+      "0.6 mA"
+     ]
+    },
+    {
+     "q": "بعد الانتهاء من استخدام الأفوميتر، الأفضل أن نتركه على:",
+     "q_en": "After using the multimeter, it is best to leave it on:",
+     "answer": 1,
+     "explain": "في وضع الأوميتر تستنزف البطارية الداخلية إذا تلامس الطرفان، ووضع الأميتر خطر إذا وُصل الجهاز بجهد بالخطأ في المرة القادمة.",
+     "options": [
+      "وضع الأوميتر",
+      "وضع OFF أو أعلى مدى للجهد المتناوب",
+      "وضع الأميتر",
+      "أصغر مدى للجهد"
+     ],
+     "explain_en": "On the ohmmeter range the internal battery drains if the probes touch, and the ammeter range is dangerous if the meter is later connected across a voltage by mistake.",
+     "options_en": [
+      "The ohmmeter range",
+      "OFF or the highest AC voltage range",
+      "The ammeter range",
+      "The lowest voltage range"
+     ]
+    }
+   ],
+   "created_at": "2026-12-13T19:20:55.129046+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "math-2",
+   "subject_id": "math",
+   "num": 2,
+   "title": "الفصل الثاني: الدوال الأسية واللوغاريتمية والمثلثية",
+   "title_en": "Chapter 2: Exponential, Logarithmic & Trigonometric Functions",
+   "summary": "الدالة الأسية وخواصها، اللوغاريتم و ln وتغيير الأساس، قانون نيوتن للتبريد، الدوال المثلثية وإشاراتها وخواصها، جدول الزوايا الخاصة ومنحنيات الدوال الست، مع حل الأمثلة الستة كلها (ومنها المثال 6 غير المحلول في المحاضرة) وتصحيح قيمة ⁦tan 30°⁩ في الجدول.",
+   "files": [
+    {
+     "url": "content/math-l2-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "content/math-l2-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "قيمة ⁦2³ · 2²⁩ تساوي:",
+     "q_en": "The value of 2³ · 2² is:",
+     "answer": 1,
+     "explain": "عند ضرب أسس لنفس الأساس نجمع الأسس: ⁦2³⁺² = 2⁵ = 32⁩.",
+     "options": [
+      "64",
+      "32",
+      "10",
+      "⁦4⁵⁩"
+     ],
+     "explain_en": "When multiplying powers of the same base, add the exponents: 2³⁺² = 2⁵ = 32.",
+     "options_en": [
+      "64",
+      "32",
+      "10",
+      "4⁵"
+     ]
+    },
+    {
+     "q": "قيمة ⁦log₂ 8⁩ تساوي:",
+     "q_en": "log₂ 8 equals:",
+     "answer": 2,
+     "explain": "لأن ⁦2³ = 8⁩، واللوغاريتم هو الأس.",
+     "options": [
+      "2",
+      "4",
+      "3",
+      "8"
+     ],
+     "explain_en": "Because 2³ = 8, and the logarithm is the exponent.",
+     "options_en": [
+      "2",
+      "4",
+      "3",
+      "8"
+     ]
+    },
+    {
+     "q": "مجال الدالة ⁦y = ln x⁩ هو:",
+     "q_en": "The domain of y = ln x is:",
+     "answer": 2,
+     "explain": "لا يوجد لوغاريتم للصفر ولا للعدد السالب، لأن ⁦e^y⁩ موجب دائماً.",
+     "options": [
+      "كل الأعداد الحقيقية",
+      "⁦x ≥ 0⁩",
+      "⁦x > 0⁩",
+      "⁦x < 0⁩"
+     ],
+     "explain_en": "There is no logarithm of zero or of a negative number, because e^y is always positive.",
+     "options_en": [
+      "All real numbers",
+      "x ≥ 0",
+      "x > 0",
+      "x < 0"
+     ]
+    },
+    {
+     "q": "حل المعادلة ⁦e^x = 5⁩ هو:",
+     "q_en": "The solution of e^x = 5 is:",
+     "answer": 0,
+     "explain": "نأخذ ln للطرفين: ⁦x = ln 5 ≈ 1.609⁩.",
+     "options": [
+      "⁦x = ln 5⁩",
+      "⁦x = 5e⁩",
+      "⁦x = e⁵⁩",
+      "⁦x = 5/e⁩"
+     ],
+     "explain_en": "Take ln of both sides: x = ln 5 ≈ 1.609.",
+     "options_en": [
+      "x = ln 5",
+      "x = 5e",
+      "x = e⁵",
+      "x = 5/e"
+     ]
+    },
+    {
+     "q": "قيمة ⁦ln 1⁩ تساوي:",
+     "q_en": "ln 1 equals:",
+     "answer": 3,
+     "explain": "لأن ⁦e⁰ = 1⁩.",
+     "options": [
+      "1",
+      "e",
+      "غير معرّفة",
+      "0"
+     ],
+     "explain_en": "Because e⁰ = 1.",
+     "options_en": [
+      "1",
+      "e",
+      "Undefined",
+      "0"
+     ]
+    },
+    {
+     "q": "القيمة الصحيحة لـ ⁦tan(π/6)⁩ هي:",
+     "q_en": "The correct value of tan(π/6) is:",
+     "answer": 1,
+     "explain": "⁦tan 30° = sin 30° / cos 30° = (1/2) / (√3/2) = 1/√3⁩. في جدول المحاضرة مكتوبة ⁦1/√2⁩ وهذا خطأ مطبعي.",
+     "options": [
+      "⁦1/√2⁩",
+      "⁦1/√3⁩",
+      "⁦√3⁩",
+      "1"
+     ],
+     "explain_en": "tan 30° = sin 30° / cos 30° = (1/2) / (√3/2) = 1/√3. The table in the lecture shows 1/√2, which is a typo.",
+     "options_en": [
+      "1/√2",
+      "1/√3",
+      "√3",
+      "1"
+     ]
+    },
+    {
+     "q": "المتطابقة ⁦sin²θ + cos²θ⁩ تساوي:",
+     "q_en": "The identity sin²θ + cos²θ equals:",
+     "answer": 1,
+     "explain": "من فيثاغورس ⁦x² + y² = r²⁩، ثم نقسم الطرفين على ⁦r²⁩.",
+     "options": [
+      "0",
+      "1",
+      "⁦tan²θ⁩",
+      "⁦sec²θ⁩"
+     ],
+     "explain_en": "From Pythagoras x² + y² = r², then divide both sides by r².",
+     "options_en": [
+      "0",
+      "1",
+      "tan²θ",
+      "sec²θ"
+     ]
+    },
+    {
+     "q": "دورة الدالة ⁦tan x⁩ هي:",
+     "q_en": "The period of tan x is:",
+     "answer": 2,
+     "explain": "منحنى tan يتكرر كل ⁦π⁩، بينما sin و cos يتكرران كل ⁦2π⁩.",
+     "options": [
+      "⁦2π⁩",
+      "⁦π/2⁩",
+      "⁦π⁩",
+      "⁦4π⁩"
+     ],
+     "explain_en": "The tan curve repeats every π, while sin and cos repeat every 2π.",
+     "options_en": [
+      "2π",
+      "π/2",
+      "π",
+      "4π"
+     ]
+    },
+    {
+     "q": "إذا كان ⁦tan θ = 7/24⁩ وكانت θ حادة، فإن ⁦sin θ⁩ يساوي:",
+     "q_en": "If tan θ = 7/24 and θ is acute, then sin θ equals:",
+     "answer": 3,
+     "explain": "الوتر ⁦√(7² + 24²) = 25⁩، و sin = المقابل ÷ الوتر = ⁦7/25⁩.",
+     "options": [
+      "⁦24/25⁩",
+      "⁦7/24⁩",
+      "⁦25/7⁩",
+      "⁦7/25⁩"
+     ],
+     "explain_en": "Hypotenuse = √(7² + 24²) = 25, and sin = opposite / hypotenuse = 7/25.",
+     "options_en": [
+      "24/25",
+      "7/24",
+      "25/7",
+      "7/25"
+     ]
+    },
+    {
+     "q": "في قانون نيوتن للتبريد ⁦T − Ts = (T₀ − Ts)·e^(kt)⁩، الثابت k لجسم يبرد يكون:",
+     "q_en": "In Newton's law of cooling T − Ts = (T₀ − Ts)·e^(kt), the constant k for a cooling body is:",
+     "answer": 1,
+     "explain": "لأن الفرق بين حرارة الجسم وحرارة المحيط يقل مع الزمن، وفي المثال 1 كان ⁦k ≈ −0.0091⁩.",
+     "options": [
+      "موجباً",
+      "سالباً",
+      "صفراً",
+      "أكبر من 1"
+     ],
+     "explain_en": "Because the difference between the body's temperature and the surroundings decreases with time; in Example 1, k ≈ −0.0091.",
+     "options_en": [
+      "Positive",
+      "Negative",
+      "Zero",
+      "Greater than 1"
+     ]
+    }
+   ],
+   "created_at": "2026-12-13T19:20:55.129046+00:00",
+   "kind": null
+  },
+  {
+   "id": "workshops-1",
+   "subject_id": "workshops",
+   "num": 1,
+   "title": "السلامة والصحة المهنية",
+   "title_en": "Occupational Safety and Health",
+   "summary": "مفهوم السلامة والصحة المهنية و HSE، تعاريف السلامة والصحة والخطر والحادث والإصابة، أهمية السلامة وأهداف إدارتها، مسببات الخطر وتصنيف المخاطر، أنواع الإصابات وطرق الوقاية، مع إضافات عن تقييم المخاطر وهرم التحكم ومعدات الوقاية والطوارئ.",
+   "files": [
+    {
+     "url": "content/workshops-l1-explained.pdf",
+     "type": "pdf",
+     "label": "المحاضرة مع الشرح"
+    },
+    {
+     "url": "content/workshops-l1-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ماذا يعني الاختصار HSE؟",
+     "q_en": "What does HSE stand for?",
+     "answer": 1,
+     "explain": "الصحة (Health) والسلامة (Safety) والبيئة (Environment).",
+     "options": [
+      "الصحة والأمن والطوارئ",
+      "الصحة والسلامة والبيئة",
+      "السلامة والخدمة والطاقة",
+      "الصحة والسلامة والتعليم"
+     ],
+     "explain_en": "H = Health, S = Safety, E = Environment.",
+     "options_en": [
+      "Health, Security and Emergency",
+      "Health, Safety and Environment",
+      "Safety, Service and Energy",
+      "Health, Safety and Education"
+     ]
+    },
+    {
+     "q": "أهم عنصر في منظومة السلامة والصحة المهنية هو:",
+     "q_en": "The most important element in occupational safety and health is:",
+     "answer": 2,
+     "explain": "الآلة تُصلَّح أو تُستبدل، أما حياة الإنسان وصحته فلا تُعوَّض.",
+     "options": [
+      "الآلات والمعدات",
+      "المباني",
+      "الإنسان (العامل)",
+      "المواد الأولية"
+     ],
+     "explain_en": "A machine can be repaired or replaced, but a human life and health cannot.",
+     "options_en": [
+      "Machines and equipment",
+      "Buildings",
+      "The human (the worker)",
+      "Raw materials"
+     ]
+    },
+    {
+     "q": "حدث غير متوقع وغير مخطط له، قد يسبب خسائر أو إصابات وقد لا يسبب. هذا تعريف:",
+     "q_en": "An unexpected, unplanned event that may or may not cause losses or injuries. This is the definition of:",
+     "answer": 0,
+     "explain": "هذا تعريف الحادث (الشريحة 8). أما الإصابة فهي الضرر الناتج عن الحادث.",
+     "options": [
+      "الحادث",
+      "الخطر",
+      "الإصابة",
+      "السلامة"
+     ],
+     "explain_en": "This is the definition of an accident (slide 8). An injury is the harm that results from an accident.",
+     "options_en": [
+      "Accident",
+      "Hazard",
+      "Injury",
+      "Safety"
+     ]
+    },
+    {
+     "q": "سلك كهربائي مكشوف في ممر الورشة يعتبر:",
+     "q_en": "An exposed electrical wire in a workshop corridor is a:",
+     "answer": 3,
+     "explain": "هو مصدر يمكن أن يسبب ضرراً، ولم يقع حادث بعد.",
+     "options": [
+      "حادثاً",
+      "إصابة",
+      "مرضاً مهنياً",
+      "خطراً (Hazard)"
+     ],
+     "explain_en": "It is a source that can cause harm; no accident has happened yet.",
+     "options_en": [
+      "Accident",
+      "Injury",
+      "Occupational disease",
+      "Hazard"
+     ]
+    },
+    {
+     "q": "عدم لبس معدات الوقاية الشخصية يعد من مسببات الخطر الناتجة عن:",
+     "q_en": "Not wearing personal protective equipment is a hazard cause that comes from:",
+     "answer": 1,
+     "explain": "لأنه تصرف من الشخص نفسه (الشريحة 14).",
+     "options": [
+      "ظروف العمل غير الآمنة",
+      "الممارسات غير الآمنة (سلوك العاملين)",
+      "الكوارث الطبيعية",
+      "تصميم الآلات"
+     ],
+     "explain_en": "It is the person's own behaviour (slide 14).",
+     "options_en": [
+      "Unsafe working conditions",
+      "Unsafe practices (worker behaviour)",
+      "Natural disasters",
+      "Machine design"
+     ]
+    },
+    {
+     "q": "الضوضاء والحرارة والإشعاع من المخاطر:",
+     "q_en": "Noise, heat and radiation are:",
+     "answer": 2,
+     "explain": "المخاطر الفيزيائية مصدرها طاقة أو ظروف فيزيائية في مكان العمل.",
+     "options": [
+      "الكيميائية",
+      "البيولوجية",
+      "الفيزيائية",
+      "النفسية"
+     ],
+     "explain_en": "Physical hazards come from energy or physical conditions in the workplace.",
+     "options_en": [
+      "Chemical hazards",
+      "Biological hazards",
+      "Physical hazards",
+      "Psychological hazards"
+     ]
+    },
+    {
+     "q": "أضلاع مثلث الحريق هي:",
+     "q_en": "The three sides of the fire triangle are:",
+     "answer": 0,
+     "explain": "إزالة أي ضلع منها تطفئ الحريق: بالتبريد أو الخنق أو إبعاد الوقود.",
+     "options": [
+      "الحرارة والوقود والأوكسجين",
+      "الماء والهواء والحرارة",
+      "الكهرباء والوقود والماء",
+      "الدخان واللهب والحرارة"
+     ],
+     "explain_en": "Removing any side puts the fire out: cooling, smothering or removing the fuel.",
+     "options_en": [
+      "Heat, fuel and oxygen",
+      "Water, air and heat",
+      "Electricity, fuel and water",
+      "Smoke, flame and heat"
+     ]
+    },
+    {
+     "q": "أنسب مطفأة لحريق كهربائي:",
+     "q_en": "The most suitable extinguisher for an electrical fire is:",
+     "answer": 3,
+     "explain": "الماء موصل للكهرباء ويسبب الصعق، لذلك نستعمل ⁦CO₂⁩ أو البودرة الجافة بعد فصل التيار.",
+     "options": [
+      "الماء",
+      "الرغوة المائية",
+      "الرمل المبلل",
+      "ثاني أكسيد الكربون ⁦CO₂⁩ أو البودرة الجافة"
+     ],
+     "explain_en": "Water conducts electricity and causes electric shock, so use CO₂ or dry powder after cutting the power.",
+     "options_en": [
+      "Water",
+      "Water-based foam",
+      "Wet sand",
+      "Carbon dioxide (CO₂) or dry powder"
+     ]
+    },
+    {
+     "q": "حسب هرم التحكم بالمخاطر، الوسيلة الأقل فاعلية هي:",
+     "q_en": "In the hierarchy of controls, the least effective measure is:",
+     "answer": 1,
+     "explain": "معدات الوقاية الشخصية آخر خط دفاع، والأكثر فاعلية هو إزالة الخطر من الأساس.",
+     "options": [
+      "إزالة الخطر",
+      "معدات الوقاية الشخصية (PPE)",
+      "الاستبدال",
+      "التحكم الهندسي"
+     ],
+     "explain_en": "PPE is the last line of defence; the most effective measure is eliminating the hazard.",
+     "options_en": [
+      "Elimination",
+      "Personal protective equipment (PPE)",
+      "Substitution",
+      "Engineering controls"
+     ]
+    },
+    {
+     "q": "أول ما تفعله عندما ترى شخصاً يتعرض لصعق كهربائي:",
+     "q_en": "The first thing to do when you see someone getting an electric shock is:",
+     "answer": 2,
+     "explain": "لا تلمسه بيدك أبداً؛ افصل التيار أولاً، وإن لم تستطع فأبعده بأداة عازلة جافة.",
+     "options": [
+      "تسحبه بيدك فوراً",
+      "ترش عليه الماء",
+      "تفصل التيار الكهربائي",
+      "تعطيه ماء ليشرب"
+     ],
+     "explain_en": "Never touch them with your hands; cut the power first, or if you cannot, push them away with a dry insulating object.",
+     "options_en": [
+      "Pull them away by hand",
+      "Spray water on them",
+      "Cut off the electric power",
+      "Give them water to drink"
+     ]
+    }
+   ],
+   "created_at": "2026-12-13T19:20:55.129046+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "electrical-2",
+   "subject_id": "electrical",
+   "num": 2,
+   "title": "الفصل الثاني: تحويلات الدوائر",
+   "title_en": "Chapter 2: Circuit Transformations",
+   "summary": "دوائر التوالي والتوازي، قاعدتا مقسم الجهد ومقسم التيار، أرضي الدائرة، دوائر التوالي-التوازي، مصادر التيار على التوازي وتحويل المصادر، تحويلات النجمة-المثلث (Y-Δ)، والدائرة المفتوحة ودائرة القصر.",
+   "files": [
+    {
+     "url": "content/electrical-ch2-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/electrical-ch2-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ثلاث مقاومات 3Ω و 5Ω و 4Ω على التوالي مع مصدر 36V. التيار =",
+     "q_en": "Three resistors of 3 Ω, 5 Ω and 4 Ω are in series with a 36 V source. The current is:",
+     "answer": 1,
+     "explain": "RT = 3 + 5 + 4 = 12 Ω، I = E/RT = 36/12 = 3 A",
+     "options": [
+      "12A",
+      "3A",
+      "9A",
+      "0.33A"
+     ],
+     "explain_en": "RT = 3 + 5 + 4 = 12 Ω, I = E/RT = 36/12 = 3 A",
+     "options_en": [
+      "12 A",
+      "3 A",
+      "9 A",
+      "0.33 A"
+     ]
+    },
+    {
+     "q": "مصدر 20V يغذي مقاومتين 2kΩ و 8kΩ على التوالي. الجهد على المقاومة 8kΩ =",
+     "q_en": "A 20 V source feeds 2 kΩ and 8 kΩ in series. The voltage across the 8 kΩ resistor is:",
+     "answer": 2,
+     "explain": "قاعدة مقسم الجهد: vx = E × Rx/RT = 20 × 8/10 = 16 V",
+     "options": [
+      "4V",
+      "10V",
+      "16V",
+      "8V"
+     ],
+     "explain_en": "Voltage divider rule: vx = E × Rx/RT = 20 × 8/10 = 16 V",
+     "options_en": [
+      "4 V",
+      "10 V",
+      "16 V",
+      "8 V"
+     ]
+    },
+    {
+     "q": "جهد النقطة a يساوي 9V وجهد النقطة b يساوي 4V بالنسبة للأرضي. الجهد Vab =",
+     "q_en": "Point a is at 9 V and point b is at 4 V with respect to ground. The voltage Vab is:",
+     "answer": 0,
+     "explain": "Vab = Va − Vb = 9 − 4 = 5 V",
+     "options": [
+      "5V",
+      "13V",
+      "2.25V",
+      "36V"
+     ],
+     "explain_en": "Vab = Va − Vb = 9 − 4 = 5 V",
+     "options_en": [
+      "5 V",
+      "13 V",
+      "2.25 V",
+      "36 V"
+     ]
+    },
+    {
+     "q": "مقاومتان 6Ω و 3Ω على التوازي. المقاومة المكافئة =",
+     "q_en": "Two resistors, 6 Ω and 3 Ω, are in parallel. The equivalent resistance is:",
+     "answer": 3,
+     "explain": "RT = (R1 × R2)/(R1 + R2) = (6 × 3)/9 = 2 Ω، وهي أصغر من أصغر مقاومة.",
+     "options": [
+      "9Ω",
+      "4.5Ω",
+      "18Ω",
+      "2Ω"
+     ],
+     "explain_en": "RT = (R1 × R2)/(R1 + R2) = (6 × 3)/9 = 2 Ω, which is smaller than the smallest resistor.",
+     "options_en": [
+      "9 Ω",
+      "4.5 Ω",
+      "18 Ω",
+      "2 Ω"
+     ]
+    },
+    {
+     "q": "أربع مقاومات متساوية، قيمة كل منها 20Ω، موصولة على التوازي. المقاومة الكلية =",
+     "q_en": "Four equal 20 Ω resistors are connected in parallel. The total resistance is:",
+     "answer": 1,
+     "explain": "RT = R/N = 20/4 = 5 Ω",
+     "options": [
+      "80Ω",
+      "5Ω",
+      "20Ω",
+      "10Ω"
+     ],
+     "explain_en": "RT = R/N = 20/4 = 5 Ω",
+     "options_en": [
+      "80 Ω",
+      "5 Ω",
+      "20 Ω",
+      "10 Ω"
+     ]
+    },
+    {
+     "q": "تيار كلي 12A يدخل فرعين متوازيين: R1 = 2Ω و R2 = 4Ω. التيار I1 =",
+     "q_en": "A total current of 12 A enters two parallel branches, R1 = 2 Ω and R2 = 4 Ω. The current I1 is:",
+     "answer": 0,
+     "explain": "قاعدة مقسم التيار: I1 = IT × R2/(R1 + R2) = 12 × 4/6 = 8 A",
+     "options": [
+      "8A",
+      "4A",
+      "6A",
+      "3A"
+     ],
+     "explain_en": "Current divider rule: I1 = IT × R2/(R1 + R2) = 12 × 4/6 = 8 A",
+     "options_en": [
+      "8 A",
+      "4 A",
+      "6 A",
+      "3 A"
+     ]
+    },
+    {
+     "q": "مصدرا تيار على التوازي: الأول 5A باتجاه الأعلى، والثاني 2A باتجاه الأسفل. المصدر المكافئ =",
+     "q_en": "Two current sources are in parallel: 5 A pointing up and 2 A pointing down. The equivalent source is:",
+     "answer": 2,
+     "explain": "نجمع التيارات التي باتجاه واحد ونطرح المعاكسة: I = 5 − 2 = 3 A، والمكافئ باتجاه الأكبر (للأعلى).",
+     "options": [
+      "7A للأعلى",
+      "3A للأسفل",
+      "3A للأعلى",
+      "7A للأسفل"
+     ],
+     "explain_en": "Add the currents in one direction and subtract the opposite ones: I = 5 − 2 = 3 A, pointing like the larger one (up).",
+     "options_en": [
+      "7 A up",
+      "3 A down",
+      "3 A up",
+      "7 A down"
+     ]
+    },
+    {
+     "q": "مصدر جهد 12V موصول معه على التوالي مقاومة 4Ω. عند تحويله إلى مصدر تيار يصبح:",
+     "q_en": "A 12 V voltage source has a 4 Ω series resistor. Converted to a current source, it becomes:",
+     "answer": 3,
+     "explain": "I = E/Rs = 12/4 = 3 A، وتبقى Rs = 4 Ω نفسها لكن على التوازي مع مصدر التيار.",
+     "options": [
+      "48A مع 4Ω على التوازي",
+      "3A مع 4Ω على التوالي",
+      "12A مع 4Ω على التوازي",
+      "3A مع 4Ω على التوازي"
+     ],
+     "explain_en": "I = E/Rs = 12/4 = 3 A, and the same Rs = 4 Ω goes in parallel with the current source.",
+     "options_en": [
+      "48 A with 4 Ω in parallel",
+      "3 A with 4 Ω in series",
+      "12 A with 4 Ω in parallel",
+      "3 A with 4 Ω in parallel"
+     ]
+    },
+    {
+     "q": "شبكة نجمة (Y) متوازنة، مقاومة كل ذراع فيها 10Ω. مقاومة كل ضلع في المثلث (Δ) المكافئ =",
+     "q_en": "A balanced wye (Y) network has 10 Ω in each arm. Each resistor of the equivalent delta (Δ) is:",
+     "answer": 1,
+     "explain": "في الشبكة المتوازنة: RΔ = 3RY = 3 × 10 = 30 Ω",
+     "options": [
+      "3.33Ω",
+      "30Ω",
+      "10Ω",
+      "20Ω"
+     ],
+     "explain_en": "For a balanced network: RΔ = 3RY = 3 × 10 = 30 Ω",
+     "options_en": [
+      "3.33 Ω",
+      "30 Ω",
+      "10 Ω",
+      "20 Ω"
+     ]
+    },
+    {
+     "q": "دائرة القصر (Short circuit) بين طرفين يكون فيها:",
+     "q_en": "A short circuit between two terminals has:",
+     "answer": 2,
+     "explain": "دائرة القصر مقاومتها صفر، فالجهد عليها صفر دائماً ويمكن أن يمر فيها أي تيار. أما الدائرة المفتوحة فتيارها صفر.",
+     "options": [
+      "التيار صفر دائماً",
+      "الجهد يساوي جهد المصدر دائماً",
+      "الجهد بين الطرفين صفر، والتيار قد يكون بأي مقدار",
+      "مقاومة لا نهائية"
+     ],
+     "explain_en": "A short circuit has zero resistance, so its voltage is always zero while any current can flow. It is the open circuit that has zero current.",
+     "options_en": [
+      "Always zero current",
+      "Always the full source voltage across it",
+      "Zero voltage across it, while the current can be any value",
+      "Infinite resistance"
+     ]
+    }
+   ],
+   "created_at": "2026-12-15T08:30:35.569968+00:00",
+   "kind": null
+  },
+  {
+   "id": "digital-3",
+   "subject_id": "digital",
+   "num": 3,
+   "title": "نظام العد الثماني",
+   "title_en": "Octal Number System",
+   "summary": "أساس النظام الثماني وأرقامه، التحويل من الثماني إلى العشري وبالعكس (الأعداد الصحيحة والكسور)، والتحويل بين الثنائي والثماني بتجميع البتات ثلاثة ثلاثة.",
+   "files": [
+    {
+     "url": "content/digital-l3-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/digital-l3-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أساس (Base) نظام العد الثماني هو:",
+     "q_en": "The base of the octal number system is:",
+     "answer": 1,
+     "explain": "النظام الثماني يستخدم ثمانية أرقام فقط، من 0 إلى 7.",
+     "options": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ],
+     "explain_en": "Octal uses only eight digits, 0 through 7.",
+     "options_en": [
+      "2",
+      "8",
+      "10",
+      "16"
+     ]
+    },
+    {
+     "q": "أي رقم من التالية لا يظهر أبدًا في عدد ثماني؟",
+     "q_en": "Which digit never appears in an octal number?",
+     "answer": 3,
+     "explain": "أرقام النظام الثماني من 0 إلى 7، فالرقم 8 لا يوجد فيه.",
+     "options": [
+      "0",
+      "5",
+      "7",
+      "8"
+     ],
+     "explain_en": "Octal digits run from 0 to 7, so 8 never appears.",
+     "options_en": [
+      "0",
+      "5",
+      "7",
+      "8"
+     ]
+    },
+    {
+     "q": "(752)₈ بالعشري =",
+     "q_en": "(752)₈ in decimal is:",
+     "answer": 0,
+     "explain": "2×8⁰ + 5×8¹ + 7×8² = 2 + 40 + 448 = 490",
+     "options": [
+      "490",
+      "752",
+      "394",
+      "500"
+     ],
+     "explain_en": "2×8⁰ + 5×8¹ + 7×8² = 2 + 40 + 448 = 490",
+     "options_en": [
+      "490",
+      "752",
+      "394",
+      "500"
+     ]
+    },
+    {
+     "q": "(35.6)₈ بالعشري =",
+     "q_en": "(35.6)₈ in decimal is:",
+     "answer": 1,
+     "explain": "5 + 3×8 + 6÷8 = 5 + 24 + 0.75 = 29.75",
+     "options": [
+      "35.6",
+      "29.75",
+      "29.6",
+      "28.75"
+     ],
+     "explain_en": "5 + 3×8 + 6÷8 = 5 + 24 + 0.75 = 29.75",
+     "options_en": [
+      "35.6",
+      "29.75",
+      "29.6",
+      "28.75"
+     ]
+    },
+    {
+     "q": "(153)₁₀ بالثماني =",
+     "q_en": "(153)₁₀ in octal is:",
+     "answer": 1,
+     "explain": "153÷8 = 19 والباقي 1، ثم 19÷8 = 2 والباقي 3، ثم 2÷8 = 0 والباقي 2، ونقرأ البواقي من الأخير: 231",
+     "options": [
+      "132",
+      "231",
+      "213",
+      "321"
+     ],
+     "explain_en": "153÷8 = 19 r 1, 19÷8 = 2 r 3, 2÷8 = 0 r 2; reading the remainders from the last one gives 231.",
+     "options_en": [
+      "132",
+      "231",
+      "213",
+      "321"
+     ]
+    },
+    {
+     "q": "(0.6875)₁₀ بالثماني =",
+     "q_en": "(0.6875)₁₀ in octal is:",
+     "answer": 0,
+     "explain": "0.6875×8 = 5.5 فالرقم الأول 5، ثم 0.5×8 = 4 فالرقم الثاني 4، إذن 0.54",
+     "options": [
+      "0.54",
+      "0.45",
+      "0.55",
+      "0.6875"
+     ],
+     "explain_en": "0.6875×8 = 5.5 gives 5, then 0.5×8 = 4 gives 4, so 0.54",
+     "options_en": [
+      "0.54",
+      "0.45",
+      "0.55",
+      "0.6875"
+     ]
+    },
+    {
+     "q": "(10011101110)₂ بالثماني =",
+     "q_en": "(10011101110)₂ in octal is:",
+     "answer": 0,
+     "explain": "نجمع البتات ثلاثة ثلاثة من اليمين: 010 011 101 110 = 2 3 5 6",
+     "options": [
+      "2356",
+      "4672",
+      "2365",
+      "1356"
+     ],
+     "explain_en": "Group the bits in threes from the right: 010 011 101 110 = 2 3 5 6",
+     "options_en": [
+      "2356",
+      "4672",
+      "2365",
+      "1356"
+     ]
+    },
+    {
+     "q": "(62.7)₈ بالثنائي =",
+     "q_en": "(62.7)₈ in binary is:",
+     "answer": 0,
+     "explain": "كل رقم ثماني يصبح ثلاثة بتات: 6 = 110 و 2 = 010 و 7 = 111",
+     "options": [
+      "110010.111",
+      "110010.011",
+      "111010.110",
+      "011010.111"
+     ],
+     "explain_en": "Each octal digit becomes three bits: 6 = 110, 2 = 010, 7 = 111",
+     "options_en": [
+      "110010.111",
+      "110010.011",
+      "111010.110",
+      "011010.111"
+     ]
+    }
+   ],
+   "created_at": "2026-12-16T15:23:45.387796+00:00",
+   "kind": null
+  },
+  {
+   "id": "digital-4",
+   "subject_id": "digital",
+   "num": 4,
+   "title": "نظام العد السادس عشري",
+   "title_en": "Hexadecimal Number System",
+   "summary": "أساس النظام السادس عشري وأرقامه من 0 إلى F، التحويل من السادس عشري إلى العشري، والتحويل بين الثنائي والسادس عشري بتجميع البتات أربعة أربعة.",
+   "files": [
+    {
+     "url": "content/digital-l4-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/digital-l4-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "كم رمزًا يستخدم نظام العد السادس عشري؟",
+     "q_en": "How many symbols does the hexadecimal system use?",
+     "answer": 3,
+     "explain": "من 0 إلى 9 ثم A إلى F، أي 16 رمزًا.",
+     "options": [
+      "10",
+      "12",
+      "15",
+      "16"
+     ],
+     "explain_en": "0 to 9, then A to F: 16 symbols.",
+     "options_en": [
+      "10",
+      "12",
+      "15",
+      "16"
+     ]
+    },
+    {
+     "q": "الرمز D في النظام السادس عشري يساوي بالعشري:",
+     "q_en": "The hexadecimal digit D equals, in decimal:",
+     "answer": 2,
+     "explain": "A = 10، B = 11، C = 12، D = 13، E = 14، F = 15",
+     "options": [
+      "11",
+      "12",
+      "13",
+      "14"
+     ],
+     "explain_en": "A = 10, B = 11, C = 12, D = 13, E = 14, F = 15",
+     "options_en": [
+      "11",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    {
+     "q": "(B65F)₁₆ بالعشري =",
+     "q_en": "(B65F)₁₆ in decimal is:",
+     "answer": 0,
+     "explain": "11×4096 + 6×256 + 5×16 + 15 = 45056 + 1536 + 80 + 15 = 46687",
+     "options": [
+      "46687",
+      "46587",
+      "45687",
+      "46677"
+     ],
+     "explain_en": "11×4096 + 6×256 + 5×16 + 15 = 45056 + 1536 + 80 + 15 = 46687",
+     "options_en": [
+      "46687",
+      "46587",
+      "45687",
+      "46677"
+     ]
+    },
+    {
+     "q": "(E.A6)₁₆ بالعشري يساوي تقريبًا:",
+     "q_en": "(E.A6)₁₆ in decimal is approximately:",
+     "answer": 0,
+     "explain": "14 + 10÷16 + 6÷256 = 14 + 0.625 + 0.0234 ≈ 14.648",
+     "options": [
+      "14.648",
+      "14.106",
+      "13.648",
+      "14.66"
+     ],
+     "explain_en": "14 + 10÷16 + 6÷256 = 14 + 0.625 + 0.0234 ≈ 14.648",
+     "options_en": [
+      "14.648",
+      "14.106",
+      "13.648",
+      "14.66"
+     ]
+    },
+    {
+     "q": "كم بتًا يقابل كل رقم سادس عشري؟",
+     "q_en": "How many bits correspond to each hexadecimal digit?",
+     "answer": 2,
+     "explain": "لأن 16 = 2⁴، فكل رقم سادس عشري يقابله أربعة بتات بالضبط.",
+     "options": [
+      "2",
+      "3",
+      "4",
+      "8"
+     ],
+     "explain_en": "Because 16 = 2⁴, each hex digit maps to exactly four bits.",
+     "options_en": [
+      "2",
+      "3",
+      "4",
+      "8"
+     ]
+    },
+    {
+     "q": "(0010 1110.1010)₂ بالسادس عشري =",
+     "q_en": "(0010 1110.1010)₂ in hexadecimal is:",
+     "answer": 0,
+     "explain": "0010 = 2 و 1110 = E و 1010 = A",
+     "options": [
+      "2E.A",
+      "2F.A",
+      "E2.A",
+      "2E.5"
+     ],
+     "explain_en": "0010 = 2, 1110 = E, 1010 = A",
+     "options_en": [
+      "2E.A",
+      "2F.A",
+      "E2.A",
+      "2E.5"
+     ]
+    },
+    {
+     "q": "(1111 1100.0101 1011)₂ بالسادس عشري =",
+     "q_en": "(1111 1100.0101 1011)₂ in hexadecimal is:",
+     "answer": 0,
+     "explain": "1111 = F و 1100 = C و 0101 = 5 و 1011 = B",
+     "options": [
+      "FC.5B",
+      "CF.B5",
+      "FC.B5",
+      "EC.5B"
+     ],
+     "explain_en": "1111 = F, 1100 = C, 0101 = 5, 1011 = B",
+     "options_en": [
+      "FC.5B",
+      "CF.B5",
+      "FC.B5",
+      "EC.5B"
+     ]
+    },
+    {
+     "q": "(2B.A)₁₆ بالثنائي =",
+     "q_en": "(2B.A)₁₆ in binary is:",
+     "answer": 0,
+     "explain": "كل رقم يصبح أربعة بتات: 2 = 0010 و B = 1011 و A = 1010",
+     "options": [
+      "0010 1011.1010",
+      "0010 1101.1010",
+      "1011 0010.1010",
+      "0010 1011.0101"
+     ],
+     "explain_en": "Each digit becomes four bits: 2 = 0010, B = 1011, A = 1010",
+     "options_en": [
+      "0010 1011.1010",
+      "0010 1101.1010",
+      "1011 0010.1010",
+      "0010 1011.0101"
+     ]
+    }
+   ],
+   "created_at": "2026-12-16T15:23:45.387796+00:00",
+   "kind": null
+  },
+  {
+   "id": "digital-5",
+   "subject_id": "digital",
+   "num": 5,
+   "title": "أنظمة الترميز",
+   "title_en": "Coding Systems",
+   "summary": "ترميز BCD-8421 والتحويل بينه وبين العشري وجمع أعداد BCD، ترميز 2421 المتمّم لذاته، ترميز Gray والتحويل منه وإليه، ترميز Excess-3، والأعداد ذات الإشارة.",
+   "files": [
+    {
+     "url": "content/digital-l5-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/digital-l5-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي من التوافيق التالية غير صالح في ترميز BCD-8421؟",
+     "q_en": "Which of these combinations is invalid in BCD-8421?",
+     "answer": 2,
+     "explain": "كل التوافيق من 1010 إلى 1111 غير صالحة، لأن أكبر رقم عشري هو 9 = 1001.",
+     "options": [
+      "0111",
+      "1001",
+      "1011",
+      "0000"
+     ],
+     "explain_en": "All combinations from 1010 to 1111 are invalid, because the largest decimal digit is 9 = 1001.",
+     "options_en": [
+      "0111",
+      "1001",
+      "1011",
+      "0000"
+     ]
+    },
+    {
+     "q": "(937.25)₁₀ بترميز BCD =",
+     "q_en": "(937.25)₁₀ in BCD is:",
+     "answer": 0,
+     "explain": "كل رقم عشري يُكتب بأربعة بتات: 9 = 1001 و 3 = 0011 و 7 = 0111 و 2 = 0010 و 5 = 0101",
+     "options": [
+      "1001 0011 0111.0010 0101",
+      "1110101001.01",
+      "1001 0011 0111.0101 0010",
+      "1001 0111 0011.0010 0101"
+     ],
+     "explain_en": "Each decimal digit becomes four bits: 9 = 1001, 3 = 0011, 7 = 0111, 2 = 0010, 5 = 0101",
+     "options_en": [
+      "1001 0011 0111.0010 0101",
+      "1110101001.01",
+      "1001 0011 0111.0101 0010",
+      "1001 0111 0011.0010 0101"
+     ]
+    },
+    {
+     "q": "عند جمع عددين بترميز BCD، متى نضيف 6 (0110) إلى مجموعة الأربعة بتات؟",
+     "q_en": "When adding two BCD numbers, when do we add 6 (0110) to a 4-bit group?",
+     "answer": 1,
+     "explain": "المجموع الأكبر من 9 (أو الذي يولّد محمولًا) غير صالح، فنضيف 6 لتخطي الحالات الست غير الصالحة.",
+     "options": [
+      "دائمًا بعد كل جمع",
+      "إذا كان مجموعها أكبر من 9 أو تولّد منها محمول",
+      "إذا كان مجموعها أصغر من 6",
+      "إذا كان المجموع زوجيًا"
+     ],
+     "explain_en": "A sum above 9 (or one that produces a carry) is invalid, so 6 is added to skip the six invalid codes.",
+     "options_en": [
+      "Always, after every addition",
+      "When its sum exceeds 9 or produces a carry",
+      "When its sum is less than 6",
+      "When the sum is even"
+     ]
+    },
+    {
+     "q": "(47)₁₀ + (35)₁₀ بجمع BCD يعطي:",
+     "q_en": "(47)₁₀ + (35)₁₀ using BCD addition gives:",
+     "answer": 1,
+     "explain": "الجمع يعطي 0111 1100، والمجموعة اليمنى 12 > 9 فنضيف 6 فتصبح 0010 مع محمول 1، واليسرى 0111 + 1 = 1000، أي 82.",
+     "options": [
+      "0111 1100",
+      "1000 0010",
+      "1000 1100",
+      "0111 0010"
+     ],
+     "explain_en": "The sum is 0111 1100; the right group is 12 > 9, so adding 6 gives 0010 with a carry of 1, and the left group becomes 0111 + 1 = 1000, i.e. 82.",
+     "options_en": [
+      "0111 1100",
+      "1000 0010",
+      "1000 1100",
+      "0111 0010"
+     ]
+    },
+    {
+     "q": "في ترميز 2421، الرقم 5 يُرمَّز:",
+     "q_en": "In the 2421 code, the digit 5 is coded as:",
+     "answer": 1,
+     "explain": "في 2421 الأرقام من 5 إلى 9 هي 1011 و 1100 و 1101 و 1110 و 1111، والتحقق: 2 + 0 + 2 + 1 = 5.",
+     "options": [
+      "0101",
+      "1011",
+      "1000",
+      "1101"
+     ],
+     "explain_en": "In 2421 the digits 5–9 are 1011, 1100, 1101, 1110, 1111; check: 2 + 0 + 2 + 1 = 5.",
+     "options_en": [
+      "0101",
+      "1011",
+      "1000",
+      "1101"
+     ]
+    },
+    {
+     "q": "العدد الثنائي 10110 بترميز Gray =",
+     "q_en": "The binary number 10110 in Gray code is:",
+     "answer": 0,
+     "explain": "البت الأول كما هو (1)، ثم نجمع كل بتين متجاورين بدون محمول: 1+0 = 1، 0+1 = 1، 1+1 = 0، 1+0 = 1.",
+     "options": [
+      "11101",
+      "10110",
+      "11011",
+      "01101"
+     ],
+     "explain_en": "Keep the first bit (1), then add each adjacent pair without carry: 1+0 = 1, 0+1 = 1, 1+1 = 0, 1+0 = 1.",
+     "options_en": [
+      "11101",
+      "10110",
+      "11011",
+      "01101"
+     ]
+    },
+    {
+     "q": "في صيغة الإشارة والمقدار (Sign-magnitude)، كيف يختلف العدد السالب عن الموجب المقابل له؟",
+     "q_en": "In sign-magnitude form, how does a negative number differ from its positive counterpart?",
+     "answer": 0,
+     "explain": "للعدد السالب بتات المقدار نفسها، لكن بت الإشارة يكون 1 بدلًا من 0.",
+     "options": [
+      "بت الإشارة يصبح 1 والمقدار نفسه",
+      "نقلب كل البتات",
+      "نضيف 1 إلى المتمّم",
+      "نضيف 3 لكل رقم"
+     ],
+     "explain_en": "The magnitude bits stay the same; only the sign bit becomes 1 instead of 0.",
+     "options_en": [
+      "The sign bit becomes 1, same magnitude",
+      "All bits are inverted",
+      "1 is added to the complement",
+      "3 is added to each digit"
+     ]
+    },
+    {
+     "q": "(1100 0110) بترميز Excess-3 يساوي بالعشري:",
+     "q_en": "(1100 0110) in Excess-3 equals, in decimal:",
+     "answer": 1,
+     "explain": "1100 = 12 و 0110 = 6، ونطرح 3 من كل منهما: 9 و 3، أي 93.",
+     "options": [
+      "126",
+      "93",
+      "96",
+      "63"
+     ],
+     "explain_en": "1100 = 12 and 0110 = 6; subtracting 3 from each gives 9 and 3, i.e. 93.",
+     "options_en": [
+      "126",
+      "93",
+      "96",
+      "63"
+     ]
+    }
+   ],
+   "created_at": "2026-12-16T15:23:45.387796+00:00",
+   "kind": null
+  },
+  {
+   "id": "digital-6",
+   "subject_id": "digital",
+   "num": 6,
+   "title": "العمليات الحسابية",
+   "title_en": "Arithmetic Operations",
+   "summary": "الجمع والطرح والضرب والقسمة بالثنائي، الطرح بمتمّم الواحد ومتمّم الاثنين، الجمع والطرح بالثماني والسادس عشري، ومتمّما التسعة والعشرة في النظام العشري.",
+   "files": [
+    {
+     "url": "content/digital-l6-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/digital-l6-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "(111011)₂ + (10010)₂ =",
+     "q_en": "(111011)₂ + (10010)₂ =",
+     "answer": 0,
+     "explain": "59 + 18 = 77 = 1001101",
+     "options": [
+      "1001101",
+      "1101101",
+      "1001001",
+      "111101"
+     ],
+     "explain_en": "59 + 18 = 77 = 1001101",
+     "options_en": [
+      "1001101",
+      "1101101",
+      "1001001",
+      "111101"
+     ]
+    },
+    {
+     "q": "متمّم الاثنين (2’s complement) للعدد 110001 هو:",
+     "q_en": "The 2’s complement of 110001 is:",
+     "answer": 1,
+     "explain": "متمّم الواحد 001110، ونضيف 1 فيصبح 001111.",
+     "options": [
+      "001110",
+      "001111",
+      "110010",
+      "101111"
+     ],
+     "explain_en": "The 1’s complement is 001110; adding 1 gives 001111.",
+     "options_en": [
+      "001110",
+      "001111",
+      "110010",
+      "101111"
+     ]
+    },
+    {
+     "q": "عند الطرح بمتمّم الواحد، إذا كان المحمول النهائي = 0 فالناتج:",
+     "q_en": "In 1’s complement subtraction, if the end carry is 0, the result is:",
+     "answer": 1,
+     "explain": "المحمول 0 يعني أن الناتج سالب، فنأخذ متمّم الواحد لناتج الجمع ونضع أمامه إشارة سالبة.",
+     "options": [
+      "موجب ويساوي ناتج الجمع",
+      "سالب ويساوي متمّم الواحد لناتج الجمع",
+      "موجب ونضيف له المحمول",
+      "صفر دائمًا"
+     ],
+     "explain_en": "A carry of 0 means the result is negative: take the 1’s complement of the sum and put a minus sign in front.",
+     "options_en": [
+      "Positive and equal to the sum",
+      "Negative: the 1’s complement of the sum",
+      "Positive, with the carry added",
+      "Always zero"
+     ]
+    },
+    {
+     "q": "(111)₂ × (101)₂ =",
+     "q_en": "(111)₂ × (101)₂ =",
+     "answer": 0,
+     "explain": "7 × 5 = 35 = 100011",
+     "options": [
+      "100011",
+      "110101",
+      "11110",
+      "100111"
+     ],
+     "explain_en": "7 × 5 = 35 = 100011",
+     "options_en": [
+      "100011",
+      "110101",
+      "11110",
+      "100111"
+     ]
+    },
+    {
+     "q": "(11110)₂ ÷ (101)₂ =",
+     "q_en": "(11110)₂ ÷ (101)₂ =",
+     "answer": 1,
+     "explain": "30 ÷ 5 = 6 = 110",
+     "options": [
+      "101",
+      "110",
+      "111",
+      "011"
+     ],
+     "explain_en": "30 ÷ 5 = 6 = 110",
+     "options_en": [
+      "101",
+      "110",
+      "111",
+      "011"
+     ]
+    },
+    {
+     "q": "(372)₈ + (245)₈ =",
+     "q_en": "(372)₈ + (245)₈ =",
+     "answer": 1,
+     "explain": "2 + 5 = 7، ثم 7 + 4 = 11 ≥ 8 فنكتب 3 ونحمل 1، ثم 3 + 2 + 1 = 6، إذن 637.",
+     "options": [
+      "617",
+      "637",
+      "627",
+      "537"
+     ],
+     "explain_en": "2 + 5 = 7; 7 + 4 = 11 ≥ 8, write 3 and carry 1; 3 + 2 + 1 = 6, so 637.",
+     "options_en": [
+      "617",
+      "637",
+      "627",
+      "537"
+     ]
+    },
+    {
+     "q": "(FF3)₁₆ + (456)₁₆ =",
+     "q_en": "(FF3)₁₆ + (456)₁₆ =",
+     "answer": 1,
+     "explain": "3 + 6 = 9، ثم F + 5 = 20 فنكتب 4 ونحمل 1، ثم F + 4 + 1 = 20 فنكتب 4 ونحمل 1، إذن 1449.",
+     "options": [
+      "1349",
+      "1449",
+      "1439",
+      "1549"
+     ],
+     "explain_en": "3 + 6 = 9; F + 5 = 20, write 4 and carry 1; F + 4 + 1 = 20, write 4 and carry 1; so 1449.",
+     "options_en": [
+      "1349",
+      "1449",
+      "1439",
+      "1549"
+     ]
+    },
+    {
+     "q": "متمّم العشرة (10’s complement) للعدد 246700 هو:",
+     "q_en": "The 10’s complement of 246700 is:",
+     "answer": 1,
+     "explain": "متمّم التسعة 753299 (نطرح كل رقم من 9)، ونضيف 1 فيصبح 753300.",
+     "options": [
+      "753299",
+      "753300",
+      "246701",
+      "864400"
+     ],
+     "explain_en": "The 9’s complement is 753299 (each digit subtracted from 9); adding 1 gives 753300.",
+     "options_en": [
+      "753299",
+      "753300",
+      "246701",
+      "864400"
+     ]
+    }
+   ],
+   "created_at": "2026-12-16T15:23:45.387796+00:00",
+   "kind": null
+  },
+  {
+   "id": "digital-7",
+   "subject_id": "digital",
+   "num": 7,
+   "title": "البوابات المنطقية",
+   "title_en": "Logic Gates",
+   "summary": "البوابات الأساسية NOT و AND و OR، وبوابات NAND و NOR و X-OR و X-NOR بجداول حقيقتها ومعادلاتها، عدد توافيق الدخل N = 2ⁿ، والمخططات الزمنية، ورسم المخططات المنطقية من التعابير البوليانية.",
+   "files": [
+    {
+     "url": "content/digital-l7-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/digital-l7-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "بوابة لها 3 مداخل، كم توفيقًا ممكنًا للدخل؟",
+     "q_en": "A gate has 3 inputs. How many input combinations are possible?",
+     "answer": 2,
+     "explain": "N = 2ⁿ = 2³ = 8",
+     "options": [
+      "3",
+      "6",
+      "8",
+      "9"
+     ],
+     "explain_en": "N = 2ⁿ = 2³ = 8",
+     "options_en": [
+      "3",
+      "6",
+      "8",
+      "9"
+     ]
+    },
+    {
+     "q": "خرج بوابة AND يكون 1 عندما:",
+     "q_en": "The output of an AND gate is 1 when:",
+     "answer": 1,
+     "explain": "AND تعطي 1 فقط إذا كانت كل مداخلها 1.",
+     "options": [
+      "يكون أحد المداخل 1",
+      "تكون كل المداخل 1",
+      "تكون كل المداخل 0",
+      "يختلف المدخلان"
+     ],
+     "explain_en": "AND outputs 1 only when all of its inputs are 1.",
+     "options_en": [
+      "Any one input is 1",
+      "All inputs are 1",
+      "All inputs are 0",
+      "The two inputs differ"
+     ]
+    },
+    {
+     "q": "خرج بوابة OR يكون 0 عندما:",
+     "q_en": "The output of an OR gate is 0 when:",
+     "answer": 0,
+     "explain": "OR تعطي 1 إذا كان مدخل واحد أو أكثر 1، فخرجها 0 فقط عندما تكون كل مداخلها 0.",
+     "options": [
+      "تكون كل المداخل 0",
+      "يكون أحد المداخل 0",
+      "تكون كل المداخل 1",
+      "يتساوى المدخلان"
+     ],
+     "explain_en": "OR outputs 1 if one or more inputs are 1, so its output is 0 only when all inputs are 0.",
+     "options_en": [
+      "All inputs are 0",
+      "Any one input is 0",
+      "All inputs are 1",
+      "The two inputs are equal"
+     ]
+    },
+    {
+     "q": "بوابة NAND بمدخلين، الخرج عندما X = 1 و Y = 1 هو:",
+     "q_en": "For a two-input NAND gate with X = 1 and Y = 1, the output is:",
+     "answer": 0,
+     "explain": "NAND هي AND ثم نفي: 1·1 = 1 ونفيه 0، وفي باقي الحالات خرجها 1.",
+     "options": [
+      "0",
+      "1",
+      "X",
+      "Y"
+     ],
+     "explain_en": "NAND is AND followed by NOT: 1·1 = 1, inverted to 0. In every other case its output is 1.",
+     "options_en": [
+      "0",
+      "1",
+      "X",
+      "Y"
+     ]
+    },
+    {
+     "q": "بوابة NAND تكافئ:",
+     "q_en": "A NAND gate is equivalent to:",
+     "answer": 1,
+     "explain": "حسب قانون دي مورغان: نفي (X·Y) = X̄ + Ȳ، أي OR بمداخل معكوسة.",
+     "options": [
+      "بوابة AND السالبة (X̄·Ȳ)",
+      "بوابة OR السالبة (X̄ + Ȳ)",
+      "بوابة X-OR",
+      "بوابة NOT"
+     ],
+     "explain_en": "By De Morgan’s law, NOT(X·Y) = X̄ + Ȳ: an OR with inverted inputs.",
+     "options_en": [
+      "A negative-AND (X̄·Ȳ)",
+      "A negative-OR (X̄ + Ȳ)",
+      "An X-OR gate",
+      "A NOT gate"
+     ]
+    },
+    {
+     "q": "خرج بوابة NOR يكون 1 فقط عندما:",
+     "q_en": "The output of a NOR gate is 1 only when:",
+     "answer": 1,
+     "explain": "NOR هي OR ثم نفي، فخرجها 1 فقط عندما يكون المدخلان كلاهما 0.",
+     "options": [
+      "يكون المدخلان 1",
+      "يكون المدخلان 0",
+      "يختلف المدخلان",
+      "يكون أحد المدخلين 1"
+     ],
+     "explain_en": "NOR is OR followed by NOT, so it outputs 1 only when both inputs are 0.",
+     "options_en": [
+      "Both inputs are 1",
+      "Both inputs are 0",
+      "The inputs differ",
+      "Either input is 1"
+     ]
+    },
+    {
+     "q": "معادلة بوابة X-OR هي:",
+     "q_en": "The X-OR gate equation is:",
+     "answer": 0,
+     "explain": "X-OR تعطي 1 عندما يختلف المدخلان: (X = 0 و Y = 1) أو (X = 1 و Y = 0).",
+     "options": [
+      "F = X̄Y + XȲ",
+      "F = XY + X̄Ȳ",
+      "F = X + Y",
+      "F = X·Y"
+     ],
+     "explain_en": "X-OR outputs 1 when the inputs differ: (X = 0, Y = 1) or (X = 1, Y = 0).",
+     "options_en": [
+      "F = X̄Y + XȲ",
+      "F = XY + X̄Ȳ",
+      "F = X + Y",
+      "F = X·Y"
+     ]
+    },
+    {
+     "q": "خرج بوابة X-NOR عندما X = 1 و Y = 1 هو:",
+     "q_en": "The output of an X-NOR gate with X = 1 and Y = 1 is:",
+     "answer": 1,
+     "explain": "X-NOR تعطي 1 عندما يتساوى المدخلان (كلاهما 0 أو كلاهما 1).",
+     "options": [
+      "0",
+      "1",
+      "غير محدد",
+      "يساوي X̄"
+     ],
+     "explain_en": "X-NOR outputs 1 when the inputs are equal (both 0 or both 1).",
+     "options_en": [
+      "0",
+      "1",
+      "Undefined",
+      "Equal to X̄"
+     ]
+    }
+   ],
+   "created_at": "2026-12-16T15:23:45.387796+00:00",
+   "kind": null
+  },
+  {
+   "id": "english-1",
+   "subject_id": "english",
+   "num": 1,
+   "title": "الضمائر، والأسئلة والأجوبة القصيرة",
+   "title_en": "Pronouns, Questions and Short Answers",
+   "summary": "ضمائر الفاعل والمفعول به، وصفات الملكية وضمائرها، وأسماء الإشارة، وأسئلة «نعم/لا» وأسئلة الاستفهام (Wh-) والأجوبة القصيرة، مع محادثة في مختبر الحاسوب وتمارين وعشرة مرادفات في هندسة الحاسوب.",
+   "files": [
+    {
+     "url": "content/english-l1-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/english-l1-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "اختر الضمير الصحيح: ___ is a computer student.",
+     "q_en": "Choose the correct pronoun: ___ is a computer student.",
+     "answer": 0,
+     "explain": "قبل الفعل يأتي ضمير الفاعل He، أما Him فضمير مفعول به.",
+     "options": [
+      "He",
+      "Him",
+      "His",
+      "Hers"
+     ],
+     "explain_en": "A subject pronoun (He) comes before the verb; Him is an object pronoun.",
+     "options_en": [
+      "He",
+      "Him",
+      "His",
+      "Hers"
+     ]
+    },
+    {
+     "q": "اختر الضمير الصحيح: The teacher helps ___.",
+     "q_en": "Choose the correct pronoun: The teacher helps ___.",
+     "answer": 1,
+     "explain": "بعد الفعل يأتي ضمير المفعول به us.",
+     "options": [
+      "we",
+      "us",
+      "our",
+      "ours"
+     ],
+     "explain_en": "After the verb we need the object pronoun us.",
+     "options_en": [
+      "we",
+      "us",
+      "our",
+      "ours"
+     ]
+    },
+    {
+     "q": "اختر الصحيح: This is Sara’s laptop. It is ___.",
+     "q_en": "Choose the correct word: This is Sara’s laptop. It is ___.",
+     "answer": 1,
+     "explain": "hers ضمير ملكية يحلّ محلّ her laptop، ولا يأتي بعده اسم.",
+     "options": [
+      "her",
+      "hers",
+      "she",
+      "herself"
+     ],
+     "explain_en": "hers is a possessive pronoun that replaces her laptop; no noun follows it.",
+     "options_en": [
+      "her",
+      "hers",
+      "she",
+      "herself"
+     ]
+    },
+    {
+     "q": "ضمير الملكية المقابل للضمير we هو:",
+     "q_en": "The possessive pronoun for we is:",
+     "answer": 1,
+     "explain": "صفة الملكية our تأتي قبل الاسم (our lab)، أما ضمير الملكية ours فيأتي وحده.",
+     "options": [
+      "our",
+      "ours",
+      "us",
+      "we"
+     ],
+     "explain_en": "The possessive adjective our comes before a noun (our lab); the possessive pronoun ours stands alone.",
+     "options_en": [
+      "our",
+      "ours",
+      "us",
+      "we"
+     ]
+    },
+    {
+     "q": "للإشارة إلى أشياء جمع بعيدة نستعمل:",
+     "q_en": "To point to plural things that are far away we use:",
+     "answer": 3,
+     "explain": "this و that للمفرد، و these و those للجمع؛ و these للقريب و those للبعيد.",
+     "options": [
+      "this",
+      "these",
+      "that",
+      "those"
+     ],
+     "explain_en": "this and that are singular, these and those are plural; these is near and those is far.",
+     "options_en": [
+      "this",
+      "these",
+      "that",
+      "those"
+     ]
+    },
+    {
+     "q": "الجواب القصير الصحيح عن السؤال Do you study programming? (نعم) هو:",
+     "q_en": "The correct short answer to \"Do you study programming?\" (yes) is:",
+     "answer": 1,
+     "explain": "الجواب القصير يكرر الفعل المساعد الذي بدأ به السؤال: Do في السؤال و do في الجواب.",
+     "options": [
+      "Yes, I am.",
+      "Yes, I do.",
+      "Yes, I study.",
+      "Yes, you do."
+     ],
+     "explain_en": "A short answer repeats the auxiliary that starts the question: Do in the question, do in the answer.",
+     "options_en": [
+      "Yes, I am.",
+      "Yes, I do.",
+      "Yes, I study.",
+      "Yes, you do."
+     ]
+    },
+    {
+     "q": "الجواب القصير الصحيح عن السؤال Is the technician repairing the computer? (لا) هو:",
+     "q_en": "The correct short answer to \"Is the technician repairing the computer?\" (no) is:",
+     "answer": 0,
+     "explain": "السؤال بدأ بـ Is فالجواب يكون بـ is، والفنّي شخص فضميره he.",
+     "options": [
+      "No, he is not.",
+      "No, he does not.",
+      "No, he did not.",
+      "No, it is not."
+     ],
+     "explain_en": "The question starts with Is, so the answer uses is, and the technician is a person: he.",
+     "options_en": [
+      "No, he is not.",
+      "No, he does not.",
+      "No, he did not.",
+      "No, it is not."
+     ]
+    },
+    {
+     "q": "أداة الاستفهام التي تسأل عن المكان هي:",
+     "q_en": "The question word that asks about a place is:",
+     "answer": 1,
+     "explain": "Where تسأل عن المكان، و When عن الوقت، و Why عن السبب، و Which تطلب الاختيار.",
+     "options": [
+      "When",
+      "Where",
+      "Why",
+      "Which"
+     ],
+     "explain_en": "Where asks about a place, When about time, Why about a reason, and Which asks you to choose.",
+     "options_en": [
+      "When",
+      "Where",
+      "Why",
+      "Which"
+     ]
+    },
+    {
+     "q": "حوّل الجملة إلى سؤال «نعم/لا»: She studies programming.",
+     "q_en": "Make a Yes/No question: She studies programming.",
+     "answer": 0,
+     "explain": "مع الفعل العادي والضمير she نستعمل Does، ويرجع الفعل إلى أصله study.",
+     "options": [
+      "Does she study programming?",
+      "Is she study programming?",
+      "Do she studies programming?",
+      "She studies programming?"
+     ],
+     "explain_en": "With an ordinary verb and she we use Does, and the verb goes back to its base form: study.",
+     "options_en": [
+      "Does she study programming?",
+      "Is she study programming?",
+      "Do she studies programming?",
+      "She studies programming?"
+     ]
+    },
+    {
+     "q": "مرادف كلمة Error في سياق الحاسوب:",
+     "q_en": "A synonym of Error in computing is:",
+     "answer": 2,
+     "explain": "من جدول المرادفات: Error يقابلها Fault أو bug، أي عطل أو خلل برمجي.",
+     "options": [
+      "Data",
+      "Fix",
+      "Fault / bug",
+      "Launch"
+     ],
+     "explain_en": "From the synonyms table: Error matches fault or bug.",
+     "options_en": [
+      "Data",
+      "Fix",
+      "Fault / bug",
+      "Launch"
+     ]
+    }
+   ],
+   "created_at": "2026-12-17T19:44:14.765825+00:00",
+   "kind": null
+  },
+  {
+   "id": "workshops-2",
+   "subject_id": "workshops",
+   "num": 2,
+   "title": "الورشة الكهربائية: دوائر الإنارة والأجراس ومصابيح الفلورسنت",
+   "title_en": "Electrical Workshop: Lighting, Bell and Fluorescent Circuits",
+   "summary": "الرموز الكهربائية ومقاسات الموصلات النحاسية وحمولاتها، توصيل المفاتيح المفردة والمزدوجة والبريزة، التوصيل على التوالي والتوازي، دائرة السلم (طرف ووسط سلم)، الخلية الضوئية، توصيل الجرس بضاغط وبعدة ضواغط ومع محوّل 12 فولت ومصباح بيان، وتوصيل مصابيح الفلورسنت بمفتاح مفرد ومزدوج.",
+   "files": [
+    {
+     "url": "content/workshops-l2-original.pdf",
+     "type": "pdf",
+     "label": "المحاضرة الأصلية"
+    },
+    {
+     "url": "content/workshops-l2-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "المحاضرة المترجمة"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "في مخططات التوصيل، الرمز PE يعني:",
+     "q_en": "In the wiring diagrams, PE stands for:",
+     "answer": 2,
+     "explain": "L1 خط الطور، و N الخط المحايد، و PE الخط الأرضي للحماية.",
+     "options": [
+      "خط الطور (الفاز)",
+      "الخط المحايد (النيوترال)",
+      "الخط الأرضي (خط الحماية)",
+      "المصهر (الفيوز)"
+     ],
+     "explain_en": "L1 is the phase, N the neutral and PE the protective earth.",
+     "options_en": [
+      "The phase line",
+      "The neutral line",
+      "The protective earth line",
+      "The fuse"
+     ]
+    },
+    {
+     "q": "للتحكم بمصباح واحد من مكانين نستخدم:",
+     "q_en": "To control one lamp from two places we use:",
+     "answer": 1,
+     "explain": "هذه دائرة السلم: مفتاح طرف سلم في كل مكان، وكل واحد منهما يغيّر حالة المصباح.",
+     "options": [
+      "مفتاحين مفردين على التوازي",
+      "مفتاحَي طرف سلم",
+      "مفتاحاً مزدوجاً",
+      "ضاغطاً"
+     ],
+     "explain_en": "This is the staircase circuit: one change-over switch at each place, and either one toggles the lamp.",
+     "options_en": [
+      "Two single switches in parallel",
+      "Two change-over (two-way) switches",
+      "A double switch",
+      "A push button"
+     ]
+    },
+    {
+     "q": "في دائرة السلم التي تُشغَّل من ثلاثة أماكن، نضع بين مفتاحَي طرف السلم:",
+     "q_en": "In a staircase circuit controlled from three places, between the two change-over switches we put:",
+     "answer": 0,
+     "explain": "مفتاحا طرف سلم في الطرفين ومفتاح وسط سلم في المنتصف، كما في التمرين (2).",
+     "options": [
+      "مفتاح وسط سلم",
+      "مفتاحاً مفرداً",
+      "محوّلاً",
+      "خلية ضوئية"
+     ],
+     "explain_en": "Two change-over switches at the ends and an intermediate switch in the middle, as in exercise (2).",
+     "options_en": [
+      "An intermediate switch",
+      "A single switch",
+      "A transformer",
+      "A photocell"
+     ]
+    },
+    {
+     "q": "عند توصيل المصابيح على التوالي يكون:",
+     "q_en": "When lamps are connected in series:",
+     "answer": 1,
+     "explain": "على التوالي يمر التيار نفسه في كل المصابيح، ويتوزع الجهد عليها.",
+     "options": [
+      "الجهد ثابتاً والتيار غير ثابت",
+      "التيار ثابتاً والجهد غير ثابت",
+      "التيار والجهد ثابتين",
+      "التيار والجهد صفراً"
+     ],
+     "explain_en": "In series the same current flows through every lamp, and the voltage is shared among them.",
+     "options_en": [
+      "The voltage is constant and the current varies",
+      "The current is constant and the voltage varies",
+      "Both are constant",
+      "Both are zero"
+     ]
+    },
+    {
+     "q": "عند توصيل المصابيح على التوازي يكون:",
+     "q_en": "When lamps are connected in parallel:",
+     "answer": 0,
+     "explain": "على التوازي يأخذ كل مصباح جهد المصدر كاملاً، ويتوزع التيار على الفروع.",
+     "options": [
+      "الجهد ثابتاً والتيار غير ثابت",
+      "التيار ثابتاً والجهد غير ثابت",
+      "التيار والجهد ثابتين",
+      "التيار والجهد صفراً"
+     ],
+     "explain_en": "In parallel every lamp gets the full supply voltage, and the current divides among the branches.",
+     "options_en": [
+      "The voltage is constant and the current varies",
+      "The current is constant and the voltage varies",
+      "Both are constant",
+      "Both are zero"
+     ]
+    },
+    {
+     "q": "الخلية الضوئية (LCS) في دائرة الإنارة:",
+     "q_en": "In a lighting circuit, the photocell (LCS):",
+     "answer": 0,
+     "explain": "اسمها الإنكليزي Light control switch، أي مفتاح يتحكم بالإضاءة حسب ضوء النهار.",
+     "options": [
+      "تشغّل المصباح تلقائياً عند حلول الظلام",
+      "تخفض الجهد إلى 12 فولت",
+      "تحمي الدائرة من زيادة التيار",
+      "تشغّل الجرس"
+     ],
+     "explain_en": "Its English name is light control switch: it switches the light according to daylight.",
+     "options_en": [
+      "Switches the lamp on automatically when it gets dark",
+      "Lowers the voltage to 12 V",
+      "Protects the circuit from overcurrent",
+      "Rings the bell"
+     ]
+    },
+    {
+     "q": "وظيفة المحوّل 220V/12V في دائرة الجرس:",
+     "q_en": "The role of the 220 V/12 V transformer in the bell circuit is:",
+     "answer": 1,
+     "explain": "الجرس في التمرينين (5) و(6) يعمل على جهد منخفض 12 فولت، والمحوّل يخفضه من 220 فولت.",
+     "options": [
+      "رفع الجهد إلى 220 فولت",
+      "خفض الجهد إلى 12 فولت لتشغيل الجرس",
+      "تحويل التيار المتناوب إلى مستمر",
+      "قطع التيار عند الخطر"
+     ],
+     "explain_en": "In exercises (5) and (6) the bell runs on a low 12 V supply, stepped down from 220 V by the transformer.",
+     "options_en": [
+      "Raising the voltage to 220 V",
+      "Lowering the voltage to 12 V to run the bell",
+      "Converting AC to DC",
+      "Cutting the current in danger"
+     ]
+    },
+    {
+     "q": "حسب الجدول (1-1)، الموصل النحاسي الذي مساحته 4 ملم² يتحمل تياراً مقداره:",
+     "q_en": "From table (1-1), a 4 mm² copper conductor is rated for a current of:",
+     "answer": 2,
+     "explain": "من الجدول: 2 ملم² تتحمل 10 أمبير، و3 ملم² 15 أمبير، و4 ملم² 22 أمبير، و6 ملم² 28 أمبير.",
+     "options": [
+      "10 أمبير",
+      "15 أمبير",
+      "22 أمبير",
+      "28 أمبير"
+     ],
+     "explain_en": "From the table: 2 mm² carries 10 A, 3 mm² 15 A, 4 mm² 22 A and 6 mm² 28 A.",
+     "options_en": [
+      "10 A",
+      "15 A",
+      "22 A",
+      "28 A"
+     ]
+    },
+    {
+     "q": "مصباح الفلورسنت الذي قدرته 40 واط طوله تقريباً:",
+     "q_en": "A 40 W fluorescent tube is about:",
+     "answer": 2,
+     "explain": "من الجدول (1-3): 10 واط طوله 30 سم، و20 واط 60 سم، و40 واط 120 سم.",
+     "options": [
+      "30 سم (1 قدم)",
+      "60 سم (2 قدم)",
+      "120 سم (4 أقدام)",
+      "240 سم (8 أقدام)"
+     ],
+     "explain_en": "From table (1-3): 10 W is 30 cm long, 20 W is 60 cm and 40 W is 120 cm.",
+     "options_en": [
+      "30 cm (1 ft)",
+      "60 cm (2 ft)",
+      "120 cm (4 ft)",
+      "240 cm (8 ft)"
+     ]
+    },
+    {
+     "q": "قبل البدء بأي توصيل يجب أولاً:",
+     "q_en": "Before starting any wiring you must first:",
+     "answer": 0,
+     "explain": "من إرشادات السلامة: التأكد من فصل التيار من المصدر قبل البدء، وعدم توصيل المصدر إلا بعد التأكد من الجهد.",
+     "options": [
+      "التأكد من فصل التيار من المصدر في موقع العمل",
+      "تشغيل المصباح للتجربة",
+      "لف الأسلاك بشريط لاصق",
+      "رفع جهد المصدر"
+     ],
+     "explain_en": "From the safety rules: make sure the supply is off before starting, and reconnect it only after checking the voltage.",
+     "options_en": [
+      "Make sure the supply is disconnected at the work site",
+      "Switch the lamp on to test it",
+      "Wrap the wires with tape",
+      "Raise the supply voltage"
+     ]
+    }
+   ],
+   "created_at": "2026-12-17T19:44:53.821225+00:00",
+   "kind": "عملي"
   }
  ],
  "announcements": [
@@ -815,159 +2990,28 @@
    "body": "اذا واجهتك مشكلة تواصل معنا",
    "pinned": true,
    "created_at": "2026-12-09T19:49:54.067848+00:00"
+  },
+  {
+   "id": "c3d47c55-c5c5-4c32-8f38-7b3742d18184",
+   "title": "فيديو شرح الفصل الثاني: تحويلات الدوائر",
+   "body": "أُضيف فيديو شرح بصوت عربي للفصل الثاني من مادة مبادئ الهندسة الكهربائية. تجدونه أول ملف في صفحة الفصل، ومعه الفصل المترجم والاختبار.",
+   "pinned": false,
+   "created_at": "2026-12-15T14:25:21.053987+00:00"
+  },
+  {
+   "id": "68f3b15b-95f5-4b6b-8c80-c416e982edc9",
+   "title": "حبوبة علاوي",
+   "body": "جرب المختبر حبوبة",
+   "pinned": false,
+   "created_at": "2026-12-15T18:21:14.450963+00:00"
   }
  ],
  "groups": [
   {
    "id": "A1",
    "name": "كروب A1",
-   "keys": [
-    [
-     "56e770b30085a820e57b34fedf13d5ac",
-     "d61f3065a02e4ec374972709a39a6ddb"
-    ],
-    [
-     "fcbbaf2c8ae83326555932cec9595e1e",
-     "5eb02bc04a8142d61abea84c2d6e0c9d"
-    ],
-    [
-     "b73016ce3105757d14f238cbe5fac01b",
-     "04bb9effbba1f88f6c8e96a04ed4f506"
-    ],
-    [
-     "c6847c2cc67fc218f1e9b39cef43bf8b",
-     "ed003758c37c7b84d23e16b706360a73"
-    ],
-    [
-     "d876dacb077dbd2b0b860f2f49f39948",
-     "4d4acb01d83f49f6560afaf66ef24885"
-    ],
-    [
-     "e656eea6d5d5ad83b01d230270f535d9",
-     "879001f1d9058fc8cfed0a9d7a321d78"
-    ],
-    [
-     "b04b50f667fa348f2159a50bad111b1d",
-     "60b85f0a47802e85081de0dc34cbe1a9"
-    ],
-    [
-     "371a80fdc05688495392772ba3c0255e",
-     "540261350515b9ac7650c077b2506f63"
-    ],
-    [
-     "5ce13f0a684ab1f95d3b9b468277da8a",
-     "768c2b6389a896cdb4f98c8da5e71558"
-    ],
-    [
-     "1384c0822e1e0610404960b2680f3273",
-     "1384c0822e1e0610404960b2680f3273"
-    ],
-    [
-     "99ecd2cc8726c94ca25d1ca55df295bc",
-     "581afef0303717dc3be041d6649b508d"
-    ],
-    [
-     "a4915df9ac01e1f4156a47d630629165",
-     "b0a089633541cd7b72a86f1a6cae5a66"
-    ],
-    [
-     "f80e7d1950e1138099f3c6a2f70c0844",
-     "b59097de069019169146aa25c9c8552c"
-    ],
-    [
-     "c38b7502d34105e2e28d4825b1eb21ed",
-     "c38b7502d34105e2e28d4825b1eb21ed"
-    ],
-    [
-     "46945d6261db699c47a45c91c1f91b97",
-     "8c0c36524a6e8f755bbeb040dc565fff"
-    ],
-    [
-     "45e9c8ba07341a1911fcbdd9798803ef",
-     "4df551897a460a8a8fcb4b33b578096b"
-    ],
-    [
-     "375cae55b7eee6024e412a8ec66dff29",
-     "375cae55b7eee6024e412a8ec66dff29"
-    ],
-    [
-     "42eeaa4de3d9d5828baf969bc90216b0",
-     "899637ec7433134e175ed9cb437e7e9a"
-    ],
-    [
-     "3ff014076e8c2015722a1f50f48c6703",
-     "a6230ecf20363a9f0811f3ebfe9eb4e3"
-    ],
-    [
-     "75695cc6c368c6cb54e191e657d95a43",
-     "85d5e31db2db7b31748a375f5d1a3290"
-    ],
-    [
-     "ff01f58566d52121b2a27635383b96ad",
-     "7ab8321c3fdcd807822c1e70ee053138"
-    ],
-    [
-     "f0afa227b45921c7043cefe10ae310a2",
-     "dc063ae3d48273326d990b849bbe358d"
-    ],
-    [
-     "ab332a30213fb73578c1edc997723dd5",
-     "420db342f00d6b0273e93d236352620e"
-    ],
-    [
-     "4615741ec5e9afee105bb6281058f01c",
-     "4615741ec5e9afee105bb6281058f01c"
-    ],
-    [
-     "0a16c38fd88a68f6684ef914eddd4a6a",
-     "fb9dac5e63c38096f10dde1a85834593"
-    ],
-    [
-     "d881df5159a91519d3c96b98278155e0",
-     "c23b43d6ba4ae50e7512684bae412e1e"
-    ],
-    [
-     "562f659544e3e6645d5192e21dd57956",
-     "a71efa7f4edbd4314f06b02810b48b3d"
-    ],
-    [
-     "6fa8e56fb698dda1bba7d5e65becbf68",
-     "867547ed36957866a4b80415721f20ef"
-    ],
-    [
-     "26597bfe44d3ab381769696d70a112bc",
-     "d594e312af5638da63c986a503184fab"
-    ],
-    [
-     "16c8e00bfce5760cdc73cfb46809909e",
-     "0e21e8d98e0848b7343745959cadb24b"
-    ],
-    [
-     "5d0b5e5a044332dd8b1520ee86f16c28",
-     "916b34740f0be733e61b4922e12128d5"
-    ],
-    [
-     "58c9742317c23f56c2111dbbf2555b26",
-     "275df698056a6432051e5d0e9289b6ba"
-    ],
-    [
-     "d9a8be4af602c6f9052f10161a87b519",
-     "ff3143d73e1e1bf775ddd885325fc26a"
-    ],
-    [
-     "7abefea93470505cc69d7b38b8e73be4",
-     "e5cd3d2ed81559a0e45bbb190e91d6e9"
-    ],
-    [
-     "009800ef3982a30fb00a2bcd9c15158d",
-     "89cb272544e36c5a7028ad0ab5d5f899"
-    ],
-    [
-     "aa34aae37ac87df61134b5ad27e496e1",
-     "c158553132df1ef1e40d9d6fc8919527"
-    ]
-   ],
-   "names_enc": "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",
+   "keys": [],
+   "names_enc": "7xpNYE6b8yYp/z3SQO6cnIAoyFniEpBeyZiTWvSa",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 1,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -975,153 +3019,8 @@
   {
    "id": "A2",
    "name": "كروب A2",
-   "keys": [
-    [
-     "83d1f156add3569aa9f69ef94bc21c0b",
-     "5631a2ea1059eb9a2e616a67402bba56"
-    ],
-    [
-     "75a2dd616fafd1d404dc27014fbc330a",
-     "e0e5d5245af6906610d8cf7042e02a92"
-    ],
-    [
-     "ed6a0184cf3968f72096fc2317108a63",
-     "248878c56c09fdc644cb2873ff5bd38f"
-    ],
-    [
-     "30ee79b4a7c869d54d4f40cda96365e7",
-     "39dc353ce0d32071bc97f6a1a82cdcae"
-    ],
-    [
-     "edc57fe67f1aebad97b35bf1df218ad9",
-     "96654047de6aa231ea1072338c3f46c3"
-    ],
-    [
-     "06e747544525d5a51410603d83175d52",
-     "ebf7c60587d07e3c8bf81b2d38dc2e9f"
-    ],
-    [
-     "1aaec517febe7f00a4bfa30f6555242a",
-     "4c0aad9ff88b347b8e619d924ecaff9b"
-    ],
-    [
-     "85d2d1551b44cff0b60e81806b571628",
-     "9ffcd189cff2072f1fef8ddade753439"
-    ],
-    [
-     "32906a50433c9db06e42e471e49e0e2e",
-     "da788ab7224856031862762494b1583b"
-    ],
-    [
-     "768fe5693d77b14e74f88529dcf3f806",
-     "af5f2d9ed40de3f38bb0f1e73caddbaa"
-    ],
-    [
-     "1816cc583868d8a555865d488e52d2cf",
-     "893a1a635f49258fbb1833865a333fab"
-    ],
-    [
-     "72e4272894d2a8a2a6c945f6b6466748",
-     "f90b254e776852fef97d5d073f081045"
-    ],
-    [
-     "6b2611aeb45b0d312a1f889f3620c94a",
-     "06d9af670363ac9e732b24c5eef059fb"
-    ],
-    [
-     "0b78d0dcdde23f769377fc8027293311",
-     "5f4390d4c94a827499027271bc018f77"
-    ],
-    [
-     "d99f9ad66c2d304d1f7e696ff04e5052",
-     "dff167eec7626ee9640ef274fe456752"
-    ],
-    [
-     "8059d5af2ca88c9b226fac0b11df92aa",
-     "e82fc7bce688b322d5b8c6e4682ab090"
-    ],
-    [
-     "cdac7b170504b5e7fb476f2979f66a46",
-     "b03db4ee17a3b2128bd8acf4e19cf4dc"
-    ],
-    [
-     "ecbd419e33ae94f542bbd666d7665729",
-     "e0297e221dd2452e28debc8e3476df93"
-    ],
-    [
-     "84e1baec98debf027b6282588810fadf",
-     "65435b61a4b6a899565fe2a6df03e741"
-    ],
-    [
-     "fc01b506b77b68cd59279172403158c8",
-     "4581388c79dd5e034ea9701286400ef4"
-    ],
-    [
-     "9f914b2f3825e04d52fe5836af88f340",
-     "abb7f81ef413913718b6d790539ba688"
-    ],
-    [
-     "af6348d8533cc55ba8fda25a1b6bd8dd",
-     "af6348d8533cc55ba8fda25a1b6bd8dd"
-    ],
-    [
-     "593366760da4afb0442b627171a82494",
-     "cd1f1ecf1c0f2918998503cdee319278"
-    ],
-    [
-     "a6081ab12501af90292ae3a6f225937f",
-     "dcd2fba402e6f552fa55649b75f52bfa"
-    ],
-    [
-     "b6efe06a2e34d79b1cb20a3475a81326",
-     "cbdb9569dd123da53c892d76cfe380c2"
-    ],
-    [
-     "f7e8d4a72c7fd9440c023c88a383414e",
-     "ffd3ab045715cf611d39b517c7193de9"
-    ],
-    [
-     "2cd5eebc51bc9c5c81ab2439b977efe1",
-     "803ebc8ea2b2f8bd63678c8b272144bb"
-    ],
-    [
-     "e1268cec7ffcb33398a53ab6b6545685",
-     "4827f65629038e1c7d7dcf47468a9822"
-    ],
-    [
-     "d78fabfa9d50999080bc9034677849da",
-     "878969e553e16659164c66b884fb816d"
-    ],
-    [
-     "e1818c2e660d27a58d9cc3e923390e37",
-     "32ced4c9f991e65f69dae45b9a0ef69a"
-    ],
-    [
-     "396da9909f9c66c7281f50f9567a543e",
-     "1ec60b061c347ce9ce69d518b8a8e9b3"
-    ],
-    [
-     "effaa23a9bd54bd8275c6bed409d818f",
-     "804117460df40e16a80faa5eade21247"
-    ],
-    [
-     "ea68ceddfe1167f114eba59e385ec13c",
-     "a9ce0fbf55e4fca71814e5263c737b0c"
-    ],
-    [
-     "0a20991dfd09ae0da0f797957164511d",
-     "3a414da3ea8f8a46b2b9dc740dc390e7"
-    ],
-    [
-     "d63c4c8b3fb68ba86f8cd15afd45ed00",
-     "f66e84403eea58fb595cde0feda9467d"
-    ],
-    [
-     "0ff2d54fc2aa146db3c03e2980f8d960",
-     "f7646650dea38f59dc2c11022b28dc1c"
-    ]
-   ],
-   "names_enc": "OwhBCI1AcrK/Tr1GooQF8IUEFZVWO2yhFg1qHTPri4S5WjRLQ8a5bNqda6SaPIXOCqI3xhLuKesb1nxCbf5JHKlQYcIW+Ew3AbxHKfmgH6opIdkVfeWieMeSqb7/NTkHK5NudHW0CEi8XdBJM9Tg6+AlLgrp1GHWFf7nr/3XsyHbjmaSSVhRr/9jphvhi/KSN7WcFZYwb+DatvC5u/L54keQPs4JfI5dtEyBpw7Ma4g1vvyini+l0d+tt3G906YkRxE7Vh3Lm/2b/kdKNnH349KBWbGwMHBQa5jJxAojBrFqMTBbEO2TGL+qmi/HIY/f6gCgzpuZWOrfdVl1E5AO+DXeaCstFdgfGibHEKXcgPG8eVi7FeaXPyZi7fbpA+puwKt1QGKcaFLk6q8ERl2WOJ39bTPcG8wIjficDuAyhTUv0lDaR1rZgmVyazyMirPRl5mThGA5GV4tAlL+6nt9YFMC7YnzZEYgs1OQ8BPFnjUUAbJixL8FRUl9HA80KdO768YDBFdwm7wpWrbntCzW3MKNJssoA2BObjTx7ha0vZ+FBLvfjWmaXOR2QjLTsFJ6W5ntEdCDbs3jR+9gJfO9YZnWSAedzztggvgt71guc50LN19JVw/yLxhyXpBcp883/Bwjqx+oRgv1jMDPcjf4xtuQUopkefXViF+ggcGPxGQLLYnp3u2ELhpkozeJqI+E/g+74V23JSZU6s6Sb1yPZ9GihfkIquPPqTyGKa9OIO1X8lKfxmI9s/Y6w3xFvIvEgg1cpXTEFKdDYcaO3GSxaLv26MbRd7PQKd28dm+roV/HD3G3DNIlOnOuz5OtxMbQVHjtRZqqdffH4uXuBMomFpwsmTdlVPmjXobIEqsPql9ZyCgfWpNYms/0ElQMwGAKJHd43nWASw62CdcyfH5eoU2S/YaqoN1Fb6cu/HsyY/Y1iEKo4jJoA3Sl9icTU60fP444pikaebs/qpj5Xi1NzJZMpfoFO5llaGfDaq1HkZ/w+kocEjucP5k2LWUXlLLRCl0f9w0RgGgjEC9od6E+G+Peq2+VDsHEIMnO2abemUv9xADYxr6n1v9rWLIIr6JjgdkbClCcEjUsXtmQqOQp/YzCc97ar8OAp/HjnbA0dm+DFfbbjMfGEjKVkUoq76mEpi1X6C4vvso4GuP7L3vRvM9VBM1iaIsC18ih/ZAXcdEu3XfsZt2Od+Hpho5jzMY1VL31n63xbldiHU4nnPceKYefjFhiYn8t7h1tFfdgjrLd4SSmVdrH6/t57JhsomWEpiQO+opBQGRhyavwqZGQ+8idFffvgtUMNuplKSHMFvbruWk1kCh0LpztJTMIEMix9lQKgqebm/VwAYf+2Vsqs2D8DZ1VvJuT6EONcPDBeUrwDnD03A+rZcBQkUEItxpCFJrinIGOQ77SELYjhYwgBncivk651nQ5ldMaYzvXxs9W5jGvhC3OgTNhmDbsto3lDYAY1gbcvpdPPpU9i2LTo50QCdbWjmTxz2KhwAd8WA5QRcN/c7RIeUWHnYKurzcSzPl3cuySw/BFOIyz28XE4ns5dTKtsr8u/ORXThYZfWUw3QwyYU3XUVn9sGMCtIhWYTEqser7QmGt6WY5pYaYhIbHCpVAqqMG8frIyK2C6vEYyWySWMH3g5n4DT/qtq7dnnRyYRTu/JUyzJq1Sgy7TkM20SQONrZ/X4/d3rD9lbE5P4AiaeGOHDJg6DO8FnoEkzN7sb2mwhI96lU1VxElHKGTqPjpF8Tap0/5vCU4ejg/lHX7sKfVyAn2jl3JFak99O6ZbmCZzt2d5bo3H7EOin4L8CmproKQi0rbtlldAijaNzVtfOS9eZXD/fP9552i1Wc2XAQOpeB4Q/NqAJBIMbTrPpwo0qmCIrk/5iT61CxJsCCzZlHf62o9laZfiRYLdihv05pkiploxtS23CEX/hPyPFso734LCejAX3dwg21Z6jzkjzGNuLE9h6DugD0Yz4PgIrLwF8u4pIG3tpVBLx2tFyzjQphsAVaUEyANu0+AVu0OmhiFHTPxjpJT4QLiQ07ZbEAOrY314TuGnnBsfIhyDHtCbjbiTfBrNyCVfy39e2yu+Z8oWG4ykI5kpyLl3rUho63xePfR4N0GjJ3OAApmXv+84Ma3XveEbr8kf2xhVFliAZxOwej+7CE1+KHP14lno0ZzxzYPkDMNINxFbzFvsDy7Rz4/WAY3suBWpUHc5fL0Np/Qe0tO9H+6+h+VH7ZWTjtUzp7GY07xSdxIryd2HHnDNu9XnNH/mJHhfNM/l9fmfLdcFvPJmEhCBdRp3iMcXL0s24Axb3GMB8qPoarfXOZwV2LPPezv8Yye3Fj0F51YTsxllHAEtDWdlhqXeT5heQ5BsH02iao2gaFuHG90KRb+6EclDx2D6hIyrGsB+H/YVe+tSTbc4Nqo7dswlPHf1UYaWoHhC+VrwPlKJ3LqlIU+xIaDltOCoS2zLFhD4OMIld07vE/vbOVLi5v1XvtVMv6kGLBRHvEJPzchpRk=",
+   "keys": [],
+   "names_enc": "VCok61zNl+yoq61PhtUnAPvU4D+89MjhY2ZIcUmy",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 2,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -1129,153 +3028,8 @@
   {
    "id": "A3",
    "name": "كروب A3",
-   "keys": [
-    [
-     "e3e55f08a7a7dfbc41d824243c3d7f87",
-     "50dbd9e8e8f6d661590f842dc5cea007"
-    ],
-    [
-     "88c2d4ba0271eb6139b2c279cc048a5e",
-     "3b8b87a0e4396e1c8730ca78262783ea"
-    ],
-    [
-     "7f9d4b7f8ed79eb646ca1e49a33f70af",
-     "c585b417318b7d3fcc0d161a2e5a9182"
-    ],
-    [
-     "383ef1e0dfe08c2f96a31be9e565dca0",
-     "c2154b7f54bfa3dd19b04c6a7abf6c9f"
-    ],
-    [
-     "1fac26dfa443e0e69300e6a7ff2e1676",
-     "8ec37d9691cab70cdc802fc450f1859a"
-    ],
-    [
-     "b2ee47bad5519c2ccaac6e48121b9007",
-     "31c286c0d35cb7ecd2b58854fc9eb20d"
-    ],
-    [
-     "7f7da1348021c963171002ed8e09963c",
-     "46ce90acfa5a0efc0b95d23dc45afbd2"
-    ],
-    [
-     "966fe98b58de42646f4d6058d7dd258b",
-     "63fbd95e21386824c5996d7851dea78d"
-    ],
-    [
-     "103c476c991fc51c80ad63b09af1b8c2",
-     "103c476c991fc51c80ad63b09af1b8c2"
-    ],
-    [
-     "80c7160070819912f1c6d763a410308c",
-     "b4e7ba57d24fc259236c40c0f64ff732"
-    ],
-    [
-     "f4511c4ce1024cafe9a60e97927ef67c",
-     "3f25fefcd878d38299186ea958c16602"
-    ],
-    [
-     "b30b363afc8fcc41d001f5ba6ed2a49d",
-     "790f8326447dce16c7e7ba1dabb3aea7"
-    ],
-    [
-     "eae9983a8f060ff8242f985e070fe8e1",
-     "983464f8b34876850a288a9fd3db676a"
-    ],
-    [
-     "102f0aa0d330028b45e436d8a2d15d1c",
-     "093bf640557a72dbad87274804c10fc1"
-    ],
-    [
-     "5ea2aedb68c50709870f3834b4521145",
-     "d44e977320e2f4e1f4c66d6f4c56d66c"
-    ],
-    [
-     "95fb2f391ec48b48a8cc7fed19e1d3b0",
-     "1d9119d089631cf0a6d9b17008cfc422"
-    ],
-    [
-     "f5e94e8262848202361a8beffb256181",
-     "64242087fdf60249bf229840b02f0ace"
-    ],
-    [
-     "ba286c9b559a30ebd56967c8f2db316f",
-     "4e0562c15d9af15556008562fcd912a4"
-    ],
-    [
-     "660b04060c9fdbfbf7a6667e98865e84",
-     "fac8e80512c684f14b6a5889e40bc720"
-    ],
-    [
-     "79631a285458933d0cefb87c8266af9c",
-     "940802dd0b2b58f19ee096b7d3dc2bd8"
-    ],
-    [
-     "fa85f79bdd93c8c5e673e77065ded163",
-     "560cae22a94292361e1da898b87ea0ee"
-    ],
-    [
-     "71e797d42b8b09a254e3becc69c473de",
-     "e31119d8dceccdcbb8da0d21a1f3e213"
-    ],
-    [
-     "e48bb3c1c1539d1b752a1605d718f6ea",
-     "111cd23efdbb7c52fa842abcd2a530ae"
-    ],
-    [
-     "a27f57b2e7541f55018bb61d7b82fb8e",
-     "07ae2051d1dffd13a0f91fc5696a434f"
-    ],
-    [
-     "aaa8c5d77dabe67e181c4effaec78478",
-     "ffbde684181f40021ce98a29d61b0efa"
-    ],
-    [
-     "184b37cd2b757ceab5e0c2b0e23f02f1",
-     "c88e3284f3f8fe3c2919bd645cde4cfe"
-    ],
-    [
-     "c374738996666ef548723639dfca7dc5",
-     "aafee2b806b7b134f0ce6e0a311d00e1"
-    ],
-    [
-     "f2a3baaaca8dbc6e36bcc87d34b168d7",
-     "cdfee89cb7f72f7a83c5e26ddf61b4af"
-    ],
-    [
-     "e1a099fe373884b3c3e2ec72466ac6e0",
-     "742814cfa1a0fad1904086f3b2f211c7"
-    ],
-    [
-     "eab55894e463b51519a1f99480da4592",
-     "ac262b416efbbabd317585dab4685cc1"
-    ],
-    [
-     "3a68155bdf46f3730124f38801f3922e",
-     "ee8b8411e1c483b724faa935c366aabb"
-    ],
-    [
-     "6a496dff0d997ae9c548f368ab399ab0",
-     "086aec669318a4af66c8803de57a7392"
-    ],
-    [
-     "7f3374c8b9edfacf75a5710d9628be6b",
-     "e741c256d78de1b41ba39628ac4972dc"
-    ],
-    [
-     "fd1b62f2ff96fcdd9b35a995f7f45153",
-     "89b80cc1c1ea48d82b4c7c88b2fb0480"
-    ],
-    [
-     "2adf83604ef2fbf478894f9deefc36b2",
-     "59c6cc3ca7ba57b0781e426f16b78b9b"
-    ],
-    [
-     "f0fb98521b28a8a259a85ee903c9082c",
-     "056f285a46025e9dac11aeda52d7e918"
-    ]
-   ],
-   "names_enc": "W0HeoG4pD9xSrRqJJdbPppqWKw85ONXKvjKU6wUo7JucqfgdxAVc+WZdjWsVQLUpDsiHT7NQgzHRsAunVwaP79qC6NpRiXyLBIyCkQsRZycgRLiiEsgI1M0z/ME3kyrTHXJOBV/NKoQehwiQf5PiOSEr9FM8evfCtL8ko38p+lQewuFRDNIxHF1/xdkkYs6TU9VV++Er3YxtJvgyH/YxyeVAs1BMjmDlUCxbU6cXt/dGqUChmT/8FQaSJw+Okz4DofUXkv9IxPP57THpHjBQ60E6pOKmTZUirPUV60Abu6V10jDg7i2XKC1k2x0E2nN97E4nPl2fuiZJDscrh2nuAMmMzjwCj+VaPA/68YZHZ3MUONd+hRu1OjJdWLTLSwitXrI+7KQFnNQjVL95pPrfxmcBxnR8/X41nDq+Cjt7whN3RG9Tj6mv4WhaNJU+jXEqwfMs1FD/o3HeHKk1sExYqixoeIZuqCO77oh1ORd617ofP82dWzMTw/AKQlzGEuKKyeshb0Z1vpxCt9PpMN4+T2Iiz5nliEcX334e2xukflr8f9mShagxhB2Ldbu1rmEODCKGDxzPwbmkQeAGRuhNatd7/rorkJKTXMgTRtCm5EmdkkjYjMP2+6x9bd488WNoZdfmWtQlIwfTUJp+4owvs89O4ZA2XixKMJBFWkkiwd8+PFryNrcrnG5vW8T5252Q5tvS3pnXnCJjf+4jiemg/hQ/nXgO8PH9lALR+YGBZkgaH+BFxaj9V2Y6BR5gLBr2h0n19ioav+wavPwQIJBeRFXa5GSa5iGxWHtGo+c0BCTgSsqquQQEuGuC+ljtN2EbERwb6a5Qu3zIW7qTBOa5IjirAQ/xBsNsWlOsRsQL3stf7zW5yvJAzyBcGphAb+CGOqvTcHLY21t4DwhYJjSPXiyFNFwj6lc/4QeKFoiZvAfyDvBcDaffI2zHYnBTRHXGkV9cuEPz1vMBX2Z/hFzE0hm5cqNmFUArrdFbbhJimw0xaNmR00MXqpvV3COYPM1H5JlWN6GobxQdNuoN98biki/wJcJT4++jHu69koHIktwq2kVis6TPndEkDtnTqB9hsjd+UEAjDDfTtFkFbHzdqjvFH56ISEwYBL4agWth3rHlZMQkWh0hfAYF+ro4xcngGyIz1bd8qGCB9IHAG6EVc82Ev7SkV6ClLgy3eyxsLnQf/JS9tu9FtydK476LjrOr3MSQP3XQnPlh6xtTCsomVCoK3ZCVL5hthKPkfWSeBW1CisDnGJEEsUO5SeJgUiccOAeQh02GzTT/ISd4tYW0X1S2Duqx50SyW5EGYJ8vaJTYd+7+LTaqiW4zjqOpu1Y4RJjC1SFRPwliAjarf4QOmeK7Y9Szy2cB6wGzSXrMNs4pcoRlj5NwlJSCt3AgqVjn5h/PDrzb4tlpVA0ijLvIRUVPk2oY6E3U8Uk3e96jYeylVgyGgMpJq0YkgeDiEQzrDXerDmZ7bT37V19tHEvbfgmcDkhatyV+P4Qs2Ya5DGUmoiwvi5H5lVF8gHS2/eWvEk9MmxV84oLSx8m+Vuw1urBKZX9Xs8DMcKn+lEy+dfem45+m0VlKCmQsY9BXaiDqJc5lMvTkCCbplAE8iwjzsYMiKpyeXtASD295uyTHbas6QPDCeIPHm1V6XET+CJShj/miwqBm08elEZ7TtpGZGsDbrQRpjGcevSd/QdX4X02rZRRJSGKYSCMzOFMO0uGNoA9UEv6B7I1pKoYmD/lHMYtNcfrJEmSovB38ZxUuJUJ2E/CYo6uIUEBC0mXsrwif/Auix4uEbrwJBc/IO8mQTMVxblEcb58xhQYQKwFZ5RN1uhFLnR1NlCXBWID9J9LF8+fGuE8TRph1EMJVqoSyN+g/8RXspjkFl1e3nT1j9BKsGVCJIkdjasqf13sfkxRZkRnC3zqHjN3OewS6EwxqVabNhNvObhDubnur+nvEyHKbT8PKisY8gpzjXPGDKDkNPPYRzlf3DdzTOPEzCJBhB5psPFj3b3u93ILs2/Ndteds6qF3moQWpBwR/eTIP/1HVYO5L8StpcOEPdnwq8EMmnjloduvPSCXSlGsDyBas4qH1Ixfln/4GXp8Ubh2u9Z8ybfzONu5SLIDgrvhwJKI+rkXBos6LqYu2Jv7D25mlq+VdXH+UhssSiuRfE31emgWhftqKSLTP609VHfgM1BNvD/51Wy8ToIm1p5oiMtjeTh3ilh8vEJeKeVsvQp5tKfKopYaWubv5S42LvIuWGGwGKLHnZQdTBHjqAPI/pOnXdjJieK9+JDWrJW/okadK/SCTv4feWPG86fM5lbwBlJzalil3Lz8uIvoJhc6//pzld4aRN2TLhOlAG3PZS03rVICtVaIBJrPMslKiKTbtv6r5Bt0go6FZ3Ryl6FJc6Ckw5w1P6+yM4JIuyaZaYS2hU+gYZAaWMRESBWzhy2RkTXnzjAqal2BAktTwQUru5ahxek3/XKelCNqKNZDXl6Pyg0B0j/sKEg5TKdsU7AoYPvURvMWQ9Z9yWkyL6Y69F9jKoiW",
+   "keys": [],
+   "names_enc": "+aErYg6dbH+wx7o5mZIAt3a6vfcr5603gU0eyyPw",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 3,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -1285,151 +3039,15 @@
    "name": "كروب A4",
    "keys": [
     [
-     "fcc4520ca03d9c85a5d4a74c97307057",
-     "ad547f4ff4309884ffc5729a9a9a977d"
-    ],
-    [
-     "12253a16466f91fb49a4edde22f7d806",
-     "7e52b9798392c900da9b0f5c5c17aa8f"
-    ],
-    [
-     "0e05b31de13be8bdbc9824482c98c41d",
-     "4860fdb177250320376e0695bff02100"
-    ],
-    [
-     "7b48989868683398350b027d7cd13ded",
-     "49067c36bb2ef195034f651f606a941a"
-    ],
-    [
-     "267cfb3846fd6adbaaec185ba57da08f",
-     "a942d692565a8e09e7e1568999ab75b3"
-    ],
-    [
-     "df8ac5be43cedbb019c1a62d19c896d0",
-     "45727e2ed32252e2ef787b3022636a61"
-    ],
-    [
-     "fabac3832e95b7876e56201538c69b48",
-     "83bcd8c931eba1261e8b0eedd55222c2"
-    ],
-    [
-     "08b495fa1b1a2cc98e7e6ea29d294b47",
-     "55afbdd5dbb8b67f8d9c5d765a4ec584"
-    ],
-    [
-     "6a773b78f5682b9672d6bee3e957b7a7",
-     "89ddf3b03a6b80a4a4e7e85549381fc5"
-    ],
-    [
-     "e5829b05ee04bfdf79e8f7b693aaf692",
-     "f5970cc044052ca63d09b6f29aae5cc4"
-    ],
-    [
-     "8b9951b36dc856d7493b7ad97ad786a3",
-     "dd12db8b881d04ebd110e16c51b66787"
-    ],
-    [
-     "404666fd473314ad172c4a2fb73b3973",
-     "b10a68bcbed7f2cc21cc15ca5f980c90"
-    ],
-    [
-     "33446cabb9ec17e2f03e6999e00d7bd5",
-     "96123f6f084f2c01990293b1e0a5a45a"
-    ],
-    [
-     "a23b508ef5480940aee9b8cdbcbf214e",
-     "715113ebb76e78fa6e6597a8446b9ea6"
-    ],
-    [
-     "0ce4eceaf522ee87409e99f509cb1b21",
-     "f86b8ba023db16d665e049db2cb23e2d"
-    ],
-    [
-     "cfa8bdeed802325e71ed70d9c95ff2b1",
-     "3ad6a308e625ac6f33c4004832b834dc"
-    ],
-    [
-     "70d3f2ab30bf470133d068e0d9ee36e8",
-     "402d7cd902f172cb7f12b1ca2601f489"
-    ],
-    [
-     "d3c324767a7030be0d05931ba4502a21",
-     "3edeea4f769a984b31e194084e892f7a"
-    ],
-    [
-     "4f76055074b881b9fe59977ad47f467c",
-     "ce9de3b8e5dd71598ce03c880280d740"
-    ],
-    [
-     "62e562a642be43e161a81b4375d54608",
-     "2704589fda63c0c7818852ec788a3474"
-    ],
-    [
      "adec6635b99588142407644d9ef712e2",
      "e7ab19791ded61729affcbcd78e0db0e"
     ],
     [
-     "4ae9e8f806ced2cd432860d318bc652f",
-     "3500402adcf33cb3e0857ce73d3bc1f2"
-    ],
-    [
-     "f1a9000d316875f88fa83423e9795da0",
-     "53e4e6974ed9f7e37290e19b73891a4e"
-    ],
-    [
-     "195ebc3a0ba71f7709d3ac0edd78e263",
-     "7738e51ea9f86b2bf26962ede00670f2"
-    ],
-    [
-     "6392d021db037741146b59ec8247c3b0",
-     "17e3e4b5c7ab571bbdea3930b127085f"
-    ],
-    [
-     "c55455e9284d887a4da5191ed6377022",
-     "0dce1fc9909106820ccccfcd1954f13b"
-    ],
-    [
-     "ba9b53cbf9b439302f2dbee0a97882b7",
-     "645c34471063eeadd9649bff62a3c29d"
-    ],
-    [
-     "058555fc13cfb58d775114dbff7d5205",
-     "7c72b94399b3535e1fd25fdbce9afd64"
-    ],
-    [
-     "12d7416ba45ed2e431b2984520b71e92",
-     "a9bc98495c9e064e107e40fd9363570b"
-    ],
-    [
-     "55b9270e3e62c355d59eff5088a8601a",
-     "8d702cff83fa446518e03f6c3671a7d4"
-    ],
-    [
-     "f833a208ddc9272fe49516195b0d5a1c",
-     "c9ba0dffa6fd093c430b88d2a2801285"
-    ],
-    [
-     "9bac872f374d01b2039aee7f4583a3ee",
-     "ac4f9fcbc756f5fc0349306ebae80648"
-    ],
-    [
-     "39e4a7b8c8572de7ffffc4f04d3ad67a",
-     "39e4a7b8c8572de7ffffc4f04d3ad67a"
-    ],
-    [
-     "893653f36e933e30202cbcbd2077ba9e",
-     "450b39d78620bd3685795c730493c31d"
-    ],
-    [
-     "d36c0ee44ba02ea65435adca0f888122",
-     "db08d98225ee7b77b3affad49b855424"
-    ],
-    [
-     "41522177484b4a08c026f21815c8fc77",
-     "41522177484b4a08c026f21815c8fc77"
+     "d1048ba4421ae652d54a4bb74ec00296",
+     "92ad9b633f604406059dffedf0f38e7d"
     ]
    ],
-   "names_enc": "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",
+   "names_enc": "yDGOT4eZrmbTOy84xxm1+Y79CTDgF6ilVUBb+AFLVGy6wU38lUakv7GEy0ufJ4QxoN/NCYUW6K33zfyoT2a0tMclCvID1MiyzVMyg2NOIlB0/pPtS3HZrKZDzTPxh9clKm8bIqn7Msa9euWejX4Xk+lK0LJ6ynZqx4QcbbcUpQ==",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 4,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -1490,6 +3108,17 @@
    "photo_url": null,
    "sort": 3,
    "created_at": "2026-12-09T18:57:00.838605+00:00"
+  },
+  {
+   "id": "ab0dd593-ad94-4eac-bea4-5b237e597cf2",
+   "name": "قاعة D301",
+   "building": "بناية D",
+   "floor": "الطابق الثالث",
+   "location": null,
+   "map_url": null,
+   "photo_url": null,
+   "sort": 6,
+   "created_at": "2026-12-14T13:51:16.050457+00:00"
   }
  ],
  "timetable": [
@@ -1695,7 +3324,7 @@
    "start_time": "18:30:00",
    "end_time": "19:30:00",
    "subject_id": "drawing",
-   "hall_id": "d502",
+   "hall_id": "ab0dd593-ad94-4eac-bea4-5b237e597cf2",
    "group_id": null,
    "kind": "نظري",
    "teacher": "م.د عهد سليمان",
@@ -1816,7 +3445,7 @@
   {
    "key": "push_state",
    "value": {
-    "since": "2026-12-10T14:51:07.84154+00:00"
+    "since": "2026-12-17T19:44:53.821225+00:00"
    },
    "created_at": "2026-12-09T20:15:26.37461+00:00"
   }
