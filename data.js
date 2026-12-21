@@ -360,6 +360,13 @@
             localStorage.removeItem(CACHE_KEY);
         },
         async saveAdmins(list) { const c = await client(); check(await c.from('settings').upsert({ key: 'admins', value: list })); },
+        // مفاتيح المحادثة (بصماتها بس، supabase/chat.sql): تستبدل بصمات كروب واحد، أو الكل إذا ماكو كروب
+        async chatKeys(rows, gid) {
+            const c = await client();
+            if (!check(await c.auth.getSession()).session) throw new Error('سجّل دخول بلوحة المشرف أولًا');
+            check(gid ? await c.from('chat_keys').delete().eq('g', gid) : await c.from('chat_keys').delete().neq('h', ''));
+            for (let i = 0; i < rows.length; i += 200) check(await c.from('chat_keys').upsert(rows.slice(i, i + 200)));
+        },
         async dropLogins(hs) {
             const c = await client();
             for (let i = 0; i < hs.length; i += 100) check(await c.from('logins').delete().in('h', hs.slice(i, i + 100)));

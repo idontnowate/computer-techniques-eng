@@ -39,20 +39,28 @@
         return [...r].map(x => CODE_ABC[x % CODE_ABC.length]).join('');
     }
 
-    async function hash(text) {
+    async function hash(text, salt) {
         const enc = new TextEncoder();
         const key = await crypto.subtle.importKey('raw', enc.encode(text), 'PBKDF2', false, ['deriveBits']);
-        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(SALT), iterations: ITER, hash: 'SHA-256' }, key, 128);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt || SALT), iterations: ITER, hash: 'SHA-256' }, key, 128);
         return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
     // بصمتا الطالب: [الاسم الكامل + الرمز، الثلاثي + الرمز] — الثلاثي null إذا الاسم أقل من 3 أجزاء
-    async function keys(name, code) {
+    async function keys(name, code, salt) {
         const t = tokens(name), c = normCode(code);
         if (!t.length || !c) return [null, null];
-        const full = await hash(t.join('') + '#' + c);
-        const three = t.length > 3 ? await hash(t.slice(0, 3).join('') + '#' + c) : t.length === 3 ? full : null;
+        const full = await hash(t.join('') + '#' + c, salt);
+        const three = t.length > 3 ? await hash(t.slice(0, 3).join('') + '#' + c, salt) : t.length === 3 ? full : null;
         return [full, three];
+    }
+    // مفتاح المحادثة: نفس الطريقة بملح ثاني، فما ينعرف من البصمة العامة. يبقى على جهاز الطالب،
+    // والقاعدة تحفظ بس SHA-256 إله (supabase/chat.sql). المشرف يحسبه للكل من القائمة المشفرة.
+    const CHAT_SALT = 'cte-chat-2026';
+    const chatKeys = (name, code) => keys(name, code, CHAT_SALT);
+    async function sha256(text) {
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
     // هل البصمة المحفوظة عند الطالب بعدها موجودة؟ يرجع الكروب اللي بيه (أو null إذا انحذف أو تغيّر رمزه)
@@ -102,5 +110,5 @@
         return key;
     }
 
-    window.NameKey = { owner, tokens, normCode, genCode, keys, find, match, unlock, decryptNames, encryptNames };
+    window.NameKey = { owner, tokens, normCode, genCode, keys, chatKeys, sha256, find, match, unlock, decryptNames, encryptNames };
 })();
