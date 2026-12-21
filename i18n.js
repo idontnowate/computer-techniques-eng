@@ -137,7 +137,16 @@
         'اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.': 'Type a subject, lecture or topic (like “gates” or “Octal”), a hall name, or a word from an announcement or your notes.',
         'عدّاد الإعلانات الجديدة': 'New announcements counter', 'رقم صغير على قسم التنبيهات لما ينزل إعلان جديد': 'A small number on Notifications when a new announcement arrives',
         'أضف الجدول لتقويم موبايلك': 'Add the timetable to your phone calendar', 'ما بيه محاضرات بهذا الكروب': 'This group has no classes',
-        'افتح الملف وأضف المحاضرات لتقويم موبايلك: تتكرر كل أسبوع': 'Open the file and add the classes to your calendar: they repeat every week',
+        'الجدول بتقويم موبايلك': 'Timetable in your phone calendar', 'ملف واحد بكل المحاضرات': 'One file with all classes', 'نزّل ملف التقويم': 'Download the calendar file', 'تقويم Google': 'Google Calendar',
+        'تتكرر المحاضرات كل أسبوع لحد نهاية حزيران، وإذا تغيّر الجدول لازم تعدلها بنفسك.': 'Classes repeat every week until the end of June. If the timetable changes, you need to update them yourself.',
+        'للآيفون وتقويم الحاسبة: افتح الملف واختر إضافة الكل. بيه تذكير قبل كل محاضرة بربع ساعة.': 'For iPhone and computer calendars: open the file and choose Add All. It includes a reminder 15 minutes before each class.',
+        'للأندرويد: اضغط على كل محاضرة، وتأكد إن التكرار أسبوعي، واحفظها.': 'For Android: tap each class, check that it repeats weekly, and save it.', 'نزل الملف: افتحه وأضف المحاضرات لتقويمك': 'File downloaded: open it and add the classes to your calendar',
+        // الاختبار الشامل (v73)
+        'اختبار شامل': 'Full-subject exam', 'الاختبارات الشاملة': 'Full-subject exams', 'عدد الأسئلة': 'Number of questions', 'اختبار جديد': 'New exam', 'اختر محاضرة وحدة على الأقل': 'Choose at least one lecture',
+        'أسئلة عشوائية من محاضرات المادة حتى تراجع قبل الامتحان. كل مرة تطلع أسئلة مختلفة.': "Random questions from this subject's lectures, to revise before the exam. You get different questions every time.",
+        'لا يوجد اختبار شامل لهذه المادة بعد': 'This subject has no full exam yet', 'راجع شرح المحاضرات ثم أعد المحاولة': 'Revise the lectures, then try again', 'راجع هاي المحاضرات': 'Revise these lectures',
+        'من المحاضرة': 'From lecture', 'سؤال واحد': '1 question', 'سؤالان': '2 questions', 'سؤال واحد غلط': '1 wrong answer', 'سؤالين غلط': '2 wrong answers', 'نتيجة مراجعة الأخطاء': 'Mistakes review result',
+        'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائر المختبر.': 'Sign out on this device? Your notes, favorite and studied lectures, quiz results and Lab circuits will be deleted from it.',
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
@@ -152,6 +161,11 @@
         [/^راجع أخطاءك \((\d+)\)$/, (m, n) => `Review your mistakes (${n})`],
         [/^مراجعة الأخطاء · (\d+) من (\d+)$/, (m, a, b) => `Reviewing mistakes · ${a} of ${b}`],
         [/^نتيجة مراجعة الأخطاء · أفضل نتيجة إلك بالاختبار (\d+)%$/, (m, n) => `Mistakes review result · your best quiz score stays ${n}%`],
+        [/^(\d+) (?:أسئلة|سؤال) غلط$/, (m, n) => `${n} wrong answers`],
+        [/^(\d+) (?:أسئلة|سؤال)$/, (m, n) => `${n} questions`],
+        [/^ابدأ الاختبار · (.+)$/, (m, q) => `Start the exam · ${tr(q) || q}`],
+        [/^أفضل نتيجة إلك بالاختبار الشامل: (\d+)%$/, (m, n) => `Your best full-subject score: ${n}%`],
+        [/^(.+) من كل المحاضرات، للمراجعة قبل الامتحان$/, (m, q) => `${tr(q) || q} from all lectures, to revise before the exam`],
         [/^(\d+) مواد مخفية$/, (m, n) => `${n} subjects are hidden`],
         [/^(.+): (لفوق|لتحت)$/, (m, t, d) => `${tr(t) || t}: ${d === 'لفوق' ? 'move up' : 'move down'}`],
         [/^(.+) ·$/, (m, a) => { const x = tr(a); return x ? x + ' ·' : null; }],

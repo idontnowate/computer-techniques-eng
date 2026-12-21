@@ -1855,8 +1855,76 @@ html[data-theme="light"] .row.file .saved-tag { color: #047857 }
 .s-ic svg.i { width: 20px; height: 20px }
 .s-note { margin: -4px 8px 2px; font-size: 12.5px; display: flex; gap: 6px; align-items: baseline }
 .s-note svg.i { width: 13px; height: 13px; flex: none }
-.tabbar a .tab-badge { position: absolute; top: 2px; inset-inline-end: calc(50% - 20px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+.tabbar a .tab-badge { position: absolute; top: 1px; inset-inline-end: calc(50% - 23px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
     display: grid; place-items: center; font-size: 10.5px; font-weight: 800; line-height: 1; color: #fff; background: #ef4444; box-shadow: 0 0 0 2px rgba(8, 10, 16, .9) }
 html[data-theme="light"] .tabbar a .tab-badge { box-shadow: 0 0 0 2px #fff }
 .tt-ics { margin: 10px 0 0 }
 .tcard.done { opacity: .62 }
+
+/* ===== الاختبار الشامل، ونافذة التقويم (v73) ===== */
+.exam-link { margin: 12px 0 }
+.exam-link .body { flex: 1; min-width: 0 }
+.exam-top { display: flex; align-items: flex-start; gap: 12px }
+.exam-top > i { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: var(--brand) }
+.exam-top b { font-size: 17px }
+.exam-top .badge { margin-inline-start: 8px }
+.exam-top p { margin: 4px 0 0; line-height: 1.75 }
+.exam h4 { margin: 18px 0 8px; font-size: 14px }
+.exam .seg { margin: 0 0 16px }
+.exam .seg button { padding-inline: 4px; white-space: nowrap }
+.ex-ls { display: grid; gap: 6px }
+.ex-l { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 13px; border: 1px solid var(--border); background: rgba(255, 255, 255, .03); color: var(--muted); text-align: start; font-size: 14px; line-height: 1.5; cursor: pointer }
+.ex-l .ck { flex: none; width: 21px; height: 21px; border-radius: 7px; border: 1.5px solid var(--border-strong); display: grid; place-items: center; color: transparent }
+.ex-l .n { flex: none; min-width: 14px; font-weight: 700; text-align: center }
+.ex-l .t { flex: 1; min-width: 0 }
+.ex-l .faint { flex: none; font-size: 12px }
+.ex-l[aria-pressed="true"] { color: var(--text); border-color: rgba(var(--ac), .4); background: rgba(var(--ac), .08) }
+.ex-l[aria-pressed="true"] .ck { color: #05141a; border-color: transparent; background: rgb(var(--ac)) }
+html[data-theme="light"] .ex-l { background: rgba(0, 0, 0, .02) }
+html[data-theme="light"] .ex-l[aria-pressed="true"] { border-color: rgba(var(--acl), .45); background: rgba(var(--acl), .07) }
+html[data-theme="light"] .ex-l[aria-pressed="true"] .ck { color: #fff; background: rgb(var(--acl)) }
+.ex-l:focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
+.q-from { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 10px 2px 0; font-size: 13px }
+.q-from svg.i { width: 15px; height: 15px }
+.cal-sheet h3 { display: flex; align-items: center; gap: 8px }
+.cal-opt { margin: 14px 0 0; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04) }
+.cal-opt p { margin: 4px 0 10px; line-height: 1.75 }
+.cal-opt .row { padding: 9px 12px }
+.cal-opt .row .title { font-size: 14.5px }
+.cal-add { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1) }
+.cal-add svg.i { width: 17px; height: 17px }
+.cal-sheet > .btn.block { margin-top: 14px }
+html[data-theme="light"] .cal-opt { background: rgba(0, 0, 0, .025) }
+html[data-theme="light"] .cal-add { background: rgba(0, 0, 0, .06) }
+/* النوافذ بالوضع الفاتح: بيضا بدل الرمادي (الزجاج الشفاف فوق الخلفية المعتمة يطلع رمادي) */
+html[data-theme="light"]:not([data-solid="on"]) .sheet { background: rgba(250, 250, 252, .95) }
+@media (min-width: 900px) { .ex-ls { grid-template-columns: 1fr 1fr } }
+
+/* ===== شريط العنوان (v73): شفاف وأنت فوق الصفحة، ويطلع زجاجه لمن تنزل. قبل كان ينقطع بمستطيل واضح فوق الإضاءة ===== */
+.topbar, html[data-theme="light"] .topbar { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent }
+.topbar::before { content: ""; position: absolute; inset: -16px 0 -1px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .22s ease;
+    background: linear-gradient(180deg, rgba(5, 6, 8, .88), rgba(5, 6, 8, .6)); border-bottom: 1px solid rgba(255, 255, 255, .08); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur) }
+html[data-theme="light"] .topbar::before { background: linear-gradient(180deg, rgba(242, 242, 244, .94), rgba(242, 242, 244, .7)); border-bottom-color: rgba(0, 0, 0, .08) }
+body.scrolled .topbar::before { opacity: 1 }
+html[data-solid="on"] .topbar::before { background: #0a0c12 }
+html[data-solid="on"][data-theme="light"] .topbar::before { background: #f2f2f4 }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .topbar::before { background: #0a0c12 }
+    html[data-theme="light"] .topbar::before { background: #f2f2f4 }
+}
+@media (min-width: 792px) { .topbar::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent) } }
+@media (min-width: 1024px) { .topbar::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent) } }
+/* رسالة نتيجة الاختبار بالإنكليزي ترجع بالنص مثل العربي */
+html[lang="en"] .score p, html[lang="en"] .card.empty p { text-align: center }
+/* ===== لمسات شكلية (v73) ===== */
+/* الحقول الفارغة dir="auto" تاخذ اتجاه الصفحة، حتى النص الإرشادي والمؤشر يبدون من جهة اللغة */
+html[dir="rtl"] textarea[dir="auto"]:placeholder-shown { direction: rtl; text-align: right }
+html[dir="ltr"] textarea[dir="auto"]:placeholder-shown { direction: ltr; text-align: left }
+/* المختبر: مسافة بين العنوان وأول تجربة */
+.lab-hero + .lab-list, .lab-hero + .hid-note { margin-top: 12px }
+/* بطاقة المادة: الاسم الإنكليزي تحت العربي بنفس الجهة */
+html[dir="rtl"] .subject .faint[dir="ltr"] { text-align: right }
+/* محاضرات اليوم: الاسم الطويل ينزل سطر ثاني بدل ما ينقص */
+.tcard b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.tcard .h { margin-top: auto }
+@media (min-width: 1024px) { .cols .tcard { flex: 1 1 0; width: auto; min-width: 118px; max-width: 260px } }

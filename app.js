@@ -189,6 +189,7 @@
         if (page === 'lab') return lab(parts.slice(1));
         if (page === 's' && id) return subject(id, sub);
         if (page === 'l' && id) return lecture(id, sub);
+        if (page === 'exam' && id) return exam(id, sub);
         if (page === 'timetable') return timetable(id);
         if (page === 'halls') return halls(id, sub);
         if (page === 'hall' && id) return hall(id);
@@ -196,7 +197,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=72';
+        const s = document.createElement('script'); s.src = 'admin.js?v=73';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -209,7 +210,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=72';
+        const s = document.createElement('script'); s.src = 'lab.js?v=73';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -601,6 +602,7 @@
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
                 ${dn ? `<div class="hero-prog"><span class="sprog"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span>درست ${dn} من ${all.length}</span></div>` : ''}
             </section>
+            ${examReady(s.id, kind) ? examCard(s, kind) : ''}
             ${body}`;
         // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
         $view.querySelectorAll('.seg [data-k]').forEach(b => b.onclick = () => location.replace(`#/s/${s.id}/${b.dataset.k}`));
@@ -716,6 +718,8 @@
                             const r = await fetch(docs[i]);
                             if (!r.ok) throw new Error(r.status);
                             await c.put(docs[i], r);
+                            const me = new URL(docs[i]);   // نسخة أقدم من نفس الملف (رقم ?v= مختلف) ما تبقى تاخذ مساحة
+                            for (const k of await c.keys()) { const u = new URL(k.url); if (u.origin === me.origin && u.pathname === me.pathname && k.url !== me.href) await c.delete(k); }
                         }
                         toast('انحفظت: تنفتح هسه حتى بدون إنترنت');
                     } catch (er) { toast('ما كملت الحفظ. تأكد من الإنترنت وجرّب مرة ثانية'); }
@@ -743,7 +747,7 @@
         const text = (q, k) => (lang === 'en' && q[k + '_en']) || q[k];
         // بالعربي الأرقام والرموز تنعزل من اليسار لليمين (بالإنكليزي السطر أصلاً من اليسار)
         const tx = s => (lang === 'en' && qs[cur()].q_en ? rich(s) : bidiRich(s));
-        let wrong = [], review = null;   // review: أرقام الأسئلة الغلط اللي نعيدها
+        let wrong = [], review = null, picked = null;   // review: أرقام الأسئلة الغلط اللي نعيدها، picked: جواب السؤال الحالي
         const cur = () => (review ? review[i] : i), total = () => (review ? review.length : qs.length);
         function show() {
             const q = qs[cur()], opts = text(q, 'options') || [];
@@ -759,10 +763,17 @@
                 <div id="after"></div></div>`;
             $t.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('quizLang', lang); show(); });
             $t.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
+            if (picked != null) mark();   // تبديل اللغة بعد الجواب: يبقى مجاوَب وما ينحسب مرتين
         }
         function answer(k) {
-            const q = qs[cur()], ok = k === q.answer;
-            if (ok) right++; else wrong.push(cur());
+            picked = k;
+            if (k === qs[cur()].answer) right++; else wrong.push(cur());
+            $t.dataset.live = '1';   // اختبار شغّال: تحديث البيانات ما يعيده من الأول
+            mark();
+            $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function mark() {
+            const q = qs[cur()], k = picked, ok = k === q.answer;
             $t.querySelectorAll('.opt').forEach(b => {
                 b.disabled = true;
                 if (+b.dataset.k === q.answer) b.classList.add('right'); else if (+b.dataset.k === k) b.classList.add('wrong');
@@ -770,26 +781,94 @@
             const ex = text(q, 'explain');
             $t.querySelector('#after').innerHTML = `
                 ${ex ? `<div class="note explain no-i18n">${I(ok ? 'check' : 'bulb')} <span>${tx(ex)}</span></div>` : ''}
+                ${q.from ? `<p class="faint q-from" dir="${window.I18n && I18n.on ? 'ltr' : 'rtl'}">${I('book')}<span>من المحاضرة</span>${q.from.num != null ? `<b>${esc(q.from.num)}</b>` : ''}<span>${esc(q.from.title)}</span></p>` : ''}
                 <button class="btn block" style="margin-top:12px" id="next">${i + 1 < total() ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
-            $t.querySelector('#next').onclick = () => { i++; i < total() ? show() : done(); };
-            $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            $t.querySelector('#next').onclick = () => { i++; picked = null; i < total() ? show() : done(); };
         }
         function done() {
-            const n = total(), pct = Math.round(right / n * 100), miss = wrong.slice();
-            if (!review) saveBest(l.id, pct);   // المراجعة ما تغيّر أفضل نتيجة
-            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : 'راجع شرح المحاضرة ثم أعد المحاولة';
+            const n = total(), pct = Math.round(right / n * 100), miss = wrong.slice(), ex = l.exam;
+            if (!review && (!ex || ex.keep)) saveBest(l.id, pct);   // المراجعة ما تغيّر أفضل نتيجة، والشامل ينحسب بس إذا بكل المحاضرات
+            const best = quizBest(l.id), from = {};
+            if (ex) miss.forEach(k => { const f = qs[k].from; (from[f.id] = from[f.id] || { f, n: 0 }).n++; });
+            const weak = Object.values(from).sort((a, b) => b.n - a.n);
+            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : ex ? 'راجع شرح المحاضرات ثم أعد المحاولة' : 'راجع شرح المحاضرة ثم أعد المحاولة';
             $t.innerHTML = `<div class="card score">
                 <div class="big">${pct}%</div>
                 <div>${right} من ${n} إجابات صحيحة</div>
-                ${review ? `<p class="faint" style="margin:4px 0 0">نتيجة مراجعة الأخطاء · أفضل نتيجة إلك بالاختبار ${quizBest(l.id) ?? 0}%</p>` : ''}
+                ${review ? `<p class="faint" style="margin:4px 0 0">نتيجة مراجعة الأخطاء${best != null ? ` · أفضل نتيجة إلك بالاختبار ${best}%` : ''}</p>` : ''}
                 <p class="muted">${msg}</p>
-                <div class="btns" style="justify-content:center">${miss.length ? `<button class="btn" id="fix">راجع أخطاءك (${miss.length})</button>` : ''}<button class="btn${miss.length ? ' ghost' : ''}" id="again">إعادة الاختبار</button>
-                <a class="btn ghost" href="#/l/${esc(l.id)}/files">الملفات</a></div></div>`;
-            $t.querySelector('#again').onclick = () => { i = 0; right = 0; wrong = []; review = null; show(); };
+                <div class="btns" style="justify-content:center">${miss.length ? `<button class="btn" id="fix">راجع أخطاءك (${miss.length})</button>` : ''}<button class="btn${miss.length ? ' ghost' : ''}" id="again">${ex ? 'اختبار جديد' : 'إعادة الاختبار'}</button>
+                ${ex ? '' : `<a class="btn ghost" href="#/l/${esc(l.id)}/files">الملفات</a>`}</div></div>
+                ${weak.length ? `<div class="section-title"><h3>${I('book')} راجع هاي المحاضرات</h3></div>
+                <div class="list">${weak.map(({ f, n }) => `<a class="row" href="#/l/${esc(f.id)}/files"><span class="num">${esc(f.num ?? '•')}</span><span class="body"><span class="title">${esc(f.title)}</span><span class="sub">${n === 1 ? 'سؤال واحد غلط' : n === 2 ? 'سؤالين غلط' : n <= 10 ? `${n} أسئلة غلط` : `${n} سؤال غلط`}</span></span>${ICON.chev}</a>`).join('')}</div>` : ''}`;
+            window.scrollTo(0, 0);
+            $t.querySelector('#again').onclick = () => { if (ex) return ex.again(); i = 0; right = 0; wrong = []; review = null; show(); };
             const $f = $t.querySelector('#fix');
             if ($f) $f.onclick = () => { review = miss; i = 0; right = 0; wrong = []; show(); };
         }
         show();
+    }
+
+    // ===== الاختبار الشامل: أسئلة عشوائية من محاضرات المادة كلها، أو من المحاضرات اللي يختارها الطالب =====
+    const examLecs = (sid, kind) => lecturesOf(sid, kind).filter(l => l.quiz && l.quiz.length);
+    const examReady = (sid, kind) => pOn('quiz') && examLecs(sid, kind).length > 1;
+    const examKey = (sid, kind) => 'exam:' + sid + (kind ? ':' + kind : '');
+    const qN = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالان' : n <= 10 ? `${n} أسئلة` : `${n} سؤال`;
+    const CK_IC = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const examCard = (s, kind) => {
+        const n = examLecs(s.id, kind).reduce((a, l) => a + l.quiz.length, 0), best = quizBest(examKey(s.id, kind));
+        return `<a class="card set-link exam-link" href="#/exam/${esc(s.id)}${kind ? '/' + kind : ''}"><i>${I('trophy')}</i>
+            <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} من كل المحاضرات، للمراجعة قبل الامتحان</span></span>
+            ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}${ICON.chev}</a>`;
+    };
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // كل محاضرة تاخذ حصتها بالدور حتى ما تطلع الأسئلة كلها من محاضرة وحدة، وبعدها تنخلط
+    function examPick(ls, n) {
+        const piles = shuffle(ls.map(l => shuffle(l.quiz.map(q => ({ ...q, from: l }))))), out = [];
+        while (out.length < n && piles.some(p => p.length)) piles.forEach(p => { if (p.length && out.length < n) out.push(p.pop()); });
+        return shuffle(out);
+    }
+    function exam(sid, kind) {
+        const s = byId(DB.subjects, sid);
+        if (!s || !hasKinds(s) || !KINDS[kind]) kind = null;
+        const back = s ? `#/s/${s.id}${kind ? '/' + kind : ''}` : '#/subjects';
+        setTab('subjects');
+        if (s && !pOn('quiz')) { location.replace(back); return; }   // الاختبارات مخفية من الإعدادات
+        setHead('اختبار شامل', back);
+        if (!s || !examReady(sid, kind)) { $view.innerHTML = '<div class="card empty">لا يوجد اختبار شامل لهذه المادة بعد</div>'; return; }
+        const ls = examLecs(sid, kind), off = new Set(), key = examKey(sid, kind);
+        let want = 20;
+        const plan = () => { const on = ls.filter(l => !off.has(l.id)), pool = on.reduce((a, l) => a + l.quiz.length, 0); return { on, pool, n: want && want < pool ? want : pool }; };
+        const intro = () => {
+            const best = quizBest(key);
+            $view.innerHTML = `<div class="narrow"><div class="card exam">
+                <div class="exam-top"><i>${I('trophy', 24)}</i><div><b>${esc(s.name)}</b>${kind ? `<span class="badge">${KINDS[kind]}</span>` : ''}
+                    <p class="faint">أسئلة عشوائية من محاضرات المادة حتى تراجع قبل الامتحان. كل مرة تطلع أسئلة مختلفة.</p></div></div>
+                <h4 id="exLh">المحاضرات</h4>
+                <div class="ex-ls" role="group" aria-labelledby="exLh">${ls.map(l => `<button class="ex-l" data-l="${esc(l.id)}"><span class="ck">${CK_IC}</span>${l.num != null ? `<span class="n">${esc(l.num)}</span>` : ''}<span class="t">${esc(l.title)}</span><span class="faint">${qN(l.quiz.length)}</span></button>`).join('')}</div>
+                <h4 id="exNh">عدد الأسئلة</h4><div class="seg" id="exN" role="group" aria-labelledby="exNh"></div>
+                <button class="btn block" id="exGo"></button>
+                ${best != null ? `<p class="faint" style="text-align:center;margin:10px 0 0">أفضل نتيجة إلك بالاختبار الشامل: ${best}%</p>` : ''}
+            </div></div>`;
+            const $n = document.getElementById('exN'), $go = document.getElementById('exGo');
+            const draw = () => {
+                const { pool, n } = plan(), opts = [10, 20, 30].filter(x => x < pool);
+                $view.querySelectorAll('.ex-l').forEach(b => b.setAttribute('aria-pressed', String(!off.has(b.dataset.l))));
+                $n.innerHTML = opts.map(x => `<button data-n="${x}" class="${n === x ? 'on' : ''}" aria-pressed="${n === x}">${x}</button>`).join('') + (pool ? `<button data-n="0" class="${n === pool ? 'on' : ''}" aria-pressed="${n === pool}">الكل (${pool})</button>` : '');
+                $go.disabled = !pool; $go.textContent = pool ? `ابدأ الاختبار · ${qN(n)}` : 'اختر محاضرة وحدة على الأقل';
+            };
+            $view.querySelectorAll('.ex-l').forEach(b => b.onclick = () => { const id = b.dataset.l; if (off.has(id)) off.delete(id); else off.add(id); draw(); });
+            $n.onclick = e => { const b = e.target.closest('[data-n]'); if (b) { want = +b.dataset.n; draw(); } };
+            $go.onclick = () => {
+                const { on, pool, n } = plan();
+                if (!pool) return;
+                $view.innerHTML = '<div class="narrow" id="tab" data-live="1"></div>';
+                window.scrollTo(0, 0);
+                quiz(document.getElementById('tab'), { id: key, quiz: examPick(on, n), exam: { keep: on.length === ls.length && (n >= 20 || n === pool), again: () => { window.scrollTo(0, 0); intro(); } } });
+            };
+            draw();
+        };
+        intro();
     }
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
@@ -936,11 +1015,13 @@
             const anns = DB.announcements.filter(a => hit(a.title, a.body));
             const labs = LAB_PARTS.filter(([, n]) => hit(n));
             const sets = SET_SECS.filter(([, , n]) => hit(n, 'الإعدادات'));
-            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length;
+            const exWords = norm('اختبار شامل امتحان مراجعة quiz exam test'), exams = toks.some(k => k.length > 2 && exWords.includes(k)) ? DB.subjects.filter(x => examReady(x.id) && hit(exWords, x.name, x.name_en)) : [];
+            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length;
             const noteHit = l => notes[l.id] && hit(notes[l.id]) && !hit(l.title, l.title_en, l.summary) ? `<p class="faint s-note">${I('pen')} بملاحظاتك: ${esc(String(notes[l.id]).slice(0, 90))}</p>` : '';
             $r.innerHTML = !total ? `<div class="card empty">ما لكيت شي يطابق «${esc(q)}»</div>` :
                 (subs.length ? sec(I('book'), 'المواد', subs.length, `<div class="list">${subs.map(x => `<a class="row" href="#/s/${esc(x.id)}"><span class="num s-ic">${subIcon(x, 22)}</span><span class="body"><span class="title">${esc(x.name)}</span>${x.teacher ? `<span class="sub">${esc(x.teacher)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (lecs.length ? sec(I('file'), 'المحاضرات', lecs.length, `<div class="list">${lecs.slice(0, 30).map(l => lectureRow(l) + noteHit(l)).join('')}</div>`) : '') +
+                (exams.length ? sec(I('trophy'), 'الاختبارات الشاملة', exams.length, `<div class="list">${exams.map(x => `<a class="row" href="#/exam/${esc(x.id)}"><span class="num s-ic">${I('trophy')}</span><span class="body"><span class="title">${esc(x.name)}</span><span class="sub">${qN(examLecs(x.id).reduce((a, l) => a + l.quiz.length, 0))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (halls.length ? sec(I('pin'), 'القاعات', halls.length, `<div class="list">${halls.map(hallRow).join('')}</div>`) : '') +
                 (anns.length ? sec(I('mega'), 'الإعلانات', anns.length, `<div class="list">${anns.map(a => `<a class="row" href="#/news"><span class="num s-ic">${I('mega')}</span><span class="body"><span class="title">${esc(a.title || 'إعلان')}</span><span class="sub">${esc(String(a.body || '').replace(/\s+/g, ' ').slice(0, 80))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (labs.length ? sec(I('flask'), 'المختبر', labs.length, `<div class="list">${labs.map(([id, n]) => `<a class="row" href="#/lab/${id}"><span class="num s-ic">${I('flask')}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
@@ -1173,7 +1254,8 @@
             bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('a')) bg.remove(); });
         };
         document.getElementById('out').onclick = () => {
-            if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
+            const mine = [STUDIED, FAVS, NOTES, QUIZ_KEY, 'lab:my:v1', 'lab:kit:v1'].some(k => !/^(|null|\[\]|\{\})$/.test(localStorage.getItem(k) || ''));
+            if (!confirm(mine ? 'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائر المختبر.' : 'تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
             ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته، والمذاكرة ونتائج الاختبارات
             if (window.Lab && window.Lab.forget) window.Lab.forget();
@@ -1544,21 +1626,55 @@
         }
         draw();
         const $ics = document.getElementById('ttIcs');
-        if ($ics) $ics.onclick = () => {
-            const list = DB.timetable.filter(c => !c.group_id || !gid || String(c.group_id) === String(gid));
-            if (!list.length) { toast('ما بيه محاضرات بهذا الكروب'); return; }
-            const g = byId(DB.groups, gid), blob = new Blob([icsOf(list)], { type: 'text/calendar;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); a.download = `CTE-${g ? String(g.name).replace(/^كروب\s*/, '') : 'timetable'}.ics`;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            toast('افتح الملف وأضف المحاضرات لتقويم موبايلك: تتكرر كل أسبوع');
+        if ($ics) $ics.onclick = () => calSheet(gid);
+    }
+    // حدث المحاضرة بالتقويم: يبدأ من أقرب يوم إلها، ويتكرر كل أسبوع لحد نهاية حزيران (نهاية السنة الدراسية)
+    const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    function calEvent(c) {
+        const pad = n => String(n).padStart(2, '0'), now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((+c.day - now.getDay() + 7) % 7));
+        const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`, hm = t => String(t || '0:0').split(':').slice(0, 2).map(x => pad(+x || 0)).join('') + '00';
+        const sj = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+        return {
+            start: `${ymd}T${hm(c.start_time)}`, end: `${ymd}T${hm(c.end_time)}`,
+            rule: `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[+c.day] || 'SA'};UNTIL=${now.getFullYear() + (now.getMonth() > 5 ? 1 : 0)}0630T205959Z`,
+            title: (sj.name || c.title || 'محاضرة') + (c.kind ? ` (${c.kind})` : ''),
+            loc: h ? [h.name, L.b ? `البناية ${L.b}` : '', L.f ? floorName(L.f) : ''].filter(Boolean).join(' · ') : '', desc: sj.teacher || ''
         };
     }
-    // ملف تقويم (iCalendar): كل محاضرة حدث يتكرر أسبوعيًا بتوقيت بغداد، ويبدأ من أقرب يوم إلها
+    const gcalUrl = c => { const e = calEvent(c); return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${e.start}/${e.end}`, ctz: 'Asia/Baghdad', recur: e.rule, location: e.loc, details: e.desc }); };
+    function calSheet(gid) {
+        const dayIx = d => DAYS.findIndex(x => x[0] === +d);
+        const list = DB.timetable.filter(c => !c.group_id || !gid || String(c.group_id) === String(gid))
+            .sort((a, b) => dayIx(a.day) - dayIx(b.day) || String(a.start_time).localeCompare(String(b.start_time)));
+        if (!list.length) { toast('ما بيه محاضرات بهذا الكروب'); return; }
+        const g = byId(DB.groups, gid), android = /Android/i.test(navigator.userAgent);
+        const file = `<section class="cal-opt"><b>ملف واحد بكل المحاضرات</b><p class="faint">للآيفون وتقويم الحاسبة: افتح الملف واختر إضافة الكل. بيه تذكير قبل كل محاضرة بربع ساعة.</p>
+            <button class="btn sm" data-cal="file">${I('download')} نزّل ملف التقويم</button></section>`;
+        const goog = `<section class="cal-opt"><b>تقويم Google</b><p class="faint">للأندرويد: اضغط على كل محاضرة، وتأكد إن التكرار أسبوعي، واحفظها.</p>
+            <div class="list">${list.map(c => { const sj = byId(DB.subjects, c.subject_id) || {}, cg = !gid && byId(DB.groups, c.group_id), dn = (DAYS[dayIx(c.day)] || [])[1] || '';
+                return `<a class="row" href="${esc(gcalUrl(c))}" target="_blank" rel="noopener"><span class="body"><span class="title">${esc(sj.name || c.title || 'محاضرة')}</span><span class="sub"><span>${esc(dn)}</span> · <span dir="ltr">${esc(fmtTime(c.start_time))}</span>${c.kind ? ` · <span>${esc(c.kind)}</span>` : ''}${cg ? ` · <span>${esc(cg.name)}</span>` : ''}</span></span><span class="cal-add">${I('plus')}</span></a>`; }).join('')}</div></section>`;
+        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        bg.innerHTML = `<div class="sheet cal-sheet" role="dialog" aria-modal="true" aria-label="الجدول بتقويم موبايلك"><h3>${I('cal')} الجدول بتقويم موبايلك</h3>
+            <p class="faint" style="margin:0">تتكرر المحاضرات كل أسبوع لحد نهاية حزيران، وإذا تغيّر الجدول لازم تعدلها بنفسك.</p>
+            ${android ? goog + file : file + goog}<button class="btn ghost block" data-cal="close">إغلاق</button></div>`;
+        document.body.appendChild(bg);
+        bg.onclick = e => {
+            const b = e.target.closest('[data-cal]');
+            if (e.target === bg || (b && b.dataset.cal === 'close')) { bg.remove(); return; }
+            if (b && b.dataset.cal === 'file') {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([icsOf(list)], { type: 'text/calendar;charset=utf-8' }));
+                a.download = `CTE-${g ? String(g.name).replace(/^كروب\s*/, '') : 'timetable'}.ics`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                toast('نزل الملف: افتحه وأضف المحاضرات لتقويمك');
+            }
+        };
+    }
+    // ملف تقويم (iCalendar) بتوقيت بغداد
     function icsOf(list) {
-        const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], pad = n => String(n).padStart(2, '0');
-        const now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
         const fold = line => {   // الأسطر أطول من 75 بايت تنطوي (العربي بايتين لكل حرف)
             const out = []; let cur = '', bytes = 0;
             for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (bytes + b > 73) { out.push(cur); cur = ' '; bytes = 1; } cur += ch; bytes += b; }
@@ -1566,13 +1682,10 @@
         };
         const tx = v => String(v || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
         const ev = list.map(c => {
-            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((+c.day - now.getDay() + 7) % 7));
-            const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`, hm = t => String(t || '0:0').split(':').slice(0, 2).map(x => pad(+x || 0)).join('') + '00';
-            const sj = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
-            return ['BEGIN:VEVENT', `UID:cte-${tx(c.id)}@eng.iptechiq.com`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Baghdad:${ymd}T${hm(c.start_time)}`, `DTEND;TZID=Asia/Baghdad:${ymd}T${hm(c.end_time)}`,
-                `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[+c.day] || 'SA'}`, `SUMMARY:${tx((sj.name || c.title || 'محاضرة') + (c.kind ? ` (${c.kind})` : ''))}`,
-                h ? `LOCATION:${tx([h.name, L.b ? `البناية ${L.b}` : '', L.f ? floorName(L.f) : ''].filter(Boolean).join(' · '))}` : '',
-                sj.teacher ? `DESCRIPTION:${tx(sj.teacher)}` : '', 'END:VEVENT'].filter(Boolean).map(fold).join('\r\n');
+            const e = calEvent(c);
+            return ['BEGIN:VEVENT', `UID:cte-${tx(c.id)}@eng.iptechiq.com`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Baghdad:${e.start}`, `DTEND;TZID=Asia/Baghdad:${e.end}`, e.rule, `SUMMARY:${tx(e.title)}`,
+                e.loc ? `LOCATION:${tx(e.loc)}` : '', e.desc ? `DESCRIPTION:${tx(e.desc)}` : '',
+                'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(e.title)}`, 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT'].filter(Boolean).map(fold).join('\r\n');
         });
         return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CTE//Timetable//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', fold('X-WR-CALNAME:جدول CTE'), 'X-WR-TIMEZONE:Asia/Baghdad',
             'BEGIN:VTIMEZONE', 'TZID:Asia/Baghdad', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0300', 'TZNAME:+03', 'END:STANDARD', 'END:VTIMEZONE']
@@ -1923,27 +2036,27 @@
             ['إخلاء المسؤولية', 'التطبيق مبادرة شخصية من الطالب منتظر محمد عباس وهو غير رسمي. الجامعة والكلية والقسم ما إلهم علاقة بيه ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه. والمرجع الرسمي هو اللي يصدر من القسم والأساتذة.'],
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
             ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ووقت موافقتك على إخلاء المسؤولية، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
-            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها. كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
+            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها. كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
             ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات. أسماء الطلاب ما تنحفظ كنص (إلا الاسم المختصر ويا رسائل المحادثة): ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
             ['المحادثة', 'رسائلك تنحفظ بقاعدة البيانات ويا اسمك المختصر (أول اسمين) وكروبك، ويقرأها بس طلاب القسم اللي كتبت بيه: كروبك أو القسم العام، والقاعدة نفسها تمنع أي كروب يقرأ قسم غيره. تكدر تحذف رسالتك بأي وقت، والمشرف يكدر يحذف أي رسالة. حتى تنفتح المحادثة، ينحسب على موبايلك «مفتاح» من اسمك ورمزك ويبقى بيه، والقاعدة تحفظ بس بصمته.'],
             ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان.'],
             ['الإبلاغ عن مشكلة', 'الرسالة تنفتح بواتساب جاهزة، وبيها اسمك وكروبك ونوع موبايلك ونسخة التطبيق. أنت تقرر ترسلها لو لا.'],
             ['الخدمات المستعملة', 'الموقع على GitHub Pages، والبيانات والملفات على Supabase. مثل أي موقع، هاي الخدمات تشوف عنوان الإنترنت (IP) لمن تفتح التطبيق.'],
-            ['مسح بياناتك', 'تسجيل الخروج يمسح بياناتك من الموبايل. ولمسح اسمك من قائمة الدفعة، راسل المشرف على الرقم 07762525551.']
+            ['مسح بياناتك', 'تسجيل الخروج يمسح بياناتك من الموبايل، ومنها ملاحظاتك ونتائجك. وملفات المحاضرات تنمسح من الإعدادات. ولمسح اسمك من قائمة الدفعة، راسل المشرف على الرقم 07762525551.']
         ] },
         en: { updated: 'Last updated: December 2026', items: [
             ['Disclaimer', 'The app is a personal initiative by the student Muntadher Mohammed Abbas and is not official. The university, college and department are not affiliated with it and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department. The official reference is what the department and the lecturers publish.'],
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
             ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group, your visit count and the time you accepted the disclaimer are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
-            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your settings (theme, language), and the circuits you build and resistors you make in the Lab. They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
+            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), and the circuits you build and resistors you make in the Lab. They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
             ['What is in the database', 'Lectures, timetable, halls and announcements. Student names are not stored as text (except the short name with chat messages): only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
             ['Chat', 'Your messages are stored in the database with your short name (first two names) and your group, and only the students of the room you wrote in can read them: your group, or the general room. The database itself stops a group from reading another group\'s room. You can delete your messages at any time, and the admin can delete any message. To open the chat, a key is derived on your phone from your name and code and stays there; the database keeps only its fingerprint.'],
             ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. Turn them off anytime in Settings and the address is deleted.'],
             ['Report a problem', 'It opens a ready WhatsApp message containing your name, group, device type and app version. You decide whether to send it.'],
             ['Services used', 'The site is hosted on GitHub Pages; data and files on Supabase. Like any website, these services see your IP address when you open the app.'],
-            ['Deleting your data', 'Signing out deletes your data from the phone. To remove your name from the class list, contact the admin at 07762525551.']
+            ['Deleting your data', 'Signing out deletes your data from the phone, including your notes and results. Lecture files are deleted from Settings. To remove your name from the class list, contact the admin at 07762525551.']
         ] }
     };
     const SAFETY = {
@@ -2021,12 +2134,17 @@
         clearStudent(); localStorage.removeItem(LOG_KEY); namesKey = null; namesCache = null;
         setTimeout(() => toast(st.k ? 'انتهى دخولك: اسمك مو موجود بالقائمة أو تغيّر رمزك. راجع ممثل الدفعة.' : 'سجّل دخولك مرة ثانية باسمك ورمزك.', 6000), 400);
     }
+    // الطالب بنص اختبار، أو يكتب ملاحظة أو رسالة: إعادة رسم الصفحة تضيّع شغله (البيانات الجديدة تبين لمن ينتقل لصفحة ثانية)
+    const working = () => !!$view.querySelector('[data-live]') || [...$view.querySelectorAll('[data-note], #chatBar textarea, #sq')].some(e => e.value && (e === document.activeElement || e.name === 't'));
+    const redraw = who => { if (!working() || who !== (student() || {}).name) route(); };
     async function reload() {
-        const r = await window.AppData.load(d => { DB = d; window.I18n && I18n.data(DB); checkStudent(); route(); });
+        const me = () => (student() || {}).name;
+        const r = await window.AppData.load(d => { const w = me(); DB = d; window.I18n && I18n.data(DB); checkStudent(); redraw(w); });
+        const w = me();
         DB = r.data; offline = r.offline;
         checkStudent();
         window.I18n && I18n.data(DB);
-        route();
+        redraw(w);
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
         setTimeout(pushRefresh, 3000);
         setTimeout(logVisit, 2000);
@@ -2046,7 +2164,8 @@
     // لمن تنزل نسخة جديدة وتستلم الصفحة: نعيد التحميل مرة وحدة حتى تشتغل الملفات الجديدة كلها سوة
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
         let reloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+        const fresh = () => { if (working()) setTimeout(fresh, 4000); else location.reload(); };   // ينتظر إذا الطالب بنص اختبار أو يكتب
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; fresh(); } });
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2097,6 +2216,9 @@
         setTimeout(gone, 3000);
     })();
     applyTabs();
+    // شريط العنوان: شفاف وأنت فوق الصفحة، ويطلع زجاجه لمن تنزل (style.css: body.scrolled)
+    const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 6);
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
     reload();
