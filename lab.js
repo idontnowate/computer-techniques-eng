@@ -58,8 +58,8 @@
         cpu: null,
         eex: 'bench',                                          // العملي: القياس، الألوان، الخطوات
         ee: {                                                  // المنضدة: الوضع والمقاومات بالخانات والمصدر والمفتاح الدوّار والمجسّان والقراءات
-            mode: 'one', slots: ['f3', 'k47', 'k10'], sel: 0, vs: 5, on: false, jumper: true, dial: 'off', rng: { V: 'v200', A: 'a200m', R: 'r2M' },
-            red: null, blk: null, next: 'red', fuse: true, rec: [], kit: null, nk: 0,
+            mode: 'one', slots: ['f3', 'k47', 'k10'], sel: 0, vs: 5, il: 3, on: false, jumper: true, dial: 'off', rng: { V: 'v200', A: 'a2', R: 'r2M' },
+            jack: 'v', hold: null, light: false, drag: null, red: null, blk: null, next: 'red', fuse: true, rec: [], kit: null, nk: 0,
             bld: { c: [1, 0, 2, 10], k: 0 }, q: null, qn: 0, qs: [0, 0], s1: null, done: {}   // صانع المقاومات، الاختبار، وخطوات التجربة المنجزة
         }
     };
@@ -72,11 +72,12 @@
         const d = clamp((n || 3) - 1 - Math.floor(Math.log10(Math.abs(x))), 0, 6);
         return String(+x.toFixed(d));
     }
-    // الرقم مع البادئة المناسبة: 0.0128 A ← 12.8 mA، 4700 Ω ← 4.7 kΩ
+    // الرقم مع البادئة المناسبة: 4700 Ω ← 4.7 kΩ. والتيار دائمًا بالأمبير بدون ملي (0.0128 A)
     function fmt(x, unit) {
         const a = Math.abs(x);
         if (!isFinite(x)) return '∞ ' + unit;
         if (a < 1e-12) return '0 ' + unit;
+        if (unit === 'A') return sig(x) + ' A';
         const [m, p] = a >= 1e6 ? [1e-6, 'M'] : a >= 1e3 ? [1e-3, 'k'] : a >= 1 ? [1, ''] : a >= 1e-3 ? [1e3, 'm'] : [1e6, 'µ'];
         return sig(x * m) + ' ' + p + unit;
     }
@@ -425,12 +426,12 @@
     function ivGraph(V, R) {
         const rec = S.ohm.rec, keep = [...new Set([...rec.map(p => p.r), R])].slice(-5);
         const [top, step, n] = nice(Math.max(...keep.map(r => 12 / r)));
-        const mA = top < 1, k = mA ? 1000 : 1, x0 = 46, x1 = 328, y0 = 170, y1 = 22;
+        const x0 = 46, x1 = 328, y0 = 170, y1 = 22;
         const X = v => +(x0 + v / 12 * (x1 - x0)).toFixed(1), Y = c => +(y0 - c / top * (y0 - y1)).toFixed(1);
         let s = svgOpen(340, 200, T('رسم العلاقة بين الجهد والتيار', 'Voltage–current graph'));
         for (let v = 0; v <= 12; v += 2) s += `<line class="gl" x1="${X(v)}" y1="${y1}" x2="${X(v)}" y2="${y0}"/>` + txt(X(v), y0 + 14, v, 'tk');
-        for (let j = 0; j <= n; j++) { const c = j * step; s += `<line class="gl" x1="${x0}" y1="${Y(c)}" x2="${x1}" y2="${Y(c)}"/>` + txt(x0 - 6, Y(c) + 3.5, sig(c * k), 'tk', 'end'); }
-        s += `<path class="ax" d="M${x0} ${y1 - 6}V${y0}H${x1 + 6}"/>` + txt(x1, y0 + 28, 'V (V)', 'tk b', 'end') + txt(x0 + 6, 12, mA ? 'I (mA)' : 'I (A)', 'tk b', 'start');
+        for (let j = 0; j <= n; j++) { const c = j * step; s += `<line class="gl" x1="${x0}" y1="${Y(c)}" x2="${x1}" y2="${Y(c)}"/>` + txt(x0 - 6, Y(c) + 3.5, sig(c), 'tk', 'end'); }
+        s += `<path class="ax" d="M${x0} ${y1 - 6}V${y0}H${x1 + 6}"/>` + txt(x1, y0 + 28, 'V (V)', 'tk b', 'end') + txt(x0 + 6, 12, 'I (A)', 'tk b', 'start');
         keep.forEach((r, c) => { s += `<line class="ln" stroke="${PALETTE[c]}" x1="${X(0)}" y1="${Y(0)}" x2="${X(12)}" y2="${Y(12 / r)}"/>`; });
         rec.forEach(p => { const c = keep.indexOf(p.r); if (c >= 0) s += `<circle class="pt" fill="${PALETTE[c]}" cx="${X(p.v)}" cy="${Y(p.v / p.r)}" r="4.5"/>`; });
         s += `<circle class="live" cx="${X(V)}" cy="${Y(V / R)}" r="7"/></svg>`;
@@ -495,7 +496,7 @@
     function kclRes(E, R, s) {
         const [I1, I2, I3] = s.I, mx = Math.max(...s.I.map(Math.abs));
         if (mx < 1e-12) return `<p class="faint lab-hint">${T('المصدران على صفر فلا يمر تيار. ارفع جهد أحدهما.', 'Both sources are at zero, so no current flows. Raise one of them.')}</p>`;
-        const big = mx >= 1, u = big ? 'A' : 'mA', m = big ? 1 : 1000, n = x => kNum(x * m);
+        const u = 'A', m = 1, n = x => kNum(x);
         // الداخل والخارج بالاتجاه الحقيقي: I1 و I2 مفروضان داخلين، و I3 خارجًا
         const ins = [], outs = [];
         [I1, I2, -I3].forEach((v, c) => { if (v > 1e-12) ins.push([c, v]); else if (v < -1e-12) outs.push([c, -v]); });
@@ -710,7 +711,7 @@
     }
     function spRes(mode, V, R, s) {
         const ok = `<span class="badge ok">${T('صحيح', 'checks')}</span>`;
-        const u = s.I >= 1 ? ['A', 1] : ['mA', 1000], ia = x => sig(x * u[1]);
+        const u = ['A', 1], ia = x => sig(x * u[1]);
         const sum = a => a.map(x => sig(x)).join(' + ');
         let eq;
         if (mode === 'series') eq = `<div class="lab-eq ltr">R<sub>T</sub> = R1 + R2 + R3 = ${sum(R)} = <b>${fmt(s.RT, 'Ω')}</b></div>
@@ -1531,7 +1532,8 @@
     // منضدة افتراضية: مصدر جهد مستمر، ولوحة توصيل بمقاومات تتبدل من «علبة المقاومات»، وأفوميتر رقمي (3½ خانة) بمفتاح دوّار ومجسّين.
     // - المقاومة الحقيقية تختلف قليلًا عن المكتوب عليها (ضمن سماحيتها)، والأوميتر يقرأ الحقيقية.
     // - الأميتر مقاومته صغيرة جدًا: إذا وُصل على التوازي صار قصرًا وانقطع فيوزه. والأوميتر يحتاج المصدر مطفأً.
-    // - المصدر يحدّ التيار عند 1 A (CC). الدائرة خطية بمصدر واحد، فعند التحديد تنخفض كل الجهود بالنسبة نفسها.
+    // - المصدر يحدّ التيار عند ما يضبطه الطالب بمقبض CURRENT (CC). الدائرة خطية بمصدر واحد، فعند التحديد تنخفض كل الجهود بالنسبة نفسها.
+    // - التيار يُقاس ويُعرض بالأمبير: السلك الأحمر بمقبس A (فيوز 2 A)، والجهد والمقاومة من مقبس VΩ.
     const BC = COLORS.concat([GOLD, SILVER]);   // ألوان الحلقات: 0–9 ثم 10 ذهبي و11 فضي
     const TOL = { 1: 1, 2: 2, 5: 0.5, 6: 0.25, 7: 0.1, 8: 0.05, 10: 5, 11: 10, '-1': 20 };   // لون حلقة السماحية ← النسبة (‎-1: بدون حلقة)
     const TOL_ORDER = [10, 11, 1, 2, 5, 6, 7, 8, -1];
@@ -1597,15 +1599,15 @@
     // القيمة الحقيقية لمقاومة بخانة معينة: ثابتة لكل مقاومة، وضمن 80% من سماحيتها
     const actualR = (kd, slot) => { const r = rSpec(kd.c); return r.v * (1 + r.tol / 100 * 0.8 * (2 * hash01(kd.id + '/' + kd.c.join('') + '/' + slot) - 1)); };
 
-    // المفتاح الدوّار: الوظيفة والمدى (fs أعلى قيمة، dec خانات بعد الفارزة، k من الوحدة الأساسية إلى وحدة الشاشة)
+    // المفتاح الدوّار: الوظيفة والمدى (fs أعلى قيمة، dec خانات بعد الفارزة، k من الوحدة الأساسية إلى وحدة الشاشة). التيار كله بالأمبير
     const EE_DIAL = [
         { id: 'off', f: 'off', lab: 'OFF', ang: 0 },
         { id: 'v200', f: 'V', fs: 200, dec: 1, u: 'V', k: 1, lab: '200', ang: 30 },
         { id: 'v20', f: 'V', fs: 20, dec: 2, u: 'V', k: 1, lab: '20', ang: 60 },
         { id: 'v2', f: 'V', fs: 2, dec: 3, u: 'V', k: 1, lab: '2', ang: 90 },
-        { id: 'a200m', f: 'A', fs: 0.2, dec: 1, u: 'mA', k: 1e3, lab: '200m', ang: 120 },
-        { id: 'a20m', f: 'A', fs: 0.02, dec: 2, u: 'mA', k: 1e3, lab: '20m', ang: 150 },
-        { id: 'a2m', f: 'A', fs: 0.002, dec: 3, u: 'mA', k: 1e3, lab: '2m', ang: 180 },
+        { id: 'a2', f: 'A', fs: 2, dec: 3, u: 'A', k: 1, lab: '2', ang: 120 },
+        { id: 'a02', f: 'A', fs: 0.2, dec: 4, u: 'A', k: 1, lab: '0.2', ang: 150 },
+        { id: 'a002', f: 'A', fs: 0.02, dec: 5, u: 'A', k: 1, lab: '0.02', ang: 180 },
         { id: 'r2M', f: 'R', fs: 2e6, dec: 3, u: 'MΩ', k: 1e-6, lab: '2M', ang: 210 },
         { id: 'r200k', f: 'R', fs: 2e5, dec: 1, u: 'kΩ', k: 1e-3, lab: '200k', ang: 240 },
         { id: 'r20k', f: 'R', fs: 2e4, dec: 2, u: 'kΩ', k: 1e-3, lab: '20k', ang: 270 },
@@ -1615,9 +1617,15 @@
     const dialAt = id => EE_DIAL.find(p => p.id === id) || EE_DIAL[0];
     const rangeName = p => fmt(p.fs, p.f === 'R' ? 'Ω' : p.f);
     const dialName = p => (p.f === 'off' ? T('إطفاء', 'Off') : `${{ V: T('الجهد', 'Voltage'), A: T('التيار', 'Current'), R: T('المقاومة', 'Resistance') }[p.f]} ${rangeName(p)}`);
-    const ILIM = 1, RM = 0.1, FUSE = 0.25;   // حد تيار المصدر، مقاومة الأميتر، وتيار انقطاع الفيوز (أمبير وأوم)
+    // حد تيار مصادر مختبر الدوائر، ومقاومة الجهاز بين مقبسَي A و COM، وتيار انقطاع فيوز مقبس A (أمبير وأوم). مصدر المنضدة حده بمقبضه
+    const ILIM = 3, RM = 0.1, FUSE = 2;
+    const PSV = { min: 0, max: 20, step: 0.1 }, PSI = { min: 0.1, max: 3, step: 0.05 };   // مقبضا المصدر: الجهد وحد التيار
+    // تبديل المفتاح الدوّار (مثل الجهاز الحقيقي: يلغي تثبيت القراءة HOLD)
+    function dmmSetDial(mm, id) { mm.dial = id; const p = dialAt(id); if (p.f !== 'off') mm.rng[p.f] = id; mm.hold = null; }
+    // اللي على الشاشة: القراءة المثبتة (HOLD) أو الحية
+    const dmmShown = (mm, m) => (m.p.f !== 'off' && mm.hold && mm.hold.d === mm.dial ? mm.hold.s : m.lcd);
 
-    // نص الشاشة: 3½ خانة (أعلى قراءة 1999)، و OL إذا القيمة أكبر من المدى
+    // نص الشاشة: 3½ خانة (أعلى قراءة 1999)، و OL إذا القيمة أكبر من المدى. التيار بالأمبير فتسبقه أصفار مثل 0.00503
     function lcdStr(p, x) {
         if (p.f === 'off') return '';
         if (!isFinite(x)) return 'OL';
@@ -1626,15 +1634,24 @@
         return (y < 0 && n ? '-' : '') + (n / Math.pow(10, p.dec)).toFixed(p.dec);
     }
     const LCD7 = { '-': 'g', O: 'abcdef', L: 'def' };
-    function lcdSVG(s, x0, y0) {
+    // خانات العارض السباعي (الفراغات يسارًا) ← {neg، cells: [{c، dp}]}
+    function cellsOf(s, n) {
         const neg = s[0] === '-' && s !== '----', body = neg ? s.slice(1) : s, cells = [];
         if (body === 'OL') cells.push({ c: ' ' }, { c: 'O' }, { c: 'L' }, { c: ' ' });
         else for (const ch of body) { if (ch === '.' && cells.length) cells[cells.length - 1].dp = true; else cells.push({ c: ch }); }
-        while (cells.length < 4) cells.unshift({ c: ' ' });
-        let h = `<rect class="lcd-m${neg ? ' on' : ''}" x="${x0 - 22}" y="${y0 + 20}" width="14" height="4.5" rx="1"/>`;
-        cells.slice(-4).forEach((q, i) => {
-            const x = x0 + i * 30, segs = /\d/.test(q.c) ? SEG7[+q.c] : LCD7[q.c] || '';
-            h += digitSVG(x, y0, 24, 44, 5, segs) + `<circle class="lcd-dp${q.dp ? ' on' : ''}" cx="${x + 27}" cy="${y0 + 42}" r="2.4"/>`;
+        while (cells.length < n) cells.unshift({ c: ' ' });
+        return { neg, cells: cells.slice(-n) };
+    }
+    const segsOf = c => (/\d/.test(c) ? SEG7[+c] : LCD7[c] || '');
+    // شاشة الأفوميتر: 6 خانات (حتى يطلع التيار بالأمبير كاملًا)، والإشارة السالبة بالخانة اللي قبل أول رقم
+    function lcdSVG(s, x0, y0) {
+        const { neg, cells } = cellsOf(s, 6);
+        let sign = false;
+        if (neg) { const i = cells.findIndex(q => q.c !== ' '); if (i > 0) cells[i - 1].c = '-'; else sign = true; }
+        let h = `<rect class="lcd-m${sign ? ' on' : ''}" x="${x0 - 12}" y="${y0 + 18.2}" width="8" height="3.6" rx="1"/>`;
+        cells.forEach((q, i) => {
+            const x = x0 + i * 25;
+            h += digitSVG(x, y0, 18.5, 40, 4.3, segsOf(q.c)) + `<circle class="lcd-dp${q.dp ? ' on' : ''}" cx="${x + 21.6}" cy="${y0 + 38.4}" r="2.1"/>`;
         });
         return h;
     }
@@ -1646,7 +1663,6 @@
         series: { A: [124, 60, 0, 24], B: [168, 60, 0, 24], C: [318, 60, 13, 4], D: [318, 196, 13, 4], E: [168, 196, 0, 24] },
         par: { A: [124, 60, 0, 24], B: [176, 60, -9, 22], C: [304, 60, 13, 4] }
     };
-    const EE_LEAN = { A: -30, B: 30, C: 30, D: 30, E: -30 };   // ميلان المجس على كل نقطة (درجات) حتى ما يغطي اسم الوصلة أو المقاومة
     // خانات المقاومات: [x، y، عمودية، العقدة الأولى، الثانية، مسار التيار من الأولى إلى الثانية]
     const EE_SLOTS = {
         one: [[243, 60, 0, 'B', 'C', [[168, 60], [318, 60]]]],
@@ -1693,9 +1709,9 @@
         while (q.length) (adj[q.pop()] || []).forEach(y => { if (!seen.has(y)) { seen.add(y); q.push(y); } });
         return seen;
     }
-    // جهود العقد والمصدر بجهد V (null: مطفأ). at(عقدة) ← الجهد، و NaN للعقدة المعزولة
-    function eeSolve(el, V) {
-        const U = uf(), v = {};
+    // جهود العقد والمصدر بجهد V (null: مطفأ) وحد تيار ilim. at(عقدة) ← الجهد، و NaN للعقدة المعزولة
+    function eeSolve(el, V, ilim) {
+        const U = uf(), v = {}, IL = ilim > 0 ? ilim : ILIM;
         el.forEach(e => { if (!e[2]) U.u(e[0], e[1]); });
         const gP = U.f('P'), gN = U.f('N');
         const R = el.filter(e => e[2] > 0).map(e => [U.f(e[0]), U.f(e[1]), 1 / e[2]]).filter(e => e[0] !== e[1]);
@@ -1703,7 +1719,7 @@
         const live = reach(R, [gP, gN]);
         if (V == null || gP === gN) {   // مطفأ، أو قصر بالأسلاك على المصدر (يحدّ التيار وينزل جهده للصفر)
             live.forEach(x => { v[x] = 0; });
-            if (V != null) { out.I = ILIM; out.cc = true; out.vout = 0; }
+            if (V != null) { out.I = IL; out.cc = true; out.vout = 0; }
             return out;
         }
         const unk = [...live].filter(x => x !== gP && x !== gN), idx = {};
@@ -1720,7 +1736,7 @@
         let I = 0;
         R.forEach(([a, c, g]) => { if (a === gP) I += g * (V - v[c]); else if (c === gP) I += g * (V - v[a]); });
         out.I = I;
-        if (I > ILIM) { const k = ILIM / I; Object.keys(v).forEach(x => { v[x] *= k; }); out.I = ILIM; out.cc = true; out.vout = V * k; }
+        if (I > IL) { const k = IL / I; Object.keys(v).forEach(x => { v[x] *= k; }); out.I = IL; out.cc = true; out.vout = V * k; }
         return out;
     }
     // المقاومة المكافئة بين a و b. short: المصدر شغّال فطرفاه كأنهما سلك، وإلا فهو مفتوح
@@ -1756,18 +1772,20 @@
             supply: pair('P', 'N'), gap: !st.jumper && pair('A', 'B')
         };
     }
-    // قراءة الجهاز الآن
+    // قراءة الجهاز الآن. السلك الأحمر بمقبس A يخلي الجهاز بين المجسّين «سلكًا» مقاومته RM (أيًّا كان المفتاح، مثل الجهاز الحقيقي)،
+    // وبمقبس VΩ لا يغيّر الدائرة، فعلى التيار يقرأ صفرًا. والفيوز ينقطع إذا مرّ بمقبس A أكثر من FUSE
     function eeMeasure(st) {
-        const p = dialAt(st.dial), el = eeNet(st), V = st.on ? st.vs : null, both = !!(st.red && st.blk);
-        const mIn = p.f === 'A' && both && st.fuse;   // الأميتر جزء من الدائرة
-        const sol = eeSolve(mIn ? el.concat([[st.red, st.blk, RM, 'M']]) : el, V);
+        const p = dialAt(st.dial), el = eeNet(st), V = st.on ? st.vs : null, both = !!(st.red && st.blk), ja = st.jack === 'a';
+        const shunt = ja && st.fuse && both;
+        const sol = eeSolve(shunt ? el.concat([[st.red, st.blk, RM, 'M']]) : el, V, st.il);
         const vr = both ? sol.at(st.red) : NaN, vb = both ? sol.at(st.blk) : NaN;
         const dv = isNaN(vr) || isNaN(vb) ? 0 : vr - vb;
-        const m = { p, el, sol, x: 0, live: false, open: false, blow: false, ctx: eeCtx(st, el) };
-        if (p.f === 'V') m.x = dv;
-        else if (p.f === 'A') { m.x = mIn ? dv / RM : 0; m.blow = Math.abs(m.x) > FUSE; }
+        const m = { p, el, sol, x: 0, live: false, open: false, blow: false, shunt, ia: shunt ? dv / RM : 0, ctx: eeCtx(st, el) };
+        m.blow = Math.abs(m.ia) > FUSE;
+        if (p.f === 'V') m.x = ja ? 0 : dv;
+        else if (p.f === 'A') m.x = m.ia;
         else if (p.f === 'R') {
-            if (!both) { m.x = Infinity; m.open = true; }
+            if (!both || ja) { m.x = Infinity; m.open = true; }
             else if (st.on && Math.abs(dv) > 1e-6) m.live = true;
             else { m.x = eeReq(el, st.red, st.blk, st.on); m.open = !isFinite(m.x); }
         }
@@ -1794,8 +1812,8 @@
         return hot;
     }
 
-    // ----- الرسم -----
-    // مقاومة بألوانها [أرقام، مضاعف، سماحية]: البيج للأربع حلقات والأزرق (غشاء معدني) للخمس
+    // ----- الرسم: أجهزة مجسّمة (تدرّجات وظلال ولمعة، بدون فلاتر حتى تبقى خفيفة على الموبايل) -----
+    // مقاومة بألوانها [أرقام، مضاعف، سماحية]: البيج للأربع حلقات والأزرق (غشاء معدني) للخمس (لأزرار علبة المقاومات)
     function resC(cx, cy, c, ang, o) {
         o = o || {};
         const L = o.len || 56, H = o.h || 16, five = c.length === 5, bw = +(L * 0.09).toFixed(1);
@@ -1804,86 +1822,302 @@
         c.forEach((k, j) => { if (k >= 0) s += `<rect x="${(pos[j] * L - bw / 2).toFixed(1)}" y="${-H / 2 + 0.6}" width="${bw}" height="${H - 1.2}" fill="${BC[k][0]}"/>`; });
         return s + '</g>';
     }
-    function eeBoardSVG(st, m) {
-        const P = EE_PTS[st.mode], on = st.on, I = m.sol.I, bx = P.B[0], jx = (124 + bx) / 2;
+    const f1 = x => +x.toFixed(1), f2 = x => +x.toFixed(2);
+    // ظل ناعم: طبقات شفافة تكبر تدريجيًا (بدل فلتر التمويه)
+    const shadowRR = (x, y, w, h, r, dx, dy) => [8, 5.5, 3, 1].map(k => `<rect x="${f1(x + dx - k)}" y="${f1(y + dy - k)}" width="${f1(w + 2 * k)}" height="${f1(h + 2 * k)}" rx="${f1(r + k)}" fill="#000" fill-opacity=".075"/>`).join('');
+    // نقطة على دائرة (الزاوية بالدرجات مع عقارب الساعة من الأعلى)، وقوس بين زاويتين
+    const onC = (cx, cy, r, a) => [f2(cx + r * Math.sin(a * Math.PI / 180)), f2(cy - r * Math.cos(a * Math.PI / 180))];
+    const arcD = (cx, cy, r, a0, a1) => { const [x0, y0] = onC(cx, cy, r, a0), [x1, y1] = onC(cx, cy, r, a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+    // التدرّجات المشتركة بين المنضدة والأفوميتر (معرّفاتها تبدأ بـ ee)
+    const stops = s => s.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('');
+    const LG = (id, s, x2, y2) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2 == null ? 0 : x2}" y2="${y2 == null ? 1 : y2}">${stops(s)}</linearGradient>`;
+    const RG = (id, s, cx, cy, r) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops(s)}</radialGradient>`;
+    const eeDefs = () => '<defs>' +
+        LG('eeHol', [[0, '#ffd75e'], [0.5, '#f5a20a'], [1, '#c46806']]) + LG('eeHolSide', [[0, '#9a4d05'], [1, '#5e2e03']]) +
+        LG('eeFace', [[0, '#41454d'], [1, '#1b1d21']]) + LG('eeBezel', [[0, '#060709'], [1, '#2b2e35']]) +
+        LG('eeGlass', [[0, '#d4dfbf'], [1, '#a9b991']]) + LG('eeGlassL', [[0, '#dcfff4'], [1, '#78dcc2']]) +
+        LG('eeGlare', [[0, '#fff', 0.55], [0.55, '#fff', 0.07], [1, '#fff', 0]], 1, 1) +
+        RG('eeKnob', [[0, '#70757e'], [0.55, '#3a3e45'], [1, '#15171a']], 0.38, 0.32, 0.75) +
+        LG('eeGrip', [[0, '#202227'], [0.3, '#5f646d'], [0.55, '#464a51'], [1, '#17191c']], 1, 0) +
+        RG('eeMetal', [[0, '#fbfbfb'], [0.5, '#a9aeb6'], [1, '#474c54']], 0.35, 0.3, 0.8) +
+        RG('eeGold', [[0, '#fff5c8'], [0.45, '#e2b64a'], [1, '#865f12']], 0.35, 0.3, 0.8) +
+        RG('eeHole', [[0, '#000'], [0.7, '#0d0d0d'], [1, '#3a3a3a']], 0.5, 0.4, 0.6) +
+        RG('eeShade', [[0, '#000', 0.5], [1, '#000', 0]], 0.5, 0.5, 0.5) +
+        RG('eeDome', [[0, '#fff', 0.55], [0.45, '#fff', 0], [1, '#000', 0.4]], 0.36, 0.3, 0.75) +
+        RG('eeHot', [[0, '#ff7a18', 0.85], [0.6, '#ff3d00', 0.25], [1, '#ff3d00', 0]], 0.5, 0.5, 0.5) +
+        LG('eeCyl', [[0, '#fff', 0.55], [0.3, '#fff', 0.1], [0.55, '#000', 0], [1, '#000', 0.45]]) +
+        LG('eePcb', [[0, '#1e6e3e'], [1, '#124628']]) + LG('eeCase', [[0, '#4b5361'], [0.07, '#373d48'], [1, '#1f232a']]) +
+        LG('eeBtn', [[0, '#5d636d'], [1, '#2a2e35']]) + LG('eeGreen', [[0, '#4ade80'], [1, '#15803d']]) + LG('eeTB', [[0, '#4f8df7'], [1, '#1d4ed8']]) +
+        LG('eePrR', [[0, '#7f1d1d'], [0.35, '#ef4444'], [0.55, '#fca5a5'], [0.75, '#dc2626'], [1, '#7f1d1d']], 1, 0) +
+        LG('eePrB', [[0, '#050505'], [0.35, '#2f2f34'], [0.55, '#6e6e76'], [0.75, '#242428'], [1, '#050505']], 1, 0) +
+        LG('eeTip', [[0, '#6b6b73'], [0.5, '#f4f4f5'], [1, '#6b6b73']], 1, 0) +
+        '<pattern id="eeDots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".75" fill="#fff" fill-opacity=".07"/></pattern></defs>';
+
+    // ----- الأفوميتر: جسم مطاطي، شاشة LCD بشريط تناظري، زرّا HOLD والإضاءة، مفتاح دوّار، ومقابس A و COM و VΩ (250 × 380) -----
+    const DMM = { w: 250, h: 380, cx: 125, cy: 236, kr: 38, lr: 60, jy: 345, jx: { a: 55, com: 125, v: 195 } };
+    const dmmAria = (mm, m) => T('جهاز الأفوميتر الرقمي', 'Digital multimeter') + (m.p.f !== 'off' ? `: ${dmmShown(mm, m)} ${m.p.u}` : '');
+    const plugG = (x, y, red) => `<g pointer-events="none"><circle cx="${x + 1.2}" cy="${y + 2.4}" r="10.5" fill="#000" fill-opacity=".4"/><circle cx="${x}" cy="${y}" r="10" fill="${red ? '#dc2626' : '#1f1f23'}"/>` +
+        `<circle cx="${x}" cy="${y}" r="10" fill="url(#eeDome)"/><circle cx="${x}" cy="${y}" r="5.6" fill="${red ? '#a51818' : '#0d0d10'}" stroke="#000" stroke-opacity=".3"/></g>`;
+    // mm: حالة الجهاز {dial، jack، fuse، hold، light}، m: القراءة الحية
+    function dmmG(mm, m) {
+        const p = m.p, D = DMM, on = p.f !== 'off', held = on && !!mm.hold && mm.hold.d === mm.dial, shown = dmmShown(mm, m), lit = on && !!mm.light;
+        let s = shadowRR(0, 0, D.w, D.h, 32, 5, 11) +
+            `<rect x="0" y="6" width="${D.w}" height="${D.h}" rx="32" fill="url(#eeHolSide)"/><rect x="0" y="0" width="${D.w}" height="${D.h}" rx="32" fill="url(#eeHol)"/>` +
+            `<rect x="1.2" y="1.2" width="${D.w - 2.4}" height="${D.h - 2.4}" rx="31" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/>`;
+        for (let y = 158; y <= 300; y += 11) s += `<path d="M4.6 ${y}h4.2M${D.w - 8.8} ${y}h4.2" stroke="#7a3803" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>`;
+        s += '<rect x="13" y="13" width="224" height="356" rx="21" fill="#0c0d0f"/><rect x="15" y="15" width="220" height="352" rx="19.5" fill="url(#eeFace)"/><path d="M36 15.9H214" stroke="#fff" stroke-opacity=".16"/>';
+        // الشاشة: الأرقام والوحدة والمؤشرات، وشريط تناظري يكبر مع القراءة
+        const num = !on || !shown || shown === '----' ? 0 : shown === 'OL' ? Infinity : Math.abs(parseFloat(shown)) / p.k;
+        const nb = !on ? 0 : num === Infinity ? 25 : Math.min(25, Math.round(num / p.fs * 25));
+        let lcd = '';
+        if (on) {
+            if (p.f === 'V' || p.f === 'A') lcd += txt(46, 43, 'DC', 'lcd-i', 'start');
+            if (held) lcd += txt(66, 43, 'HOLD', 'lcd-i', 'start');
+            if (!mm.fuse && (p.f === 'A' || mm.jack === 'a')) lcd += txt(100, 43, 'FUSE', 'lcd-i bad', 'start');
+            lcd += txt(204, 88, p.u, 'lcd-u') + '<rect class="lcd-bat" x="194" y="36.5" width="13" height="6.5" rx="1.2"/><rect class="lcd-bat" x="207" y="38.3" width="1.8" height="2.9"/>';
+        }
+        for (let i = 0; i < 25; i++) lcd += `<rect class="bgs${i < nb ? ' on' : ''}" x="${46 + i * 6}" y="100" width="4.2" height="6" rx=".8"/>`;
+        s += '<rect x="26" y="26" width="198" height="94" rx="12" fill="url(#eeBezel)"/>' +
+            `<g class="lcd${lit ? ' lit' : ''}"><rect x="31" y="31" width="188" height="84" rx="8" fill="url(#${lit ? 'eeGlassL' : 'eeGlass'})"/>${lcd}${lcdSVG(on ? shown : '', 46, 49)}</g>` +
+            '<path d="M31 39a8 8 0 0 1 8-8h104l-34 84H39a8 8 0 0 1-8-8z" fill="url(#eeGlare)" opacity=".45" pointer-events="none"/>';
+        // زرّا تثبيت القراءة والإضاءة، وبينهما اسم الجهاز
+        const btn = (id, x, pr, lab, inner) => `<g class="dmm-b${pr ? ' on' : ''}" data-mb="${id}" role="switch" tabindex="0" aria-checked="${pr}" aria-label="${esc(lab)}">` +
+            `<rect class="hit" x="${x - 5}" y="121" width="68" height="35" rx="11"/><rect x="${x}" y="130" width="58" height="22" rx="9" fill="#060708"/>` +
+            `<g transform="translate(0 ${pr ? 1.6 : 0})"><rect class="dmm-bk" x="${x}" y="127" width="58" height="22" rx="9" fill="url(#eeBtn)"/><path d="M${x + 9} 127.9H${x + 49}" stroke="#fff" stroke-opacity=".22"/>${inner}` +
+            (pr ? `<circle cx="${x + 50}" cy="133" r="2" fill="#fbbf24"/>` : '') + '</g></g>';
+        const sun = (cx, cy) => `<circle class="dmm-ic" cx="${cx}" cy="${cy}" r="3.6"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const [x0, y0] = onC(cx, cy, 5.8, a), [x1, y1] = onC(cx, cy, 8.2, a); return `<path class="dmm-icl" d="M${x0} ${y0}L${x1} ${y1}"/>`; }).join('');
+        s += btn('hold', 27, held, 'HOLD', txt(56, 141.5, 'HOLD', 'dmm-bt')) + btn('light', 165, lit, T('إضاءة الشاشة', 'Backlight'), sun(194, 138)) +
+            txt(125, 139, 'CTE', 'dmm-brand') + txt(125, 149.5, 'DMM-26', 'dmm-model');
+        // لوحة المفتاح: أقواس ملوّنة لكل وظيفة ومواضع المدى حولها
+        s += `<circle cx="${D.cx}" cy="${D.cy + 1.5}" r="80" fill="#0b0c0e"/><circle cx="${D.cx}" cy="${D.cy}" r="78" fill="url(#eeFace)"/><circle cx="${D.cx}" cy="${D.cy}" r="78" fill="none" stroke="#fff" stroke-opacity=".07"/>`;
+        [['V', 15, 105, '#facc15'], ['A', 105, 195, '#38bdf8'], ['R', 195, 345, '#4ade80']].forEach(([f, a0, a1, c]) => {
+            s += `<path d="${arcD(D.cx, D.cy, 73, a0 + 3, a1 - 3)}" fill="none" stroke="${c}" stroke-opacity="${p.f === f ? 0.95 : 0.35}" stroke-width="3" stroke-linecap="round"/>`;
+        });
+        [['DCV', 60, 'V'], ['DCA', 142, 'A'], ['Ω', 270, 'R']].forEach(([t, a, f]) => { const [x, y] = onC(D.cx, D.cy, 93, a); s += txt(x, f2(y + 3.5), t, 'dmm-fn ' + f); });
+        s += `<g role="radiogroup" aria-label="${T('مفتاح الاختيار', 'Selector dial')}">`;
+        EE_DIAL.forEach(q => {
+            const [x, y] = onC(D.cx, D.cy, D.lr, q.ang), sel = q.id === p.id;
+            s += `<g class="dp ${q.f}${sel ? ' on' : ''}" data-dial="${q.id}" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${esc(dialName(q))}">` +
+                `<circle class="hit" cx="${x}" cy="${y}" r="14"/>${sel ? `<circle class="dp-on" cx="${x}" cy="${y}" r="12.5"/>` : ''}${txt(x, f2(y + 3.4), q.lab, 'dp-t')}</g>`;
+        });
+        s += '</g>';
+        // المقبض: قرص بحزوز، ومسكة طويلة بسهم، ولمعة ثابتة فوقه (الضوء ما يدور ويا المقبض)
+        const kr = D.kr;
+        s += `<g class="dmm-knob" data-knob="dial"><circle cx="${D.cx + 1.5}" cy="${D.cy + 4.5}" r="${kr + 1}" fill="#000" fill-opacity=".5"/><circle class="kc" cx="${D.cx}" cy="${D.cy}" r="${kr}" fill="url(#eeKnob)"/>` +
+            `<g transform="rotate(${p.ang} ${D.cx} ${D.cy})">`;
+        for (let a = 0; a < 360; a += 12) { const [x0, y0] = onC(D.cx, D.cy, kr - 4.5, a), [x1, y1] = onC(D.cx, D.cy, kr - 0.8, a); s += `<path d="M${x0} ${y0}L${x1} ${y1}" stroke="#000" stroke-opacity=".35" stroke-width="1.6"/>`; }
+        s += `<rect x="${D.cx - 11}" y="${D.cy - kr - 5}" width="22" height="${2 * kr + 10}" rx="10" fill="#000" fill-opacity=".45" transform="translate(1.4 3.2)"/>` +
+            `<rect x="${D.cx - 11}" y="${D.cy - kr - 5}" width="22" height="${2 * kr + 10}" rx="10" fill="url(#eeGrip)"/><path d="M${D.cx - 6} ${D.cy - kr + 3}H${D.cx + 6}" stroke="#fff" stroke-opacity=".2"/>` +
+            `<path d="M${D.cx} ${D.cy - kr - 2}l-5 9.5h10z" fill="#fbbf24"/></g><circle cx="${D.cx}" cy="${D.cy}" r="${kr}" fill="url(#eeDome)" opacity=".3" pointer-events="none"/></g>`;
+        // المقابس: A و VΩ ينضغطان لنقل السلك الأحمر، و COM ثابت للأسود. الحلقة النابضة على المقبس المطلوب
+        const want = p.f === 'A' && mm.jack !== 'a' ? 'a' : on && p.f !== 'A' && mm.jack === 'a' ? 'v' : '';
+        [['a', 'A', '#e11d48'], ['com', 'COM', '#1c1c1f'], ['v', 'VΩ', '#e11d48']].forEach(([id, lb, c]) => {
+            const x = D.jx[id], y = D.jy, pick = id !== 'com';
+            s += (pick ? `<g class="jk${want === id ? ' want' : ''}" data-jack="${id}" role="radio" aria-checked="${mm.jack === id || (id === 'v' && mm.jack !== 'a')}" tabindex="0" aria-label="${T('المقبس', 'Jack')} ${lb}"><circle class="hit" cx="${x}" cy="${y}" r="19"/>` : '<g>') +
+                txt(x, 327, lb, 'dmm-jl') + (want === id ? `<circle class="jk-ring" cx="${x}" cy="${y}" r="16.5"/>` : '') +
+                `<circle cx="${x + 0.8}" cy="${y + 1.8}" r="13" fill="#000" fill-opacity=".55"/><circle cx="${x}" cy="${y}" r="12.5" fill="${c}"/><circle cx="${x}" cy="${y}" r="12.5" fill="url(#eeDome)"/>` +
+                `<circle cx="${x}" cy="${y}" r="7.8" fill="url(#eeMetal)"/><circle cx="${x}" cy="${y}" r="3.9" fill="url(#eeHole)"/></g>`;
+        });
+        s += txt(D.jx.a, 365.5, '2A MAX · FUSED', 'dmm-r') + txt(D.jx.v, 365.5, '600V MAX', 'dmm-r');
+        return s + plugG(D.jx.com, D.jy, false) + plugG(D.jx[mm.jack === 'a' ? 'a' : 'v'], D.jy, true);
+    }
+
+    // ----- مصدر الجهد المستمر: عارضان (الجهد والتيار)، مقبضان (الجهد وحد التيار)، زر الإخراج، ومربطان (140 × 380) -----
+    const PSU = { w: 140, h: 380, vk: [70, 184, 25], ik: [70, 258, 19], pn: [44, 354], pp: [96, 354] };
+    function psDisp(x, y, str, unit, cls, dim) {
+        const { cells } = cellsOf(str, 4);
+        let h = `<rect x="${x}" y="${y}" width="106" height="42" rx="6" fill="#050607" stroke="#000"/><rect x="${x + 1}" y="${y + 1}" width="104" height="40" rx="5" fill="none" stroke="#fff" stroke-opacity=".07"/><g class="ps-d ${cls}${dim ? ' dim' : ''}">`;
+        cells.forEach((q, i) => { const cx = x + 8 + i * 19; h += digitSVG(cx, y + 8, 14, 26, 3.4, segsOf(q.c)) + `<circle class="ps-dp${q.dp ? ' on' : ''}" cx="${cx + 16.2}" cy="${y + 32.6}" r="1.6"/>`; });
+        return h + '</g>' + txt(x + 96, y + 34, unit, 'ps-u');
+    }
+    const psLed = (x, y, on, lab, c) => (on ? `<circle cx="${x}" cy="${y}" r="9" fill="${c}" fill-opacity=".22"/>` : '') +
+        `<circle cx="${x}" cy="${y}" r="4.6" fill="${on ? c : '#2b2f36'}"/><circle cx="${x - 1.4}" cy="${y - 1.6}" r="1.5" fill="#fff" fill-opacity="${on ? 0.8 : 0.18}"/>` + txt(x + 9, y + 3.2, lab, 'ps-l', 'start');
+    // مقبض دوّار: t من 0 إلى 1 يدوّره من −135° إلى +135°
+    function knobG(cx, cy, r, t, id, label, aria, R, v, vt) {
+        const a = f1(-135 + 270 * clamp(t, 0, 1));
+        let s = `<g class="kn" data-knob="${id}" role="slider" tabindex="0" aria-label="${esc(aria)}" aria-valuemin="${R.min}" aria-valuemax="${R.max}" aria-valuenow="${v}" aria-valuetext="${esc(vt)}"><circle class="hit" cx="${cx}" cy="${cy}" r="${r + 11}"/>`;
+        for (let i = 0; i <= 10; i++) { const q = -135 + 27 * i, [x0, y0] = onC(cx, cy, r + 3.5, q), [x1, y1] = onC(cx, cy, r + (i % 5 ? 6.5 : 8.5), q); s += `<path class="kn-tk" d="M${x0} ${y0}L${x1} ${y1}"/>`; }
+        s += `<circle cx="${cx + 1.4}" cy="${cy + 3.4}" r="${r}" fill="#000" fill-opacity=".5"/><circle class="kc" cx="${cx}" cy="${cy}" r="${r}" fill="#16181c"/><g transform="rotate(${a} ${cx} ${cy})">`;
+        for (let q = 0; q < 360; q += 15) { const [x0, y0] = onC(cx, cy, r - 3, q), [x1, y1] = onC(cx, cy, r - 0.6, q); s += `<path d="M${x0} ${y0}L${x1} ${y1}" stroke="#4b5059" stroke-width="1.5"/>`; }
+        return s + `<circle cx="${cx}" cy="${cy}" r="${f1(r * 0.7)}" fill="url(#eeMetal)"/><path d="M${cx} ${f1(cy - r + 2.5)}V${f1(cy - r * 0.32)}" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/></g>` +
+            `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#eeDome)" opacity=".45" pointer-events="none"/>${txt(cx, cy + r + 17, label, 'ps-l')}</g>`;
+    }
+    const hexPts = (x, y, r) => [30, 90, 150, 210, 270, 330].map(a => onC(x, y, r, a).join(',')).join(' ');
+    const postG = (x, y, c) => `<circle cx="${x + 1.2}" cy="${y + 3}" r="12.5" fill="#000" fill-opacity=".45"/><polygon points="${hexPts(x, y, 12.5)}" fill="url(#eeMetal)"/>` +
+        `<circle cx="${x}" cy="${y}" r="8.6" fill="${c}"/><circle cx="${x}" cy="${y}" r="8.6" fill="url(#eeDome)"/><circle cx="${x}" cy="${y}" r="2.8" fill="url(#eeHole)"/>`;
+    function psuG(st, m) {
+        const P = PSU, on = st.on, cc = on && m.sol.cc;
+        let s = shadowRR(0, 0, P.w, P.h, 16, 5, 11) + `<rect x="0" y="6" width="${P.w}" height="${P.h}" rx="16" fill="#101318"/><rect x="0" y="0" width="${P.w}" height="${P.h}" rx="16" fill="url(#eeCase)"/>` +
+            `<rect x="1" y="1" width="${P.w - 2}" height="${P.h - 2}" rx="15" fill="none" stroke="#fff" stroke-opacity=".2"/><rect x="9" y="9" width="${P.w - 18}" height="${P.h - 18}" rx="10" fill="#1a1e25" stroke="#000" stroke-opacity=".5"/>` +
+            txt(70, 26, 'DC POWER SUPPLY', 'ps-t') + txt(70, 37, '0–20 V · 0–3 A', 'ps-s');
+        // المصدر مطفأ: العارضان يبينان القيم المضبوطة باهتة
+        s += psDisp(17, 45, (on ? m.sol.vout : st.vs).toFixed(2), 'V', 'v', !on) + psDisp(17, 93, (on ? m.sol.I : st.il).toFixed(3), 'A', 'a', !on);
+        s += psLed(34, 146, on && !cc, 'CV', '#4ade80') + psLed(88, 146, cc, 'CC', '#f87171');
+        s += knobG(P.vk[0], P.vk[1], P.vk[2], (st.vs - PSV.min) / (PSV.max - PSV.min), 'vs', 'VOLTAGE', T('جهد المصدر', 'Supply voltage'), PSV, st.vs, fmt(st.vs, 'V')) +
+            knobG(P.ik[0], P.ik[1], P.ik[2], (st.il - PSI.min) / (PSI.max - PSI.min), 'il', 'CURRENT', T('حد التيار', 'Current limit'), PSI, st.il, fmt(st.il, 'A'));
+        s += `<g class="ps-out${on ? ' on' : ''}" data-act="pwr" role="switch" tabindex="0" aria-checked="${on}" aria-label="OUTPUT"><rect class="hit" x="18" y="294" width="104" height="38" rx="12"/>` +
+            `<rect x="24" y="305" width="92" height="25" rx="9" fill="#060708"/><g transform="translate(0 ${on ? 1.6 : 0})"><rect class="ps-key" x="24" y="301" width="92" height="25" rx="9"/>` +
+            `<path d="M33 302H107" stroke="#fff" stroke-opacity=".25"/><circle class="ps-kl" cx="38" cy="313.5" r="3.6"/>${txt(76, 317.6, 'OUTPUT', 'ps-k')}</g></g>`;
+        return s + postG(P.pn[0], P.pn[1], '#1f1f23') + txt(P.pn[0] - 21, P.pn[1] + 5, '−', 'ps-pm') + postG(P.pp[0], P.pp[1], '#dc2626') + txt(P.pp[0] + 21, P.pp[1] + 5, '+', 'ps-pm');
+    }
+
+    // ----- لوحة الدائرة (PCB) بإحداثيات نقاط القياس نفسها -----
+    // مربط المصدر: فوق اللوحة على الشاشة الضيقة (المصدر فوقها)، وتحتها على العريضة (المصدر يسارها والأسلاك تمر من الأسفل)
+    const PCB = { x: 72, y: 18, w: 278, h: 214 };
+    const eeTerm = wide => (wide ? { P: [84, 213], N: [102, 213], e: 232, d: 1 } : { P: [102, 37], N: [84, 37], e: 18, d: -1 });
+    const RES_BODY = 'M84 30C64 30 58 42 58 58C58 74 64 86 84 86C100 86 104 79 116 79H224C236 79 240 86 256 86C276 86 282 74 282 58C282 42 276 30 256 30C240 30 236 37 224 37H116C104 37 100 30 84 30Z';
+    // مقاومة مجسّمة أفقية حول (0، 0): أرجل فضية لحد الوسادتين (±28)، وجسم بانتفاخين، وحلقات ألوان، وتظليل أسطواني
+    function res3D(c, id) {
+        const five = c.length === 5, xs = five ? [104, 132, 160, 188, 246] : [110, 142, 174, 246];
+        return '<path d="M-28 0H-18.5M18.5 0H28" stroke="#9ea3ab" stroke-width="2.4" stroke-linecap="round"/><path d="M-27.5 -.6H-19M19 -.6H27.5" stroke="#f4f4f5" stroke-width=".8" stroke-linecap="round"/>' +
+            `<g transform="scale(.1786 .25) translate(-170 -58)"><clipPath id="${id}"><path d="${RES_BODY}"/></clipPath><path class="rb${five ? ' mf' : ''}" d="${RES_BODY}"/>` +
+            xs.map((x, j) => (c[j] >= 0 ? `<rect clip-path="url(#${id})" x="${x - 7}" y="26" width="14" height="64" fill="${BC[c[j]][0]}"/>` : '')).join('') +
+            `<path d="${RES_BODY}" fill="url(#eeCyl)"/><path d="M92 40H248" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/></g>`;
+    }
+    function pcbG(st, m, wide, tgt) {
+        const P = EE_PTS[st.mode], on = st.on, I = m.sol.I, bx = P.B[0], jx = (124 + bx) / 2, B = PCB, tm = eeTerm(wide);
         const va = n => { const x = m.sol.at(n); return isNaN(x) ? 0 : x; };
-        let w = 'M92 60H124', fl = on ? flowP('ee-pa', [[92, 60], [124, 60]], I) : '', parts = '';
-        if (st.mode === 'one') { w += 'M168 60H215M271 60H318V196H92'; if (on) fl += flowP('ee-rt', [[318, 60], [318, 196], [92, 196]], I); }
-        else if (st.mode === 'series') { w += 'M168 60H215M271 60H318V100M318 156V196H271M215 196H92'; if (on) fl += flowP('ee-rt', [[168, 196], [92, 196]], I); }
-        else { w += 'M176 60V164M304 60V196H92'; if (on) fl += flowP('ee-rt', [[304, 164], [304, 196], [92, 196]], I); }
-        if (on && st.jumper) fl += flow('ee-j', `M124 60Q${jx} 30 ${bx} 60`, I);
+        let s = shadowRR(B.x, B.y, B.w, B.h, 12, 4, 9) + `<rect x="${B.x}" y="${B.y + 4}" width="${B.w}" height="${B.h}" rx="12" fill="#092414"/>` +
+            `<rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="12" fill="url(#eePcb)"/><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="12" fill="url(#eeDots)"/>` +
+            `<rect x="${B.x + 0.8}" y="${B.y + 0.8}" width="${B.w - 1.6}" height="${B.h - 1.6}" rx="11.2" fill="none" stroke="#a7f3c4" stroke-opacity=".3" stroke-width="1.2"/>`;
+        [[340, 28], [340, 222], wide ? [82, 28] : [82, 222]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="4.6" fill="url(#eeGold)"/><circle cx="${x}" cy="${y}" r="2.2" fill="#04120a"/>`; });
+        s += txt(330, 229, 'CTE · LAB-1', 'pcb-n', 'end');
+        // المسارات النحاسية تحت الطلاء الأخضر، والتيار يمشي عليها نقاطًا
+        const [px, py] = tm.P, [nx, ny] = tm.N;
+        let w = `M${px} ${py}V60H124`, fl = on ? flowP('ee-pa', [[px, py], [px, 60], [124, 60]], I) : '';
+        if (st.mode === 'one') { w += `M168 60H215M271 60H318V196H${nx}V${ny}`; if (on) fl += flowP('ee-rt', [[318, 60], [318, 196], [nx, 196], [nx, ny]], I); }
+        else if (st.mode === 'series') { w += `M168 60H215M271 60H318V100M318 156V196H271M215 196H${nx}V${ny}`; if (on) fl += flowP('ee-rt', [[168, 196], [nx, 196], [nx, ny]], I); }
+        else { w += `M176 60V164M304 60V196H${nx}V${ny}` + [60, 112, 164].map(y => `M176 ${y}H212M268 ${y}H304`).join(''); if (on) fl += flowP('ee-rt', [[304, 164], [304, 196], [nx, 196], [nx, ny]], I); }
+        s += `<path class="tr-s" d="${w}" transform="translate(.7 1.3)"/><path class="tr" d="${w}"/><path class="tr-h" d="${w}"/>`;
+        // المربط الأزرق بلولبين، والأسلاك تدخله من الحافة
+        const ty = Math.min(py, ny) - 12;
+        s += `<rect x="75.5" y="${ty + 3}" width="38" height="25" rx="3.5" fill="#000" fill-opacity=".4"/><rect x="74" y="${ty}" width="38" height="25" rx="3.5" fill="url(#eeTB)"/>` +
+            `<rect x="74.8" y="${ty + 0.8}" width="36.4" height="23.4" rx="3" fill="none" stroke="#fff" stroke-opacity=".28"/>` +
+            [[px, '+'], [nx, '−']].map(([x, sg]) => `<circle cx="${x}" cy="${ty + 10}" r="5.6" fill="url(#eeMetal)"/><path d="M${x - 3.6} ${ty + 12.2}L${x + 3.6} ${ty + 7.8}" stroke="#3f3f46" stroke-width="1.5" stroke-linecap="round"/>${txt(x, ty + 22.5, sg, 'pcb-tb')}`).join('');
+        // الوصلة J: سلك معزول مقوّس بين A و B (تنشال حتى يتوصل الأميتر مكانها على التوالي)
+        const jd = `M124 60Q${jx} 22 ${bx} 60`;
+        s += `<g class="ee-jmp${st.jumper ? ' on' : ''}" data-act="jmp" role="switch" tabindex="0" aria-checked="${st.jumper}" aria-label="${T('الوصلة J', 'Link J')}"><rect class="hit" x="116" y="20" width="${bx - 108}" height="36" rx="8"/>` +
+            (st.jumper ? `<path class="jw-s" d="${jd}" transform="translate(2 4)"/><path class="jw-m" d="${jd}"/><path class="jw-h" d="${jd}" transform="translate(-.6 -.9)"/>` : `<path class="jw-g" d="${jd}"/>`) +
+            txt(jx, 31, 'J', 'pcb-l') + '</g>';
+        if (on && st.jumper) fl += flow('ee-j', jd, I);
+        // خانات المقاومات: وسادتان، والمقاومة أو سلك (التوالي) أو مكانها فارغ
+        let parts = '';
         EE_SLOTS[st.mode].forEach(([cx, cy, vert, a, b, pts], k) => {
             const kd = eeKind(st.slots[k]), sel = st.mode !== 'one' && st.sel === k, name = 'R' + (k + 1);
             const lx = vert ? cx - 14 : cx, an = vert ? 'end' : 'middle', rot = vert ? ` transform="rotate(90 ${cx} ${cy})"` : '';
-            let g = '';
+            let g = `<g transform="translate(${cx} ${cy})${vert ? ' rotate(90)' : ''}">`, sh = '';
+            const pads = '<circle cx="-28" cy="0" r="4.4" fill="url(#eeMetal)"/><circle cx="28" cy="0" r="4.4" fill="url(#eeMetal)"/><circle cx="-28" cy="0" r="1.5" fill="#3f3f46"/><circle cx="28" cy="0" r="1.5" fill="#3f3f46"/>';
             if (kd) {
                 const R = actualR(kd, k), i = (va(a) - va(b)) / R;
-                if (st.mode === 'par') w += `M176 ${cy}H212M268 ${cy}H304`;
                 if (on) fl += flowP('ee-r' + k, pts, i);
-                g += resC(cx, cy, kd.c, vert ? 90 : 0, { hot: i * i * R > 0.25 }) + txt(lx, vert ? cy + 12 : cy + 25, fmtR(rSpec(kd.c).v), 'lb sm', an);
-            } else {
-                if (st.mode === 'series') { w += vert ? `M${cx} ${cy - 28}V${cy + 28}` : `M${cx - 28} ${cy}H${cx + 28}`; if (on) fl += flowP('ee-r' + k, pts, I); }
-                g += `<rect class="ee-ghost" x="${cx - 28}" y="${cy - 8}" width="56" height="16" rx="6"${rot}/>` + txt(lx, vert ? cy + 12 : cy + 25, T('فارغة', 'empty'), 'lb sm', an);
-            }
+                g += (on && i * i * R > 0.25 ? '<ellipse class="res-glow" cx="0" cy="0" rx="36" ry="19" fill="url(#eeHot)"/>' : '') + pads + res3D(kd.c, 'eeRc' + k);
+                sh = vert ? `<ellipse cx="${cx + 5}" cy="${cy + 2}" rx="6.5" ry="23" fill="url(#eeShade)"/>` : `<ellipse cx="${cx + 2}" cy="${cy + 7}" rx="23" ry="5.5" fill="url(#eeShade)"/>`;
+            } else if (st.mode === 'series') {
+                if (on) fl += flowP('ee-r' + k, pts, I);
+                g += pads + '<path d="M-28 0C-14 -4.5 14 -4.5 28 0" fill="none" stroke="#b9bec6" stroke-width="2.2" stroke-linecap="round"/><path d="M-27 -.8C-14 -5.2 14 -5.2 27 -.8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".7"/>';
+            } else g += '<rect class="fp" x="-20" y="-7.5" width="40" height="15" rx="7"/>' + pads;
             parts += `<g class="ee-slot" data-slot="${k}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${name}: ${esc(kd ? fmtR(rSpec(kd.c).v) : T('فارغة', 'empty'))}">` +
                 `<rect class="hit" x="${cx - 32}" y="${cy - 17}" width="64" height="34" rx="8"${rot}/>` +
-                (sel ? `<rect class="ee-selbox" x="${cx - 33}" y="${cy - 13}" width="66" height="26" rx="9"${rot}/>` : '') +
-                g + txt(lx, vert ? cy - 3 : cy - 14, name, 'lb', an) + '</g>';
+                (sel ? `<rect class="ee-selbox" x="${cx - 34}" y="${cy - 14}" width="68" height="28" rx="10"${rot}/>` : '') +
+                sh + g + '</g>' + txt(lx, vert ? cy - 3 : cy - 14, name, 'pcb-l', an) + txt(lx, vert ? cy + 12 : cy + 25, kd ? fmtR(rSpec(kd.c).v) : T('فارغة', 'empty'), 'pcb-v', an) + '</g>';
         });
-        // الوصلة J بين A و B: تنشال حتى يتوصل الأميتر مكانها على التوالي
-        parts += `<g class="ee-jmp${st.jumper ? ' on' : ''}" data-act="jmp" role="switch" tabindex="0" aria-checked="${st.jumper}" aria-label="${T('الوصلة J', 'Link J')}">` +
-            `<rect class="hit" x="116" y="24" width="${bx - 108}" height="30" rx="8"/><path class="jw" d="M124 60Q${jx} 30 ${bx} 60"/>${txt(jx, 36, 'J', 'lb')}</g>`;
-        // مصدر الجهد المستمر
-        const vshow = on ? m.sol.vout : st.vs;
-        parts += '<rect class="ps-box" x="8" y="24" width="84" height="196" rx="10"/>' + txt(50, 40, 'DC POWER', 'ps-t') +
-            '<rect class="ps-lcd" x="14" y="47" width="58" height="30" rx="5"/>' + txt(43, 67, vshow.toFixed(1) + ' V', 'ps-v' + (on ? '' : ' dim')) +
-            `<circle class="ps-led${on && !m.sol.cc ? ' on' : ''}" cx="25" cy="92" r="4"/>` + txt(33, 95.5, 'CV', 'ps-l', 'start') +
-            `<circle class="ps-led cc${on && m.sol.cc ? ' on' : ''}" cx="57" cy="92" r="4"/>` + txt(65, 95.5, 'CC', 'ps-l', 'start') +
-            `<g class="ps-btn${on ? ' on' : ''}" data-act="pwr" role="switch" tabindex="0" aria-checked="${on}" aria-label="OUTPUT"><rect class="hit" x="12" y="103" width="76" height="40" rx="10"/>` +
-            `<rect class="ps-key" x="18" y="107" width="64" height="30" rx="9"/>${txt(50, 126.5, on ? 'ON' : 'OFF', 'ps-k')}</g>` + txt(50, 156, 'OUTPUT', 'ps-t') +
-            '<circle class="post r" cx="92" cy="60" r="6.5"/><circle class="post b" cx="92" cy="196" r="6.5"/>' + txt(80, 65, '+', 'ps-pm') + txt(80, 201, '−', 'ps-pm');
-        // نقاط القياس والمجسّان
+        // نقاط القياس: وسادات ذهبية بثقب، وحلقة بلون المجس اللي عليها
+        let pt = '';
         Object.keys(P).forEach(k => {
             const [x, y, dx, dy] = P[k];
-            parts += `<g class="ee-pt${st.red === k ? ' r' : ''}${st.blk === k ? ' b' : ''}" data-pt="${k}" role="button" tabindex="0" aria-label="${T('النقطة', 'Point')} ${k}">` +
-                `<circle class="hit" cx="${x}" cy="${y}" r="15"/><circle class="pt" cx="${x}" cy="${y}" r="5.5"/></g>` + txt(x + dx, y + dy, k, 'ee-pl', dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle');
+            pt += `<g class="ee-pt${st.red === k ? ' r' : ''}${st.blk === k ? ' b' : ''}${tgt === k ? ' tgt' : ''}" data-pt="${k}" role="button" tabindex="0" aria-label="${T('النقطة', 'Point')} ${k}">` +
+                `<circle class="hit" cx="${x}" cy="${y}" r="15"/><circle cx="${x + 0.8}" cy="${y + 1.7}" r="6.6" fill="#000" fill-opacity=".4"/>` +
+                `<circle class="tp" cx="${x}" cy="${y}" r="6.3" fill="url(#eeGold)"/><circle cx="${x}" cy="${y}" r="2.3" fill="#3a2905"/></g>` +
+                txt(x + dx, y + dy, k, 'pcb-p', dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle');
         });
-        const probe = (k, red) => {
-            const q = P[k];
-            if (!q) return '';
-            const a = (EE_LEAN[k] || 30) * (!red && st.red === st.blk ? -1 : 1), s = a < 0 ? -1 : 1;
-            return `<g class="probe ${red ? 'r' : 'b'}" transform="translate(${q[0]} ${q[1]}) rotate(${a})"><path class="pr-lead" d="M0 -38C0 -50 ${5 * s} -56 ${12 * s} -62"/>` +
-                '<rect class="pr-body" x="-4.5" y="-38" width="9" height="29" rx="4"/><path class="pr-tip" d="M-1.8 -9L0 0L1.8 -9Z"/></g>';
-        };
-        parts += probe(st.blk, false) + probe(st.red, true);
-        return svgOpen(360, 236, T('لوحة التوصيل: مصدر جهد مستمر ومقاومات ونقاط للقياس', 'Breadboard: a DC supply, resistors and test points'), 'ee-board') + W(w) + fl + parts + '</svg>';
+        return s + fl + parts + pt;
     }
-    function eeMeterSVG(st, m) {
-        const p = m.p, cx = 258, cy = 100, R = 62;
-        // القراءة داخل وصف الجهاز حتى قارئ الشاشة يقراها
-        let s = svgOpen(340, 196, T('جهاز الأفوميتر الرقمي', 'Digital multimeter') + (p.f !== 'off' ? `: ${m.lcd} ${p.u}` : ''), 'ee-dmm');
-        s += '<rect class="dmm-body" x="2" y="2" width="336" height="192" rx="22"/><rect class="dmm-face" x="12" y="12" width="316" height="172" rx="14"/>';
-        s += `<g class="lcd"><rect class="lcd-bg" x="24" y="24" width="150" height="74" rx="6"/>${lcdSVG(m.lcd, 52, 34)}` +
-            (p.f === 'V' || p.f === 'A' ? txt(30, 37, 'DC', 'lcd-a', 'start') : '') +
-            (p.f === 'A' && !st.fuse ? txt(30, 93, 'FUSE', 'lcd-a bad', 'start') : '') +
-            (p.f !== 'off' ? txt(168, 93, p.u, 'lcd-u', 'end') : '') + '</g>';
-        s += txt(99, 115, 'CTE · DMM-830', 'dmm-brand');
-        [['10A', 44, ''], ['COM', 99, 'b'], ['VΩmA', 154, 'r']].forEach(([n, x, c]) => {
-            s += txt(x, 134, n, 'dmm-l') + `<circle class="jack${c ? ' ' + c : ''}" cx="${x}" cy="152" r="11"/><circle class="jack-h" cx="${x}" cy="152" r="4.5"/>`;
+
+    // ----- المجسّان والأسلاك (بإحداثيات المشهد) -----
+    const PR_L = 74;   // طول المجس من رأسه إلى مخرج السلك
+    const prAxis = a => [Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180)];
+    const prBack = (x, y, a, s) => { const [ux, uy] = prAxis(a); return [x + ux * PR_L * s, y + uy * PR_L * s]; };
+    const PR_SHAPE = 'M-1.3 -15L0 0L1.3 -15ZM-7.5 -26h15v6.5h-15zM-5 -62h10v37h-10zM-4.2 -61.5L-2.6 -74H2.6L4.2 -61.5Z';
+    function probe3D(pr, x, y, a, s, label) {
+        const col = pr === 'red' ? 'eePrR' : 'eePrB', tr = (dx, dy) => `translate(${f1(x + dx)} ${f1(y + dy)}) rotate(${f1(a)}) scale(${s})`;
+        return `<g class="pr3-sh" data-psh="${pr}" transform="${tr(5, 4)}" fill="#000" fill-opacity=".28"><path d="${PR_SHAPE}"/></g>` +
+            `<g class="pr3 ${pr === 'red' ? 'r' : 'b'}" data-probe="${pr}" role="button" tabindex="0" aria-label="${esc(label)}" transform="${tr(0, 0)}"><rect class="hit" x="-12" y="-82" width="24" height="64" rx="9"/>` +
+            '<path d="M-1.3 -15L0 0L1.3 -15Z" fill="url(#eeTip)"/><rect x="-2.6" y="-19.5" width="5.2" height="5" rx="1" fill="url(#eeTip)"/>' +
+            `<rect x="-7.5" y="-26" width="15" height="6.5" rx="3" fill="url(#${col})"/><rect x="-5" y="-62" width="10" height="37" rx="4.5" fill="url(#${col})"/>` +
+            [-55, -50, -45, -40].map(q => `<path d="M-4.6 ${q}H4.6" stroke="#000" stroke-opacity=".28" stroke-width="1.1"/>`).join('') +
+            `<path d="M-4.2 -61.5L-2.6 -74H2.6L4.2 -61.5Z" fill="url(#${col})"/></g>`;
+    }
+    // سلك بين نقطتين: d0 و d1 اتجاه خروجه من كل طرف، والعنصر الثالث (اختياري) طول الانحناء
+    function cableD(x0, y0, d0, x1, y1, d1) {
+        const L = Math.hypot(x1 - x0, y1 - y0), k0 = d0[2] || clamp(L * 0.42, 18, 110), k1 = d1[2] || clamp(L * 0.42, 18, 110);
+        return `M${f1(x0)} ${f1(y0)}C${f1(x0 + d0[0] * k0)} ${f1(y0 + d0[1] * k0)} ${f1(x1 + d1[0] * k1)} ${f1(y1 + d1[1] * k1)} ${f1(x1)} ${f1(y1)}`;
+    }
+    // مسار يمر بنقاط بزوايا مدوّرة (لترتيب أسلاك الأفوميتر حول اللوحة على الشاشة العريضة)
+    function routeD(p, r) {
+        let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+        for (let i = 1; i < p.length - 1; i++) {
+            const [x0, y0] = p[i - 1], [x1, y1] = p[i], [x2, y2] = p[i + 1], l1 = Math.hypot(x1 - x0, y1 - y0) || 1, l2 = Math.hypot(x2 - x1, y2 - y1) || 1, q = Math.min(r, l1 / 2, l2 / 2);
+            d += `L${f1(x1 - (x1 - x0) / l1 * q)} ${f1(y1 - (y1 - y0) / l1 * q)}Q${f1(x1)} ${f1(y1)} ${f1(x1 + (x2 - x1) / l2 * q)} ${f1(y1 + (y2 - y1) / l2 * q)}`;
+        }
+        const e = p[p.length - 1];
+        return d + `L${f1(e[0])} ${f1(e[1])}`;
+    }
+    const cableG = (cls, d, w, data) => `<g class="cb ${cls}"${data ? ` data-cable="${data}"` : ''}><path class="cb-s" d="${d}" transform="translate(3 5)" stroke-width="${f1(w + 1.6)}"/>` +
+        `<path class="cb-m" d="${d}" stroke-width="${w}"/><path class="cb-h" d="${d}" transform="translate(-.7 -1)" stroke-width="${f1(w * 0.3)}"/></g>`;
+    // الأفوميتر لوحده (مختبر الدوائر): الجهاز وسلكاه نازلين نحو اللوحة
+    function eeMeterSVG(mm, m) {
+        const D = DMM, red = D.jx[mm.jack === 'a' ? 'a' : 'v'];
+        return `<svg class="lsv ee-dmm" viewBox="0 0 ${D.w + 12} ${D.h + 44}" role="group" aria-label="${esc(dmmAria(mm, m))}">${eeDefs()}<g transform="translate(6 2)">${dmmG(mm, m)}` +
+            cableG('b', cableD(D.jx.com, D.jy, [0, 1, 26], D.jx.com - 26, D.h + 44, [0, -1, 22]), 4.2) + cableG('r', cableD(red, D.jy, [0, 1, 26], red + 26, D.h + 44, [0, -1, 22]), 4.2) + '</g></svg>';
+    }
+
+    // ----- المنضدة كلها مشهد واحد: المصدر واللوحة والأفوميتر والأسلاك بينهم -----
+    // الضيقة: المصدر والأفوميتر فوق واللوحة تحتهما. العريضة: الثلاثة بصف، وأسلاك الأفوميتر تلتف حول اللوحة حتى ما تغطي الجهاز
+    function eeLay(wide) {
+        return wide ? { wide, W: 846, H: 404, psu: { x: 6, y: 10, s: 0.9 }, pcb: { x: 150, y: 24, s: 1.55 }, dmm: { x: 602, y: 8, s: 0.94 }, ps: 1.15, park: { blk: [614, 388, 90], red: [718, 388, 90] }, top: 6, gap: 592, bench: 396 }
+            : { wide, W: 360, H: 654, psu: { x: 4, y: 4, s: 0.84 }, pcb: { x: 4, y: 374, s: 352 / 278 }, dmm: { x: 128, y: 4, s: 0.912 }, ps: 1, park: { blk: [136, 365, 90], red: [238, 365, 90] } };
+    }
+    const layPt = (q, x, y, ox, oy) => [f2(q.x + ((x - (ox || 0)) * q.s)), f2(q.y + ((y - (oy || 0)) * q.s))];
+    const pcbPt = (L, x, y) => layPt(L.pcb, x, y, PCB.x, PCB.y);
+    // ميلان المجس على النقطة: لفوق ولليمين نحو الأفوميتر (والأسود يميل لليسار إذا المجسّان على النقطة نفسها).
+    // على العريضة نقاط الصف السفلي يميل مجسها لتحت حتى يمشي سلكه تحت اللوحة
+    function prLean(st, L, pr) {
+        const P = EE_PTS[st.mode], me = P[st[pr]], same = pr === 'blk' && st.red === st.blk;
+        if (L.wide && me[1] > 128) return same ? 205 : 155;
+        return same ? -28 : 28;
+    }
+    // موضع المجس (الرأس والميلان) والسلك من مقبسه إليه
+    function prPlace(st, L, pr) {
+        const d = st.drag && st.drag.pr === pr && !st[pr] ? st.drag : null;
+        if (d) return { x: d.x, y: d.y, a: d.a, free: true };
+        if (st[pr]) { const q = EE_PTS[st.mode][st[pr]], [x, y] = pcbPt(L, q[0], q[1]); return { x, y, a: prLean(st, L, pr), on: true }; }
+        const k = L.park[pr];
+        return { x: k[0], y: k[1], a: k[2] };
+    }
+    function prCable(st, L, pr, q) {
+        const D = DMM, red = pr === 'red', [jx, jy] = layPt(L.dmm, D.jx[red ? (st.jack === 'a' ? 'a' : 'v') : 'com'], D.jy), [bx, by] = prBack(q.x, q.y, q.a, L.ps), ax = prAxis(q.a);
+        if (!L.wide || !q.on) return cableD(jx, jy, [0, 1, L.wide ? 30 : 40], bx, by, [ax[0], ax[1], q.on ? 26 : 30]);
+        // العريضة: من رأس المجس لفوق ثم يمين فوق اللوحة، ونازل بالفراغ بين اللوحة والأفوميتر، ثم تحت الجهاز ويصعد للمقبس
+        const o = red ? 0 : 6, bench = L.bench - o, gap = L.gap - o;
+        if (ax[1] > 0) return routeD([[bx, by], [bx + ax[0] * 14, by + ax[1] * 14], [bx + ax[0] * 14 + 6, bench], [jx, bench], [jx, jy]], 14);
+        const top = L.top + o;
+        return routeD([[bx, by], [bx + ax[0] * 10, Math.max(top + 14, by + ax[1] * 10)], [bx + ax[0] * 10 + 8, top], [gap, top], [gap, bench], [jx, bench], [jx, jy]], 14);
+    }
+    function eeSceneSVG(st, m, L, tgt) {
+        const b = L.pcb, tm = eeTerm(L.wide), names = { red: T('المجس الأحمر', 'Red probe'), blk: T('المجس الأسود', 'Black probe') };
+        let s = `<svg class="lsv ee-scene${L.wide ? ' wide' : ''}" viewBox="0 0 ${L.W} ${L.H}" role="group" aria-label="${T('منضدة القياس: مصدر جهد، ولوحة دائرة، وأفوميتر', 'The bench: a power supply, a circuit board and a multimeter')}">` + eeDefs();
+        s += `<g transform="translate(${L.psu.x} ${L.psu.y}) scale(${L.psu.s})">${psuG(st, m)}</g>`;
+        s += `<g class="ee-board" transform="translate(${f2(b.x - PCB.x * b.s)} ${f2(b.y - PCB.y * b.s)}) scale(${f2(b.s)})">${pcbG(st, m, L.wide, tgt)}</g>`;
+        s += `<g class="ee-dmm" role="group" aria-label="${esc(dmmAria(st, m))}" transform="translate(${L.dmm.x} ${L.dmm.y}) scale(${L.dmm.s})">${dmmG(st, m)}</g>`;
+        // سلكا المصدر إلى مربط اللوحة
+        [['b', PSU.pn, tm.N], ['r', PSU.pp, tm.P]].forEach(([c, p, t]) => {
+            const [x0, y0] = layPt(L.psu, p[0], p[1]), [x1, y1] = pcbPt(L, t[0], tm.e);
+            s += cableG(c, cableD(x0, y0, [0, 1, L.wide ? (c === 'b' ? 44 : 26) : 20], x1, y1, [0, tm.d, L.wide ? (c === 'b' ? 44 : 26) : 20]), 3.6);
         });
-        s += '<path class="cable b" d="M99 152V188"/><path class="cable r" d="M154 152V188"/><rect class="plug b" x="93" y="143" width="12" height="17" rx="3"/><rect class="plug r" x="148" y="143" width="12" height="17" rx="3"/>';
-        s += `<g class="dial" role="radiogroup" aria-label="${T('مفتاح الاختيار', 'Selector dial')}">`;
-        EE_DIAL.forEach(q => {
-            const a = q.ang * Math.PI / 180, x = +(cx + R * Math.sin(a)).toFixed(1), y = +(cy - R * Math.cos(a)).toFixed(1), on = q.id === p.id;
-            s += `<g class="dp ${q.f}${on ? ' on' : ''}" data-dial="${q.id}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(dialName(q))}">` +
-                `<circle class="hit" cx="${x}" cy="${y}" r="15"/><circle class="dp-bg" cx="${x}" cy="${y}" r="13.5"/>${txt(x, y + 3.6, q.lab, 'dp-t')}</g>`;
-        });
-        [['DCV', 60, 'V'], ['DCA', 150, 'A'], ['Ω', 270, 'R']].forEach(([t, ang, f]) => {
-            const a = ang * Math.PI / 180;
-            s += txt(+(cx + 43 * Math.sin(a)).toFixed(1), +(cy - 43 * Math.cos(a) + 3).toFixed(1), t, 'dg ' + f);
-        });
-        s += `<circle class="knob-ring" cx="${cx}" cy="${cy}" r="33"/><g transform="rotate(${p.ang} ${cx} ${cy})"><circle class="knob" cx="${cx}" cy="${cy}" r="27"/>` +
-            `<rect class="knob-bar" x="${cx - 6}" y="${cy - 29}" width="12" height="58" rx="5"/><path class="knob-ptr" d="M${cx} ${cy - 28}l-4 8h8z"/></g></g>`;
+        // المجسّان: الأسلاك أولًا ثم المجسّان فوقها (الأحمر آخرًا)
+        const pl = { blk: prPlace(st, L, 'blk'), red: prPlace(st, L, 'red') };
+        s += ['blk', 'red'].map(pr => cableG(pr === 'red' ? 'r' : 'b', prCable(st, L, pr, pl[pr]), 4, pr)).join('');
+        s += ['blk', 'red'].map(pr => probe3D(pr, pl[pr].x, pl[pr].y, pl[pr].a, L.ps, names[pr] + (st[pr] ? ` ${T('على', 'on')} ${st[pr]}` : ''))).join('');
         return s + '</svg>';
     }
 
@@ -1907,11 +2141,14 @@
     }
     function eeHelp(st, m) {
         const p = m.p, c = m.ctx, L = x => `<span class="ltr">${x}</span>`, names = a => a.map(L).join(T(' و', ', '));
-        const say = [], warn = [], tips = [];
+        const say = [], warn = [], tips = [], ja = st.jack === 'a';
+        const fuseTxt = T('انقطع فيوز مقبس A: الجهاز وُصل على التوازي والسلك الأحمر في مقبس A (ولو لحظة أثناء نقل المجسّين)، ومقاومته هناك صغيرة جدًا فصار قصرًا ومرّ فيه أكثر من 2 A. بدّل الفيوز، ثم صِل الأميتر على التوالي: أطفئ المصدر، وافتح الوصلة J، وضع المجسّين على النقطتين A و B، ثم شغّل المصدر.',
+            'The A-jack fuse blew: the meter was connected in parallel with the red lead in the A jack (even for a moment while moving the probes); its resistance there is tiny, so it made a short circuit and more than 2 A flowed through it. Replace the fuse, then connect the ammeter in series: turn the supply off, remove link J, put the probes on points A and B, then turn the supply on.');
         if (p.f === 'off') say.push(T('الجهاز مطفأ. أدر المفتاح إلى ما تريد قياسه: V للجهد، و A للتيار، و Ω للمقاومة.', 'The meter is off. Turn the dial to what you want to measure: V for voltage, A for current, Ω for resistance.'));
-        else if (c.none) say.push(T('ركّب المجسّين على نقطتين في الدائرة: اختر المجس ثم اضغط النقطة.', 'Put both probes on two points of the circuit: pick a probe, then tap the point.'));
+        else if (c.none) say.push(T('ركّب المجسّين على نقطتين في الدائرة: اسحب المجس إلى النقطة، أو اختره ثم اضغط النقطة.', 'Put both probes on two points of the circuit: drag a probe onto a point, or pick it and tap the point.'));
         else if (p.f === 'V') {
-            say.push(c.same ? T('المجسّان على النقطة نفسها، فالجهد بينهما صفر.', 'Both probes are on the same point, so the voltage between them is zero.')
+            if (ja) say.push(T('السلك الأحمر في مقبس A، فدائرة الفولتميتر غير موصولة والقراءة صفر. أرجعه إلى مقبس VΩ (اضغط المقبس في الجهاز).', 'The red lead is in the A jack, so the voltmeter is not connected and reads zero. Move it back to the VΩ jack (tap the jack on the meter).'));
+            else say.push(c.same ? T('المجسّان على النقطة نفسها، فالجهد بينهما صفر.', 'Both probes are on the same point, so the voltage between them is zero.')
                 : c.gap ? T('الفولتميتر على طرفي الوصلة المفتوحة J: يقرأ جهد المصدر كله، لأن الدائرة مفتوحة فلا يمر تيار ولا يهبط جهد على المقاومات.', 'The voltmeter is across the open link J: it reads the whole supply voltage, because the circuit is open, no current flows and no voltage drops across the resistors.')
                     : c.across.length ? T(`الفولتميتر على التوازي مع ${names(c.across)}: يقرأ الجهد عليها${c.supply ? '، وهو هنا جهد المصدر نفسه لأنها موصولة على طرفيه مباشرة' : ''}.`,
                         `The voltmeter is in parallel with ${names(c.across)}: it reads the voltage across it${c.supply ? ', which here equals the supply voltage because it sits directly across the supply' : ''}.`)
@@ -1919,19 +2156,25 @@
                             : T(`الفولتميتر يقرأ فرق الجهد بين ${L(st.red)} و ${L(st.blk)}.`, `The voltmeter reads the potential difference between ${st.red} and ${st.blk}.`));
             if (!st.on) tips.push(T('المصدر مطفأ فلا يوجد جهد. شغّله من زر OUTPUT.', 'The supply is off, so there is no voltage. Turn it on with OUTPUT.'));
         } else if (p.f === 'A') {
-            if (!st.fuse) warn.push(T('انقطع فيوز الأفوميتر: وُصل الأميتر على التوازي (ولو لحظة أثناء نقل المجسّين)، ومقاومته صغيرة جدًا فصار قصرًا ومرّ فيه تيار كبير. بدّل الفيوز، ثم صِل الأميتر على التوالي: أطفئ المصدر، وافتح الوصلة J، وضع المجسّين على طرفيها A و B، ثم شغّل المصدر.',
-                'The meter’s fuse blew: the ammeter was connected in parallel (even for a moment while moving the probes), and its resistance is tiny, so it made a short circuit and a large current flowed through it. Replace the fuse, then connect the ammeter in series: turn the supply off, remove link J, put the probes on its ends A and B, then turn the supply on.'));
+            if (!st.fuse) warn.push(fuseTxt);
+            else if (!ja) say.push(T('السلك الأحمر في مقبس VΩ، والتيار لا يمر في الجهاز من هذا المقبس فالقراءة صفر. لقياس التيار انقل السلك إلى مقبس A (اضغط المقبس في الجهاز).', 'The red lead is in the VΩ jack; current does not flow through the meter from this jack, so it reads zero. To measure current, move the lead to the A jack (tap the jack on the meter).'));
             else if (c.gap) say.push(T('الأميتر على التوالي مكان الوصلة J، فيمر فيه تيار الدائرة كله.', 'The ammeter is in series in place of link J, so the whole circuit current flows through it.'));
             else if (c.same) say.push(st.jumper && c.ab ? T('الوصلة J ما زالت موصولة، فالتيار يمر فيها لا في الأميتر. افتح الوصلة ليمر التيار في الأميتر.', 'Link J is still in place, so the current goes through it instead of the ammeter. Remove the link so the current flows through the ammeter.')
                 : T('المجسّان على النقطة نفسها، فلا يمر تيار في الأميتر.', 'Both probes are on the same point, so no current flows through the ammeter.'));
             else if ((c.across.length || c.supply) && st.on && Math.abs(m.x) > 1e-9) warn.push(T(`الأميتر موصول على التوازي مع ${c.across.length ? names(c.across) : 'المصدر'}: مقاومته شبه صفر، فصار قصرًا عليها وتغيّرت الدائرة. الأميتر يوصل دائمًا على التوالي.`,
-                `The ammeter is in parallel with ${c.across.length ? names(c.across) : 'the supply'}: its resistance is almost zero, so it shorts it out and changes the circuit. An ammeter always goes in series.`));
+                `The ammeter is in parallel with ${c.across.length ? names(c.across) : 'the supply'}: its resistance is almost zero, so it shorts it out and changes the circuit. An ammeter always goes in series.`) + (m.sol.cc ? T(' والمصدر وصل حد تياره فدخل وضع CC ونزل جهده.', ' The supply hit its current limit (CC) and its voltage dropped.') : ''));
             else say.push(T('لقياس تيار الدائرة: أطفئ المصدر، وافتح الوصلة J، وضع الأميتر مكانها (أي على التوالي)، ثم شغّل المصدر.', 'To measure the circuit current: turn the supply off, remove link J, put the ammeter in its place (in series), then turn the supply on.'));
             if (st.fuse && !st.on) tips.push(T('المصدر مطفأ فلا يمر تيار.', 'The supply is off, so no current flows.'));
-        } else if (m.live) warn.push(T('أطفئ المصدر قبل قياس المقاومة: الأوميتر يقيس بتيار من بطاريته الداخلية، والجهد الموجود في الدائرة يفسد القراءة وقد يضر الجهاز.', 'Turn the supply off before measuring resistance: the ohmmeter measures with a current from its own battery, and the voltage in the circuit spoils the reading and may damage the meter.'));
+        } else if (ja) say.push(T('السلك الأحمر في مقبس A، فالأوميتر غير موصول ويقرأ OL. أرجعه إلى مقبس VΩ لقياس المقاومة.', 'The red lead is in the A jack, so the ohmmeter is not connected and reads OL. Move it back to the VΩ jack to measure resistance.'));
+        else if (m.live) warn.push(T('أطفئ المصدر قبل قياس المقاومة: الأوميتر يقيس بتيار من بطاريته الداخلية، والجهد الموجود في الدائرة يفسد القراءة وقد يضر الجهاز.', 'Turn the supply off before measuring resistance: the ohmmeter measures with a current from its own battery, and the voltage in the circuit spoils the reading and may damage the meter.'));
         else if (c.same) say.push(T('المجسّان متلامسان (على النقطة نفسها) فالقراءة صفر. لا تتركهما هكذا مدة طويلة، لأن تيار البطارية الداخلية يبقى يمر فتفرغ.', 'The probes are touching (on the same point), so it reads zero. Do not leave them like this for long: the internal battery keeps supplying current and runs down.'));
         else if (m.open) say.push(T('لا يوجد مسار بين النقطتين، فالأوميتر يقرأ OL (مقاومة لا نهائية).', 'There is no path between the two points, so the ohmmeter reads OL (infinite resistance).'));
         else say.push(eeOhmSay(st, m));
+        if (ja && p.f !== 'A') {   // السلك الأحمر بمقبس A والمفتاح على غير التيار: الجهاز سلك بين المجسّين
+            if (!st.fuse) warn.push(fuseTxt);
+            else if (!c.none && Math.abs(m.ia) > 1e-6) warn.push(T('انتبه: السلك الأحمر في مقبس A، فالجهاز الآن مثل سلك بين المجسّين (مقاومته صغيرة جدًا) يقصّر ما بينهما، ويمر فيه تيار.', 'Careful: the red lead is in the A jack, so the meter is now like a wire between the probes (a tiny resistance): it shorts whatever is between them, and current flows through it.'));
+        }
+        if (p.f !== 'off' && st.hold && st.hold.d === st.dial) tips.push(T('القراءة مثبتة (HOLD): الشاشة لا تتغير حتى تضغط HOLD مرة أخرى أو تدير المفتاح.', 'The reading is held (HOLD): the display will not change until you press HOLD again or turn the dial.'));
         if (p.f !== 'off' && !c.none && !m.live) {
             const best = eeBest(p, m.x);
             if (m.ol && isFinite(m.x)) tips.push(best ? T(`OL تعني أن القيمة أكبر من المدى ${L(rangeName(p))}. ارفع المدى إلى ${L(rangeName(best))}.`, `OL means the value is above the ${rangeName(p)} range. Move up to ${rangeName(best)}.`)
@@ -1984,39 +2227,124 @@
             `<b>${T('بدون', 'None')}</b><span>${st.mode === 'series' ? T('سلك مكانها', 'a wire instead') : T('خانة فارغة', 'empty slot')}</span>`, T('بدون مقاومة', 'No resistor'));
     }
 
+    // ----- التحكم بالسحب: المقابض والمجسّان -----
+    // سحب داخل حاوية ثابتة (الرسم يتبدل تحتها، فالمؤشر ينمسك بالحاوية). start(e) يرجع {move، end} أو null.
+    // يمنع الضغطة اللي تجي بعد السحب، ويوقف تمرير الصفحة أثناءه
+    function dragBox(box, start) {
+        let d = null;
+        box.addEventListener('pointerdown', e => {
+            if (e.button > 0 || d) return;
+            const h = start(e);
+            if (!h) return;
+            d = Object.assign(h, { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false });
+            try { box.setPointerCapture(e.pointerId); } catch (_) { /* المتصفح ما يدعم الإمساك */ }
+            e.preventDefault();
+        });
+        box.addEventListener('pointermove', e => {
+            if (!d || e.pointerId !== d.id) return;
+            if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
+            d.moved = true;
+            d.move(e);
+        });
+        const end = e => {
+            if (!d || e.pointerId !== d.id) return;
+            const h = d;
+            d = null;
+            if (h.moved) { box._noClick = true; setTimeout(() => { box._noClick = false; }, 0); }
+            h.end(e, h.moved);
+        };
+        box.addEventListener('pointerup', end);
+        box.addEventListener('pointercancel', end);
+        box.addEventListener('touchmove', e => { if (d) e.preventDefault(); }, { passive: false });
+        if (!box._clickGuard) { box._clickGuard = true; box.addEventListener('click', e => { if (box._noClick) { e.stopPropagation(); e.preventDefault(); } }, true); }
+    }
+    // زاوية المؤشر حول مركز (مع عقارب الساعة من الأعلى)، ومركز عنصر على الشاشة
+    const angOf = (e, cx, cy) => (Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI + 360) % 360;
+    const centerOf = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    // تحكم الأفوميتر (مشترك بين المنضدة ومختبر الدوائر): المفتاح بالضغط أو السحب أو العجلة أو الأسهم، والمقبسان، و HOLD والإضاءة.
+    // upd(محدد) يرسم من جديد ويرجّع التركيز، cur() القراءة الحية الأخيرة
+    function bindDmm(box, mm, upd, cur) {
+        const near = a => EE_DIAL.reduce((b, q) => { const d = Math.abs(((a - q.ang + 540) % 360) - 180); return d < b[0] ? [d, q] : b; }, [999, EE_DIAL[0]])[1];
+        const step = k => { const n = EE_DIAL.length, i = Math.max(0, EE_DIAL.findIndex(q => q.id === mm.dial)); return EE_DIAL[(i + k + n) % n]; };
+        const press = id => {
+            if (id === 'light') { mm.light = !mm.light; return; }
+            if (mm.hold) { mm.hold = null; return; }
+            const m = cur();
+            if (m && m.p.f !== 'off') mm.hold = { d: mm.dial, s: m.lcd };
+        };
+        box.addEventListener('click', e => {
+            const d = e.target.closest('[data-dial]'), j = e.target.closest('[data-jack]'), b = e.target.closest('[data-mb]');
+            if (d) dmmSetDial(mm, d.getAttribute('data-dial'));
+            else if (j) mm.jack = j.getAttribute('data-jack');
+            else if (b) press(b.getAttribute('data-mb'));
+            else return;
+            upd();
+        });
+        box.addEventListener('keydown', e => {
+            const d = e.target.closest('[data-dial]'), j = e.target.closest('[data-jack]'), b = e.target.closest('[data-mb]'), ok = e.key === 'Enter' || e.key === ' ';
+            if (d) {
+                const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+                if (!k && !ok) return;
+                e.preventDefault();
+                dmmSetDial(mm, k ? step(k).id : d.getAttribute('data-dial'));
+                upd(`[data-dial="${mm.dial}"]`);
+            } else if ((j || b) && ok) {
+                e.preventDefault();
+                if (j) mm.jack = j.getAttribute('data-jack'); else press(b.getAttribute('data-mb'));
+                upd(j ? `[data-jack="${mm.jack}"]` : `[data-mb="${b.getAttribute('data-mb')}"]`);
+            }
+        });
+        // سحب المقبض: يقف على أقرب موضع لاتجاه الإصبع
+        dragBox(box, e => {
+            const k = e.target.closest('[data-knob="dial"]');
+            if (!k) return null;
+            const [cx, cy] = centerOf(k.querySelector('.kc'));
+            return { move: ev => { const q = near(angOf(ev, cx, cy)); if (q.id !== mm.dial) { dmmSetDial(mm, q.id); upd(); } }, end: () => {} };
+        });
+        box.addEventListener('wheel', e => {
+            if (!e.target.closest('[data-knob="dial"]')) return;
+            e.preventDefault();
+            dmmSetDial(mm, step(e.deltaY > 0 ? 1 : -1).id);
+            upd();
+        }, { passive: false });
+    }
+
     // ----- منضدة القياس -----
+    // الطالب يتحكم بكل شي: يسحب المجسّين على النقاط، ويدوّر مفتاح الأفوميتر ومقبضَي المصدر، وينقل السلك الأحمر بين المقبسين،
+    // ويثبّت القراءة ويضيء الشاشة، ويشغّل المصدر وينزع الوصلة J ويبدّل المقاومات. والمشهد يترتب حسب عرض الشاشة
+    const WIDE_Q = '(min-width: 760px)';
     function eeBench(body) {
         const st = S.ee;
         body.innerHTML = `
-            <div class="ee-top">
-                <div class="card lab-bench ee-bcard">
-                    <div data-board></div>
+            <div class="card lab-bench ee-bcard">
+                <div class="ee-scene-box" data-scene></div>
+                <div class="ee-dock">
                     <div class="ee-probes">
                         <button class="ee-pr r" data-pr="red"><i></i>${T('المجس الأحمر', 'Red probe')}<b class="ltr" data-at="red"></b></button>
                         <button class="ee-pr b" data-pr="blk"><i></i>${T('المجس الأسود', 'Black probe')}<b class="ltr" data-at="blk"></b></button>
                         <button class="btn sm ghost" data-act="unplug">${T('افصلهما', 'Unplug')}</button>
                     </div>
-                    <p class="faint lab-hint" data-tip></p>
-                </div>
-                <div class="card ee-meter">
-                    <div data-meter></div>
-                    ${segBtns('mini ee-fn', [['off', T('إطفاء', 'Off')], ['V', T('جهد V', 'Volts V')], ['A', T('تيار A', 'Amps A')], ['R', T('مقاومة Ω', 'Ohms Ω')]], dialAt(st.dial).f)}
-                    <div class="chips ee-rng" data-rng></div>
+                    <div class="ee-mctl">
+                        ${segBtns('mini ee-fn', [['off', T('إطفاء', 'Off')], ['V', T('جهد V', 'Volts V')], ['A', T('تيار A', 'Amps A')], ['R', T('مقاومة Ω', 'Ohms Ω')]], dialAt(st.dial).f)}
+                        <div class="chips ee-rng" data-rng></div>
+                    </div>
                     <div class="btns ee-mbtns"><button class="btn sm" data-act="rec">${I('plus')} ${T('سجّل القراءة', 'Record reading')}</button>
                         <button class="btn sm danger" data-act="fuse" hidden>${T('بدّل الفيوز', 'Replace the fuse')}</button></div>
                 </div>
+                <p class="faint lab-hint" data-tip></p>
             </div>
             <div class="lab-cols">
                 <div class="lab-main">
                     <div class="card lab-ctl ee-ctl">
-                        <h4 class="lab-h">${I('zap')} ${T('لوحة التوصيل', 'The board')}</h4>
+                        <h4 class="lab-h">${I('zap')} ${T('لوحة الدائرة', 'The circuit board')}</h4>
                         ${segBtns('mini ee-mode', [['one', T('مقاومة واحدة', 'One resistor')], ['series', T('توالي', 'Series')], ['par', T('توازي', 'Parallel')]], st.mode)}
                         <div data-slotsel></div>
                         <h4 class="lab-h ee-kh">${T('علبة المقاومات', 'Resistor box')} <span class="faint" data-kfor></span></h4>
                         <div class="ee-kit" data-kit></div>
                         <p class="faint ee-note">${T('اضغط مقاومة في اللوحة ثم اختر من العلبة لتبديلها. وتصنع مقاومة جديدة من «ألوان المقاومة».', 'Tap a resistor on the board, then pick one from the box to swap it. Make new resistors in “Color code”.')}</p>
                         <h4 class="lab-h ee-kh">${T('مصدر الجهد المستمر', 'DC power supply')}</h4>
-                        ${slider('vs', T('جهد المصدر', 'Supply voltage') + ' V', 0, 20, 0.5, st.vs)}
+                        ${slider('vs', T('جهد المصدر', 'Supply voltage') + ' V', PSV.min, PSV.max, PSV.step, st.vs)}
+                        ${slider('il', T('حد التيار', 'Current limit') + ' A', PSI.min, PSI.max, PSI.step, st.il)}
                         <div class="btns ee-cbtns"><button class="btn sm" data-act="pwr"></button><button class="btn sm ghost" data-act="jmp"></button></div>
                         <a class="ee-go" href="#/lab/build">${IC.build} ${T('تريد دائرة أخرى؟ ابنِها بنفسك في «مختبر الدوائر»', 'Want another circuit? Build it yourself in the circuit lab')}</a>
                     </div>
@@ -2024,20 +2352,22 @@
                 <div class="lab-side">
                     ${results()}
                     <div class="card lab-res" data-res></div>
-                    ${idea(T('الأفوميتر (AVO) جهاز واحد يقيس الأمبير والفولت والأوم. الفولتميتر يوصل على التوازي مع العنصر، ومقاومته كبيرة جدًا فلا يسحب تيارًا يُذكر. الأميتر يوصل على التوالي، ومقاومته صغيرة جدًا، فلو وُصل على التوازي لصار قصرًا وانقطع فيوزه. والأوميتر يقيس المقاومة بتيار من بطاريته الداخلية، لذلك يجب أن يكون المصدر مطفأً. ابدأ دائمًا بأعلى مدى ثم اخفضه حتى تحصل على أدق قراءة.',
-                        'A multimeter (AVO) measures amps, volts and ohms in one instrument. A voltmeter goes in parallel with the component; its resistance is very high, so it draws almost no current. An ammeter goes in series; its resistance is very low, so in parallel it would make a short circuit and blow its fuse. An ohmmeter measures resistance with a current from its own battery, so the supply must be off. Always start on the highest range, then lower it for the most precise reading.'))}
+                    ${idea(T('الأفوميتر (AVO) جهاز واحد يقيس الأمبير والفولت والأوم. الفولتميتر يوصل على التوازي مع العنصر، ومقاومته كبيرة جدًا فلا يسحب تيارًا يُذكر، والسلك الأحمر في مقبس VΩ. الأميتر يوصل على التوالي والسلك الأحمر في مقبس A، ومقاومته صغيرة جدًا، فلو وُصل على التوازي لصار قصرًا وانقطع فيوزه. والأوميتر يقيس المقاومة بتيار من بطاريته الداخلية، لذلك يجب أن يكون المصدر مطفأً. ابدأ دائمًا بأعلى مدى ثم اخفضه حتى تحصل على أدق قراءة.',
+                        'A multimeter (AVO) measures amps, volts and ohms in one instrument. A voltmeter goes in parallel with the component with the red lead in the VΩ jack; its resistance is very high, so it draws almost no current. An ammeter goes in series with the red lead in the A jack; its resistance is tiny, so in parallel it would make a short circuit and blow its fuse. The ohmmeter measures resistance with a current from its own battery, so the supply must be off. Always start on the highest range, then lower it for the most precise reading.'))}
                 </div>
             </div>`;
         const $ = q => body.querySelector(q);
-        const board = $('[data-board]'), meter = $('[data-meter]'), res = $('[data-res]'), kit = $('[data-kit]'), rng = $('[data-rng]'), slotSel = $('[data-slotsel]');
-        const tipFor = () => (!st.red && !st.blk ? T('اختر المجس ثم اضغط نقطة في الدائرة لتركّبه عليها.', 'Pick a probe, then tap a point of the circuit to clip it there.')
-            : !st.red || !st.blk ? (st.next === 'red' ? T('اضغط النقطة التي تريد تركيب المجس الأحمر عليها.', 'Tap the point for the red probe.') : T('اضغط النقطة التي تريد تركيب المجس الأسود عليها.', 'Tap the point for the black probe.'))
-                : T('لتحريك مجس: اختره من الزرين ثم اضغط نقطة أخرى، أو اضغط «افصلهما» وضعهما من جديد.', 'To move a probe, pick it with the buttons, then tap another point; or press “Unplug” and place both again.'));
+        const box = $('[data-scene]'), res = $('[data-res]'), kit = $('[data-kit]'), rng = $('[data-rng]'), slotSel = $('[data-slotsel]');
+        const mq = window.matchMedia(WIDE_Q);
+        let L = eeLay(mq.matches), last = null, tgt = null;
+        const tipFor = () => (!st.red && !st.blk ? T('اسحب مجسًّا من جنب الأفوميتر وضعه على نقطة في الدائرة، أو اختره من الزرّين ثم اضغط النقطة.', 'Drag a probe from beside the meter onto a point of the circuit, or pick it with the buttons and tap the point.')
+            : !st.red || !st.blk ? (st.next === 'red' ? T('ضع المجس الأحمر: اسحبه إلى نقطة، أو اضغط النقطة.', 'Place the red probe: drag it to a point, or tap the point.') : T('ضع المجس الأسود: اسحبه إلى نقطة، أو اضغط النقطة.', 'Place the black probe: drag it to a point, or tap the point.'))
+                : T('اسحب أي مجس إلى نقطة أخرى. ودوّر مفتاح الأفوميتر ومقبضَي المصدر بالسحب، واضغط المقبس A أو VΩ لتنقل السلك الأحمر.', 'Drag either probe to another point. Turn the meter’s dial and the supply knobs by dragging, and tap the A or VΩ jack to move the red lead.'));
         const upd = focus => {
             let m = eeMeasure(st);
-            if (m.blow) { st.fuse = false; toast(T('انقطع فيوز الأفوميتر!', 'The meter’s fuse blew!')); m = eeMeasure(st); }
-            board.innerHTML = eeBoardSVG(st, m);
-            meter.innerHTML = eeMeterSVG(st, m);
+            if (m.blow) { st.fuse = false; st.hold = null; toast(T('انقطع فيوز مقبس A في الأفوميتر!', 'The meter’s A-jack fuse blew!')); m = eeMeasure(st); }
+            last = m;
+            box.innerHTML = eeSceneSVG(st, m, L, tgt);
             body.querySelectorAll('[data-pr]').forEach(b => { const k = b.getAttribute('data-pr'); b.classList.toggle('on', st.next === k); b.setAttribute('aria-pressed', String(st.next === k)); });
             $('[data-at="red"]').textContent = st.red || '—'; $('[data-at="blk"]').textContent = st.blk || '—';
             $('[data-tip]').textContent = tipFor();
@@ -2052,64 +2382,129 @@
             slotSel.innerHTML = st.mode === 'one' ? '' : segBtns('mini ee-slotsel', [[0, 'R1'], [1, 'R2'], [2, 'R3']], st.sel, true);
             $('[data-kfor]').textContent = T(`(تتركّب مكان R${st.sel + 1})`, `(goes into R${st.sel + 1})`);
             kit.innerHTML = eeKitHTML(st);
-            out(body, 'vs', fmt(st.vs, 'V'));
+            ['vs', 'il'].forEach(k => { const inp = $(`input[data-k="${k}"]`); if (inp && +inp.value !== st[k]) inp.value = st[k]; });
+            out(body, 'vs', fmt(st.vs, 'V')); out(body, 'il', fmt(st.il, 'A'));
             res.innerHTML = eeRes(st, m);
             eeCheck(st, m);
             if (focus) { const n = body.querySelector(focus); if (n) n.focus(); }
             startFlow();
         };
-        // اللوحة: نقطة ← تركيب المجس المختار، مقاومة ← اختيارها للتبديل، الوصلة والمصدر ← قلب حالتهما
+        // الشاشة تكبر أو تصغر: يتبدل ترتيب المشهد (وينشال المستمع إذا الصفحة انسدت)
+        const onMq = () => {
+            if (!box.isConnected) { if (mq.removeEventListener) mq.removeEventListener('change', onMq); else mq.removeListener(onMq); return; }
+            L = eeLay(mq.matches);
+            upd();
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+        // المشهد: نقطة ← تركيب المجس المختار، مقاومة ← اختيارها للتبديل، الوصلة والمصدر ← قلب حالتهما، المجس (بالكيبورد) ← اختياره
+        const place = k => { const pr = st.next || 'red', o = pr === 'red' ? 'blk' : 'red'; st[pr] = k; if (!st[o]) st.next = o; };
         const act = (t, key) => {
-            const pt = t.closest('[data-pt]'), sl = t.closest('[data-slot]'), a = t.closest('[data-act]');
-            if (pt) {
-                const k = pt.getAttribute('data-pt'), pr = st.next, o = pr === 'red' ? 'blk' : 'red';
-                st[pr] = k;
-                if (!st[o]) st.next = o;
-                upd(key && `[data-pt="${k}"]`);
-            } else if (sl) {
+            const pt = t.closest('[data-pt]'), sl = t.closest('[data-slot]'), a = t.closest('[data-act]'), pb = t.closest('[data-probe]');
+            if (pt) { const k = pt.getAttribute('data-pt'); place(k); upd(key && `[data-pt="${k}"]`); }
+            else if (sl) {
                 if (st.mode !== 'one') st.sel = +sl.getAttribute('data-slot');
                 upd(key && `[data-slot="${sl.getAttribute('data-slot')}"]`);
                 if (!key) $('[data-tip]').textContent = T(`اخترت R${st.sel + 1}: اختر لها مقاومة من «علبة المقاومات».`, `R${st.sel + 1} selected: pick a resistor for it from the resistor box.`);
             } else if (a) {
                 const x = a.getAttribute('data-act');
                 if (x === 'pwr') st.on = !st.on; else if (x === 'jmp') st.jumper = !st.jumper;
-                upd(key && `[data-board] [data-act="${x}"]`);
-            }
+                upd(key && `[data-scene] [data-act="${x}"]`);
+            } else if (pb && key) { st.next = pb.getAttribute('data-probe'); upd(`[data-probe="${st.next}"]`); }
         };
-        board.addEventListener('click', e => act(e.target, false));
-        board.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-pt],[data-slot],[data-act]')) { e.preventDefault(); act(e.target, true); } });
-        // المفتاح الدوّار: ضغط على المدى، أو الأسهم بالكيبورد
-        const setDial = id => { st.dial = id; const p = dialAt(id); if (p.f !== 'off') st.rng[p.f] = id; };
-        meter.addEventListener('click', e => { const d = e.target.closest('[data-dial]'); if (d) { setDial(d.getAttribute('data-dial')); upd(); } });
-        meter.addEventListener('keydown', e => {
-            const d = e.target.closest('[data-dial]');
-            if (!d) return;
-            const i = EE_DIAL.findIndex(q => q.id === st.dial), n = EE_DIAL.length;
-            const j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + n - 1) % n : e.key === 'Enter' || e.key === ' ' ? EE_DIAL.findIndex(q => q.id === d.getAttribute('data-dial')) : -1;
-            if (j < 0) return;
+        box.addEventListener('click', e => act(e.target, false));
+        const setKnob = (k, v) => { const R = k === 'vs' ? PSV : PSI; st[k] = clamp(+(Math.round(v / R.step) * R.step).toFixed(2), R.min, R.max); };
+        box.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-pt],[data-slot],[data-act],[data-probe]')) { e.preventDefault(); act(e.target, true); return; }
+            const kn = e.target.closest('[data-knob="vs"],[data-knob="il"]');
+            if (!kn) return;
+            const k = kn.getAttribute('data-knob'), R = k === 'vs' ? PSV : PSI, n = e.shiftKey ? 10 : 1;
+            const v = { ArrowUp: st[k] + R.step * n, ArrowRight: st[k] + R.step * n, ArrowDown: st[k] - R.step * n, ArrowLeft: st[k] - R.step * n, PageUp: st[k] + R.step * 10, PageDown: st[k] - R.step * 10, Home: R.min, End: R.max }[e.key];
+            if (v == null) return;
             e.preventDefault();
-            setDial(EE_DIAL[j].id);
-            upd(`[data-dial="${st.dial}"]`);
+            setKnob(k, v);
+            upd(`[data-knob="${k}"]`);
         });
-        bindSeg($('.ee-fn'), f => { setDial(f === 'off' ? 'off' : st.rng[f]); upd(); });
-        rng.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b) { setDial(b.getAttribute('data-rg')); upd(); } });
+        box.addEventListener('wheel', e => {
+            const kn = e.target.closest('[data-knob="vs"],[data-knob="il"]');
+            if (!kn) return;
+            e.preventDefault();
+            const k = kn.getAttribute('data-knob'), R = k === 'vs' ? PSV : PSI;
+            setKnob(k, st[k] + (e.deltaY < 0 ? 1 : -1) * R.step * (e.shiftKey ? 10 : 1));
+            upd();
+        }, { passive: false });
+        bindDmm(box, st, upd, () => last);
+        // سحب مقبضَي المصدر (دوران نسبي: لفة 270° تغطي المدى كله) والمجسّين (الرأس يلقط أقرب نقطة)
+        const toScene = e => { const svg = box.querySelector('svg'), c = svg && svg.getScreenCTM(); return c ? [(e.clientX - c.e) / c.a, (e.clientY - c.f) / c.d] : [0, 0]; };
+        const snap = (x, y) => {
+            const b = L.pcb, lx = PCB.x + (x - b.x) / b.s, ly = PCB.y + (y - b.y) / b.s, P = EE_PTS[st.mode];
+            let best = null, bd = 17;
+            Object.keys(P).forEach(k => { const d = Math.hypot(P[k][0] - lx, P[k][1] - ly); if (d < bd) { bd = d; best = k; } });
+            return best;
+        };
+        const moveProbe = pr => {   // أثناء السحب بين النقاط: نحرّك المجس وسلكه فقط بدل رسم المشهد كله
+            const svg = box.querySelector('svg');
+            if (!svg) return;
+            const q = prPlace(st, L, pr), tr = (dx, dy) => `translate(${f1(q.x + dx)} ${f1(q.y + dy)}) rotate(${f1(q.a)}) scale(${L.ps})`;
+            const g = svg.querySelector(`[data-probe="${pr}"]`), sh = svg.querySelector(`[data-psh="${pr}"]`), cb = svg.querySelector(`[data-cable="${pr}"]`);
+            if (g) g.setAttribute('transform', tr(0, 0));
+            if (sh) sh.setAttribute('transform', tr(5, 4));
+            if (cb) { const d = prCable(st, L, pr, q); cb.querySelectorAll('path').forEach(p => p.setAttribute('d', d)); }
+        };
+        dragBox(box, e => {
+            const kn = e.target.closest('[data-knob="vs"],[data-knob="il"]'), pb = e.target.closest('[data-probe]');
+            if (kn) {
+                const k = kn.getAttribute('data-knob'), R = k === 'vs' ? PSV : PSI, [cx, cy] = centerOf(kn.querySelector('.kc')), v0 = st[k];
+                let prev = angOf(e, cx, cy), acc = 0;
+                return {
+                    move: ev => {
+                        const a = angOf(ev, cx, cy);
+                        let da = a - prev;
+                        if (da > 180) da -= 360; else if (da < -180) da += 360;
+                        prev = a; acc += da;
+                        const was = st[k];
+                        setKnob(k, v0 + acc / 270 * (R.max - R.min));
+                        if (st[k] !== was) upd();
+                    },
+                    end: () => {}
+                };
+            }
+            if (!pb) return null;
+            const pr = pb.getAttribute('data-probe'), q = prPlace(st, L, pr), a = q.on ? q.a : 28, ax = prAxis(a), grab = 40 * L.ps;
+            const at = ev => { const [x, y] = toScene(ev); return [x - ax[0] * grab, y - ax[1] * grab]; };
+            return {
+                move: ev => {
+                    const [x, y] = at(ev), k = snap(x, y);
+                    st.drag = { pr, x, y, a };
+                    if (k !== st[pr]) { st[pr] = k; tgt = k; upd(); } else if (!k) moveProbe(pr);
+                },
+                end: (ev, moved) => {
+                    st.drag = null; tgt = null;
+                    if (!moved) st.next = pr;   // ضغطة بدون سحب: اختيار المجس، والضغطة الجاية على نقطة تركّبه عليها
+                    else if (st[pr]) { const o = pr === 'red' ? 'blk' : 'red'; st.next = st[o] ? pr : o; }
+                    upd();
+                }
+            };
+        });
+        // أزرار المجسّين والأفوميتر تحت المشهد
         $('.ee-probes').addEventListener('click', e => {
             const b = e.target.closest('[data-pr]');
             if (b) { st.next = b.getAttribute('data-pr'); upd(); return; }
             if (e.target.closest('[data-act="unplug"]')) { st.red = st.blk = null; st.next = 'red'; upd(); }
         });
+        bindSeg($('.ee-fn'), f => { dmmSetDial(st, f === 'off' ? 'off' : st.rng[f]); upd(); });
+        rng.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b) { dmmSetDial(st, b.getAttribute('data-rg')); upd(); } });
         $('.ee-mbtns').addEventListener('click', e => {
             const b = e.target.closest('[data-act]');
             if (!b) return;
             if (b.getAttribute('data-act') === 'fuse') {   // لتبديل الفيوز تنفصل أسلاك الجهاز عن الدائرة
-                Object.assign(st, { fuse: true, red: null, blk: null, next: 'red' });
+                Object.assign(st, { fuse: true, red: null, blk: null, next: 'red', hold: null });
                 toast(T('بدّلت الفيوز وفصلت المجسّين. صِل الأميتر على التوالي هذه المرة.', 'Fuse replaced and probes unplugged. Connect the ammeter in series this time.'));
                 upd(); return;
             }
-            const m = eeMeasure(st), p = m.p, c = m.ctx;
+            const m = last || eeMeasure(st), p = m.p, c = m.ctx, shown = dmmShown(st, m);
             if (p.f === 'off') { toast(T('أدر مفتاح الأفوميتر أولًا.', 'Turn the meter’s dial first.')); return; }
             if (c.none) { toast(T('ركّب المجسّين أولًا.', 'Connect both probes first.')); return; }
-            st.rec.push({ f: p.f, lcd: m.lcd, u: p.u, red: st.red, blk: st.blk, val: m.live || m.ol ? null : parseFloat(m.lcd) / p.k, on: st.on, gap: !!c.gap, acr: c.across.slice(), cfg: eeCfg(st),
+            st.rec.push({ f: p.f, lcd: shown, u: p.u, red: st.red, blk: st.blk, val: shown === '----' || shown === 'OL' ? null : parseFloat(shown) / p.k, on: st.on, gap: !!c.gap, acr: c.across.slice(), cfg: eeCfg(st),
                 what: c.gap ? T('مكان J', 'at J') : c.across.length ? c.across.join(', ') : c.supply ? T('المصدر', 'supply') : '—' });
             if (st.rec.length > 12) st.rec.shift();
             upd();
@@ -2275,8 +2670,8 @@
             <div class="ee-steps" data-steps></div>
             <div class="section-title" data-side><h3>${I('chat')} ${T('المناقشة', 'Discussion')}</h3></div>
             ${q(1, T('اكتب بوضوح خطوات قياس الجهد والتيار باستخدام الأفوميتر.', 'Write clearly the steps for measuring voltage and current with the multimeter.'),
-                `<b>${T('الجهد:', 'Voltage:')}</b>${ol([T('ركّب السلك الأسود في COM والأحمر في VΩmA.', 'Plug the black lead into COM and the red into VΩmA.'), T('أدر المفتاح إلى V (DC) وابدأ بأعلى مدى.', 'Turn the dial to V (DC), starting on the highest range.'), T('صِل المجسّين على التوازي مع العنصر: الأحمر على طرفه الموجب والأسود على السالب.', 'Connect the probes in parallel with the component: red on its positive end, black on the negative.'), T('اخفض المدى حتى تحصل على أدق قراءة من غير OL.', 'Lower the range for the most precise reading without OL.')])}` +
-                `<b>${T('التيار:', 'Current:')}</b>${ol([T('أطفئ المصدر وافتح الدائرة في المكان الذي تريد قياس تياره.', 'Turn the supply off and open the circuit where you want the current.'), T('أدر المفتاح إلى A (DC) وابدأ بأعلى مدى.', 'Turn the dial to A (DC), starting on the highest range.'), T('صِل الأميتر على التوالي في الفتحة، بحيث يدخل التيار من المجس الأحمر ويخرج من الأسود.', 'Connect the ammeter in series across the gap, so the current enters the red probe and leaves the black.'), T('شغّل المصدر واقرأ، ثم اخفض المدى إن أمكن. ولا تصل الأميتر على التوازي أبدًا.', 'Turn the supply on and read, then lower the range if you can. Never connect an ammeter in parallel.')])}`)}
+                `<b>${T('الجهد:', 'Voltage:')}</b>${ol([T('ركّب السلك الأسود في COM والأحمر في VΩ.', 'Plug the black lead into COM and the red into VΩ.'), T('أدر المفتاح إلى V (DC) وابدأ بأعلى مدى.', 'Turn the dial to V (DC), starting on the highest range.'), T('صِل المجسّين على التوازي مع العنصر: الأحمر على طرفه الموجب والأسود على السالب.', 'Connect the probes in parallel with the component: red on its positive end, black on the negative.'), T('اخفض المدى حتى تحصل على أدق قراءة من غير OL.', 'Lower the range for the most precise reading without OL.')])}` +
+                `<b>${T('التيار:', 'Current:')}</b>${ol([T('أطفئ المصدر وافتح الدائرة في المكان الذي تريد قياس تياره.', 'Turn the supply off and open the circuit where you want the current.'), T('انقل السلك الأحمر إلى مقبس A (والأسود يبقى في COM).', 'Move the red lead to the A jack (the black stays in COM).'), T('أدر المفتاح إلى A (DC) وابدأ بأعلى مدى.', 'Turn the dial to A (DC), starting on the highest range.'), T('صِل الأميتر على التوالي في الفتحة، بحيث يدخل التيار من المجس الأحمر ويخرج من الأسود.', 'Connect the ammeter in series across the gap, so the current enters the red probe and leaves the black.'), T('شغّل المصدر واقرأ، ثم اخفض المدى إن أمكن. ولا تصل الأميتر على التوازي أبدًا.', 'Turn the supply on and read, then lower the range if you can. Never connect an ammeter in parallel.')])}`)}
             ${q(2, T(`أثبت أن المقاومة المكافئة لعدد (n) من المقاومات المتساوية الموصولة على التوازي تساوي ${L('(1/n)')} من قيمة إحداها.`, 'Prove that the equivalent of (n) equal resistors in parallel is (1/n) of one of them.'),
                 `<div class="lab-eq ltr">1/R<sub>eq</sub> = 1/R + 1/R + … (n) = n/R  ⇒  R<sub>eq</sub> = R/n</div><p>${T(`مثلًا ثلاث مقاومات ${L('1 kΩ')} على التوازي تعطي`, 'For example, three 1 kΩ resistors in parallel give')} ${L('1 kΩ / 3 ≈ 333 Ω')}.</p>`,
                 `<div class="btns"><button class="btn sm ghost" data-try="par">${T('جرّبها على المنضدة', 'Try it on the bench')}</button></div>`)}
@@ -2299,7 +2694,7 @@
                 step(3, T(`مقاومة بأربع حلقات قيمتها ${L('2.5 kΩ ±1%')}: ما ألوانها؟`, 'A four-band resistor is 2.5 kΩ ±1%: what are its colors?'),
                     st.done[3] ? `<p class="lab-desc">${T('أحمر، أخضر، أحمر، بني:', 'Red, green, red, brown:')} ${L('25 × 100 = 2.5 kΩ ±1%')}</p>` : `<p class="faint">${T('اصنعها في «ألوان المقاومة» بأربع حلقات.', 'Build it in “Color code” with four bands.')}</p>`, 'colors', T('افتح ألوان المقاومة', 'Open the color code')) +
                 step(4, T('سلّط جهدًا مستمرًا على المقاومة، ثم سجّل التيار المار فيها والجهد عليها.', 'Apply a DC voltage to the resistor, then record the current through it and the voltage across it.'),
-                    `<p class="faint">${T('شغّل المصدر وقِس الجهد على المقاومة (فولتميتر على التوازي) وسجّله. ثم أطفئ المصدر، وافتح الوصلة J، وضع المجسّين على طرفيها A و B، وأدر المفتاح إلى A، وشغّل المصدر وسجّل التيار (أميتر على التوالي).', 'Turn the supply on, measure the voltage across the resistor (voltmeter in parallel) and record it. Then turn the supply off, remove link J, put the probes on its ends A and B, set the dial to A, turn the supply on and record the current (ammeter in series).')}</p>`, 'bench', T('افتح منضدة القياس', 'Open the bench'));
+                    `<p class="faint">${T('شغّل المصدر وقِس الجهد على المقاومة (فولتميتر على التوازي) وسجّله. ثم أطفئ المصدر، وافتح الوصلة J، وضع المجسّين على النقطتين A و B، وأدر المفتاح إلى A وانقل السلك الأحمر إلى مقبس A، وشغّل المصدر وسجّل التيار (أميتر على التوالي).', 'Turn the supply on, measure the voltage across the resistor (voltmeter in parallel) and record it. Then turn the supply off, remove link J, put the probes on points A and B, set the dial to A and move the red lead to the A jack, turn the supply on and record the current (ammeter in series).')}</p>`, 'bench', T('افتح منضدة القياس', 'Open the bench'));
             body.querySelector('[data-count]').textContent = [1, 2, 3, 4].filter(k => st.done[k]).length + ' / 4';
         };
         body.addEventListener('click', e => {
@@ -2324,8 +2719,8 @@
     // لوحة نقاط مفتوحة (8 أعمدة A–H × 6 صفوف): كل عنصر يربط نقطتين متجاورتين أفقيًا أو عموديًا. الضغط بين نقطتين يضع العنصر،
     // أو نقطة ثم نقطة ثانية بالسطر أو العمود نفسه (العنصر بالوسط وأسلاك على الباقي). كل الأطراف على النقطة نفسها متصلة.
     // الحل (ckSolve): الأسلاك والمفاتيح المغلقة والأميترات توصيل مثالي (تندمج نقاطها)، والباقي بتحليل العقد مع:
-    //  - المصدر: جهد ثابت لحد 1 A ثم يحدّ تياره (CC)، وبمقاومة داخلية صغيرة جدًا حتى ما يستحيل الحل عند القصر.
-    //  - الـ LED: مطفأ (مفتوح) أو مضيء (جهد أمامي + مقاومة صغيرة)، والحل يتكرر لحد ما تثبت الحالات. يحترق فوق 50 mA.
+    //  - المصدر: جهد ثابت لحد 3 A ثم يحدّ تياره (CC)، وبمقاومة داخلية صغيرة جدًا حتى ما يستحيل الحل عند القصر.
+    //  - الـ LED: مطفأ (مفتوح) أو مضيء (جهد أمامي + مقاومة صغيرة)، والحل يتكرر لحد ما تثبت الحالات. يحترق فوق 0.05 A.
     //  - المصباح 100 Ω (6 V، 0.36 W): يضيء حسب قدرته ويحترق فوق ضعفها.
     //  - تيار الأسلاك والأميترات: توزيع التيار الداخل لكل نقطة على وصلاتها (السلك أسهل 100 مرة من الأميتر).
     // الأفوميتر نفس جهاز المنضدة: المجسّان على أي نقطتين. الدائرة تنحفظ بالجهاز (localStorage) وتنشارك برابط #/lab/build/1_…
@@ -2447,15 +2842,17 @@
         const r = U.f(red), b = U.f(blk);
         return els.some(e => e.t === 'e' && e.on && [U.f(e.a), U.f(e.b)].some(g => g === r || g === b));
     }
-    // الحل مع قراءة الأفوميتر
+    // الحل مع قراءة الأفوميتر: السلك الأحمر بمقبس A يخلي الجهاز «سلكًا» مقاومته RM بين المجسّين، وبمقبس VΩ فولتميتر (10 MΩ) أو أوميتر
     function ckRun(B) {
-        const mm = B.m, p = dialAt(mm.dial), both = mm.red != null && mm.blk != null;
-        const sol = ckSolve(B.els, { real: B.real, dmm: both && (p.f === 'V' || p.f === 'A') ? { f: p.f, red: mm.red, blk: mm.blk, fuse: mm.fuse } : null });
-        const m = { p, x: 0, lcd: '', live: false, open: false, blow: false };
-        if (p.f === 'V') m.x = both ? ckClean(sol.v(mm.red) - sol.v(mm.blk), 1e-9) : 0;
-        else if (p.f === 'A') { m.x = both && mm.fuse ? ckClean(sol.dmI, 1e-11) : 0; m.blow = Math.abs(m.x) > FUSE; }
+        const mm = B.m, p = dialAt(mm.dial), both = mm.red != null && mm.blk != null, ja = mm.jack === 'a';
+        const role = !both ? null : ja ? (mm.fuse ? 'A' : null) : p.f === 'V' ? 'V' : null;
+        const sol = ckSolve(B.els, { real: B.real, dmm: role ? { f: role, red: mm.red, blk: mm.blk, fuse: true } : null });
+        const m = { p, x: 0, lcd: '', live: false, open: false, blow: false, ia: role === 'A' ? ckClean(sol.dmI, 1e-11) : 0 };
+        m.blow = Math.abs(m.ia) > FUSE;
+        if (p.f === 'V') m.x = both && !ja ? ckClean(sol.v(mm.red) - sol.v(mm.blk), 1e-9) : 0;
+        else if (p.f === 'A') m.x = m.ia;
         else if (p.f === 'R') {
-            if (!both) { m.x = Infinity; m.open = true; }
+            if (!both || ja) { m.x = Infinity; m.open = true; }
             else if (ckLive(B.els, mm.red, mm.blk)) m.live = true;
             else {
                 const t = ckSolve(B.els, { real: B.real, test: { red: mm.red, blk: mm.blk } }), d = (t.v(mm.red) - t.v(mm.blk)) / ITEST;
@@ -2474,13 +2871,13 @@
             if (e.bad) return;
             if (e.t === 'd' && I[e.id] > LED_MAX) {
                 e.bad = true;
-                ev.push(T(`احترق ${ckLbl(e)}: مرّ فيه ${fmt(I[e.id], 'A')} وهو يتحمّل نحو 20 mA. ضع مقاومة على التوالي معه.`, `${ckLbl(e)} burned out: ${fmt(I[e.id], 'A')} flowed through it, but it takes about 20 mA. Put a resistor in series with it.`));
+                ev.push(T(`احترق ${ckLbl(e)}: مرّ فيه ${fmt(I[e.id], 'A')} وهو يتحمّل نحو 0.02 A. ضع مقاومة على التوالي معه.`, `${ckLbl(e)} burned out: ${fmt(I[e.id], 'A')} flowed through it, but it takes about 0.02 A. Put a resistor in series with it.`));
             } else if (e.t === 'l' && I[e.id] * I[e.id] * LAMP_R > 2 * LAMP_P) {
                 e.bad = true;
                 ev.push(T(`احترق المصباح ${ckLbl(e)}: جهده أعلى بكثير من 6 V.`, `Lamp ${ckLbl(e)} burned out: its voltage is far above 6 V.`));
             }
         });
-        if (R.m.blow) { B.m.fuse = false; ev.push(T('انقطع فيوز الأفوميتر! الأميتر يوصل على التوالي.', 'The meter’s fuse blew! An ammeter goes in series.')); }
+        if (R.m.blow) { B.m.fuse = false; B.m.hold = null; ev.push(T('انقطع فيوز الأفوميتر! الأميتر يوصل على التوالي.', 'The meter’s fuse blew! An ammeter goes in series.')); }
         return ev;
     }
     // الجهد على العنصر والتيار فيه والقدرة (المصدر: جهد طرفيه والتيار الخارج من موجبه والقدرة التي يعطيها)
@@ -2596,7 +2993,7 @@
             els: [], nid: 1, tool: 'sel', sel: null, pend: null, panel: '', hist: [], fut: [], drag: false,
             rc: ckBandsOk(sv.rc) ? sv.rc.slice() : [1, 0, 2, 10], ev: typeof sv.ev === 'number' && sv.ev >= 0 && sv.ev <= 30 ? sv.ev : 9,
             dc: Number.isInteger(sv.dc) && sv.dc >= 0 && sv.dc < LED_C.length ? sv.dc : 0, real: sv.real === true,
-            m: { dial: 'off', rng: { V: 'v20', A: 'a20m', R: 'r2k' }, red: null, blk: null, next: null, fuse: true }
+            m: { dial: 'off', rng: { V: 'v20', A: 'a2', R: 'r2k' }, jack: 'v', hold: null, light: false, red: null, blk: null, next: null, fuse: true }
         };
         const els = typeof sv.code === 'string' ? ckDecode(sv.code) : null;
         ckLoad(B, els || (typeof sv.code === 'string' ? [] : ckEx('ohm')));   // أول مرة: مثال قانون أوم
@@ -2795,7 +3192,7 @@
             case 'w': return h(T('سلك', 'Wire'), T('اضغط بين نقطتين متجاورتين لتصل بينهما بسلك، أو اضغط نقطة ثم نقطة أخرى في السطر أو العمود نفسه لسلك طويل. كل الأطراف التي على النقطة نفسها متصلة.', 'Tap between two neighbouring dots to join them with a wire, or tap a dot and then another one on the same row or column for a long wire. Everything on the same dot is connected.'));
             case 'r': return h(T('مقاومة', 'Resistor'), T('اختر قيمتها من العلبة أو اصنع مقاومة جديدة، ثم ضعها على اللوحة. ', 'Pick its value from the box or make a new one, then put it on the board. ') + place) +
                 `<h4 class="lab-h ee-kh">${T('علبة المقاومات', 'Resistor box')}</h4>` + ckKitHTML(B.rc) + ckMakeHTML() + ckRealHTML(B);
-            case 'e': return h(T('مصدر جهد مستمر', 'DC voltage source'), T('اللوح الطويل هو الموجب (+). بالضغط بين نقطتين يكون الموجب يمينًا أو فوق، وبالضغط على نقطتين يكون جهة النقطة الثانية. يحدّ تياره عند 1 A.', 'The long plate is the positive (+). Tapping between two dots puts + to the right or top; tapping two dots puts it toward the second dot. Its current is limited to 1 A.')) +
+            case 'e': return h(T('مصدر جهد مستمر', 'DC voltage source'), T('اللوح الطويل هو الموجب (+). بالضغط بين نقطتين يكون الموجب يمينًا أو فوق، وبالضغط على نقطتين يكون جهة النقطة الثانية. يحدّ تياره عند 3 A.', 'The long plate is the positive (+). Tapping between two dots puts + to the right or top; tapping two dots puts it toward the second dot. Its current is limited to 3 A.')) +
                 slider('ev', T('جهد المصدر الجديد', 'New source voltage') + ' V', 0, 30, 0.5, B.ev);
             case 's': return h(T('مفتاح', 'Switch'), T('يوضع مفتوحًا، واضغطه على اللوحة ليُغلق أو يُفتح. ', 'It is placed open; tap it on the board to close or open it. ') + place);
             case 'l': return h(T('مصباح', 'Lamp'), T('مصباح 6 V بقدرة 0.36 W: يضيء حسب القدرة التي يأخذها، ويحترق إذا زاد جهده كثيرًا عن 6 V. ', 'A 6 V, 0.36 W lamp: it shines according to the power it takes, and burns out far above 6 V. ') + place);
@@ -2818,7 +3215,7 @@
         } else if (e.t === 'e') {
             h += slider('sv', T('جهد المصدر', 'Source voltage') + ' V', 0, 30, 0.5, e.v);
             const st = R.sol.src[e.id];
-            if (e.on && st && st !== 'cv') h += `<p class="ee-tip">${I('bulb')}<span>${T('المصدر وصل حد التيار (1 A) فنزل جهده (وضع CC): هناك قصر أو مقاومة صغيرة جدًا.', 'The source hit its 1 A limit and its voltage dropped (CC mode): there is a short circuit or a very small resistance.')}</span></p>`;
+            if (e.on && st && st !== 'cv') h += `<p class="ee-tip">${I('bulb')}<span>${T('المصدر وصل حد التيار (3 A) فنزل جهده (وضع CC): هناك قصر أو مقاومة صغيرة جدًا.', 'The source hit its 3 A limit and its voltage dropped (CC mode): there is a short circuit or a very small resistance.')}</span></p>`;
             acts += btn('pwr', e.on ? T('أطفئ المصدر', 'Turn it off') : T('شغّل المصدر', 'Turn it on'), e.on ? 'ghost' : '') + btn('flip', T('اعكس القطبية', 'Reverse polarity'), 'ghost');
         } else if (e.t === 's') acts += btn('tog', e.on ? T('افتح المفتاح', 'Open the switch') : T('أغلق المفتاح', 'Close the switch'));
         else if (e.t === 'l') {
@@ -2827,7 +3224,7 @@
             if (e.bad) acts += btn('fix', T('بدّل المصباح', 'Replace the lamp'));
         } else if (e.t === 'd') {
             const vf = LED_C[e.col || 0][2];
-            h += ckLedSeg(e.col || 0) + `<p class="ck-p">${T(`جهده الأمامي نحو <span class="ltr">${vf} V</span>، ويضيء إذا كان الأنود (المثلث) جهة الموجب. يتحمّل نحو <span class="ltr">20 mA</span> ويحترق فوق <span class="ltr">50 mA</span>.`, `Its forward voltage is about ${vf} V, and it lights when the anode (triangle side) faces the positive. It takes about 20 mA and burns out above 50 mA.`)}${e.bad ? ' ' + T('<b>محترق</b>: بدّله بعد إصلاح الدائرة.', '<b>Burnt out</b>: replace it after fixing the circuit.') : ''}</p>`;
+            h += ckLedSeg(e.col || 0) + `<p class="ck-p">${T(`جهده الأمامي نحو <span class="ltr">${vf} V</span>، ويضيء إذا كان الأنود (المثلث) جهة الموجب. يتحمّل نحو <span class="ltr">0.02 A</span> ويحترق فوق <span class="ltr">0.05 A</span>.`, `Its forward voltage is about ${vf} V, and it lights when the anode (triangle side) faces the positive. It takes about 0.02 A and burns out above 0.05 A.`)}${e.bad ? ' ' + T('<b>محترق</b>: بدّله بعد إصلاح الدائرة.', '<b>Burnt out</b>: replace it after fixing the circuit.') : ''}</p>`;
             if (e.bad) acts += btn('fix', T('بدّل الـ LED', 'Replace the LED'));
             acts += btn('flip', T('اعكس اتجاهه', 'Reverse it'), 'ghost');
         } else if (e.t === 'A' || e.t === 'V') acts += btn('flip', T('اعكس طرفيه', 'Swap its ends'), 'ghost');
@@ -2869,11 +3266,14 @@
         const srcs = els.filter(e => e.t === 'e');
         if (!srcs.length) tips.push(T('لا يوجد مصدر جهد بعد: أضف مصدرًا ليمر التيار.', 'There is no voltage source yet: add one so current can flow.'));
         else if (!srcs.some(e => e.on)) tips.push(T('المصادر كلها مطفأة.', 'All the sources are off.'));
+        const mm = B.m, mp = R.m.p;   // السلك الأحمر بالمقبس الغلط
+        if (mp.f === 'A' && mm.jack !== 'a') tips.push(T('الأفوميتر على التيار والسلك الأحمر في مقبس VΩ، فلا يمر فيه تيار. اضغط المقبس A في الجهاز لتنقل السلك إليه.', 'The meter is set to current but the red lead is in the VΩ jack, so no current flows through it. Tap the A jack on the meter to move the lead there.'));
+        else if (mm.jack === 'a' && mp.f !== 'A' && Math.abs(R.m.ia) > 1e-6) tips.push(T('السلك الأحمر في مقبس A والمفتاح على غير التيار: الجهاز الآن مثل سلك بين المجسّين يقصّر ما بينهما. أرجعه إلى مقبس VΩ.', 'The red lead is in the A jack while the dial is not on current: the meter is now like a wire between the probes, shorting whatever is between them. Move it back to the VΩ jack.'));
         let flowing = false, rev = false;
         els.forEach(e => {
             const { v, i, p } = ckVals(B, e, R), nm = L(ckLbl(e));
             if (Math.abs(i) > 1e-9 && e.t !== 'V') flowing = true;
-            if (e.t === 'e' && e.on && s.src[e.id] !== 'cv') tips.push(T(`${nm} وصل حد التيار (1 A) فنزل جهده إلى ${L(fmt(Math.abs(v), 'V'))}: هناك قصر أو مقاومة صغيرة جدًا.`, `${nm} hit its 1 A current limit and its voltage dropped to ${L(fmt(Math.abs(v), 'V'))}: there is a short circuit or a very small resistance.`));
+            if (e.t === 'e' && e.on && s.src[e.id] !== 'cv') tips.push(T(`${nm} وصل حد التيار (3 A) فنزل جهده إلى ${L(fmt(Math.abs(v), 'V'))}: هناك قصر أو مقاومة صغيرة جدًا.`, `${nm} hit its 3 A current limit and its voltage dropped to ${L(fmt(Math.abs(v), 'V'))}: there is a short circuit or a very small resistance.`));
             if (e.t === 'r' && Math.abs(p) > 0.25) tips.push(T(`${nm} تسخن: قدرتها ${L(fmt(p, 'W'))} أكبر من ربع واط.`, `${nm} is getting hot: ${L(fmt(p, 'W'))} is more than a quarter watt.`));
             if ((e.t === 'd' || e.t === 'l') && e.bad) tips.push(T(`${nm} محترق: اضغطه وبدّله بعد إصلاح الدائرة.`, `${nm} is burnt out: tap it and replace it after fixing the circuit.`));
             if (e.t === 'd' && !e.bad && v < -0.5 && (rev = true)) tips.push(T(`${nm} معكوس فلا يضيء: يمر التيار فيه من الأنود إلى الكاثود فقط.`, `${nm} is reversed, so it does not light: current only flows from anode to cathode.`));
@@ -2991,18 +3391,20 @@
                     </div>
                     ${results()}
                     <div class="card lab-res" data-res></div>
-                    ${idea(T('مختبر مفتوح: ابنِ أي دائرة تريدها. كل الأطراف التي تقع على النقطة نفسها متصلة، ومقاومة السلك صفر. المصدر يحدّ تياره عند 1 A، والأميتر يوصل على التوالي والفولتميتر على التوازي، والأوميتر يحتاج المصادر مطفأة. الدائرة تُحفظ في جهازك تلقائيًا، ويمكنك حفظ أكثر من دائرة في «دوائري» أو مشاركتها مع زملائك برابط.',
-                        'An open lab: build any circuit you like. Everything on the same dot is connected, and wires have zero resistance. Sources limit their current to 1 A; the ammeter goes in series and the voltmeter in parallel, and the ohmmeter needs the sources off. The circuit is saved on your device automatically; keep more circuits in “My circuits” or share one with classmates by link.'))}
+                    ${idea(T('مختبر مفتوح: ابنِ أي دائرة تريدها. كل الأطراف التي تقع على النقطة نفسها متصلة، ومقاومة السلك صفر. المصدر يحدّ تياره عند 3 A، والأميتر يوصل على التوالي والفولتميتر على التوازي، والأوميتر يحتاج المصادر مطفأة. الدائرة تُحفظ في جهازك تلقائيًا، ويمكنك حفظ أكثر من دائرة في «دوائري» أو مشاركتها مع زملائك برابط.',
+                        'An open lab: build any circuit you like. Everything on the same dot is connected, and wires have zero resistance. Sources limit their current to 3 A; the ammeter goes in series and the voltmeter in parallel, and the ohmmeter needs the sources off. The circuit is saved on your device automatically; keep more circuits in “My circuits” or share one with classmates by link.'))}
                 </div>
             </div>`;
         const $ = q => view.querySelector(q);
         const board = $('[data-board]'), panel = $('[data-panel]'), meter = $('[data-meter]'), res = $('[data-res]'), rng = $('[data-rng]');
         const FORM = ['data-mv', 'data-mu', 'data-mt', 'data-myname'], smooth = () => (motionOn() ? 'smooth' : 'auto');
+        let lastM = null;
         const upd = keep => {
             let R = ckRun(B);
             const ev = ckBurn(B, R);
             if (ev.length) { ckSave(B); R = ckRun(B); toast(ev.join(' '), 6000); }
             board.innerHTML = ckBoardSVG(B, R);
+            lastM = R.m;
             meter.innerHTML = eeMeterSVG(mm, R.m);
             const e = ckSel(B);
             if (keep) { const rd = panel.querySelector('[data-rd]'); if (rd && e) rd.innerHTML = ckRdHTML(B, e, R); }
@@ -3131,23 +3533,10 @@
             const s = panel.querySelector('[data-k="sv"]');
             if (s && (!document.activeElement || document.activeElement === document.body)) s.focus();
         });
-        // الأفوميتر
-        const setDial = id => { mm.dial = id; const p = dialAt(id); if (p.f !== 'off') mm.rng[p.f] = id; };
-        meter.addEventListener('click', e => { const d = e.target.closest('[data-dial]'); if (d) { setDial(d.getAttribute('data-dial')); upd(); } });
-        meter.addEventListener('keydown', e => {
-            const d = e.target.closest('[data-dial]');
-            if (!d) return;
-            const i = EE_DIAL.findIndex(q => q.id === mm.dial), n = EE_DIAL.length;
-            const j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + n - 1) % n : e.key === 'Enter' || e.key === ' ' ? EE_DIAL.findIndex(q => q.id === d.getAttribute('data-dial')) : -1;
-            if (j < 0) return;
-            e.preventDefault();
-            setDial(EE_DIAL[j].id);
-            upd();
-            const f = meter.querySelector(`[data-dial="${mm.dial}"]`);
-            if (f) f.focus();
-        });
-        bindSeg($('.ee-fn'), f => { setDial(f === 'off' ? 'off' : mm.rng[f]); upd(); });
-        rng.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b) { setDial(b.getAttribute('data-rg')); upd(); } });
+        // الأفوميتر: المفتاح بالضغط أو السحب أو العجلة أو الأسهم، والمقبسان، و HOLD والإضاءة
+        bindDmm(meter, mm, sel => { upd(); const f = sel && meter.querySelector(sel); if (f) f.focus(); }, () => lastM);
+        bindSeg($('.ee-fn'), f => { dmmSetDial(mm, f === 'off' ? 'off' : mm.rng[f]); upd(); });
+        rng.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b) { dmmSetDial(mm, b.getAttribute('data-rg')); upd(); } });
         $('.ck-probes').addEventListener('click', e => {
             const b = e.target.closest('[data-pr]');
             if (b) {
@@ -3161,7 +3550,7 @@
             const a = e.target.closest('[data-act]');
             if (!a) return;
             if (a.getAttribute('data-act') === 'fuse') {   // لتبديل الفيوز تنفصل أسلاك الجهاز عن الدائرة
-                Object.assign(mm, { fuse: true, red: null, blk: null, next: null });
+                Object.assign(mm, { fuse: true, red: null, blk: null, next: null, hold: null });
                 toast(T('بدّلت الفيوز وفصلت المجسّين. صِل الأميتر على التوالي هذه المرة.', 'Fuse replaced and probes unplugged. Connect the ammeter in series this time.'));
             } else Object.assign(mm, { red: null, blk: null, next: null });
             upd();

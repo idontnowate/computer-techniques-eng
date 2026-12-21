@@ -1611,3 +1611,106 @@ html[data-theme="light"] .msg.mine { background: linear-gradient(180deg, #0ea5e9
 html[data-theme="light"] .gtag { background: rgba(0, 0, 0, .06) }
 html[data-theme="light"] .chat-bar { background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .7)); box-shadow: var(--rim), 0 10px 26px rgba(15, 23, 42, .12) }
 @media (min-width: 1024px) { .chat { max-width: 860px; margin-inline: auto } .chat-bar { bottom: calc(92px + var(--safe-b)) } }
+
+/* ===== منضدة العملي المجسّمة (v69): المصدر واللوحة والأفوميتر بمشهد واحد، والتيار بالأمبير ===== */
+.ee-bcard { padding: 8px 6px 12px }
+.ee-bcard + .lab-cols { margin-top: 12px }
+.lab-bench .lsv.ee-scene { max-width: 520px; margin: 0 auto }
+.lab-bench .lsv.ee-scene.wide { max-width: 1200px }
+.ee-dock { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px }
+.ee-dock .ee-probes { margin-top: 0 }
+.ee-mctl { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100% }
+.ee-mctl .ee-rng { padding-top: 0 }
+.ee-dock .ee-mbtns { margin-top: 0 }
+@media (min-width: 760px) {
+    .ee-dock { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px 18px }
+    .ee-mctl { flex-direction: row; width: auto }
+    .ee-bcard + .lab-cols { margin-top: 18px }
+}
+.ck-meter .lsv.ee-dmm { max-width: 300px }
+/* السحب: المقابض والمجسّان ما يمرّرون الصفحة */
+.lsv .kn, .lsv .dmm-knob, .lsv .pr3 { touch-action: none; cursor: grab; outline: none }
+.lsv .kn:active, .lsv .dmm-knob:active, .lsv .pr3:active { cursor: grabbing }
+.lsv .jk, .lsv .dmm-b, .lsv .ps-out { cursor: pointer; outline: none }
+.lsv .kn:focus-visible .hit, .lsv .jk:focus-visible .hit, .lsv .dmm-b:focus-visible .hit, .lsv .ps-out:focus-visible .hit, .lsv .pr3:focus-visible .hit, .lsv .dp:focus-visible .hit { stroke: #22d3ee; stroke-width: 2 }
+.lsv .pr3-sh, .lsv .cb path { pointer-events: none }
+/* الأفوميتر */
+.lsv .lcd .sg, .lsv .lcd-dp, .lsv .lcd-m, .lsv .bgs { fill: rgba(20, 30, 10, .045) }
+.lsv .lcd .sg.on, .lsv .lcd-dp.on, .lsv .lcd-m.on, .lsv .bgs.on, .lsv .lcd-bat { fill: #141c0b }
+.lsv .lcd.lit .sg.on, .lsv .lcd.lit .lcd-dp.on, .lsv .lcd.lit .lcd-m.on, .lsv .lcd.lit .bgs.on, .lsv .lcd.lit .lcd-bat { fill: #03271d }
+.lsv .lcd-i { fill: #141c0b; font-size: 8.5px; font-weight: 800; letter-spacing: .04em }
+.lsv .lcd-i.bad { fill: #b91c1c }
+.lsv .lcd-u { fill: #141c0b; font-size: 15px; font-weight: 800 }
+.lsv .dmm-bt { fill: #facc15; font-size: 9px; font-weight: 800; letter-spacing: .08em }
+.lsv .dmm-ic { fill: #e5e7eb }
+.lsv .dmm-icl { stroke: #e5e7eb; stroke-width: 1.6; stroke-linecap: round }
+.lsv .dmm-b.on .dmm-ic { fill: #fde68a }
+.lsv .dmm-b.on .dmm-icl { stroke: #fde68a }
+.lsv .dmm-brand { fill: #f59e0b; font-size: 12.5px; font-weight: 900; letter-spacing: .14em }
+.lsv .dmm-model { fill: #9ca3af; font-size: 7px; font-weight: 700; letter-spacing: .12em }
+.lsv .dmm-fn { font-size: 9.5px; font-weight: 800; letter-spacing: .04em }
+.lsv .dmm-fn.V { fill: #facc15 }
+.lsv .dmm-fn.A { fill: #38bdf8 }
+.lsv .dmm-fn.R { fill: #4ade80; font-size: 12px }
+.lsv .dp-t { fill: #e5e7eb; font-size: 9.5px; font-weight: 800 }
+.lsv .dp.A .dp-t { fill: #bae6fd }
+.lsv .dp-on { fill: #fbbf24; stroke: #fff7d6; stroke-width: 1 }
+.lsv .dp.on .dp-t { fill: #1c1917 }
+.lsv .dmm-jl { fill: #f1f5f9; font-size: 10.5px; font-weight: 800 }
+.lsv .dmm-r { fill: #9ca3af; font-size: 6.4px; font-weight: 700; letter-spacing: .05em }
+.lsv .jk-ring { fill: none; stroke: #22d3ee; stroke-width: 2.4 }
+/* المصدر */
+.lsv .ps-t { fill: #e5e7eb; font-size: 9px; font-weight: 800; letter-spacing: .06em }
+.lsv .ps-s { fill: #9ca3af; font-size: 7.5px; font-weight: 600 }
+.lsv .ps-l { fill: #cbd5e1; font-size: 7.5px; font-weight: 800; letter-spacing: .08em }
+.lsv .ps-u { fill: #9ca3af; font-size: 11px; font-weight: 800 }
+.lsv .ps-d .sg, .lsv .ps-dp { fill: rgba(255, 255, 255, .045) }
+.lsv .ps-d.v .sg.on, .lsv .ps-d.v .ps-dp.on { fill: #4ade80 }
+.lsv .ps-d.a .sg.on, .lsv .ps-d.a .ps-dp.on { fill: #fb7185 }
+.lsv .ps-d.dim .sg.on, .lsv .ps-d.dim .ps-dp.on { fill-opacity: .4 }
+.lsv .kn-tk { stroke: #9aa1ad; stroke-width: 1.3; stroke-linecap: round }
+.lsv .ps-out .ps-key { fill: url(#eeBtn); stroke: none }
+.lsv .ps-out.on .ps-key { fill: url(#eeGreen); stroke: none }
+.lsv .ps-kl { fill: #3f454f }
+.lsv .ps-out.on .ps-kl { fill: #dcfce7 }
+.lsv .ps-k { fill: #f8fafc; font-size: 10px; font-weight: 800; letter-spacing: .1em }
+.lsv .ps-pm { fill: #e5e7eb; font-size: 15px; font-weight: 800 }
+/* لوحة الدائرة */
+.lsv .tr, .lsv .tr-s, .lsv .tr-h { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.lsv .tr { stroke: #2fa063; stroke-width: 5 }
+.lsv .tr-s { stroke: rgba(0, 0, 0, .38); stroke-width: 5.4 }
+.lsv .tr-h { stroke: rgba(200, 255, 220, .3); stroke-width: 1.3 }
+.lsv .pcb-l { fill: #f0fdf4; font-size: 11.5px; font-weight: 800 }
+.lsv .pcb-v { fill: #d1fae5; font-size: 9.5px; font-weight: 600 }
+.lsv .pcb-p { fill: #fff; font-size: 12.5px; font-weight: 900 }
+.lsv .pcb-n { fill: #bbf7d0; font-size: 7px; font-weight: 800; letter-spacing: .14em; opacity: .65 }
+.lsv .pcb-tb { fill: #fff; font-size: 8.5px; font-weight: 900 }
+.lsv .rb { fill: #dcc59c }
+.lsv .rb.mf { fill: #86b4e3 }
+.lsv .fp { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.1; stroke-dasharray: 3 3 }
+.lsv .jw-m, .lsv .jw-s, .lsv .jw-h, .lsv .jw-g { fill: none; stroke-linecap: round }
+.lsv .jw-m { stroke: #2563eb; stroke-width: 3.6 }
+.lsv .jw-s { stroke: rgba(0, 0, 0, .3); stroke-width: 4 }
+.lsv .jw-h { stroke: rgba(255, 255, 255, .5); stroke-width: 1.1 }
+.lsv .jw-g { stroke: rgba(255, 255, 255, .45); stroke-width: 1.6; stroke-dasharray: 4 4 }
+.lsv .ee-pt .tp { stroke: rgba(0, 0, 0, .25); stroke-width: .8 }
+.lsv .ee-pt.r .tp { stroke: #ef4444; stroke-width: 2.4 }
+.lsv .ee-pt.b .tp { stroke: #e4e4e7; stroke-width: 2.4 }
+.lsv .ee-pt.tgt .tp { stroke: #22d3ee; stroke-width: 3 }
+.lsv .ee-scene .ee-selbox, .ee-scene .ee-selbox { fill: rgba(34, 211, 238, .14); stroke: #67e8f9 }
+@media (hover: hover) { .lsv .ee-pt:hover .tp { stroke: #67e8f9; stroke-width: 2.4 } }
+/* الأسلاك: ظل ولون ولمعة */
+.lsv .cb path { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.lsv .cb-s { stroke: rgba(0, 0, 0, .28) }
+.lsv .cb.r .cb-m { stroke: #dc2626 }
+.lsv .cb.b .cb-m { stroke: #26262b }
+.lsv .cb-h { stroke: rgba(255, 255, 255, .35) }
+.lsv .cb.b .cb-h { stroke: rgba(255, 255, 255, .22) }
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]) .lsv .res-glow { animation: ee-hot 1.1s ease-in-out infinite alternate }
+    html:not([data-motion="off"]) .lsv .jk-ring { animation: ee-ring 1.2s ease-in-out infinite }
+}
+@keyframes ee-hot { from { opacity: .55 } to { opacity: 1 } }
+@keyframes ee-ring { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+.ee-mctl .seg.ee-fn { align-self: stretch; max-width: 440px; width: 100%; margin-inline: auto }
+@media (min-width: 760px) { .ee-mctl .seg.ee-fn { width: 400px; flex: none } }
