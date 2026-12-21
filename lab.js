@@ -207,10 +207,11 @@
     const flowPhase = {};
     let flowRaf = 0, flowLast = 0;
     const speed = i => clamp(22 * (Math.log10(i) + 5), 10, 120);
+    const flowOn = () => motionOn() && !(window.Prefs && window.Prefs.get('flow') === 'off');   // حركة التيار من الإعدادات
     const flow = (id, d, i) => (i > 1e-9 ? `<path class="flow" data-f="${id}" data-v="${speed(i).toFixed(1)}" d="${d}"/>` : '');
     function flowTick(ts) {
         const els = document.querySelectorAll('.lsv .flow');
-        if (!els.length || !motionOn()) { flowRaf = 0; return; }
+        if (!els.length || !flowOn()) { flowRaf = 0; return; }
         const dt = flowLast ? Math.min(0.1, (ts - flowLast) / 1000) : 0;
         flowLast = ts;
         els.forEach(el => {
@@ -220,7 +221,7 @@
         });
         flowRaf = requestAnimationFrame(flowTick);
     }
-    function startFlow() { if (!flowRaf && motionOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
+    function startFlow() { if (!flowRaf && flowOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
     // مسار من نقاط (null = فجوة، مثل مكان البطارية)
     function poly(pts) {
         let d = '', mv = true;
@@ -337,7 +338,8 @@
                 <h2 style="margin-top:8px">${T('المختبر الافتراضي', 'Virtual Lab')}</h2>
                 <p>${T('جرّب تجارب المختبر بنفسك من الموبايل: غيّر القيم وشغّل المفاتيح، والنتائج تظهر وتتغير مباشرة.', 'Try the lab experiments yourself on your phone: change values and flip switches, and the results update instantly.')}</p>
             </section>
-            <div class="list lab-list">${items.map(([id, icon, glow, t, sub]) => `
+            ${(() => { const off = items.filter(([id]) => window.Prefs && window.Prefs.hidden('labOff', id)).length; return off ? `<p class="faint hid-note">${off === 1 ? T('تجربة وحدة مخفية', 'One experiment is hidden') : T(`${off} تجارب مخفية`, `${off} experiments are hidden`)} · <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></p>` : ''; })()}
+            <div class="list lab-list">${items.filter(([id]) => !(window.Prefs && window.Prefs.hidden('labOff', id))).map(([id, icon, glow, t, sub]) => `
                 <a class="row" href="#/lab/${id}"><span class="lab-ic" style="--glow:${glow}">${icon}</span>
                     <span class="body"><span class="title">${t}</span><span class="sub">${sub}</span></span>${CHEV}</a>`).join('')}</div>
             <div class="card lab-idea">

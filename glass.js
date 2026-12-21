@@ -6,7 +6,9 @@
     'use strict';
     const ua = navigator.userAgent;
     const ok = /Chrome\/\d/.test(ua) && !/iPhone|iPad|iPod|Firefox|FxiOS|CriOS/.test(ua) && window.ResizeObserver;
-    if (!ok || document.documentElement.dataset.motion === 'off') return;
+    // يطفي من الإعدادات: «تأثير الزجاج السائل» أو «تقليل الشفافية»
+    const pref = k => window.Prefs && window.Prefs.get(k);
+    if (!ok || document.documentElement.dataset.motion === 'off' || pref('glass') === 'off' || pref('solid') === 'on') return;
 
     // العناصر وإعداداتها: عرض الحافة اللي تنكسر، وقوة الانكسار، وضبابية الوسط
     const TARGETS = [

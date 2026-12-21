@@ -96,7 +96,13 @@
     // أيام الدوام (رقم اليوم كما في JavaScript: الأحد 0 … السبت 6)
     const DAYS = [[6, 'السبت'], [0, 'الأحد'], [1, 'الاثنين'], [2, 'الثلاثاء'], [3, 'الأربعاء'], [4, 'الخميس']];
     const dayName = d => (DAYS.find(x => x[0] === +d) || [, 'الجمعة'])[1];
-    const fmtTime = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`; };
+    // الوقت حسب الإعدادات: 12 ساعة (2:30)، أو ويا ص/م، أو 24 ساعة (14:30)
+    const fmtTime = t => {
+        if (!t) return '';
+        const [h, m] = String(t).split(':').map(Number), mm = String(m || 0).padStart(2, '0'), c = window.Prefs ? window.Prefs.get('clock') : '12', en = window.Prefs && window.Prefs.get('lang') === 'en';
+        if (c === '24') return `${String(h).padStart(2, '0')}:${mm}`;
+        return `${h % 12 || 12}:${mm}` + (c === '12p' ? ' ' + (h < 12 ? (en ? 'AM' : 'ص') : (en ? 'PM' : 'م')) : '');
+    };
     const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
     // الطالب المسجّل على هذا الجهاز: {name, group}
     const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
@@ -159,6 +165,7 @@
         document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
         document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
+        document.getElementById('setBtn').hidden = !['', 'home', 'me'].includes(page || '') || !agreed() || (!student() && DB.groups.length > 0);
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload, parts.slice(1)) : loadAdmin(); }
         if (page === 'groups') return groups();
         if (page === 'privacy') return privacy();
@@ -168,6 +175,7 @@
         if (!student() && DB.groups.length) return login();
         document.body.classList.remove('gated');
         if (page === 'me' && student()) return me();
+        if (page === 'settings') return settings(id);
         if (page === 'news') return news();
         if (page === 'chat') return chat(id);
         if (page === 'subjects') return subjects();
@@ -183,7 +191,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=70';
+        const s = document.createElement('script'); s.src = 'admin.js?v=71';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -196,7 +204,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=70';
+        const s = document.createElement('script'); s.src = 'lab.js?v=71';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -318,17 +326,16 @@
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
    // بالموبايل 3 وبالكمبيوتر 6
         // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم، وجنبها الإعلانات. وبالموبايل نفس الترتيب
-        $view.innerHTML = `<div class="cols home-cols"><div class="col">
-            <div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
-                <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>
-            ${nextCard()}
-            ${offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : ''}
-            ${todayStrip()}
-            ${installBanner() || pushBanner()}
-            </div><div class="col">
-            <div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
-            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}
-            </div></div>`;
+        const greet = !homeOn('greet') ? '' : `<div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
+                <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
+        const left = greet + (homeOn('next') ? nextCard() : '') +
+            (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
+            (homeOn('today') ? todayStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
+        const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
+            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
+        // الأقسام المخفية من الإعدادات ما تنرسم، وإذا انخفت كلها تطلع رسالة ترجعها
+        $view.innerHTML = !left.trim() && !right ? `<div class="card empty home-none">كل أقسام الرئيسية مخفية.<br><a href="#/settings/home">رجّعها من الإعدادات</a></div>`
+            : left.trim() && right ? `<div class="cols home-cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="home-one">${left || right}</div>`;
         bindInstall($view); bindPush($view);
         // الإعلان الطويل يبين 3 أسطر، والضغط عليه يفتحه كامل
         $view.querySelectorAll('.home-anns .ann').forEach(c => {
@@ -490,9 +497,11 @@
         if (S === chatS) S.timer = setTimeout(() => chatPoll(S.n % 10 === 0), S.err ? 8000 : document.hidden ? 5000 : 3000);
     }
     function chatOpen(me, room) {
-        const rooms = me.rooms && me.rooms.length ? me.rooms : ['all', me.g];
+        const all = me.rooms && me.rooms.length ? me.rooms : ['all', me.g];
+        const rooms = pOn('chatAll') || all.length < 2 ? all : all.filter(r => r !== 'all');   // القسم العام ينخفي من الإعدادات
         let saved = null; try { saved = localStorage.getItem(CHAT_ROOM); } catch (e) { /* */ }
-        room = rooms.includes(room) ? room : rooms.includes(saved) ? saved : 'all';
+        const pick = window.Prefs.get('chatRoom'), def = pick === 'group' ? me.g : pick === 'all' ? 'all' : saved;
+        room = rooms.includes(room) ? room : rooms.includes(def) ? def : rooms.includes(saved) ? saved : rooms[0];
         try { localStorage.setItem(CHAT_ROOM, room); } catch (e) { /* */ }
         if (location.hash !== `#/chat/${room}`) history.replaceState(null, '', `#/chat/${room}`);
         $view.innerHTML = `<div class="chat">
@@ -508,7 +517,7 @@
         $view.querySelectorAll('.chat-rooms [data-r]').forEach(b => b.onclick = () => { location.hash = `#/chat/${b.dataset.r}`; });
         const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
         ta.oninput = grow;
-        ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); f.requestSubmit(); } };
+        ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && pOn('enterSend') && matchMedia('(pointer: fine)').matches) { e.preventDefault(); f.requestSubmit(); } };
         f.onsubmit = async e => {
             e.preventDefault();
             const body = ta.value.trim();
@@ -539,8 +548,10 @@
 
     function subjects() {
         setTab('subjects'); setHead('المواد');
-        const subs = DB.subjects;
-        $view.innerHTML = subs.length ? `<div class="grid">${[...subs.filter(hasKinds), ...subs.filter(s => !hasKinds(s))].map(s => hasKinds(s) ? subjectCard(s, 'th') + subjectCard(s, 'lab') : subjectCard(s)).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>';
+        const all = DB.subjects, subs = all.filter(x => !window.Prefs.hidden('subjOff', x.id)), off = all.length - subs.length;
+        const more = off ? `<p class="faint hid-note">${off === 1 ? 'مادة وحدة مخفية' : `${off} مواد مخفية`} · <a href="#/settings/subj">الإعدادات</a></p>` : '';
+        if (all.length && !subs.length) { $view.innerHTML = `<div class="card empty">كل المواد مخفية.<br><a href="#/settings/subj">رجّعها من الإعدادات</a></div>`; return; }
+        $view.innerHTML = more + (subs.length ? `<div class="grid">${[...subs.filter(hasKinds), ...subs.filter(s => !hasKinds(s))].map(s => hasKinds(s) ? subjectCard(s, 'th') + subjectCard(s, 'lab') : subjectCard(s)).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>');
     }
 
     function subject(id, kind) {
@@ -575,9 +586,9 @@
     // الفيديو يشتغل داخل الصفحة، وما يتحمّل إلا لما الطالب يضغط تشغيل (preload="none" ويا صورة الغلاف poster).
     // إذا ما إله غلاف: يتحمّل بس أول جزء حتى تبين أول صورة (#t=0.5 علمود الآيفون)
     function videoCard(f) {
-        const src = esc(safeUrl(f.url)), poster = f.poster ? esc(safeUrl(f.poster)) : '';
+        const saver = pYes('saver'), src = esc(safeUrl(f.url)), poster = f.poster && !saver ? esc(safeUrl(f.poster)) : '';
         return `<div class="card vid">
-            <video controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${poster}"` : ''} src="${src}${poster ? '' : '#t=0.5'}"></video>
+            <video controls playsinline preload="${poster || saver ? 'none' : 'metadata'}"${poster ? ` poster="${poster}"` : ''} src="${src}${poster || saver ? '' : '#t=0.5'}"></video>
             <div class="row file">
                 <span class="ic video">فيديو</span>
                 <span class="body"><span class="title">${esc(f.label || 'فيديو')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}</span>
@@ -601,8 +612,9 @@
         if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = '<div class="card empty">المحاضرة غير موجودة</div>'; return; }
         const s = subjectOf(l);
         setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
-        tab = tab || 'files';
-        const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]];
+        const quizOn = pOn('quiz');   // الطالب يكدر يخفي الاختبارات من الإعدادات
+        tab = quizOn && tab === 'quiz' ? 'quiz' : 'files';
+        const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]].filter(([k]) => quizOn || k !== 'quiz');
         $view.innerHTML = `
             <div class="card">
                 <span class="badge">${esc(s.name || '')}</span>
@@ -610,7 +622,7 @@
                 ${l.title_en && !(window.I18n && I18n.on) ? `<div class="muted" dir="ltr" style="text-align:right">${esc(l.title_en)}</div>` : ''}
                 ${l.summary ? `<p style="margin:10px 0 0;color:var(--text-2)">${rich(l.summary)}</p>` : ''}
             </div>
-            <div class="seg">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
+            ${tabs.length > 1 ? `<div class="seg">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
             <div id="tab"></div>`;
         $view.querySelectorAll('.seg button').forEach(b => b.onclick = () => history.replaceState(null, '', `#/l/${l.id}/${b.dataset.t}`) || lecture(id, b.dataset.t));
         const $t = document.getElementById('tab');
@@ -810,13 +822,167 @@
         return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
     }
 
+    // ===== الإعدادات: كل شي بالتطبيق يتعدّل أو ينخفي، وينحفظ على هذا الجهاز (prefs.js) =====
+    const TABS = ['home', 'subjects', 'lab', 'timetable', 'halls', 'chat', 'news', 'me'], TAB_FIXED = ['home', 'me'];   // الرئيسية وحسابي ما ينخفون (الإعدادات من حسابي)
+    const TAB_NAMES = { home: 'الرئيسية', subjects: 'المواد', lab: 'المختبر', timetable: 'الجدول', halls: 'القاعات', chat: 'المحادثة', news: 'التنبيهات', me: 'حسابي' };
+    const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
+    const LAB_PARTS = [['eelab', 'العملي: مبادئ الهندسة الكهربائية'], ['build', 'مختبر الدوائر: ابنِ دائرتك'], ['circuits', 'تجارب الدوائر الكهربائية'], ['gates', 'البوابات المنطقية'], ['digital', 'المحاكاة الرقمية'], ['cpu', 'تجارب المعالجات']];
+    const ACCENTS = [['cyan', 'فيروزي', '#22d3ee', '#8b5cf6'], ['blue', 'أزرق', '#60a5fa', '#818cf8'], ['violet', 'بنفسجي', '#a78bfa', '#ec4899'], ['pink', 'وردي', '#f472b6', '#a78bfa'], ['orange', 'برتقالي', '#fb923c', '#f43f5e'], ['green', 'أخضر', '#34d399', '#06b6d4']];
+    const pOn = k => window.Prefs.get(k) !== 'off';      // الافتراضي شغّال
+    const pYes = k => window.Prefs.get(k) === 'on';      // الافتراضي مطفّى
+    const homeOn = k => !window.Prefs.hidden('homeOff', k);
+    // ترتيب الشريط السفلي حسب الإعدادات (الأقسام الجديدة تنضاف بالأخير)، والمخفية تختفي منه
+    const tabOrder = () => [...new Set(window.Prefs.get('tabs').filter(t => TABS.includes(t)).concat(TABS))];
+    function applyTabs() {
+        const bar = document.querySelector('.tabbar');
+        if (!bar) return;
+        let n = 0;
+        tabOrder().forEach(t => {
+            const a = bar.querySelector(`a[data-tab="${t}"]`);
+            if (!a) return;
+            bar.appendChild(a);
+            a.hidden = !TAB_FIXED.includes(t) && window.Prefs.hidden('tabsOff', t);
+            if (!a.hidden) n++;
+        });
+        bar.style.setProperty('--tabs', n);
+    }
+    const mb = b => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB');
+    const UP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+    const DOWN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    const SET_SECS = [['look', 'sun', 'المظهر'], ['bar', 'link', 'الشريط السفلي'], ['home', 'spark', 'الرئيسية'], ['subj', 'book', 'المواد والمحاضرات'], ['tt', 'cal', 'الجدول'],
+        ['halls', 'map', 'القاعات'], ['chat', 'chat', 'المحادثة'], ['lab', 'flask', 'المختبر'], ['push', 'bell', 'التنبيهات'], ['lang', 'globe', 'اللغة'], ['data', 'db', 'البيانات والتخزين']];
+    function settings(sec) {
+        setTab('me'); setHead('الإعدادات', '#/me');
+        const P = window.Prefs, en = P.get('lang') === 'en', ps = pushState();
+        const tg = (on, attrs) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" ${attrs}><i></i></button>`;
+        const row = (title, sub, ctrl) => `<div class="set-row"><div><b>${title}</b>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${ctrl}</div>`;
+        const seg = (k, opts, cls) => `<div class="seg mini${cls ? ' ' + cls : ''}" data-pref="${k}">${opts.map(([v, n]) => `<button data-v="${v}"${P.get(k) === v ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`;
+        const onoff = (k, title, sub) => row(title, sub, tg(pOn(k), `data-onoff="${k}" aria-label="${esc(title)}"`));
+        const yes = (k, title, sub) => row(title, sub, tg(pYes(k), `data-yes="${k}" aria-label="${esc(title)}"`));
+        const shown = (k, id, title, sub) => row(esc(title), sub, tg(!P.hidden(k, id), `data-list="${k}" data-id="${esc(id)}" aria-label="${esc(title)}"`));
+        const box = (id, body, note) => {
+            const [, ic, title] = SET_SECS.find(x => x[0] === id);
+            return `<section class="set-sec" id="set-${id}"><div class="section-title"><h3>${I(ic)} ${title}</h3></div><div class="card settings">${body}</div>${note ? `<p class="faint set-note">${note}</p>` : ''}</section>`;
+        };
+        const tabRows = () => tabOrder().map((t, i, a) => {
+            const fixed = TAB_FIXED.includes(t), on = fixed || !P.hidden('tabsOff', t), svg = (document.querySelector(`.tabbar a[data-tab="${t}"] svg`) || {}).outerHTML || '';
+            return `<div class="tab-row${on ? '' : ' off'}" data-tab-row="${t}"><span class="tab-ic">${svg}</span><b>${TAB_NAMES[t]}</b>
+                <span class="tab-mv"><button class="icon-btn sm" data-move="-1" aria-label="${TAB_NAMES[t]}: لفوق"${i ? '' : ' disabled'}>${UP_IC}</button><button class="icon-btn sm" data-move="1" aria-label="${TAB_NAMES[t]}: لتحت"${i < a.length - 1 ? '' : ' disabled'}>${DOWN_IC}</button></span>
+                ${fixed ? '<span class="faint tab-fix">دائمًا</span>' : tg(on, `data-tabtg="${t}" aria-label="${TAB_NAMES[t]}"`)}</div>`;
+        }).join('');
+        const subs = DB.subjects;
+        const left = box('look',
+            row('الوضع', '', seg('theme', [['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']])) +
+            row('لون التطبيق', '', `<div class="swatches" data-pref="accent" role="radiogroup" aria-label="لون التطبيق">${ACCENTS.map(([v, n, c1, c2]) => `<button data-v="${v}" class="${P.get('accent') === v ? 'on' : ''}" role="radio" aria-checked="${P.get('accent') === v}" aria-label="${n}" title="${n}" style="--c1:${c1};--c2:${c2}"><i></i></button>`).join('')}</div>`) +
+            row('حجم العرض', 'يكبّر أو يصغّر الكتابة والصفحات', seg('zoom', [['90', 'صغير'], ['100', 'عادي'], ['110', 'كبير'], ['125', 'أكبر']])) +
+            onoff('motion', 'الحركة', 'أوقفها إذا الموبايل بطيء') +
+            yes('solid', 'تقليل الشفافية', 'خلفيات ثابتة بدل الزجاج المضبب: أوضح وأخف على الموبايل') +
+            onoff('glass', 'تأثير الزجاج السائل', 'انكسار الضوء على حواف الشريط والبطاقات (بأندرويد والحاسبة)') +
+            onoff('splash', 'شاشة الفتح', 'انميشن الشعار لما تفتح التطبيق') +
+            onoff('sound', 'صوت الفتح', 'صوت خفيف ويا انميشن الفتح')) +
+            box('bar', `<div class="tab-rows" id="setTabs">${tabRows()}</div>` + onoff('tabLabels', 'أسماء الأقسام تحت الأيقونات', 'أطفئها حتى يبقى الشريط أيقونات بس') +
+                `<div class="btns set-btns"><button class="btn sm ghost" data-act="tabs-reset">الترتيب الافتراضي</button></div>`,
+                'الرئيسية وحسابي يبقون دائمًا بالشريط، لأن الإعدادات من حسابي. القسم المخفي ينفتح من الروابط داخل التطبيق.') +
+            box('home', HOME_PARTS.map(([k, n]) => shown('homeOff', k, n)).join('')) +
+            box('subj', (subs.length ? `<p class="faint set-sub">المواد الظاهرة بصفحة المواد:</p>` + subs.map(s => shown('subjOff', s.id, s.name)).join('') : '') +
+                onoff('quiz', 'تبويب الاختبار بالمحاضرات', 'أطفئه إذا ما تريد اختبارات المراجعة') +
+                yes('saver', 'توفير البيانات', 'الفيديو ما يتحمّل إلا لما تضغط تشغيل، وبدون صور الغلاف')) +
+            box('tt', row('صيغة الوقت', '', seg('clock', [['12', '2:30'], ['12p', en ? '2:30 PM' : '2:30 م'], ['24', '14:30']], 'no-i18n')) +
+                yes('ttWeek', 'الأسبوع كله بالموبايل', 'بدل يوم واحد بأزرار الأيام'));
+        const right = box('halls', onoff('map3d', 'خريطة الجامعة ثلاثية الأبعاد', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات')) +
+            box('chat', row('القسم اللي ينفتح أول', '', seg('chatRoom', [['last', 'آخر قسم'], ['group', 'كروبي'], ['all', 'العام']])) +
+                onoff('chatAll', 'القسم العام', 'أطفئه إذا تريد قسم كروبك بس') +
+                onoff('enterSend', 'الإرسال بزر Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد')) +
+            box('lab', '<p class="faint set-sub">التجارب الظاهرة بصفحة المختبر:</p>' + LAB_PARTS.map(([k, n]) => shown('labOff', k, n)).join('') +
+                onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')) +
+            box('push', row('إشعارات المحاضرات والإعلانات', pushRowText(ps), ['on', 'off'].includes(ps) ? tg(ps === 'on', 'data-act="push" aria-label="التنبيهات"') : '') +
+                (ps === 'on' ? row('صوت الإشعار', 'جرّب إشعار حتى تسمع الصوت', '<button type="button" class="btn sm ghost" data-act="test-push">جرّب</button>') : '')) +
+            box('lang', row('لغة التطبيق', '', seg('lang', [['ar', 'عربي'], ['en', 'English']], 'no-i18n'))) +
+            box('data', row('المساحة المستخدمة على هذا الجهاز', '<span class="ltr" id="setUsage">…</span>', '') +
+                row('ملفات المحاضرات المحفوظة', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها', '<button class="btn sm ghost" data-clear="files">امسح</button>') +
+                row('نتائج الاختبارات', 'أفضل نتيجة سجلتها بكل اختبار', '<button class="btn sm ghost" data-clear="quiz">امسح</button>') +
+                row('دوائر المختبر ومقاوماتك', 'الدوائر المحفوظة والمقاومات اللي صنعتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>') +
+                row('كل الإعدادات', 'ترجع مثل أول مرة (اللغة تبقى)', '<button class="btn sm danger" data-clear="prefs">إرجاع</button>'));
+        $view.innerHTML = `<div class="chips set-nav" role="navigation" aria-label="أقسام الإعدادات">${SET_SECS.map(([id, ic, n]) => `<button data-go="${id}">${n}</button>`).join('')}</div>
+            <div class="cols set-cols"><div class="col">${left}</div><div class="col">${right}</div></div>${CREDIT}`;
+        const flip = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); };
+        const after = k => {
+            if (k === 'glass') { toast('يتطبّق هسه…'); setTimeout(() => location.reload(), 500); }
+            if (k === 'sound' && pOn('sound')) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + 0.05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } }
+            if (k === 'tabs' || k === 'tabsOff') applyTabs();
+        };
+        $view.querySelector('.set-nav').onclick = e => { const b = e.target.closest('[data-go]'); if (b) document.getElementById('set-' + b.dataset.go).scrollIntoView({ behavior: window.Prefs.motionOn() ? 'smooth' : 'auto', block: 'start' }); };
+        $view.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', e => {
+            const b = e.target.closest('button[data-v]');
+            if (!b) return;
+            const k = g.dataset.pref;
+            g.querySelectorAll('button[data-v]').forEach(x => { x.classList.toggle('on', x === b); if (x.hasAttribute('aria-checked')) x.setAttribute('aria-checked', String(x === b)); });
+            P.set(k, b.dataset.v);   // اللغة تعيد تحميل الصفحة
+            after(k);
+        }));
+        $view.querySelectorAll('[data-onoff]').forEach(b => { b.onclick = () => { const k = b.dataset.onoff, on = !pOn(k); P.set(k, on ? 'on' : 'off'); flip(b, on); after(k); }; });
+        $view.querySelectorAll('[data-yes]').forEach(b => { b.onclick = () => { const k = b.dataset.yes, on = !pYes(k); P.set(k, on ? 'on' : 'off'); flip(b, on); after(k); }; });
+        $view.querySelectorAll('[data-list]').forEach(b => { b.onclick = () => { const k = b.dataset.list, on = P.hidden(k, b.dataset.id); P.hide(k, b.dataset.id, !on); flip(b, on); after(k); }; });
+        // الشريط السفلي: إخفاء وإظهار، وتقديم وتأخير
+        const $tabs = document.getElementById('setTabs');
+        $tabs.onclick = e => {
+            const r = e.target.closest('[data-tab-row]'), mv = e.target.closest('[data-move]'), t = e.target.closest('[data-tabtg]');
+            if (!r || (!mv && !t)) return;
+            const id = r.dataset.tabRow;
+            if (t) P.hide('tabsOff', id, !P.hidden('tabsOff', id));
+            else {
+                const o = tabOrder(), i = o.indexOf(id), j = i + +mv.dataset.move;
+                if (j < 0 || j >= o.length) return;
+                [o[i], o[j]] = [o[j], o[i]];
+                P.set('tabs', o);
+            }
+            applyTabs();
+            $tabs.innerHTML = tabRows();
+            const f = $tabs.querySelector(`[data-tab-row="${id}"] ${t ? '[data-tabtg]' : `[data-move="${mv.dataset.move}"]`}`);
+            if (f && !f.disabled) f.focus();
+        };
+        $view.addEventListener('click', async e => {
+            const a = e.target.closest('[data-act]'), c = e.target.closest('[data-clear]');
+            if (a && a.dataset.act === 'tabs-reset') { P.set('tabs', []); P.set('tabsOff', []); applyTabs(); $tabs.innerHTML = tabRows(); toast('رجع الشريط مثل ما كان'); }
+            else if (a && a.dataset.act === 'push') {
+                const on = pushState() !== 'on'; flip(a, on); a.disabled = true;
+                try { if (on) await pushOn(); else await pushOff(); } catch (er) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
+                settings('push');
+            } else if (a && a.dataset.act === 'test-push') testPush(a);
+            else if (c) {
+                const k = c.dataset.clear, ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
+                if (!confirm(ask)) return;
+                if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
+                else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
+                else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
+                else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
+                toast('انمسحت'); usage();
+            }
+        });
+        const usage = () => {
+            const $u = document.getElementById('setUsage');
+            if (!$u) return;
+            if (!navigator.storage || !navigator.storage.estimate) { $u.textContent = '—'; return; }
+            navigator.storage.estimate().then(r => { if ($u.isConnected) $u.textContent = mb(r.usage || 0); }).catch(() => { $u.textContent = '—'; });
+        };
+        usage();
+        if (sec && document.getElementById('set-' + sec)) setTimeout(() => document.getElementById('set-' + sec).scrollIntoView({ block: 'start' }), 30);
+    }
+    // إشعار تجربة من الجهاز نفسه: يطلع بعد ثانيتين حتى تلحق تطلع من التطبيق وتسمع الصوت مثل الإشعار الحقيقي
+    async function testPush(btn) {
+        try {
+            const reg = await navigator.serviceWorker.ready; btn.disabled = true; toast('بعد ثانيتين يوصلك إشعار تجربة');
+            setTimeout(() => { btn.disabled = false; reg.showNotification('\u200fإشعار تجربة', { body: '\u200fهيج راح يوصلك إشعار المحاضرة أو الإعلان', tag: 'test', lang: 'ar', dir: 'rtl',
+                icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', silent: false, renotify: true, vibrate: [180, 80, 180], data: { url: './#/settings/push' } }); }, 2000);
+        } catch (e) { toast('تعذر إرسال الإشعار'); }
+    }
+
     const CREDIT = `<p class="credit">التطوير بواسطة <b>منتظر محمد عباس</b> + AI</p>`;
     // ===== حسابي =====
     function me() {
         const st = student(), g = myGroup();
         setTab('me'); setHead('حسابي');
         const today = g ? classesOf(new Date().getDay(), g.id).length : 0;
-        const ps = pushState(), tg = (k, on) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-tgl="${k}"><i></i></button>`;
         $view.innerHTML = `<div class="cols me-cols"><div class="col">
             <section class="hero profile">
                 <div class="hero-ic">${I('users', 34)}</div>
@@ -840,46 +1006,11 @@
             ${installCard()}
             </div><div class="col">
             <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
-            <div class="card settings">
-                <div class="set-row"><div><b>المظهر</b></div>
-                    <div class="seg mini" data-pref="theme">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div></div>
-                <div class="set-row"><div><b>اللغة</b></div>
-                    <div class="seg mini no-i18n" data-pref="lang"><button data-v="ar">عربي</button><button data-v="en">English</button></div></div>
-                <div class="set-row"><div><b>الحركة</b><span class="faint">أوقفها إذا الموبايل بطيء</span></div>${tg('motion', window.Prefs.get('motion') !== 'off')}</div>
-                <div class="set-row"><div><b>صوت الفتح</b><span class="faint">صوت خفيف ويه انميشن الفتح</span></div>${tg('sound', window.Prefs.get('sound') !== 'off')}</div>
-                <div class="set-row"><div><b>التنبيهات</b><span class="faint">${pushRowText(ps)}</span></div>
-                    ${['on', 'off'].includes(ps) ? tg('push', ps === 'on') : ''}</div>
-                ${ps === 'on' ? `<div class="set-row"><div><b>صوت الإشعار</b><span class="faint">جرّب إشعار حتى تسمع الصوت</span></div><button type="button" class="btn sm ghost" id="testPush">جرّب</button></div>` : ''}
-            </div>
+            <a class="card set-link" href="#/settings"><i>${I('gear', 22)}</i><span><b>كل الإعدادات</b><span class="faint">المظهر واللون وحجم الكتابة، ترتيب الشريط السفلي، إخفاء الأقسام اللي ما تحتاجها، التنبيهات واللغة</span></span></a>
+            <div class="set-quick">${SET_SECS.slice(0, 9).map(([id, ic, n]) => `<a href="#/settings/${id}">${I(ic)}<span>${n}</span></a>`).join('')}</div>
             ${CREDIT}
             </div></div>`;
         bindInstall($view); bindPush($view);
-        $view.querySelectorAll('[data-pref]').forEach(seg => {
-            const k = seg.dataset.pref;
-            const mark = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === window.Prefs.get(k)));
-            seg.querySelectorAll('button').forEach(b => b.onclick = () => { window.Prefs.set(k, b.dataset.v); mark(); });
-            mark();
-        });
-        const flip = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); };
-        const $m = $view.querySelector('[data-tgl="motion"]');
-        $m.onclick = () => { const on = window.Prefs.get('motion') === 'off'; window.Prefs.set('motion', on ? 'on' : 'off'); flip($m, on); };
-        const $s = $view.querySelector('[data-tgl="sound"]');
-        $s.onclick = () => { const on = window.Prefs.get('sound') === 'off'; window.Prefs.set('sound', on ? 'on' : 'off'); flip($s, on); if (on) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + .05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } } };
-        const $p = $view.querySelector('[data-tgl="push"]');
-        if ($p) $p.onclick = async () => {
-            const on = pushState() !== 'on'; flip($p, on); $p.disabled = true;
-            try { if (on) await pushOn(); else await pushOff(); } catch (e) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
-            route();
-        };
-        const $tp = document.getElementById('testPush');
-        // إشعار تجربة من الجهاز نفسه: يطلع بعد ثانيتين حتى تلحق تطلع من التطبيق وتسمع الصوت مثل الإشعار الحقيقي
-        if ($tp) $tp.onclick = async () => {
-            try {
-                const reg = await navigator.serviceWorker.ready; $tp.disabled = true; toast('بعد ثانيتين يوصلك إشعار تجربة');
-                setTimeout(() => { $tp.disabled = false; reg.showNotification('\u200fإشعار تجربة', { body: '\u200fهيج راح يوصلك إشعار المحاضرة أو الإعلان', tag: 'test', lang: 'ar', dir: 'rtl',
-                    icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', silent: false, renotify: true, vibrate: [180, 80, 180], data: { url: './#/me' } }); }, 2000);
-            } catch (e) { toast('تعذر إرسال الإشعار'); }
-        };
         document.getElementById('report').onclick = () => {
             const bg = document.createElement('div'); bg.className = 'sheet-bg';
             bg.innerHTML = `<div class="sheet report"><h3>${I('chat')} الإبلاغ عن مشكلة</h3>
@@ -1230,11 +1361,11 @@
         let gid = groupId && byId(DB.groups, groupId) ? groupId : (myGroup() ? myGroup().id : '');
         const today = new Date().getDay();
         let day = DAYS.some(d => d[0] === today) ? today : DAYS[0][0];
+        const wk = pYes('ttWeek');   // من الإعدادات: الأسبوع كله بالموبايل بدل يوم واحد
         $view.innerHTML = `
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
-            <div class="seg days ph-only" id="days"></div>
-            <div id="classes" class="ph-only"></div>
-            <div id="week" class="dk-only"></div>`;
+            ${wk ? '' : '<div class="seg days ph-only" id="days"></div><div id="classes" class="ph-only"></div>'}
+            <div id="week"${wk ? ' class="wk-all"' : ' class="dk-only"'}></div>`;
         // بالموبايل يوم واحد تختاره من الأزرار، وعلى الكمبيوتر الأسبوع كله بثلاث أعمدة (ph-only / dk-only بالـ CSS)
         const lecN = n => n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : n <= 10 ? `${n} محاضرات` : `${n} محاضرة`;
         const weekHtml = () => !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
@@ -1251,11 +1382,13 @@
                 $g.querySelectorAll('button').forEach(b => b.onclick = () => { gid = b.dataset.g; draw(); });
             }
             const $d = document.getElementById('days');
+            if ($d) {
             $d.innerHTML = DAYS.map(([d, n]) => `<button data-d="${d}" class="${d === day ? 'on' : ''}">${n}${d === today ? '<i class="dot"></i>' : ''}</button>`).join('');
             $d.querySelectorAll('button').forEach(b => b.onclick = () => { day = +b.dataset.d; draw(); });
             const list = classesOf(day, gid);
             document.getElementById('classes').innerHTML = !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
                 : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty">لا توجد محاضرات يوم ${dayName(day)}</div>`;
+            }
             document.getElementById('week').innerHTML = weekHtml();
         }
         draw();
@@ -1366,7 +1499,8 @@
         ${ICON.chev}</a>`;
     function halls(openB, openF) {
         setTab('halls'); setHead('القاعات والمختبرات');
-        const mapHtml = `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}
+        const mapHtml = (pOn('map3d') ? `<div class="section-title" style="margin-top:4px"><h3>${I('map')} خريطة الجامعة</h3><span class="faint">اضغط على البناية</span></div>${campusMap()}`
+            : `<div class="section-title" style="margin-top:4px"><h3>${I('map')} البنايات</h3><span class="faint">اضغط على البناية</span></div>`) + `
             <div class="bld-pills">${BLDS.map(b => `<button data-b="${b.id}"><b>${b.id}</b><span>${esc(b.role)}</span></button>`).join('')}</div>
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/halls/new">${I('plus')} إضافة قاعة</a>` : ''}`;
         if (!DB.halls.length) { $view.innerHTML = mapHtml + '<div class="card empty" style="margin-top:12px">لم تُضف القاعات بعد</div>'; bindCampus($view); return; }
@@ -1405,8 +1539,9 @@
             <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
                 <h2 style="margin-top:8px">${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
-            ${(() => { const L = hallLoc(h); return L.b ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
-                <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>` : ''; })()}
+            ${(() => { const L = hallLoc(h); return L.b && pOn('map3d') ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
+                <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>`
+                : L.b ? `<a class="card hall-loc" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</a>` : ''; })()}
             ${h.photo_url ? `<img class="hall-photo" src="${esc(safeUrl(h.photo_url))}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}`;
         const c2 = `
             ${h.location ? `<div class="card" style="margin-top:12px"><b>كيف أوصل؟</b><p style="margin:6px 0 0">${rich(h.location)}</p></div>` : ''}
@@ -1776,6 +1911,7 @@
         sp.addEventListener('click', () => { sp.classList.add('skip'); setTimeout(gone, 260); });
         setTimeout(gone, 3000);
     })();
+    applyTabs();
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
     reload();

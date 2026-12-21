@@ -94,7 +94,37 @@
         'تفعيل': 'Turn on', 'تفعّلت التنبيهات': 'Notifications on', 'توقفت التنبيهات': 'Notifications off', 'ما تفعّلت التنبيهات': 'Notifications not enabled',
         'التنبيهات مقفولة من إعدادات المتصفح': 'Notifications are blocked in browser settings', 'تعذر تفعيل التنبيهات، جرّب مرة ثانية': 'Could not enable notifications, try again',
         'سياسة الخصوصية': 'Privacy policy', 'آمن: ما يطلب صلاحيات من موبايلك وما يوصل لملفاتك': 'Safe: asks for no phone permissions and cannot reach your files', 'وين القاعة؟': 'Where is it?', 'التطوير بواسطة': 'Developed by', 'منتظر محمد عباس': 'Muntadher Mohammed Abbas', 'مثبّت': 'Pinned', 'اليوم': 'Today', 'جديد': 'New', 'أمس': 'Yesterday', 'قبل يومين': '2 days ago', 'كمّل الدراسة': 'Continue studying', 'الخريطة': 'Map', 'لا توجد إعلانات بعد': 'No announcements yet', 'أهلًا بالمهندسين': 'Welcome, engineers', 'خريطة الجامعة': 'Campus map', 'اضغط على البناية': 'Tap a building', 'العمادة': 'Deanship', 'مختبرات': 'Labs', 'قسم الهندسة': 'Engineering Dept.',
-        'B · مختبرات': 'B · Labs', 'ما مضافة قاعات بهذا الطابق بعد': 'No halls added on this floor yet', 'طابق غير محدد': 'Floor not set', 'إغلاق': 'Close', 'خلف البناية A ومتصلة بيها': 'behind building A, connected to it', 'شنو ينحفظ ووين': 'What is stored, and where'
+        'B · مختبرات': 'B · Labs', 'ما مضافة قاعات بهذا الطابق بعد': 'No halls added on this floor yet', 'طابق غير محدد': 'Floor not set', 'إغلاق': 'Close', 'خلف البناية A ومتصلة بيها': 'behind building A, connected to it', 'شنو ينحفظ ووين': 'What is stored, and where',
+        // الإعدادات (v71)
+        'المحادثة': 'Chat', 'الشريط السفلي': 'Bottom bar', 'المواد والمحاضرات': 'Subjects & lectures', 'البيانات والتخزين': 'Data & storage', 'أقسام الإعدادات': 'Settings sections',
+        'الوضع': 'Mode', 'لون التطبيق': 'App color', 'فيروزي': 'Cyan', 'أزرق': 'Blue', 'بنفسجي': 'Violet', 'وردي': 'Pink', 'برتقالي': 'Orange', 'أخضر': 'Green',
+        'حجم العرض': 'Display size', 'يكبّر أو يصغّر الكتابة والصفحات': 'Makes text and pages bigger or smaller', 'صغير': 'Small', 'عادي': 'Normal', 'كبير': 'Large', 'أكبر': 'Larger',
+        'تقليل الشفافية': 'Reduce transparency', 'خلفيات ثابتة بدل الزجاج المضبب: أوضح وأخف على الموبايل': 'Solid backgrounds instead of frosted glass: clearer and lighter on phones',
+        'تأثير الزجاج السائل': 'Liquid glass effect', 'انكسار الضوء على حواف الشريط والبطاقات (بأندرويد والحاسبة)': 'Light bending on the edges of the bar and cards (Android and computers)',
+        'شاشة الفتح': 'Opening screen', 'انميشن الشعار لما تفتح التطبيق': 'The logo animation when the app opens', 'صوت خفيف ويا انميشن الفتح': 'A soft sound with the opening animation',
+        'دائمًا': 'Always', 'أسماء الأقسام تحت الأيقونات': 'Names under the icons', 'أطفئها حتى يبقى الشريط أيقونات بس': 'Turn off to keep icons only', 'الترتيب الافتراضي': 'Default order',
+        'الرئيسية وحسابي يبقون دائمًا بالشريط، لأن الإعدادات من حسابي. القسم المخفي ينفتح من الروابط داخل التطبيق.': 'Home and Account always stay in the bar, because Settings live in Account. A hidden section still opens from links inside the app.',
+        'رجع الشريط مثل ما كان': 'The bar is back to default',
+        'الترحيب والتاريخ': 'Greeting and date', 'المحاضرة الحالية أو الجاية': 'Current or next class', 'اقتراح التثبيت وتفعيل التنبيهات': 'Install and notification tips',
+        'المواد الظاهرة بصفحة المواد:': 'Subjects shown on the Subjects page:', 'تبويب الاختبار بالمحاضرات': 'Quiz tab in lectures', 'أطفئه إذا ما تريد اختبارات المراجعة': "Turn off if you don't want review quizzes",
+        'توفير البيانات': 'Data saver', 'الفيديو ما يتحمّل إلا لما تضغط تشغيل، وبدون صور الغلاف': 'Videos load only when you press play, without cover images',
+        'صيغة الوقت': 'Time format', 'الأسبوع كله بالموبايل': 'Whole week on phones', 'بدل يوم واحد بأزرار الأيام': 'Instead of one day with day buttons',
+        'خريطة الجامعة ثلاثية الأبعاد': '3D campus map', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات': 'Turn off if your phone gets slow; buildings and the hall list stay',
+        'القسم اللي ينفتح أول': 'Room that opens first', 'آخر قسم': 'Last room', 'كروبي': 'My group', 'العام': 'General', 'القسم العام': 'General room', 'أطفئه إذا تريد قسم كروبك بس': 'Turn off to keep only your group room',
+        'الإرسال بزر Enter': 'Send with Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد': 'On computers: Enter sends, Shift+Enter adds a new line',
+        'التجارب الظاهرة بصفحة المختبر:': 'Experiments shown on the Lab page:', 'العملي: مبادئ الهندسة الكهربائية': 'Electrical principles: practical', 'مختبر الدوائر: ابنِ دائرتك': 'Circuit lab: build your own',
+        'تجارب الدوائر الكهربائية': 'Electric circuit experiments', 'البوابات المنطقية': 'Logic gates', 'المحاكاة الرقمية': 'Digital simulation', 'تجارب المعالجات': 'Processor experiments',
+        'حركة التيار بالدوائر': 'Current flow in circuits', 'النقاط اللي تمشي على الأسلاك باتجاه التيار': 'The dots moving along the wires in the direction of the current',
+        'إشعارات المحاضرات والإعلانات': 'Lecture and announcement notifications', 'لغة التطبيق': 'App language',
+        'المساحة المستخدمة على هذا الجهاز': 'Space used on this device', 'ملفات المحاضرات المحفوظة': 'Saved lecture files', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها': 'Removed from this device and downloaded again when you open them',
+        'امسح': 'Clear', 'نتائج الاختبارات': 'Quiz results', 'أفضل نتيجة سجلتها بكل اختبار': 'Your best score in each quiz', 'دوائر المختبر ومقاوماتك': 'Lab circuits and your resistors',
+        'الدوائر المحفوظة والمقاومات اللي صنعتها': 'Saved circuits and the resistors you made', 'كل الإعدادات': 'All settings', 'ترجع مثل أول مرة (اللغة تبقى)': 'Back to how they were at first (language stays)', 'إرجاع': 'Reset',
+        'يتطبّق هسه…': 'Applying…', 'انمسحت': 'Cleared', 'رجعت الإعدادات مثل أول مرة': 'Settings are back to default',
+        'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟': 'Clear the lecture files saved on this device?', 'تمسح نتائج اختباراتك؟': 'Clear your quiz results?',
+        'تمسح دوائر المختبر والمقاومات اللي صنعتها؟': 'Clear your lab circuits and the resistors you made?', 'ترجّع كل الإعدادات مثل أول مرة؟': 'Reset all settings to default?',
+        'المظهر واللون وحجم الكتابة، ترتيب الشريط السفلي، إخفاء الأقسام اللي ما تحتاجها، التنبيهات واللغة': "Look, color and text size, bottom bar order, hiding sections you don't need, notifications and language",
+        'كل أقسام الرئيسية مخفية.': 'All home sections are hidden.', 'رجّعها من الإعدادات': 'Bring them back in Settings', 'كل المواد مخفية.': 'All subjects are hidden.', 'مادة وحدة مخفية': 'One subject is hidden',
+        'البنايات': 'Buildings',
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
@@ -102,6 +132,8 @@
     const word = w => TEXT[w] || w;
     const PATTERNS = [
         [/^2 محاضرتان$/, () => '2 lectures'],
+        [/^(\d+) مواد مخفية$/, (m, n) => `${n} subjects are hidden`],
+        [/^(.+): (لفوق|لتحت)$/, (m, t, d) => `${tr(t) || t}: ${d === 'لفوق' ? 'move up' : 'move down'}`],
         [/^(.+) ·$/, (m, a) => { const x = tr(a); return x ? x + ' ·' : null; }],
         [/^المحاضرة (\d+): (.+)$/, (m, n, t) => `Lecture ${n}: ${tr(t) || t}`],
         [/^الاختبار \((\d+)\)$/, (m, n) => `Quiz (${n})`],
