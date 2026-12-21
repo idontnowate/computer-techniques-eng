@@ -1806,3 +1806,57 @@ html[data-theme="light"] .tab-row { background: rgba(0, 0, 0, .025) }
 /* لون التطبيق يبين على أيقونة القسم الفعّال بالشريط السفلي */
 .tabbar a.on svg { color: rgb(var(--ac)) }
 html[data-theme="light"] .tabbar a.on svg { color: rgb(var(--acl)) }
+
+/* ===== أدوات المذاكرة (v72): المدروسة والمفضلة والملاحظات والحفظ بالجهاز ===== */
+.row .sub.en { text-align: right; font-size: 12.5px; line-height: 1.5; margin-top: 1px }
+html[dir="ltr"] .row .sub.en { text-align: left }
+.row .title svg.star { width: 15px; height: 15px; margin-inline-end: 5px; vertical-align: -2px; color: #fbbf24; fill: #fbbf24 }
+.lec-row.done .num { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), #059669; box-shadow: 0 6px 16px rgba(5, 150, 105, .35) }
+.lec-row.done .num svg.i { width: 20px; height: 20px }
+html[data-theme="light"] .lec-row.done .num { color: #fff; background: #059669 }
+/* تقدّم المادة */
+.sprog { display: block; height: 5px; margin-top: 10px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .1) }
+.sprog i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #34d399, #10b981) }
+.sprog-t { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: #6ee7b7 }
+html[data-theme="light"] .sprog { background: rgba(0, 0, 0, .08) }
+html[data-theme="light"] .sprog-t { color: #047857 }
+.hero-prog { display: flex; align-items: center; gap: 10px; max-width: 320px; margin: 12px auto 0; font-size: 13px; font-weight: 600 }
+.hero-prog .sprog { flex: 1; margin: 0 }
+/* أزرار المحاضرة */
+.lec-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.lac { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, .05); color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer }
+.lac svg.i, .lac svg.star { width: 16px; height: 16px; flex: none }
+.lac[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(135deg, rgba(var(--ac), .35), rgba(var(--ac2), .35)) }
+.lac[data-lac="fav"][aria-pressed="true"] svg.star { color: #fbbf24; fill: #fbbf24 }
+.lac[data-lac="done"][aria-pressed="true"] { background: linear-gradient(135deg, #059669, #10b981) }
+.lac:disabled { opacity: .65; cursor: progress }
+.lac:focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
+html[data-theme="light"] .lac { background: rgba(0, 0, 0, .03); color: var(--text) }
+html[data-theme="light"] .lac[aria-pressed="true"] { color: #fff; background: linear-gradient(135deg, rgb(var(--acl)), var(--ac2-deep)) }
+html[data-theme="light"] .lac[data-lac="done"][aria-pressed="true"] { background: #059669 }
+/* الملف المحفوظ على الجهاز */
+.row.file .saved-tag { display: none; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 600; color: #34d399 }
+.row.file .saved-tag svg.i { width: 13px; height: 13px }
+.row.file.saved .saved-tag { display: flex }
+html[data-theme="light"] .row.file .saved-tag { color: #047857 }
+/* الملاحظات */
+.lec-notes { margin-top: 14px }
+.lec-notes h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px }
+.lec-notes h4 svg.i { width: 18px; height: 18px }
+.lec-notes textarea { width: 100%; min-height: 84px; resize: vertical; line-height: 1.7 }
+.note-st { display: block; min-height: 1.2em; margin-top: 4px; font-size: 12px }
+.fav-list .row { padding-block: 10px }
+.section-title h3 svg.star { color: #fbbf24; fill: #fbbf24 }
+/* ===== البحث، وعدّاد الإعلانات، والجدول بالتقويم (v72) ===== */
+.big-search { margin: 2px 0 12px }
+.big-search input { font-size: 16px }
+.s-hint { margin: 6px 4px 0; line-height: 1.9 }
+.s-ic { color: #fff }
+.s-ic svg.i { width: 20px; height: 20px }
+.s-note { margin: -4px 8px 2px; font-size: 12.5px; display: flex; gap: 6px; align-items: baseline }
+.s-note svg.i { width: 13px; height: 13px; flex: none }
+.tabbar a .tab-badge { position: absolute; top: 2px; inset-inline-end: calc(50% - 20px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    display: grid; place-items: center; font-size: 10.5px; font-weight: 800; line-height: 1; color: #fff; background: #ef4444; box-shadow: 0 0 0 2px rgba(8, 10, 16, .9) }
+html[data-theme="light"] .tabbar a .tab-badge { box-shadow: 0 0 0 2px #fff }
+.tt-ics { margin: 10px 0 0 }
+.tcard.done { opacity: .62 }

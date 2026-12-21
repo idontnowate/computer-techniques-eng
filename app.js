@@ -103,7 +103,7 @@
         if (c === '24') return `${String(h).padStart(2, '0')}:${mm}`;
         return `${h % 12 || 12}:${mm}` + (c === '12p' ? ' ' + (h < 12 ? (en ? 'AM' : 'ص') : (en ? 'PM' : 'م')) : '');
     };
-    const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+    const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ء/g, '').replace(/\s+/g, ' ').trim();   // البحث ما يفرّق بين الهمزات والتاء المربوطة
     // الطالب المسجّل على هذا الجهاز: {name, group}
     const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
     // الدخول ينحفظ بمكانين (localStorage + كوكي لسنة) حتى لو المتصفح مسح واحد منهم يبقى الثاني
@@ -165,7 +165,11 @@
         document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
         document.getElementById('adminBtn').hidden = !((student() || {}).admin || page === 'admin' || page === 'groups');
-        document.getElementById('setBtn').hidden = !['', 'home', 'me'].includes(page || '') || !agreed() || (!student() && DB.groups.length > 0);
+        const inApp = agreed() && !(!student() && DB.groups.length > 0);
+        document.getElementById('setBtn').hidden = !['', 'home', 'me'].includes(page || '') || !inApp;
+        document.getElementById('searchBtn').hidden = !['', 'home', 'subjects'].includes(page || '') || !inApp;
+        if (page === 'news') markNewsSeen();
+        newsBadge();
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload, parts.slice(1)) : loadAdmin(); }
         if (page === 'groups') return groups();
         if (page === 'privacy') return privacy();
@@ -176,6 +180,7 @@
         document.body.classList.remove('gated');
         if (page === 'me' && student()) return me();
         if (page === 'settings') return settings(id);
+        if (page === 'search') return search(id ? decodeURIComponent(id) : '');
         if (page === 'news') return news();
         if (page === 'chat') return chat(id);
         if (page === 'subjects') return subjects();
@@ -191,7 +196,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=71';
+        const s = document.createElement('script'); s.src = 'admin.js?v=72';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -204,30 +209,44 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=71';
+        const s = document.createElement('script'); s.src = 'lab.js?v=72';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
     }
 
     // ===== أجزاء مشتركة =====
+    // ===== أدوات المذاكرة (على هذا الجهاز بس): المحاضرات المدروسة، والمفضلة، والملاحظات =====
+    const STUDIED = 'studied:v1', FAVS = 'favs:v1', NOTES = 'notes:v1', NEWS_SEEN = 'newsSeen:v1', FILES_CACHE = 'lectures-files-v1';
+    const lsJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* التخزين ممتلئ */ } };
+    const idList = k => { const v = lsJSON(k, []); return Array.isArray(v) ? v.map(String) : []; };
+    const inList = (k, id) => idList(k).includes(String(id));
+    const flipList = (k, id) => { const l = idList(k), i = l.indexOf(String(id)); if (i >= 0) l.splice(i, 1); else l.push(String(id)); lsPut(k, l); return i < 0; };
+    const isStudied = id => inList(STUDIED, id), isFav = id => inList(FAVS, id);
+    const notesAll = () => { const n = lsJSON(NOTES, {}); return n && typeof n === 'object' && !Array.isArray(n) ? n : {}; };
+    const noteOf = id => String(notesAll()[id] || '');
+    const setNote = (id, t) => { const n = notesAll(); if (String(t).trim()) n[id] = String(t).slice(0, 5000); else delete n[id]; lsPut(NOTES, n); };
+    const absUrl = u => { try { return new URL(safeUrl(u), location.href).href; } catch (e) { return ''; } };
+    const STAR_IC = '<svg class="i star" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
     const subjectCard = (s, kind) => {
-        const n = lecturesOf(s.id, kind).length;
+        const ls = lecturesOf(s.id, kind), n = ls.length, d = ls.filter(l => isStudied(l.id)).length;
         return `<a class="subject" href="#/s/${esc(s.id)}${kind ? '/' + kind : ''}" style="--glow:${glow(s)}">
             <span class="count">${!n ? 'قريبًا' : `${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 ? 'محاضرات' : 'محاضرة'}`}</span>
             <div class="emoji">${subIcon(s, 30)}</div>
             <h4>${esc(s.name)}</h4>
             ${kind ? `<span class="badge kind ${kind === 'lab' ? 'warn' : ''}">${KINDS[kind]}</span>` : ''}
             ${s.name_en ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
+            ${d ? `<span class="sprog" aria-hidden="true"><i style="width:${Math.round(d / n * 100)}%"></i></span><span class="sprog-t">درست ${d} من ${n}</span>` : ''}
         </a>`;
     };
-    const lectureRow = l => {
-        const s = subjectOf(l);
-        const best = quizBest(l.id);
-        return `<a class="row" href="#/l/${esc(l.id)}">
-            <span class="num">${esc(l.num ?? '•')}</span>
-            <span class="body"><span class="title">${esc(l.title)}</span>
-            <span class="sub">${esc(s.name || '')}${s.id && hasKinds(s) ? ` · ${KINDS[lecKind(l)]}` : ''}${l.title_en ? ` · <span dir="ltr">${esc(l.title_en)}</span>` : ''}</span></span>
+    const lectureRow = (l, inSub) => {
+        const s = subjectOf(l), best = quizBest(l.id), done = isStudied(l.id), fav = isFav(l.id);
+        const meta = [inSub ? '' : s.name || '', s.id && hasKinds(s) && !inSub ? KINDS[lecKind(l)] : ''].filter(Boolean).map(esc).join(' · ');
+        return `<a class="row lec-row${done ? ' done' : ''}" href="#/l/${esc(l.id)}">
+            <span class="num" ${done ? 'aria-label="درستها"' : ''}>${done ? I('check') : esc(l.num ?? '•')}</span>
+            <span class="body"><span class="title">${fav ? STAR_IC : ''}${esc(l.title)}</span>
+            ${l.title_en && !(window.I18n && I18n.on) ? `<span class="sub en" dir="ltr">${esc(l.title_en)}</span>` : ''}${meta ? `<span class="sub">${meta}</span>` : ''}</span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}
             ${ICON.chev}</a>`;
     };
@@ -320,6 +339,13 @@
                     <b>${esc(s.name || c.title || 'محاضرة')}</b><span class="h">${esc(L.b ? `البناية ${L.b}` : h ? h.name : c.kind || '')}</span></a>`;
             }).join('')}</div>`;
     }
+    // المحاضرات المفضلة بالرئيسية (تطلع بس إذا الطالب حط محاضرات بالمفضلة)
+    function favStrip() {
+        const ls = idList(FAVS).map(id => byId(DB.lectures, id)).filter(Boolean);
+        if (!ls.length) return '';
+        return `<div class="section-title"><h3>${STAR_IC} المفضلة</h3>${ls.length > 4 ? `<span class="faint">${ls.length}</span>` : ''}</div>
+            <div class="list fav-list">${ls.slice(0, 4).map(l => lectureRow(l)).join('')}</div>`;
+    }
     function home() {
         setTab('home'); setHead(CFG.appName || 'CTE');
         const st = student(), g = myGroup(), now = new Date();
@@ -330,7 +356,7 @@
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
         const left = greet + (homeOn('next') ? nextCard() : '') +
             (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
-            (homeOn('today') ? todayStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
+            (homeOn('today') ? todayStrip() : '') + (homeOn('fav') ? favStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
         const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
             ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
         // الأقسام المخفية من الإعدادات ما تنرسم، وإذا انخفت كلها تطلع رسالة ترجعها
@@ -561,7 +587,8 @@
         const split = hasKinds(s);
         if (!split || !KINDS[kind]) kind = null;
         setHead(kind ? `${s.name} · ${KINDS[kind]}` : s.name, '#/subjects');
-        const list = l => l.length ? `<div class="list">${l.map(lectureRow).join('')}</div>` : '<div class="card empty">لا توجد محاضرات بعد</div>';
+        const list = l => l.length ? `<div class="list">${l.map(x => lectureRow(x, true)).join('')}</div>` : '<div class="card empty">لا توجد محاضرات بعد</div>';
+        const all = lecturesOf(id), dn = all.filter(x => isStudied(x.id)).length;
         // المادة اللي إلها نظري وعملي: زرين للتبديل، وبدون نوع بالرابط يطلع القسمين
         const body = !split ? `<div class="section-title"><h3>المحاضرات</h3></div>${list(lecturesOf(id))}`
             : kind ? `<div class="seg">${Object.entries(KINDS).map(([k, t]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t} (${lecturesOf(id, k).length})</button>`).join('')}</div>${list(lecturesOf(id, kind))}`
@@ -572,6 +599,7 @@
                 <h2 style="margin-top:8px">${esc(s.name)}</h2>
                 ${s.name_en ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
+                ${dn ? `<div class="hero-prog"><span class="sprog"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span>درست ${dn} من ${all.length}</span></div>` : ''}
             </section>
             ${body}`;
         // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
@@ -597,9 +625,9 @@
     }
     function fileRow(f) {
         const t = fileType(f);
-        return `<div class="row file">
+        return `<div class="row file" data-url="${esc(absUrl(f.url))}">
             <span class="ic ${t}">${t === 'other' ? 'ملف' : t.toUpperCase()}</span>
-            <span class="body"><span class="title">${esc(f.label || 'ملف')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}</span>
+            <span class="body"><span class="title">${esc(f.label || 'ملف')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}<span class="saved-tag">${I('check')} محفوظ على جهازك</span></span>
             <span class="btns">
                 ${t === 'pdf' ? `<a class="btn sm" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">فتح</a>` : ''}
                 <a class="btn sm ghost" href="${esc(safeUrl(f.url))}" download>تنزيل</a>
@@ -621,10 +649,16 @@
                 <h2 style="margin:8px 0 0;font-size:20px">${l.num != null ? `المحاضرة ${esc(l.num)}: ` : ''}${esc(l.title)}</h2>
                 ${l.title_en && !(window.I18n && I18n.on) ? `<div class="muted" dir="ltr" style="text-align:right">${esc(l.title_en)}</div>` : ''}
                 ${l.summary ? `<p style="margin:10px 0 0;color:var(--text-2)">${rich(l.summary)}</p>` : ''}
+                <div class="lec-acts">
+                    <button class="lac" data-lac="fav" aria-pressed="${isFav(l.id)}">${STAR_IC}<span>${isFav(l.id) ? 'بالمفضلة' : 'أضفها للمفضلة'}</span></button>
+                    <button class="lac" data-lac="done" aria-pressed="${isStudied(l.id)}">${I('check')}<span>${isStudied(l.id) ? 'درستها' : 'علّمها مدروسة'}</span></button>
+                    ${l.files.some(f => fileType(f) !== 'video') ? `<button class="lac" data-lac="save" aria-pressed="false">${I('download')}<span>احفظها بالجهاز</span></button>` : ''}
+                </div>
             </div>
             ${tabs.length > 1 ? `<div class="seg">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
             <div id="tab"></div>`;
         $view.querySelectorAll('.seg button').forEach(b => b.onclick = () => history.replaceState(null, '', `#/l/${l.id}/${b.dataset.t}`) || lecture(id, b.dataset.t));
+        bindLecActs(l);
         const $t = document.getElementById('tab');
         if (tab === 'quiz') { $t.className = 'narrow'; return quiz($t, l); }
         // الفيديوهات فوق، وتحتها ملفات الـ PDF والعروض
@@ -632,9 +666,65 @@
         // وعلى الكمبيوتر: الفيديو بعمود والملفات جنبه
         const docsHtml = docs.length ? `<div class="list">${docs.map(fileRow).join('')}</div>
             <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '';
-        $t.innerHTML = !l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
+        const notes = `<div class="card lec-notes"><h4>${I('pen')} ملاحظاتي</h4>
+            <textarea class="inp" rows="3" maxlength="5000" dir="auto" data-note placeholder="اكتب ملاحظاتك عن هاي المحاضرة… تنحفظ على جهازك بس" aria-label="ملاحظاتي"></textarea><span class="faint note-st" data-note-st></span></div>`;
+        $t.innerHTML = (!l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
             : vids.length && docs.length ? `<div class="cols"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}</div></div>`
-                : vids.map(videoCard).join('') + docsHtml;
+                : vids.map(videoCard).join('') + docsHtml) + notes;
+        markSaved($t);
+        // الملاحظات تنحفظ وأنت تكتب
+        const $n = $t.querySelector('[data-note]'), $ns = $t.querySelector('[data-note-st]');
+        $n.value = noteOf(l.id);
+        let nt = 0;
+        $n.oninput = () => { clearTimeout(nt); nt = setTimeout(() => { setNote(l.id, $n.value); $ns.textContent = 'انحفظت'; setTimeout(() => { if ($ns.isConnected) $ns.textContent = ''; }, 1500); }, 400); };
+    }
+    // الملفات المحفوظة على الجهاز (بعد ما تنفتح مرة، أو بزر «احفظها بالجهاز») تاخذ علامة
+    function markSaved(root) {
+        if (!('caches' in window)) return;
+        caches.open(FILES_CACHE).then(c => Promise.all([...root.querySelectorAll('.row.file[data-url]')].map(r => c.match(r.dataset.url).then(hit => { r.classList.toggle('saved', !!hit); })))).catch(() => {});
+    }
+    // أزرار المحاضرة: المفضلة، ودرستها، وحفظ ملفاتها حتى تنفتح بدون إنترنت (الفيديو يحتاج إنترنت دائمًا)
+    function bindLecActs(l) {
+        const box = $view.querySelector('.lec-acts');
+        if (!box) return;
+        const docs = l.files.filter(f => fileType(f) !== 'video').map(f => absUrl(f.url)).filter(Boolean);
+        const set = (k, on, label) => { const b = box.querySelector(`[data-lac="${k}"]`); if (!b) return; b.setAttribute('aria-pressed', String(on)); b.querySelector('span').textContent = label; };
+        const saveState = () => {
+            if (!('caches' in window) || !docs.length) return;
+            caches.open(FILES_CACHE).then(c => Promise.all(docs.map(u => c.match(u)))).then(h => { const all = h.every(Boolean); set('save', all, all ? 'محفوظة بالجهاز' : 'احفظها بالجهاز'); }).catch(() => {});
+        };
+        saveState();
+        box.onclick = async e => {
+            const b = e.target.closest('[data-lac]');
+            if (!b || b.disabled) return;
+            const k = b.dataset.lac;
+            if (k === 'fav') { const on = flipList(FAVS, l.id); set('fav', on, on ? 'بالمفضلة' : 'أضفها للمفضلة'); toast(on ? 'انضافت للمفضلة، وتلكاها بالرئيسية' : 'انشالت من المفضلة'); }
+            else if (k === 'done') { const on = flipList(STUDIED, l.id); set('done', on, on ? 'درستها' : 'علّمها مدروسة'); if (on) toast('عاشت إيدك! انعلّمت مدروسة'); }
+            else if (k === 'save') {
+                if (!('caches' in window)) { toast('المتصفح ما يدعم الحفظ بالجهاز'); return; }
+                const c = await caches.open(FILES_CACHE);
+                if (b.getAttribute('aria-pressed') === 'true') {
+                    if (!confirm('تحذف ملفات هاي المحاضرة من جهازك؟ تكدر تحفظها مرة ثانية.')) return;
+                    await Promise.all(docs.map(u => c.delete(u)));
+                    toast('انحذفت من الجهاز');
+                } else {
+                    b.disabled = true;
+                    try {
+                        for (let i = 0; i < docs.length; i++) {
+                            b.querySelector('span').textContent = `جارٍ الحفظ ${i + 1} من ${docs.length}…`;
+                            if (await c.match(docs[i])) continue;
+                            const r = await fetch(docs[i]);
+                            if (!r.ok) throw new Error(r.status);
+                            await c.put(docs[i], r);
+                        }
+                        toast('انحفظت: تنفتح هسه حتى بدون إنترنت');
+                    } catch (er) { toast('ما كملت الحفظ. تأكد من الإنترنت وجرّب مرة ثانية'); }
+                    b.disabled = false;
+                }
+                saveState();
+                markSaved($view);
+            }
+        };
     }
 
     // ===== الاختبار =====
@@ -652,16 +742,18 @@
         const L = 'أبجدهوز';
         const text = (q, k) => (lang === 'en' && q[k + '_en']) || q[k];
         // بالعربي الأرقام والرموز تنعزل من اليسار لليمين (بالإنكليزي السطر أصلاً من اليسار)
-        const tx = s => (lang === 'en' && qs[i].q_en ? rich(s) : bidiRich(s));
+        const tx = s => (lang === 'en' && qs[cur()].q_en ? rich(s) : bidiRich(s));
+        let wrong = [], review = null;   // review: أرقام الأسئلة الغلط اللي نعيدها
+        const cur = () => (review ? review[i] : i), total = () => (review ? review.length : qs.length);
         function show() {
-            const q = qs[i], opts = text(q, 'options') || [];
+            const q = qs[cur()], opts = text(q, 'options') || [];
             const dir = lang === 'en' && q.q_en ? 'ltr' : 'rtl';
             $t.innerHTML = `<div class="card" dir="${dir}" style="text-align:start">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px" dir="rtl">
-                    <span class="faint">السؤال ${i + 1} من ${qs.length}</span>
+                    <span class="faint">${review ? `مراجعة الأخطاء · ${i + 1} من ${total()}` : `السؤال ${i + 1} من ${qs.length}`}</span>
                     ${hasEn ? `<span class="btns"><button class="btn sm ${lang === 'ar' ? '' : 'ghost'}" data-lang="ar">عربي</button><button class="btn sm ${lang === 'en' ? '' : 'ghost'}" data-lang="en">English</button></span>` : ''}
                 </div>
-                <div class="progress" style="margin-top:8px"><i style="width:${(i / qs.length) * 100}%"></i></div>
+                <div class="progress" style="margin-top:8px"><i style="width:${(i / total()) * 100}%"></i></div>
                 <div class="q no-i18n">${tx(text(q, 'q'))}</div>
                 ${opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="l">${dir === 'ltr' ? 'ABCDEFG'[k] : L[k]}</span><span class="no-i18n">${tx(o)}</span></button>`).join('')}
                 <div id="after"></div></div>`;
@@ -669,8 +761,8 @@
             $t.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
         }
         function answer(k) {
-            const q = qs[i], ok = k === q.answer;
-            if (ok) right++;
+            const q = qs[cur()], ok = k === q.answer;
+            if (ok) right++; else wrong.push(cur());
             $t.querySelectorAll('.opt').forEach(b => {
                 b.disabled = true;
                 if (+b.dataset.k === q.answer) b.classList.add('right'); else if (+b.dataset.k === k) b.classList.add('wrong');
@@ -678,21 +770,24 @@
             const ex = text(q, 'explain');
             $t.querySelector('#after').innerHTML = `
                 ${ex ? `<div class="note explain no-i18n">${I(ok ? 'check' : 'bulb')} <span>${tx(ex)}</span></div>` : ''}
-                <button class="btn block" style="margin-top:12px" id="next">${i + 1 < qs.length ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
-            $t.querySelector('#next').onclick = () => { i++; i < qs.length ? show() : done(); };
+                <button class="btn block" style="margin-top:12px" id="next">${i + 1 < total() ? (lang === 'en' && q.q_en ? 'Next' : 'التالي') : (lang === 'en' && q.q_en ? 'Show result' : 'النتيجة')}</button>`;
+            $t.querySelector('#next').onclick = () => { i++; i < total() ? show() : done(); };
             $t.querySelector('#next').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
         function done() {
-            const pct = Math.round(right / qs.length * 100);
-            saveBest(l.id, pct);
+            const n = total(), pct = Math.round(right / n * 100), miss = wrong.slice();
+            if (!review) saveBest(l.id, pct);   // المراجعة ما تغيّر أفضل نتيجة
             const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : 'راجع شرح المحاضرة ثم أعد المحاولة';
             $t.innerHTML = `<div class="card score">
                 <div class="big">${pct}%</div>
-                <div>${right} من ${qs.length} إجابات صحيحة</div>
+                <div>${right} من ${n} إجابات صحيحة</div>
+                ${review ? `<p class="faint" style="margin:4px 0 0">نتيجة مراجعة الأخطاء · أفضل نتيجة إلك بالاختبار ${quizBest(l.id) ?? 0}%</p>` : ''}
                 <p class="muted">${msg}</p>
-                <div class="btns" style="justify-content:center"><button class="btn" id="again">إعادة الاختبار</button>
+                <div class="btns" style="justify-content:center">${miss.length ? `<button class="btn" id="fix">راجع أخطاءك (${miss.length})</button>` : ''}<button class="btn${miss.length ? ' ghost' : ''}" id="again">إعادة الاختبار</button>
                 <a class="btn ghost" href="#/l/${esc(l.id)}/files">الملفات</a></div></div>`;
-            $t.querySelector('#again').onclick = () => { i = 0; right = 0; show(); };
+            $t.querySelector('#again').onclick = () => { i = 0; right = 0; wrong = []; review = null; show(); };
+            const $f = $t.querySelector('#fix');
+            if ($f) $f.onclick = () => { review = miss; i = 0; right = 0; wrong = []; show(); };
         }
         show();
     }
@@ -822,10 +917,61 @@
         return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
     }
 
+    // ===== البحث بكل التطبيق: المواد والمحاضرات (وملاحظاتك عليها) والقاعات والإعلانات وتجارب المختبر وأقسام الإعدادات =====
+    function search(q0) {
+        setTab(''); setHead('البحث', '#/');
+        $view.innerHTML = `<div class="search big-search">${ICON.search}<input id="sq" type="search" placeholder="ابحث عن مادة أو محاضرة أو قاعة…" autocomplete="off" enterkeyhint="search" aria-label="البحث"></div><div id="sres" aria-live="polite"></div>`;
+        const $q = document.getElementById('sq'), $r = document.getElementById('sres');
+        $q.value = q0 || '';
+        const sec = (icon, title, n, body) => `<div class="section-title"><h3>${icon} ${title}</h3><span class="faint">${n}</span></div>${body}`;
+        const draw = () => {
+            const q = $q.value.trim(), toks = norm(q).split(' ').filter(Boolean);
+            try { history.replaceState(null, '', q ? '#/search/' + encodeURIComponent(q) : '#/search'); } catch (e) { /* */ }
+            if (!toks.length) { $r.innerHTML = `<p class="faint s-hint">اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.</p>`; return; }
+            const hit = (...parts) => { const t = norm(parts.filter(Boolean).join(' ')); return toks.every(k => t.includes(k)); };
+            const notes = notesAll();
+            const subs = DB.subjects.filter(x => hit(x.name, x.name_en, x.teacher));
+            const lecs = DB.lectures.filter(l => { const sj = subjectOf(l); return hit(l.title, l.title_en, l.summary, sj.name, sj.name_en, l.num != null ? 'المحاضرة ' + l.num : '', notes[l.id]); });
+            const halls = DB.halls.filter(h => hit(h.name, h.building, h.floor));
+            const anns = DB.announcements.filter(a => hit(a.title, a.body));
+            const labs = LAB_PARTS.filter(([, n]) => hit(n));
+            const sets = SET_SECS.filter(([, , n]) => hit(n, 'الإعدادات'));
+            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length;
+            const noteHit = l => notes[l.id] && hit(notes[l.id]) && !hit(l.title, l.title_en, l.summary) ? `<p class="faint s-note">${I('pen')} بملاحظاتك: ${esc(String(notes[l.id]).slice(0, 90))}</p>` : '';
+            $r.innerHTML = !total ? `<div class="card empty">ما لكيت شي يطابق «${esc(q)}»</div>` :
+                (subs.length ? sec(I('book'), 'المواد', subs.length, `<div class="list">${subs.map(x => `<a class="row" href="#/s/${esc(x.id)}"><span class="num s-ic">${subIcon(x, 22)}</span><span class="body"><span class="title">${esc(x.name)}</span>${x.teacher ? `<span class="sub">${esc(x.teacher)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`) : '') +
+                (lecs.length ? sec(I('file'), 'المحاضرات', lecs.length, `<div class="list">${lecs.slice(0, 30).map(l => lectureRow(l) + noteHit(l)).join('')}</div>`) : '') +
+                (halls.length ? sec(I('pin'), 'القاعات', halls.length, `<div class="list">${halls.map(hallRow).join('')}</div>`) : '') +
+                (anns.length ? sec(I('mega'), 'الإعلانات', anns.length, `<div class="list">${anns.map(a => `<a class="row" href="#/news"><span class="num s-ic">${I('mega')}</span><span class="body"><span class="title">${esc(a.title || 'إعلان')}</span><span class="sub">${esc(String(a.body || '').replace(/\s+/g, ' ').slice(0, 80))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
+                (labs.length ? sec(I('flask'), 'المختبر', labs.length, `<div class="list">${labs.map(([id, n]) => `<a class="row" href="#/lab/${id}"><span class="num s-ic">${I('flask')}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
+                (sets.length ? sec(I('gear'), 'الإعدادات', sets.length, `<div class="list">${sets.map(([id, ic, n]) => `<a class="row" href="#/settings/${id}"><span class="num s-ic">${I(ic)}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '');
+        };
+        let t = 0;
+        $q.oninput = () => { clearTimeout(t); t = setTimeout(draw, 120); };
+        draw();
+        setTimeout(() => $q.focus(), 60);
+    }
+
+    // ===== عدّاد الإعلانات الجديدة على قسم التنبيهات =====
+    const annTimes = () => DB.announcements.map(a => String(a.created_at || '')).filter(Boolean).sort();
+    function markNewsSeen() { const t = annTimes(); if (t.length) localStorage.setItem(NEWS_SEEN, t[t.length - 1]); }
+    function newsBadge() {
+        const a = document.querySelector('.tabbar a[data-tab="news"]');
+        if (!a) return;
+        const t = annTimes();
+        let seen = localStorage.getItem(NEWS_SEEN);
+        if (!seen && t.length) { seen = t[t.length - 1]; localStorage.setItem(NEWS_SEEN, seen); }   // أول مرة: الإعلانات القديمة ما تنحسب جديدة
+        const n = pOn('newsBadge') && seen ? t.filter(x => x > seen).length : 0;
+        let b = a.querySelector('.tab-badge');
+        if (!n) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement('b'); b.className = 'tab-badge no-i18n'; a.appendChild(b); }
+        b.textContent = n > 9 ? '9+' : String(n);
+    }
+
     // ===== الإعدادات: كل شي بالتطبيق يتعدّل أو ينخفي، وينحفظ على هذا الجهاز (prefs.js) =====
     const TABS = ['home', 'subjects', 'lab', 'timetable', 'halls', 'chat', 'news', 'me'], TAB_FIXED = ['home', 'me'];   // الرئيسية وحسابي ما ينخفون (الإعدادات من حسابي)
     const TAB_NAMES = { home: 'الرئيسية', subjects: 'المواد', lab: 'المختبر', timetable: 'الجدول', halls: 'القاعات', chat: 'المحادثة', news: 'التنبيهات', me: 'حسابي' };
-    const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
+    const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['fav', 'المحاضرات المفضلة'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
     const LAB_PARTS = [['eelab', 'العملي: مبادئ الهندسة الكهربائية'], ['build', 'مختبر الدوائر: ابنِ دائرتك'], ['circuits', 'تجارب الدوائر الكهربائية'], ['gates', 'البوابات المنطقية'], ['digital', 'المحاكاة الرقمية'], ['cpu', 'تجارب المعالجات']];
     const ACCENTS = [['cyan', 'فيروزي', '#22d3ee', '#8b5cf6'], ['blue', 'أزرق', '#60a5fa', '#818cf8'], ['violet', 'بنفسجي', '#a78bfa', '#ec4899'], ['pink', 'وردي', '#f472b6', '#a78bfa'], ['orange', 'برتقالي', '#fb923c', '#f43f5e'], ['green', 'أخضر', '#34d399', '#06b6d4']];
     const pOn = k => window.Prefs.get(k) !== 'off';      // الافتراضي شغّال
@@ -896,11 +1042,13 @@
             box('lab', '<p class="faint set-sub">التجارب الظاهرة بصفحة المختبر:</p>' + LAB_PARTS.map(([k, n]) => shown('labOff', k, n)).join('') +
                 onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')) +
             box('push', row('إشعارات المحاضرات والإعلانات', pushRowText(ps), ['on', 'off'].includes(ps) ? tg(ps === 'on', 'data-act="push" aria-label="التنبيهات"') : '') +
+                onoff('newsBadge', 'عدّاد الإعلانات الجديدة', 'رقم صغير على قسم التنبيهات لما ينزل إعلان جديد') +
                 (ps === 'on' ? row('صوت الإشعار', 'جرّب إشعار حتى تسمع الصوت', '<button type="button" class="btn sm ghost" data-act="test-push">جرّب</button>') : '')) +
             box('lang', row('لغة التطبيق', '', seg('lang', [['ar', 'عربي'], ['en', 'English']], 'no-i18n'))) +
             box('data', row('المساحة المستخدمة على هذا الجهاز', '<span class="ltr" id="setUsage">…</span>', '') +
                 row('ملفات المحاضرات المحفوظة', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها', '<button class="btn sm ghost" data-clear="files">امسح</button>') +
                 row('نتائج الاختبارات', 'أفضل نتيجة سجلتها بكل اختبار', '<button class="btn sm ghost" data-clear="quiz">امسح</button>') +
+                row('المذاكرة', 'المحاضرات المدروسة والمفضلة وملاحظاتك', '<button class="btn sm ghost" data-clear="study">امسح</button>') +
                 row('دوائر المختبر ومقاوماتك', 'الدوائر المحفوظة والمقاومات اللي صنعتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>') +
                 row('كل الإعدادات', 'ترجع مثل أول مرة (اللغة تبقى)', '<button class="btn sm danger" data-clear="prefs">إرجاع</button>'));
         $view.innerHTML = `<div class="chips set-nav" role="navigation" aria-label="أقسام الإعدادات">${SET_SECS.map(([id, ic, n]) => `<button data-go="${id}">${n}</button>`).join('')}</div>
@@ -910,6 +1058,7 @@
             if (k === 'glass') { toast('يتطبّق هسه…'); setTimeout(() => location.reload(), 500); }
             if (k === 'sound' && pOn('sound')) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + 0.05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } }
             if (k === 'tabs' || k === 'tabsOff') applyTabs();
+            if (k === 'newsBadge') newsBadge();
         };
         $view.querySelector('.set-nav').onclick = e => { const b = e.target.closest('[data-go]'); if (b) document.getElementById('set-' + b.dataset.go).scrollIntoView({ behavior: window.Prefs.motionOn() ? 'smooth' : 'auto', block: 'start' }); };
         $view.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', e => {
@@ -950,10 +1099,11 @@
                 settings('push');
             } else if (a && a.dataset.act === 'test-push') testPush(a);
             else if (c) {
-                const k = c.dataset.clear, ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
+                const k = c.dataset.clear, ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', study: 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
                 if (!confirm(ask)) return;
                 if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
                 else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
+                else if (k === 'study') [STUDIED, FAVS, NOTES].forEach(x => localStorage.removeItem(x));
                 else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
                 else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
                 toast('انمسحت'); usage();
@@ -1025,7 +1175,7 @@
         document.getElementById('out').onclick = () => {
             if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
-            ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته
+            ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته، والمذاكرة ونتائج الاختبارات
             if (window.Lab && window.Lab.forget) window.Lab.forget();
             try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
@@ -1364,6 +1514,7 @@
         const wk = pYes('ttWeek');   // من الإعدادات: الأسبوع كله بالموبايل بدل يوم واحد
         $view.innerHTML = `
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
+            ${DB.timetable.length ? `<button class="btn sm ghost tt-ics" id="ttIcs">${I('cal')} أضف الجدول لتقويم موبايلك</button>` : ''}
             ${wk ? '' : '<div class="seg days ph-only" id="days"></div><div id="classes" class="ph-only"></div>'}
             <div id="week"${wk ? ' class="wk-all"' : ' class="dk-only"'}></div>`;
         // بالموبايل يوم واحد تختاره من الأزرار، وعلى الكمبيوتر الأسبوع كله بثلاث أعمدة (ph-only / dk-only بالـ CSS)
@@ -1392,6 +1543,40 @@
             document.getElementById('week').innerHTML = weekHtml();
         }
         draw();
+        const $ics = document.getElementById('ttIcs');
+        if ($ics) $ics.onclick = () => {
+            const list = DB.timetable.filter(c => !c.group_id || !gid || String(c.group_id) === String(gid));
+            if (!list.length) { toast('ما بيه محاضرات بهذا الكروب'); return; }
+            const g = byId(DB.groups, gid), blob = new Blob([icsOf(list)], { type: 'text/calendar;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = `CTE-${g ? String(g.name).replace(/^كروب\s*/, '') : 'timetable'}.ics`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            toast('افتح الملف وأضف المحاضرات لتقويم موبايلك: تتكرر كل أسبوع');
+        };
+    }
+    // ملف تقويم (iCalendar): كل محاضرة حدث يتكرر أسبوعيًا بتوقيت بغداد، ويبدأ من أقرب يوم إلها
+    function icsOf(list) {
+        const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], pad = n => String(n).padStart(2, '0');
+        const now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+        const fold = line => {   // الأسطر أطول من 75 بايت تنطوي (العربي بايتين لكل حرف)
+            const out = []; let cur = '', bytes = 0;
+            for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (bytes + b > 73) { out.push(cur); cur = ' '; bytes = 1; } cur += ch; bytes += b; }
+            return out.concat(cur).join('\r\n');
+        };
+        const tx = v => String(v || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+        const ev = list.map(c => {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((+c.day - now.getDay() + 7) % 7));
+            const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`, hm = t => String(t || '0:0').split(':').slice(0, 2).map(x => pad(+x || 0)).join('') + '00';
+            const sj = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+            return ['BEGIN:VEVENT', `UID:cte-${tx(c.id)}@eng.iptechiq.com`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Baghdad:${ymd}T${hm(c.start_time)}`, `DTEND;TZID=Asia/Baghdad:${ymd}T${hm(c.end_time)}`,
+                `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[+c.day] || 'SA'}`, `SUMMARY:${tx((sj.name || c.title || 'محاضرة') + (c.kind ? ` (${c.kind})` : ''))}`,
+                h ? `LOCATION:${tx([h.name, L.b ? `البناية ${L.b}` : '', L.f ? floorName(L.f) : ''].filter(Boolean).join(' · '))}` : '',
+                sj.teacher ? `DESCRIPTION:${tx(sj.teacher)}` : '', 'END:VEVENT'].filter(Boolean).map(fold).join('\r\n');
+        });
+        return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CTE//Timetable//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', fold('X-WR-CALNAME:جدول CTE'), 'X-WR-TIMEZONE:Asia/Baghdad',
+            'BEGIN:VTIMEZONE', 'TZID:Asia/Baghdad', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0300', 'TZNAME:+03', 'END:STANDARD', 'END:VTIMEZONE']
+            .concat(ev, 'END:VCALENDAR').join('\r\n') + '\r\n';
     }
 
     // ===== القاعات =====

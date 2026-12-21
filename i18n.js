@@ -125,6 +125,19 @@
         'المظهر واللون وحجم الكتابة، ترتيب الشريط السفلي، إخفاء الأقسام اللي ما تحتاجها، التنبيهات واللغة': "Look, color and text size, bottom bar order, hiding sections you don't need, notifications and language",
         'كل أقسام الرئيسية مخفية.': 'All home sections are hidden.', 'رجّعها من الإعدادات': 'Bring them back in Settings', 'كل المواد مخفية.': 'All subjects are hidden.', 'مادة وحدة مخفية': 'One subject is hidden',
         'البنايات': 'Buildings',
+        // أدوات المذاكرة والبحث (v72)
+        'بالمفضلة': 'In favorites', 'أضفها للمفضلة': 'Add to favorites', 'درستها': 'Studied', 'علّمها مدروسة': 'Mark as studied', 'احفظها بالجهاز': 'Save on device', 'محفوظة بالجهاز': 'Saved on device',
+        'محفوظ على جهازك': 'Saved on your device', 'ملاحظاتي': 'My notes', 'اكتب ملاحظاتك عن هاي المحاضرة… تنحفظ على جهازك بس': 'Write your notes about this lecture… saved on your device only', 'انحفظت': 'Saved',
+        'المفضلة': 'Favorites', 'المحاضرات المفضلة': 'Favorite lectures', 'انضافت للمفضلة، وتلكاها بالرئيسية': 'Added to favorites; you will find it on Home', 'انشالت من المفضلة': 'Removed from favorites',
+        'عاشت إيدك! انعلّمت مدروسة': 'Well done! Marked as studied', 'المتصفح ما يدعم الحفظ بالجهاز': "This browser can't save files on the device",
+        'تحذف ملفات هاي المحاضرة من جهازك؟ تكدر تحفظها مرة ثانية.': "Delete this lecture's files from your device? You can save them again.", 'انحذفت من الجهاز': 'Deleted from the device',
+        'انحفظت: تنفتح هسه حتى بدون إنترنت': 'Saved: it now opens even without internet', 'ما كملت الحفظ. تأكد من الإنترنت وجرّب مرة ثانية': 'Saving did not finish. Check your internet and try again',
+        'المذاكرة': 'Studying', 'المحاضرات المدروسة والمفضلة وملاحظاتك': 'Studied and favorite lectures, and your notes', 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟': 'Clear your studied and favorite lectures and your notes?',
+        'البحث': 'Search', 'ابحث عن مادة أو محاضرة أو قاعة…': 'Search for a subject, lecture or hall…', 'إعلان': 'Announcement',
+        'اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.': 'Type a subject, lecture or topic (like “gates” or “Octal”), a hall name, or a word from an announcement or your notes.',
+        'عدّاد الإعلانات الجديدة': 'New announcements counter', 'رقم صغير على قسم التنبيهات لما ينزل إعلان جديد': 'A small number on Notifications when a new announcement arrives',
+        'أضف الجدول لتقويم موبايلك': 'Add the timetable to your phone calendar', 'ما بيه محاضرات بهذا الكروب': 'This group has no classes',
+        'افتح الملف وأضف المحاضرات لتقويم موبايلك: تتكرر كل أسبوع': 'Open the file and add the classes to your calendar: they repeat every week',
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };
@@ -132,6 +145,13 @@
     const word = w => TEXT[w] || w;
     const PATTERNS = [
         [/^2 محاضرتان$/, () => '2 lectures'],
+        [/^درست (\d+) من (\d+)$/, (m, a, b) => `Studied ${a} of ${b}`],
+        [/^جارٍ الحفظ (\d+) من (\d+)…$/, (m, a, b) => `Saving ${a} of ${b}…`],
+        [/^ما لكيت شي يطابق «(.+)»$/, (m, q) => `Nothing matches “${q}”`],
+        [/^بملاحظاتك: ([\s\S]*)$/, (m, t) => `In your notes: ${t}`],
+        [/^راجع أخطاءك \((\d+)\)$/, (m, n) => `Review your mistakes (${n})`],
+        [/^مراجعة الأخطاء · (\d+) من (\d+)$/, (m, a, b) => `Reviewing mistakes · ${a} of ${b}`],
+        [/^نتيجة مراجعة الأخطاء · أفضل نتيجة إلك بالاختبار (\d+)%$/, (m, n) => `Mistakes review result · your best quiz score stays ${n}%`],
         [/^(\d+) مواد مخفية$/, (m, n) => `${n} subjects are hidden`],
         [/^(.+): (لفوق|لتحت)$/, (m, t, d) => `${tr(t) || t}: ${d === 'لفوق' ? 'move up' : 'move down'}`],
         [/^(.+) ·$/, (m, a) => { const x = tr(a); return x ? x + ' ·' : null; }],
