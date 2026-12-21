@@ -1714,3 +1714,22 @@ html[data-theme="light"] .chat-bar { background: linear-gradient(180deg, rgba(25
 @keyframes ee-ring { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
 .ee-mctl .seg.ee-fn { align-self: stretch; max-width: 440px; width: 100%; margin-inline: auto }
 @media (min-width: 760px) { .ee-mctl .seg.ee-fn { width: 400px; flex: none } }
+/* ===== مختبر الدوائر المجسّم (v70): لوحة تجارب خضراء وعناصر مجسّمة ===== */
+.lsv .ck-wire { fill: none; stroke-linecap: round; pointer-events: none }
+.lsv.ck-board .ck-co { fill: rgba(240, 253, 244, .72) }
+.lsv.ck-board .ck-lb { fill: #f0fdf4 }
+.lsv.ck-board .ck-val { fill: #bbf7d0 }
+.lsv.ck-board .ck-rd { fill: #a5f3fc }
+.lsv.ck-board .ck-cc { fill: #fecaca }
+.lsv.ck-board .ck-pl { fill: #fff }
+.lsv .ck-bp { fill: #3b2a05; font-size: 9px; font-weight: 900; pointer-events: none }
+.lsv .ck-bn { fill: #e5e7eb; font-size: 10px; font-weight: 900; pointer-events: none }
+.lsv .ck-src.off { opacity: .5 }
+.lsv .ck-fil { fill: none; stroke-width: 1.2; stroke-linejoin: round }
+.lsv .ck-ml { fill: #e5e7eb; font-size: 11px; font-weight: 900; pointer-events: none }
+.lsv .ck-ml.A { fill: #38bdf8 }
+.lsv .ck-ml.V { fill: #facc15 }
+.lsv .ck-halo { pointer-events: none }
+.lsv.ck-board .ck-sel { fill: rgba(34, 211, 238, .14); stroke: #67e8f9 }
+.lsv.ck-board .ck-guide { stroke: #a5f3fc }
+.lsv.ck-board.wait .ck-n .hit { fill: rgba(165, 243, 252, .12) }

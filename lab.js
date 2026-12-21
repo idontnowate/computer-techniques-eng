@@ -1850,7 +1850,8 @@
         LG('eeBtn', [[0, '#5d636d'], [1, '#2a2e35']]) + LG('eeGreen', [[0, '#4ade80'], [1, '#15803d']]) + LG('eeTB', [[0, '#4f8df7'], [1, '#1d4ed8']]) +
         LG('eePrR', [[0, '#7f1d1d'], [0.35, '#ef4444'], [0.55, '#fca5a5'], [0.75, '#dc2626'], [1, '#7f1d1d']], 1, 0) +
         LG('eePrB', [[0, '#050505'], [0.35, '#2f2f34'], [0.55, '#6e6e76'], [0.75, '#242428'], [1, '#050505']], 1, 0) +
-        LG('eeTip', [[0, '#6b6b73'], [0.5, '#f4f4f5'], [1, '#6b6b73']], 1, 0) +
+        LG('eeTip', [[0, '#6b6b73'], [0.5, '#f4f4f5'], [1, '#6b6b73']], 1, 0) + LG('eeGoldL', [[0, '#fff1b8'], [0.45, '#e0b23c'], [1, '#7a560f']]) +
+        RG('eeBulb', [[0, '#ffffff'], [0.35, '#fff3a3'], [1, '#f59e0b', 0.85]], 0.5, 0.45, 0.6) + RG('eeBulbG', [[0, '#fde047', 0.75], [0.5, '#facc15', 0.3], [1, '#facc15', 0]], 0.5, 0.5, 0.5) +
         '<pattern id="eeDots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".75" fill="#fff" fill-opacity=".07"/></pattern></defs>';
 
     // ----- الأفوميتر: جسم مطاطي، شاشة LCD بشريط تناظري، زرّا HOLD والإضاءة، مفتاح دوّار، ومقابس A و COM و VΩ (250 × 380) -----
@@ -2038,10 +2039,11 @@
     const prAxis = a => [Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180)];
     const prBack = (x, y, a, s) => { const [ux, uy] = prAxis(a); return [x + ux * PR_L * s, y + uy * PR_L * s]; };
     const PR_SHAPE = 'M-1.3 -15L0 0L1.3 -15ZM-7.5 -26h15v6.5h-15zM-5 -62h10v37h-10zM-4.2 -61.5L-2.6 -74H2.6L4.2 -61.5Z';
-    function probe3D(pr, x, y, a, s, label) {
+    function probe3D(pr, x, y, a, s, label, passive) {
         const col = pr === 'red' ? 'eePrR' : 'eePrB', tr = (dx, dy) => `translate(${f1(x + dx)} ${f1(y + dy)}) rotate(${f1(a)}) scale(${s})`;
-        return `<g class="pr3-sh" data-psh="${pr}" transform="${tr(5, 4)}" fill="#000" fill-opacity=".28"><path d="${PR_SHAPE}"/></g>` +
-            `<g class="pr3 ${pr === 'red' ? 'r' : 'b'}" data-probe="${pr}" role="button" tabindex="0" aria-label="${esc(label)}" transform="${tr(0, 0)}"><rect class="hit" x="-12" y="-82" width="24" height="64" rx="9"/>` +
+        return `<g class="pr3-sh" data-psh="${pr}" transform="${tr(5, 4)}" fill="#000" fill-opacity=".28"><path d="${PR_SHAPE}"/></g>` + (passive
+            ? `<g class="pr3 ${pr === 'red' ? 'r' : 'b'}" pointer-events="none" transform="${tr(0, 0)}">`
+            : `<g class="pr3 ${pr === 'red' ? 'r' : 'b'}" data-probe="${pr}" role="button" tabindex="0" aria-label="${esc(label)}" transform="${tr(0, 0)}"><rect class="hit" x="-12" y="-82" width="24" height="64" rx="9"/>`) +
             '<path d="M-1.3 -15L0 0L1.3 -15Z" fill="url(#eeTip)"/><rect x="-2.6" y="-19.5" width="5.2" height="5" rx="1" fill="url(#eeTip)"/>' +
             `<rect x="-7.5" y="-26" width="15" height="6.5" rx="3" fill="url(#${col})"/><rect x="-5" y="-62" width="10" height="37" rx="4.5" fill="url(#${col})"/>` +
             [-55, -50, -45, -40].map(q => `<path d="M-4.6 ${q}H4.6" stroke="#000" stroke-opacity=".28" stroke-width="1.1"/>`).join('') +
@@ -3070,40 +3072,62 @@
         B.sel = B.tool === 'w' ? null : made.id;
     }
 
-    // ----- الرسم -----
+    // ----- الرسم: لوحة تجارب خضراء بثقوب ذهبية، وأسلاك معزولة ملوّنة، وعناصر مجسّمة (المحور المحلي من a إلى b) -----
+    // ألوان الأسلاك: كل الأسلاك المتصلة ببعض (نفس العقدة) بلون واحد. الموصولة بموجب مصدر حمراء، وبسالبه سوداء، والباقي من هذي الألوان
+    const CK_WC = ['#2563eb', '#16a34a', '#eab308', '#9333ea', '#f97316', '#0ea5e9', '#e5e7eb'];
+    // رجلا العنصر من النقطتين (±25) لحد جسمه (±h)
+    const ckLeads = h => `<path d="M-25 0H${-h}M${h} 0H25" stroke="#a7acb4" stroke-width="2.2" stroke-linecap="round"/><path d="M-24.6 -.6H${-h}M${h} -.6H24.6" stroke="#fff" stroke-opacity=".55" stroke-width=".7" stroke-linecap="round"/>`;
     function ckBody(B, e, R) {
         const [xa, ya] = ckPos(e.a), [xb, yb] = ckPos(e.b), mx = (xa + xb) / 2, my = (ya + yb) / 2, hz = ya === yb;
         const ux = Math.sign(xb - xa), uy = Math.sign(yb - ya), ang = Math.round(Math.atan2(uy, ux) * 180 / Math.PI), i = R.sol.I[e.id] || 0;
         const rot = inner => `<g transform="translate(${mx} ${my}) rotate(${ang})">${inner}</g>`;
+        const shd = (l, w) => `<ellipse cx="${mx + (hz ? 2 : 4)}" cy="${my + (hz ? 6 : 2)}" rx="${hz ? l : w}" ry="${hz ? w : l}" fill="url(#eeShade)"/>`;   // ظل العنصر على اللوحة
         const side = ckX(e.a) === CK.c - 1 ? -1 : 1;   // العمودي: الكتابة يمينه، إلا بآخر عمود فيساره
         const lab = (name, val, vc) => (hz
             ? (name ? txt(mx, my - 15, name, 'ck-lb') : '') + (val ? txt(mx, my + 23, val, vc || 'ck-val') : '')
             : (name ? txt(mx + side * 15, my - 2, name, 'ck-lb', side > 0 ? 'start' : 'end') : '') + (val ? txt(mx + side * 15, my + 10, val, vc || 'ck-val', side > 0 ? 'start' : 'end') : ''));
         const plus = s => (hz ? txt(mx + ux * 11 * s, my - 6, '+', 'ck-pl') : txt(mx - side * 10, my + uy * 11 * s + 4, '+', 'ck-pl'));   // s=1 جهة b، و−1 جهة a
-        if (e.t === 'r') return resC(mx, my, e.c, hz ? 0 : 90, { len: 30, h: 11, hot: i * i * ckR(e, B.real) > 0.25 }) + lab(ckLbl(e), fmtR(rSpec(e.c).v));
-        if (e.t === 'e') {
-            const st = R.sol.src[e.id], cc = e.on && st && st !== 'cv';
-            return `<g class="ck-src${e.on ? '' : ' off'}">${rot('<line class="ck-bat" x1="5" y1="-11" x2="5" y2="11"/><line class="ck-bat thick" x1="-5" y1="-6" x2="-5" y2="6"/>')}</g>` +
-                plus(1) + lab(ckLbl(e), e.on ? sig(e.v) + ' V' + (cc ? ' CC' : '') : 'OFF', cc ? 'ck-cc' : '');
+        const at = d => [mx + ux * d, my + uy * d];   // نقطة على محور العنصر بإحداثيات اللوحة
+        if (e.t === 'r') {
+            const hot = i * i * ckR(e, B.real) > 0.25;
+            return shd(18, 4.5) + rot((hot ? '<ellipse class="res-glow" rx="30" ry="16" fill="url(#eeHot)"/>' : '') + `<g transform="scale(.893)">${res3D(e.c, 'ckRc' + e.id)}</g>`) + lab(ckLbl(e), fmtR(rSpec(e.c).v));
         }
-        if (e.t === 's') return `<g class="ck-swg${e.on ? ' on' : ''}">${rot(`<line class="ck-lev" x1="-9" y1="0" x2="${e.on ? 9 : 6.5}" y2="${e.on ? 0 : -9}"/><circle class="ck-ct" cx="-9" cy="0" r="2.6"/><circle class="ck-ct" cx="9" cy="0" r="2.6"/>`)}</g>` +
-            lab(ckLbl(e), e.on ? T('مغلق', 'closed') : T('مفتوح', 'open'));
-        if (e.t === 'l') {
+        if (e.t === 'e') {   // بطارية أسطوانية: الغطاء الذهبي والنتوء جهة الموجب (b)
+            const st = R.sol.src[e.id], cc = e.on && st && st !== 'cv', [px, py] = at(8.5), [nx, ny] = at(-10);
+            return shd(18, 5.5) + `<g class="ck-src${e.on ? '' : ' off'}">` + rot(ckLeads(16.5) + '<rect x="-17" y="-8.5" width="31" height="17" rx="3.5" fill="#171a21"/><rect x="3.5" y="-8.5" width="10.5" height="17" fill="url(#eeGoldL)"/>' +
+                '<rect x="14" y="-3.6" width="3.2" height="7.2" rx="1" fill="url(#eeTip)"/><rect x="-17" y="-8.5" width="31" height="17" rx="3.5" fill="url(#eeCyl)"/>') +
+                txt(px, py + 3.6, '+', 'ck-bp') + txt(nx, ny + 3.6, '−', 'ck-bn') + '</g>' + lab(ckLbl(e), e.on ? sig(e.v) + ' V' + (cc ? ' CC' : '') : 'OFF', cc ? 'ck-cc' : '');
+        }
+        if (e.t === 's') {   // مفتاح سكين: قاعدة ولولبان وذراع معدني بمقبض أحمر يرتفع إذا انفتح
+            const lever = '<path d="M-12 0H13" stroke="#000" stroke-opacity=".3" stroke-width="3.6" stroke-linecap="round" transform="translate(1 2)"/><path d="M-12 0H13" stroke="#cbd5e1" stroke-width="3.4" stroke-linecap="round"/>' +
+                '<path d="M-11 -.9H12" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><rect x="9.5" y="-3.6" width="9.5" height="7.2" rx="3.2" fill="#ef4444"/><rect x="9.5" y="-3.6" width="9.5" height="7.2" rx="3.2" fill="url(#eeCyl)"/>';
+            return shd(17, 5) + `<g class="ck-swg${e.on ? ' on' : ''}">` + rot(ckLeads(16) + '<rect x="-17" y="-6.5" width="34" height="13" rx="3" fill="#202938"/><rect x="-17" y="-6.5" width="34" height="13" rx="3" fill="url(#eeCyl)" opacity=".55"/>' +
+                '<circle cx="-12" cy="0" r="3.4" fill="url(#eeMetal)"/><circle cx="12" cy="0" r="3.4" fill="url(#eeMetal)"/>' + `<g transform="rotate(${e.on ? 0 : -32} -12 0)">${lever}</g>`) + '</g>' +
+                lab(ckLbl(e), e.on ? T('مغلق', 'closed') : T('مفتوح', 'open'));
+        }
+        if (e.t === 'l') {   // مصباح: قاعدة معدنية وزجاج وفتيلة، يتوهج حسب قدرته
             const k = e.bad ? 0 : Math.min(1, i * i * LAMP_R / LAMP_P);
-            return `<g class="ck-lampg${e.bad ? ' bad' : ''}">` + (k > 0.02 ? `<circle class="ck-glow" cx="${mx}" cy="${my}" r="${(12 + 9 * k).toFixed(1)}" style="fill-opacity:${(0.15 + 0.45 * k).toFixed(2)}"/>` : '') +
-                `<circle class="ck-lamp" cx="${mx}" cy="${my}" r="10.5"${k > 0.02 ? ` style="fill:rgba(253,224,71,${(0.3 + 0.7 * k).toFixed(2)})"` : ''}/>` +
-                `<path class="ck-x" d="M${mx - 7} ${my - 7}L${mx + 7} ${my + 7}M${mx - 7} ${my + 7}L${mx + 7} ${my - 7}"/></g>` + lab(ckLbl(e), e.bad ? T('محترق', 'burnt') : '', 'ck-cc');
+            return shd(13, 9) + `<g class="ck-lampg${e.bad ? ' bad' : ''}">` + rot(ckLeads(11)) +
+                (k > 0.02 ? `<circle class="ck-halo" cx="${mx}" cy="${my}" r="${(14 + 12 * k).toFixed(1)}" fill="url(#eeBulbG)" style="opacity:${(0.35 + 0.65 * k).toFixed(2)}"/>` : '') +
+                `<circle cx="${mx}" cy="${my}" r="12.5" fill="url(#eeMetal)"/><circle cx="${mx}" cy="${my}" r="10.2" fill="${e.bad ? '#3f3f46' : '#e2e8f0'}" fill-opacity="${e.bad ? 0.9 : 0.25}"/>` +
+                (k > 0.02 ? `<circle cx="${mx}" cy="${my}" r="10.2" fill="url(#eeBulb)" style="opacity:${(0.25 + 0.75 * k).toFixed(2)}"/>` : '') +
+                rot(`<path class="ck-fil" d="M-7 0L-5 -3.2L-2.5 3.2L0 -3.2L2.5 3.2L5 -3.2L7 0" style="stroke:${e.bad ? '#71717a' : k > 0.02 ? '#fff7cc' : '#b45309'}${e.bad ? ';stroke-dasharray:2.5 2' : ''}"/>`) +
+                `<circle cx="${mx}" cy="${my}" r="10.2" fill="url(#eeDome)" opacity=".55"/></g>` + lab(ckLbl(e), e.bad ? T('محترق', 'burnt') : '', 'ck-cc');
         }
-        if (e.t === 'd') {
+        if (e.t === 'd') {   // LED: قبة ملوّنة شفافة، والحافة المسطحة والخط جهة الكاثود (b)
             const c = LED_C[e.col || 0][0], on = !e.bad && i > 1e-6, k = Math.min(1, i / 0.02), sc = e.bad ? '#71717a' : c;
-            return `<g class="ck-led${e.bad ? ' bad' : ''}">` + (on ? `<circle cx="${mx}" cy="${my}" r="${(10 + 8 * k).toFixed(1)}" style="fill:${c};fill-opacity:${(0.15 + 0.45 * k).toFixed(2)}"/>` : '') +
-                rot(`<path class="ck-led-b" d="M-7 -8L-7 8L6 0Z" style="fill:${on ? c : 'var(--lab-solid)'};stroke:${sc}"/><line class="ck-led-bar" x1="6" y1="-8.5" x2="6" y2="8.5" style="stroke:${sc}"/>` +
-                    `<path class="ck-ray" d="M-1 -10.5l3.5 -4.5M2.5 -15l-2.4 .2M2.5 -15l-.2 2.4M4 -9l3.5 -4.5M7.5 -13.5l-2.4 .2M7.5 -13.5l-.2 2.4" style="stroke:${on ? c : 'var(--faint)'}"/>`) +
+            return shd(10, 7) + `<g class="ck-led${e.bad ? ' bad' : ''}">` + rot(ckLeads(7)) +
+                (on ? [1, 0.62, 0.36].map(q => `<circle cx="${mx}" cy="${my}" r="${((11 + 12 * k) * q + 4).toFixed(1)}" style="fill:${c};fill-opacity:${((0.1 + 0.16 * k) * (1.4 - q)).toFixed(2)}"/>`).join('') : '') +
+                rot(`<circle r="9.6" fill="#000" fill-opacity=".25" transform="translate(1 1.5)"/><path d="M7.6 -5.87A9.6 9.6 0 1 0 7.6 5.87Z" style="fill:${sc};fill-opacity:${on ? 1 : 0.55}"/>` +
+                    '<path d="M7.6 -5.87A9.6 9.6 0 1 0 7.6 5.87Z" fill="url(#eeDome)"/><path d="M7.6 -5.87V5.87" stroke="#000" stroke-opacity=".45" stroke-width="1.4"/>' +
+                    `<path d="M-3.6 -3.6L-3.6 3.6L2.4 0Z" fill="#fff" fill-opacity="${on ? 0.85 : 0.5}"/><path d="M2.8 -3.9V3.9" stroke="#fff" stroke-opacity="${on ? 0.9 : 0.55}" stroke-width="1.3"/>` +
+                    (e.bad ? '<path d="M-5 -2L-1 1L1 -1L5 2.5" fill="none" stroke="#111" stroke-width="1.1"/>' : '')) +
                 '</g>' + lab(ckLbl(e), e.bad ? T('محترق', 'burnt') : '', 'ck-cc');
         }
-        if (e.t === 'A' || e.t === 'V') {
+        if (e.t === 'A' || e.t === 'V') {   // جهاز قياس صغير: إطار معدني ووجه أسود بالحرف
             const val = e.t === 'A' ? fmtS(ckClean(i, 1e-9), 'A') : fmtS(ckClean(R.sol.v(e.a) - R.sol.v(e.b), 1e-9), 'V');
-            return `<circle class="ck-m" cx="${mx}" cy="${my}" r="10.5"/>${txt(mx, my + 4.2, e.t, 'ck-ml')}` + plus(-1) + lab(ckLbl(e), val, 'ck-rd');
+            return shd(12, 10) + rot(ckLeads(11)) + `<circle cx="${mx}" cy="${my}" r="12.2" fill="url(#eeMetal)"/><circle cx="${mx}" cy="${my}" r="9.6" fill="#0b0f14"/>` +
+                `<circle cx="${mx}" cy="${my}" r="9.6" fill="url(#eeDome)" opacity=".35"/>${txt(mx, my + 4.2, e.t, 'ck-ml ' + e.t)}` + plus(-1) + lab(ckLbl(e), val, 'ck-rd');
         }
         return '';
     }
@@ -3114,21 +3138,35 @@
         const deg = {}, occ = {};
         B.els.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; occ[ckKey(e.a, e.b)] = e; });
         let s = svgOpen(Wd, Ht, T('لوحة بناء الدوائر', 'Circuit building board'), 'ck-board' + (CK_PLACE.includes(B.tool) ? ' placing' : '') + (wait ? ' wait' : ''));
-        for (let x = 0; x < C; x++) s += txt(P + x * G, 11, 'ABCDEFGH'[x], 'ck-co');
-        for (let y = 0; y < Rw; y++) s += txt(9, P + y * G + 3.5, String(y + 1), 'ck-co');
-        for (let n = 0; n < CK_NN; n++) { const [x, y] = ckPos(n); s += `<circle class="ck-dot" cx="${x}" cy="${y}" r="1.9"/>`; }
+        s += eeDefs() + shadowRR(3, 3, Wd - 6, Ht - 6, 14, 3, 7) + `<rect x="3" y="7" width="${Wd - 6}" height="${Ht - 6}" rx="14" fill="#092414"/>` +
+            `<rect x="3" y="3" width="${Wd - 6}" height="${Ht - 6}" rx="14" fill="url(#eePcb)"/><rect x="3" y="3" width="${Wd - 6}" height="${Ht - 6}" rx="14" fill="url(#eeDots)"/>` +
+            `<rect x="3.8" y="3.8" width="${Wd - 7.6}" height="${Ht - 7.6}" rx="13.2" fill="none" stroke="#a7f3c4" stroke-opacity=".3" stroke-width="1.2"/>`;
+        for (let x = 0; x < C; x++) s += txt(P + x * G, 13, 'ABCDEFGH'[x], 'ck-co');
+        for (let y = 0; y < Rw; y++) s += txt(11, P + y * G + 3.5, String(y + 1), 'ck-co');
+        for (let n = 0; n < CK_NN; n++) { const [x, y] = ckPos(n); s += `<circle cx="${x}" cy="${y}" r="4.3" fill="url(#eeGold)"/><circle cx="${x}" cy="${y}" r="1.7" fill="#3a2905"/>`; }
         if (B.pend != null) { const [x, y] = ckPos(B.pend); s += `<path class="ck-guide" d="M${P} ${y}H${P + (C - 1) * G}M${x} ${P}V${P + (Rw - 1) * G}"/>`; }
-        let w = '', fl = '', body = '';
+        let wires = '', fl = '', body = '';
+        const WU = uf(), minOf = {}, pos = new Set(), neg = new Set();
+        B.els.forEach(e => { if (e.t === 'w') WU.u(e.a, e.b); });
+        B.els.forEach(e => {
+            if (e.t === 'w') { const r = WU.f(e.a); minOf[r] = Math.min(minOf[r] == null ? CK_NN : minOf[r], e.a, e.b); }
+            else if (e.t === 'e') { pos.add(WU.f(e.b)); neg.add(WU.f(e.a)); }
+        });
+        const nets = Object.keys(minOf).filter(r => !pos.has(+r) && !neg.has(+r)).sort((p, q) => minOf[p] - minOf[q]).map(Number);
+        const wcol = r => (pos.has(r) ? '#dc2626' : neg.has(r) ? '#16181d' : CK_WC[nets.indexOf(r) % CK_WC.length]);
         B.els.forEach(e => {
             const [xa, ya] = ckPos(e.a), [xb, yb] = ckPos(e.b), i = sol.I[e.id] || 0;
             if (e.t !== 'V' && Math.abs(i) > 5e-6) fl += flowP('ck' + e.id, [[xa, ya], [xb, yb]], i);   // تيار الفولتميتر الصغير (µA) ما يتحرك
-            if (e.t === 'w') { w += `M${xa} ${ya}L${xb} ${yb}`; return; }
-            const h = CK_HALF[e.t], ux = Math.sign(xb - xa), uy = Math.sign(yb - ya), mx = (xa + xb) / 2, my = (ya + yb) / 2;
-            w += `M${xa} ${ya}L${mx - ux * h} ${my - uy * h}M${mx + ux * h} ${my + uy * h}L${xb} ${yb}`;
+            if (e.t === 'w') {   // سلك معزول بلون ثابت له، بظل ولمعة
+                const d = `M${xa} ${ya}L${xb} ${yb}`;
+                wires += `<path class="ck-wire" d="${d}" stroke="#000" stroke-opacity=".3" stroke-width="5" transform="translate(1.5 2.5)"/><path class="ck-wire" d="${d}" stroke="${wcol(WU.f(e.a))}" stroke-width="4"/>` +
+                    `<path class="ck-wire" d="${d}" stroke="#fff" stroke-opacity=".42" stroke-width="1.2" transform="translate(-.6 -.7)"/>`;
+                return;
+            }
             body += ckBody(B, e, R);
         });
-        s += W(w) + fl + body;
-        Object.keys(deg).forEach(n => { if (deg[n] >= 3) { const [x, y] = ckPos(+n); s += dot(x, y); } });
+        s += wires + fl + body;
+        Object.keys(deg).forEach(n => { if (deg[n] >= 3) { const [x, y] = ckPos(+n); s += `<circle cx="${x}" cy="${y}" r="4.8" fill="url(#eeMetal)"/>`; } });   // لحام عند التفرع
         const se = ckSel(B);
         if (se) {
             const [xa, ya] = ckPos(se.a), [xb, yb] = ckPos(se.b), mx = (xa + xb) / 2, my = (ya + yb) / 2, hz = ya === yb;
@@ -3142,8 +3180,8 @@
             const lean = (o != null && !same && !col ? (ckX(n) < ckX(o) ? -30 : 30) : ckX(n) < C / 2 ? -30 : 30) * (!red && same ? -1 : 1);
             const down = ckY(n) === 0 || (col && ckY(n) > ckY(o) && ckY(n) < Rw - 1);
             const [x, y] = ckPos(n), a = down ? 180 - lean : lean, sg = lean < 0 ? -1 : 1;
-            return `<g class="probe ${red ? 'r' : 'b'}" transform="translate(${x} ${y}) rotate(${a})"><path class="pr-lead" d="M0 -38C0 -50 ${5 * sg} -56 ${12 * sg} -62"/>` +
-                '<rect class="pr-body" x="-4.5" y="-38" width="9" height="29" rx="4"/><path class="pr-tip" d="M-1.8 -9L0 0L1.8 -9Z"/></g>';
+            const ax = prAxis(a), [bx, by] = prBack(x, y, a, 0.75);   // سلك قصير من ظهر المجس (الجهاز ببطاقة لوحده)
+            return cableG(red ? 'r' : 'b', cableD(bx, by, [ax[0], ax[1], 10], bx + ax[0] * 24 + sg * 9, by + ax[1] * 24, [-ax[0], -ax[1], 9]), 2.8) + probe3D(red ? 'red' : 'blk', x, y, a, 0.75, '', true);
         };
         s += probe(mm.blk, false) + probe(mm.red, true);
         // أماكن الضغط: النقاط، والحواف بين كل نقطتين متجاورتين
