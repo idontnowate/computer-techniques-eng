@@ -12,6 +12,14 @@ on:
         description: 'تجربة بدون إرسال'
         type: boolean
         default: false
+      check:
+        description: 'فحص الأجهزة المشتركة (أرقام بس، بدون إرسال)'
+        type: boolean
+        default: false
+      ping:
+        description: 'فحص + إشعار تجربة لجهاز المشرف بس'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +42,11 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save --no-audit --no-fund web-push@3.6.7
+      - run: node tools/push_check.mjs ${{ inputs.ping && '--ping' || '' }}
+        if: ${{ inputs.check || inputs.ping }}
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - run: node tools/push_send.mjs ${{ inputs.dry && '--dry' || '' }}
+        if: ${{ !inputs.check && !inputs.ping }}
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
