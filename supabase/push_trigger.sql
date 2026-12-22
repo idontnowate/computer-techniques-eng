@@ -8,7 +8,8 @@ begin
     perform net.http_post(
         url := 'https://elkcqrlyodvxaybzewax.supabase.co/functions/v1/push',
         body := '{}'::jsonb,
-        headers := '{"Content-Type": "application/json"}'::jsonb
+        headers := '{"Content-Type": "application/json"}'::jsonb,
+        timeout_milliseconds := 60000   -- الدالة تاخذ كم ثانية حتى ترسل لكل الأجهزة، والمهلة الافتراضية قصيرة وتقطعها بالنص
     );
     return null;
 end $$;
