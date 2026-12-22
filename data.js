@@ -81,6 +81,10 @@
         ],
         'electrical-2': [
             { label: 'فيديو الشرح', note: 'صوت عربي', url: 'content/electrical-ch2-video-ar.mp4', type: 'video', poster: 'content/electrical-ch2-video-ar.jpg' }
+        ],
+        // tall: فيديو عمودي (9:16)
+        'drawing-1': [
+            { label: 'فيديو الشرح', note: 'صوت عربي', url: 'content/drawing-l1-video-ar.mp4', type: 'video', poster: 'content/drawing-l1-video-ar.jpg', tall: true }
         ]
     };
     // ملفات انشالت من التطبيق: إذا القاعدة بعدها بيها ما تنعرض (فيديو الشرح الإنكليزي للفصل الأول)
@@ -89,7 +93,7 @@
     // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
     const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
     // محاضرات جديدة تنعرض للكل حتى قبل ما ينضاف سجلها بالقاعدة. أول ما ينحفظ سجل بنفس المعرف
-    // (من لوحة المشرف أو supabase/electrical_ch1_ch2.sql أو supabase/digital_l3_l7.sql أو supabase/workshops_l2.sql أو supabase/english_l1.sql أو supabase/math_l3_l4.sql أو supabase/electrical_l3.sql) القاعدة تغلب وهذا ما يسوي شي.
+    // (من لوحة المشرف أو supabase/electrical_ch1_ch2.sql أو supabase/digital_l3_l7.sql أو supabase/workshops_l2.sql أو supabase/english_l1.sql أو supabase/math_l3_l4.sql أو supabase/electrical_l3.sql أو supabase/drawing_l1.sql) القاعدة تغلب وهذا ما يسوي شي.
     const EXTRA_LECTURES = [{
         id: "electrical-2",
         subject_id: "electrical",
@@ -322,6 +326,17 @@
             {"q": "المصدر الأول يسبب في المقاومة R3 تياراً مقداره 4A عكس الاتجاه المفروض، والمصدر الثاني يسبب فيها 3A مع الاتجاه المفروض. التيار الكلي I3 يساوي:", "q_en": "The first source causes 4A in R3 opposite to the assumed direction. The second causes 3A in the assumed direction. The total current I3 is:", "options": ["−1A", "7A", "1A", "−7A"], "options_en": ["−1A", "7A", "1A", "−7A"], "answer": 0, "explain": "نجمع جمعاً جبرياً: −4 + 3 = −1A. والإشارة السالبة تعني أن الاتجاه الحقيقي للتيار عكس الاتجاه المفروض.", "explain_en": "Add algebraically: −4 + 3 = −1A. The negative sign means the real direction is opposite to the assumed one."},
             {"q": "لماذا لا نستطيع تطبيق التراكب مباشرة على القدرة؟", "q_en": "Why can we not apply superposition directly to power?", "options": ["لأن القدرة تعتمد على مصادر التيار فقط", "لأن القدرة لا تعتمد على المقاومة", "لأن القدرة تُحسب في دوائر المصدر الواحد فقط", "لأن القدرة تعتمد على مربع الجهد أو مربع التيار"], "options_en": ["Because power depends only on current sources", "Because power does not depend on resistance", "Because power is calculated only in one-source circuits", "Because power depends on the square of the voltage or current"], "answer": 3, "explain": "التراكب مبني على الخطية، والتربيع ليس علاقة خطية. لذلك نجد التيار أو الجهد الكلي بالتراكب أولاً، ثم نحسب القدرة.", "explain_en": "Superposition is based on linearity, and squaring is not linear. Find the total current or voltage first, then calculate the power."}
         ]
+    }, {
+        id: "drawing-1",
+        subject_id: "drawing",
+        num: null,
+        kind: null,
+        title: "الرسم الأيزومتري خطوة بخطوة",
+        title_en: "Isometric Drawing Step by Step",
+        summary: "شرح بالفيديو لرسم مجسّم أيزومتري بالقياسات والزوايا في 12 خطوة: المحاور الثلاثة بزاوية 30°، وصندوق الأبعاد الكلية، وتفاصيل الشكل، والثقب بطريقة المراكز الأربعة، ثم مسح الخطوط المساعدة وتغميق الشكل وكتابة الأبعاد.",
+        created_at: "2026-12-22T21:00:00+00:00",
+        files: [],
+        quiz: []
     }];
     const noQuery = u => String(u || '').split('?')[0];
     // ملفات انبنت من جديد بنفس الاسم: رقم نسخة جديد حتى الموبايلات تنزّل الجديد بدل المحفوظ عندها،

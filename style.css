@@ -181,6 +181,9 @@ button, input, select, textarea { font: inherit; color: inherit }
 .card.vid { padding: 10px }
 .vid video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000 }
 .card.vid .row { background: none; border: 0; box-shadow: none; padding: 12px 4px 2px }
+/* الفيديو العمودي: بشكله الكامل، وارتفاعه ما يتعدى الشاشة حتى تبقى أزرار التشغيل ظاهرة */
+.vid.tall { --tw: max(40.5vh, 220px) }
+.vid.tall video { width: min(100%, var(--tw)); aspect-ratio: 9 / 16; margin-inline: auto }
 
 /* التبويبات داخل الصفحة */
 .seg { display: flex; gap: 6px; padding: 5px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid var(--border); margin: 14px 0 }
@@ -1472,6 +1475,8 @@ html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start }
     .cols > .col > :first-child { margin-top: 0 !important }
     .cols > .col.lec-docs { margin-top: 0 }
+    .cols.tall { grid-template-columns: max(340px, calc(40.5vh + 22px)) minmax(0, 1fr) }
+    .cols.tall .lec-notes textarea { min-height: 220px }
     .cols .today { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0 }
     .view .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px }
     .view .cols .list, .view .lab-cols .list, body.gated .view .list { display: flex }

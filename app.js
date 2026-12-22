@@ -214,7 +214,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=79';
+        const s = document.createElement('script'); s.src = 'admin.js?v=80';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -227,7 +227,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=79';
+        const s = document.createElement('script'); s.src = 'lab.js?v=80';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -260,9 +260,10 @@
     };
     const lectureRow = (l, inSub) => {
         const s = subjectOf(l), best = quizBest(l.id), done = isStudied(l.id), fav = isFav(l.id);
+        const vid = l.num == null && l.files.some(f => fileType(f) === 'video');   // شرح فيديو بدون رقم محاضرة
         const meta = [inSub ? '' : s.name || '', s.id && hasKinds(s) && !inSub ? KINDS[lecKind(l)] : ''].filter(Boolean).map(esc).join(' · ');
         return `<a class="row lec-row${done ? ' done' : ''}" href="#/l/${esc(l.id)}">
-            <span class="num" ${done ? 'aria-label="درستها"' : ''}>${done ? I('check') : esc(l.num ?? '•')}</span>
+            <span class="num" ${done ? 'aria-label="درستها"' : vid ? 'aria-label="فيديو"' : ''}>${done ? I('check') : vid ? I('play', 20) : esc(l.num ?? '•')}</span>
             <span class="body"><span class="title">${fav ? STAR_IC : ''}${esc(l.title)}</span>
             ${l.title_en && !(window.I18n && I18n.on) ? `<span class="sub en" dir="ltr">${esc(l.title_en)}</span>` : ''}${meta ? `<span class="sub">${meta}</span>` : ''}</span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}
@@ -1119,7 +1120,7 @@
     // إذا ما إله غلاف: يتحمّل بس أول جزء حتى تبين أول صورة (#t=0.5 علمود الآيفون)
     function videoCard(f) {
         const saver = pYes('saver'), src = esc(safeUrl(f.url)), poster = f.poster && !saver ? esc(safeUrl(f.poster)) : '';
-        return `<div class="card vid">
+        return `<div class="card vid${f.tall ? ' tall' : ''}">
             <video controls playsinline preload="${poster || saver ? 'none' : 'metadata'}"${poster ? ` poster="${poster}"` : ''} src="${src}${poster || saver ? '' : '#t=0.5'}"></video>
             <div class="row file">
                 <span class="ic video">فيديو</span>
@@ -1179,7 +1180,9 @@
             <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '';
         const notes = `<div class="card lec-notes"><h4>${I('pen')} ملاحظاتي</h4>
             <textarea class="inp" rows="3" maxlength="5000" dir="auto" data-note placeholder="اكتب ملاحظاتك عن هاي المحاضرة… تنحفظ على جهازك بس" aria-label="ملاحظاتي"></textarea><span class="faint note-st" data-note-st></span></div>`;
-        $t.innerHTML = (!l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
+        $t.innerHTML = vids.some(f => f.tall)   // فيديو عمودي: على الكمبيوتر الملفات والملاحظات جنبه بدل ما تنزل جوّه
+            ? `<div class="cols tall"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}${notes}</div></div>`
+            : (!l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
             : vids.length && docs.length ? `<div class="cols"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}</div></div>`
                 : vids.map(videoCard).join('') + docsHtml) + notes;
         markSaved($t);
@@ -1389,7 +1392,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=79';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=80';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
