@@ -77,6 +77,7 @@ create table if not exists timetable (
 );
 
 -- إعدادات عامة. key = 'admins': بصمات (الاسم + الرمز) للمشرفين، حتى يطلعلهم زر المشرف عند الدخول
+-- key = 'exams': مواعيد الامتحانات (تنضاف من لوحة المشرف)
 create table if not exists settings (
     key        text primary key,
     value      jsonb,

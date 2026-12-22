@@ -106,6 +106,28 @@ Q: What is the unit of current?
                 { k: 'pinned', t: 'check', label: 'تثبيت في الأعلى' }
             ]
         },
+        exams: {
+            label: 'الامتحانات', table: 'exams', icon: 'trophy',
+            list: () => DB.exams || [],
+            line: x => [`${(DB.subjects.find(s => s.id === x.subject_id) || {}).name || 'مادة محذوفة'}${x.kind ? ' · ' + x.kind : ''}`, examLine(x)],
+            fields: () => [
+                { k: 'subject_id', t: 'select', label: 'المادة', req: true, opts: subjectOpts() },
+                { k: 'type', t: 'select', label: 'الامتحان', opts: EXAM_TYPES.map(t => [t, t]) },
+                { k: 'kind', t: 'select', label: 'النوع', opts: [['', '—'], ['نظري', 'نظري'], ['عملي', 'عملي']] },
+                { k: 'date', t: 'date', label: 'التاريخ', req: true },
+                { k: 'time', t: 'time', label: 'من الساعة (اتركها إذا بعدها ما معروفة)' },
+                { k: 'end', t: 'time', label: 'إلى الساعة (اختياري)' },
+                { k: 'hall_id', t: 'select', label: 'القاعة', opts: [['', '— غير محددة —']].concat(DB.halls.map(h => [h.id, h.name])) },
+                { k: 'group_id', t: 'select', label: 'الكروب', opts: [['', 'كل الدفعة']].concat(DB.groups.map(g => [g.id, g.name])) },
+                { k: 'note', label: 'المطلوب بالامتحان (مثل: المحاضرات 1 إلى 5)' }
+            ],
+            tools: () => `<button class="btn sm ghost" id="xmPaste">${I('clip')} لصق جدول كامل</button>${(DB.exams || []).length ? `<button class="btn sm ghost" id="xmAnn">${I('mega')} انشر إعلان بالمواعيد</button>` : ''}`,
+            bind: session => {
+                const p = $root.querySelector('#xmPaste'), a = $root.querySelector('#xmAnn');
+                if (p) p.onclick = () => (DB.subjects.length ? pasteExams(session) : toast('أضف مادة أولًا'));
+                if (a) a.onclick = () => { const x = examAnn(); if (!x) return toast('ما بيه امتحانات جاية'); form(SECTIONS.announcements, x, session); };
+            }
+        },
         groups: {
             label: 'الكروبات', table: 'groups', icon: 'users',
             list: () => [...DB.groups].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999)),
@@ -151,6 +173,99 @@ Q: What is the unit of current?
             ]
         }
     };
+
+    // ===== الامتحانات =====
+    const EXAM_TYPES = ['نصف السنة', 'شهري', 'نهائي', 'الدور الثاني', 'كوز'];
+    const MONTH_AR = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+    const localDate = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+    const dateAr = s => { const d = localDate(s); return `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_AR[d.getMonth()]}`; };
+    const clockAr = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
+    const hallName = x => (DB.halls.find(h => h.id === x.hall_id) || {}).name || '';
+    const groupName = x => (DB.groups.find(g => g.id === x.group_id) || {}).name || '';
+    const examLine = x => [dateAr(x.date), clockAr(x.time), hallName(x), groupName(x), x.type, x.note].filter(Boolean).join(' · ');
+    // إعلان جاهز بكل المواعيد الجاية: ينفتح بنموذج الإعلانات، والمشرف يراجعه وينشره بنفسه
+    function examAnn() {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const xs = (DB.exams || []).filter(x => localDate(x.date) >= today);
+        if (!xs.length) return null;
+        const types = [...new Set(xs.map(x => x.type).filter(Boolean))];
+        return { title: `مواعيد الامتحانات${types.length === 1 ? ` (${types[0]})` : ''}`, pinned: true,
+            body: xs.map(x => `**${(DB.subjects.find(s => s.id === x.subject_id) || {}).name || ''}${x.kind ? ` (${x.kind})` : ''}**: ${[dateAr(x.date), x.time ? `الساعة ${clockAr(x.time)}` : '', hallName(x), groupName(x), x.note].filter(Boolean).join('، ')}`).join('\n') };
+    }
+    // لصق جدول كامل: كل سطر «المادة | التاريخ | الساعة | القاعة | المطلوب»
+    const normAr = s => String(s || '').toLowerCase().replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ء/g, '').replace(/\s+/g, ' ').trim();
+    const digits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    const pad2 = n => String(n).padStart(2, '0');
+    function parseDay(s) {
+        s = digits(s).trim();
+        let y, m, d, r;
+        if ((r = /(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/.exec(s))) [, y, m, d] = r;
+        else if ((r = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/.exec(s))) { [, d, m, y] = r; if (y.length === 2) y = '20' + y; }
+        else if ((r = /(\d{1,2})[\/\-.](\d{1,2})/.exec(s))) [, d, m] = r;
+        else {   // 12 كانون الثاني
+            const i = MONTH_AR.findIndex(x => normAr(s).includes(normAr(x)));
+            if (i < 0 || !(r = /\d{1,2}/.exec(s))) return '';
+            d = r[0]; m = i + 1; y = (/\b(20\d{2})\b/.exec(s) || [])[1];
+        }
+        d = +d; m = +m;
+        const now = new Date(); now.setHours(0, 0, 0, 0);
+        if (!y) { y = now.getFullYear(); if (+new Date(y, m - 1, d) < +now - 45 * 864e5) y++; }   // بدون سنة: أقرب موعد جاي
+        const t = new Date(+y, m - 1, d);
+        return m >= 1 && m <= 12 && t.getDate() === d && t.getMonth() === m - 1 ? `${+y}-${pad2(m)}-${pad2(d)}` : '';
+    }
+    function parseClock(s) {   // «2:30» بدون ص أو م: من 1 إلى 7 تنحسب عصرًا، والباقي مثل ما هو
+        s = digits(s).trim();
+        const r = /(\d{1,2})(?::(\d{2}))?/.exec(s);
+        if (!r) return '';
+        let h = +r[1]; const m = +(r[2] || 0);
+        const pm = /مساء|عصر|ظهر|pm|(?:^|[\s\d])م(?:$|\s)/i.test(s), am = /صباح|am|(?:^|[\s\d])ص(?:$|\s)/i.test(s);
+        if (pm) { if (h < 12) h += 12; } else if (am) { if (h === 12) h = 0; } else if (h >= 1 && h <= 7) h += 12;
+        return h < 24 && m < 60 ? `${pad2(h)}:${pad2(m)}` : '';
+    }
+    function parseExams(text, base) {
+        const list = [], errs = [];
+        String(text || '').split('\n').map(x => x.trim()).filter(Boolean).forEach((line, i) => {
+            const p = line.split(/\s*[|\t،]\s*/).map(x => x.trim()), n = normAr(p[0]).replace(/^ال/, '');
+            const kind = /عملي/.test(p[0]) ? 'عملي' : /نظري/.test(p[0]) ? 'نظري' : '', nm = n.replace(/\(?\s*(عملي|نظري)\s*\)?/, '').trim();
+            const s = nm && (DB.subjects.find(x => normAr(x.name).replace(/^ال/, '') === nm) || DB.subjects.find(x => normAr(x.name).includes(nm) || nm.includes(normAr(x.name).replace(/^ال/, ''))));
+            if (!s) { errs.push(`السطر ${i + 1}: ما عرفت المادة «${p[0]}»`); return; }
+            const date = parseDay(p[1]);
+            if (!date) { errs.push(`السطر ${i + 1}: التاريخ غير واضح «${p[1] || ''}»`); return; }
+            const [a, b] = String(p[2] || '').split(/\s*(?:-|–|—|إلى|الى)\s*/), time = parseClock(a), end = b ? parseClock(b) : '';
+            if (p[2] && !time) { errs.push(`السطر ${i + 1}: الساعة غير واضحة «${p[2]}»`); return; }
+            const hq = normAr(p[3]), h = hq && DB.halls.find(x => normAr(x.name) === hq || normAr(x.name).includes(hq));
+            const note = [p[3] && !h ? p[3] : '', p.slice(4).join('، ')].filter(Boolean).join('، ');
+            list.push({ ...base, subject_id: s.id, kind, date, time, end: end > time ? end : '', hall_id: h ? h.id : '', note });
+        });
+        return { list, errs };
+    }
+    function pasteExams(session) {
+        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        bg.innerHTML = `<form class="sheet" novalidate><h3>لصق جدول الامتحانات</h3>
+            <p class="faint" style="margin:0">كل امتحان بسطر: <b>المادة | التاريخ | الساعة | القاعة | المطلوب</b>. الثلاثة الأخيرة اختيارية.</p>
+            <label class="f"><span>الامتحان</span><select class="inp" name="type">${EXAM_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
+            <label class="f"><span>الكروب</span><select class="inp" name="group_id"><option value="">كل الدفعة</option>${DB.groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
+            <label class="f"><span>الجدول</span><textarea class="inp" name="t" style="min-height:150px" placeholder="المبادئ الرقمية | 12/1 | 9:00 ص | D502 | المحاضرات 1 إلى 7\nرياضيات 1 | 14/1 | 9:00 ص"></textarea></label>
+            <div id="xmPrev" style="margin-top:10px"></div>
+            <div class="btns" style="margin-top:16px"><button class="btn" type="submit" style="flex:1" disabled>حفظ</button><button class="btn ghost" type="button" id="cancel">إلغاء</button></div></form>`;
+        document.body.appendChild(bg);
+        const f = bg.querySelector('form'), prev = bg.querySelector('#xmPrev'), btn = f.querySelector('[type=submit]'), close = () => bg.remove();
+        let cur = [];
+        const draw = () => {
+            const { list, errs } = parseExams(f.t.value, { type: f.type.value, group_id: f.group_id.value });
+            cur = list;
+            prev.innerHTML = errs.map(e => `<div class="note" style="margin-top:6px">${esc(e)}</div>`).join('') +
+                (list.length ? `<div class="stack" style="margin-top:8px">${list.map(x => `<div class="admin-item"><div class="body"><b>${esc((DB.subjects.find(s => s.id === x.subject_id) || {}).name)}${x.kind ? ' · ' + x.kind : ''}</b><div class="faint">${esc(examLine(x))}</div></div></div>`).join('')}</div>` : '');
+            btn.disabled = !list.length || !!errs.length; btn.textContent = !list.length ? 'حفظ' : list.length === 1 ? 'حفظ امتحان واحد' : list.length === 2 ? 'حفظ امتحانين' : `حفظ ${list.length} ${list.length <= 10 ? 'امتحانات' : 'امتحان'}`;
+        };
+        f.oninput = draw; f.onchange = draw;
+        bg.onclick = e => { if (e.target === bg || e.target.id === 'cancel') close(); };
+        f.onsubmit = async e => {
+            e.preventDefault(); if (!cur.length) return;
+            btn.disabled = true;
+            try { await A.save('exams', cur); close(); toast('تم الحفظ'); refresh(session); } catch (err) { toast(err.message); btn.disabled = false; }
+        };
+    }
 
     // تصغير الصور قبل الرفع (أقصى ضلع 1600px، JPEG) حتى تفتح بسرعة على الموبايل
     async function shrinkImage(file, max = 1600) {
@@ -247,6 +362,7 @@ Q: What is the unit of current?
             <a class="btn ghost block" href="#/groups" style="margin-bottom:6px">${I('users')} عرض الكروبات والأسماء</a>
             <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${I(s.icon)} ${s.label}</button>`).join('')}</div>
             <div class="section-title"><h3>${I(sec.icon)} ${sec.label} (${items.length})</h3><button class="btn sm" id="add">+ إضافة</button></div>
+            ${sec.tools ? `<div class="btns" style="margin:0 0 10px">${sec.tools()}</div>` : ''}
             ${items.length ? `<div class="stack">${items.map(it => {
                 const [a, b] = sec.line(it);
                 return `<div class="admin-item"><div class="body"><div style="font-weight:600">${esc(a)}</div><div class="faint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b)}</div></div>
@@ -257,10 +373,12 @@ Q: What is the unit of current?
         $root.querySelector('#out').onclick = async () => { await A.signOut(); toast('تم تسجيل الخروج'); render($root, DB, reload); };
         $root.querySelectorAll('.chips button').forEach(b => b.onclick = () => { tab = b.dataset.k; panel(session); });
         const add = preset => {
-            if ((tab === 'lectures' || tab === 'timetable') && !DB.subjects.length) return toast('أضف مادة أولًا');
+            if (['lectures', 'timetable', 'exams'].includes(tab) && !DB.subjects.length) return toast('أضف مادة أولًا');
             form(sec, preset || {}, session);
         };
+        const act = $root.querySelector('.chips .on'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
         $root.querySelector('#add').onclick = () => add();
+        if (sec.bind) sec.bind(session);
         $root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => form(sec, items.find(x => String(x.id) === b.dataset.edit), session));
         const seed = $root.querySelector('#seed');
         if (seed) seed.onclick = async () => {
@@ -414,11 +532,12 @@ Q: What is the unit of current?
                 if (f.t === 'number') v = v === '' ? null : Number(v);
                 out[f.k] = v;
             }
+            if (sec.table === 'exams' && out.end && (!out.time || out.end <= out.time)) return toast('وقت النهاية لازم يكون بعد البداية');
             const btn = $f.querySelector('[type=submit]'); btn.disabled = true;
             try { await A.save(sec.table, out); close(); toast('تم الحفظ'); refresh(session); }
             catch (err) { toast(err.message); btn.disabled = false; }
         };
     }
 
-    window.AdminPanel = { render, parseQuiz, quizToText };
+    window.AdminPanel = { render, parseQuiz, quizToText, parseExams: (t, db) => { if (db) DB = db; return parseExams(t, { type: EXAM_TYPES[0] }); } };
 })();

@@ -195,13 +195,14 @@
         if (page === 'dict' && id) return dict(id, sub);
         if (page === 'dicttest' && id) return dictTest(id, sub);
         if (page === 'timetable') return timetable(id);
+        if (page === 'exams') return exams();
         if (page === 'halls') return halls(id, sub);
         if (page === 'hall' && id) return hall(id);
         return home();
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=74';
+        const s = document.createElement('script'); s.src = 'admin.js?v=75';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -214,7 +215,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=74';
+        const s = document.createElement('script'); s.src = 'lab.js?v=75';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -359,7 +360,8 @@
         // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم، وجنبها الإعلانات. وبالموبايل نفس الترتيب
         const greet = !homeOn('greet') ? '' : `<div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
-        const left = greet + (homeOn('next') ? nextCard() : '') +
+        const xm = homeOn('exams') ? examHome() : '', xmTop = xm && examLeft(nextExams()[0]).d <= 7, nx = homeOn('next') ? nextCard() : '';
+        const left = greet + (xmTop ? xm + nx : nx + xm) +
             (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
             (homeOn('today') ? todayStrip() : '') + (homeOn('fav') ? favStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
         const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
@@ -374,13 +376,90 @@
             if (b && b.scrollHeight > b.clientHeight + 4) { c.classList.add('more'); c.onclick = e => { if (!e.target.closest('a')) c.classList.toggle('open'); }; }
         });
     }
-    // المحاضرة الجاية تتحدث كل دقيقة وأنت فاتح الرئيسية
+    // المحاضرة الجاية وعدّاد الامتحان يتحدثون كل دقيقة وأنت فاتح الرئيسية
     setInterval(() => {
-        const el = document.getElementById('nextCard');
-        if (!el || document.hidden) return;
-        const t = document.createElement('div'); t.innerHTML = nextCard();
-        if (t.firstElementChild) { if (t.firstElementChild.outerHTML !== el.outerHTML) el.replaceWith(t.firstElementChild); } else el.remove();
+        if (document.hidden) return;
+        for (const [id, draw] of [['nextCard', nextCard], ['examHome', examHome]]) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const t = document.createElement('div'); t.innerHTML = draw();
+            if (t.firstElementChild) { if (t.firstElementChild.outerHTML !== el.outerHTML) el.replaceWith(t.firstElementChild); } else el.remove();
+        }
     }, 60000);
+
+    // ===== مواعيد الامتحانات: يضيفها المشرف من لوحته (#/admin/exams)، والطالب يشوف اللي تخص كروبه =====
+    const dt = (d, t) => { const [y, m, dd] = d.split('-').map(Number), [h, mi] = String(t || '0:0').split(':').map(Number); return new Date(y, m - 1, dd, h, mi || 0); };
+    const examEnd = x => (x.end ? dt(x.date, x.end) : x.time ? new Date(+dt(x.date, x.time) + 2 * 36e5) : new Date(+dt(x.date) + 864e5));   // بدون وقت نهاية: ساعتين
+    const myExams = () => { const g = myGroup(); return (DB.exams || []).filter(x => !x.group_id || !g || String(x.group_id) === String(g.id)); };
+    const nextExams = () => { const now = new Date(); return myExams().filter(x => examEnd(x) > now); };
+    const examName = x => (x.type === 'كوز' ? 'كوز' : `امتحان ${x.type || 'المادة'}`);
+    // وقت الامتحان ينكتب وياه ص أو م دائمًا، لأن الامتحان ممكن يكون الصبح
+    const fmtTimeX = t => { const f = fmtTime(t), en = window.I18n && I18n.on; return !t || window.Prefs.get('clock') === '24' || /[صم]$|[AP]M$/.test(f) ? f : `${f} ${+String(t).split(':')[0] < 12 ? (en ? 'AM' : 'ص') : (en ? 'PM' : 'م')}`; };
+    // شكد باقي: n و unit للدائرة، و text للنص
+    function examLeft(x) {
+        const now = new Date(), d = Math.round((dt(x.date) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+        if (d > 1) return { d, n: d, unit: d <= 10 ? 'أيام' : 'يوم', text: d === 2 ? 'باقي يومين' : d <= 10 ? `باقي ${d} أيام` : `باقي ${d} يوم` };
+        if (d === 1) return { d, n: 1, unit: 'يوم', text: 'باجر' };
+        const ms = x.time ? dt(x.date, x.time) - now : null;
+        if (ms == null) return { d: 0, n: 0, unit: 'اليوم', text: 'اليوم' };
+        if (ms <= 0) return { d: 0, n: 0, unit: 'بدأ', text: 'بدأ الامتحان' };
+        const h = Math.floor(ms / 36e5), m = Math.max(1, Math.round((ms % 36e5) / 6e4));
+        return h ? { d: 0, n: h, unit: h === 1 || h > 10 ? 'ساعة' : 'ساعات', text: h === 1 ? 'اليوم · باقي ساعة' : h === 2 ? 'اليوم · باقي ساعتين' : h <= 10 ? `اليوم · باقي ${h} ساعات` : `اليوم · باقي ${h} ساعة` }
+            : { d: 0, n: m, unit: 'دقيقة', text: `اليوم · باقي ${m} دقيقة` };
+    }
+    const hotOf = L => (L.d <= 2 ? ' hot' : L.d <= 7 ? ' warm' : '');
+    const examWhen = x => { const d = dt(x.date), h = byId(DB.halls, x.hall_id); return [`<span>${DAY_NAME(d.getDay())}</span> <span>${d.getDate()} ${MONTHS[d.getMonth()]}</span>`, x.time ? `<span>الساعة ${fmtTimeX(x.time)}</span>` : '', h ? `<span>${esc(h.name)}</span>` : ''].filter(Boolean).join(' · '); };
+    const examWhen2 = x => { const p = examWhen(x).split(' · '); return `<span class="ln">${p[0]}</span>${p.length > 1 ? `<span class="ln">${p.slice(1).join(' · ')}</span>` : ''}`; };
+    // الدائرة: تمتلي كل ما قرب الامتحان (من 30 يوم إلى يومه)
+    const examRing = L => `<span class="ring${hotOf(L)}" style="--p:${Math.round((1 - Math.min(L.d, 30) / 30) * 100)}%" aria-hidden="true"><b>${L.n || I(L.unit === 'بدأ' ? 'pen' : 'bell', 20)}</b><small>${L.unit}</small></span>`;
+    function examHome() {   // بالرئيسية: الامتحان الجاي إذا باقيله شهر أو أقل
+        const xs = nextExams(), x = xs[0]; if (!x) return '';
+        const L = examLeft(x); if (L.d > 30) return '';
+        const s = byId(DB.subjects, x.subject_id) || {}, y = xs[1], sy = y && (byId(DB.subjects, y.subject_id) || {});
+        return `<a class="xm-home${hotOf(L)}" id="examHome" href="#/exams">${examRing(L)}
+            <span class="body"><span class="lbl"><span>${esc(examName(x))}</span> · <span>${L.text}</span></span>
+                <b class="t">${esc(s.name || 'مادة')}</b><span class="sub">${examWhen2(x)}</span>
+                ${y ? `<span class="after"><span>بعده</span>: <span>${esc(sy.name || 'مادة')}</span> · <span>${examLeft(y).text}</span></span>` : ''}</span>${ICON.chev}</a>`;
+    }
+    function examRow(x, past) {
+        const s = byId(DB.subjects, x.subject_id) || {}, d = dt(x.date), L = past ? null : examLeft(x), g = byId(DB.groups, x.group_id), h = byId(DB.halls, x.hall_id), adm = isAdmin();
+        return `<div class="xm${past ? ' past' : hotOf(L)}">
+            <span class="xd"><small>${DAY_NAME(d.getDay())}</small><b>${d.getDate()}</b><small>${MONTHS[d.getMonth()]}</small></span>
+            <div class="body"><div class="hd"><b>${esc(s.name || 'مادة')}</b>${x.kind ? `<span class="badge">${esc(x.kind)}</span>` : ''}${L ? `<span class="badge left">${L.text}</span>` : ''}</div>
+                <p class="sub"><span>${esc(examName(x))}</span>${x.time ? ` · <span>الساعة ${fmtTimeX(x.time)}</span>${x.end ? ` <span>إلى ${fmtTimeX(x.end)}</span>` : ''}` : ''}${h ? ` · <a href="#/hall/${esc(h.id)}">${esc(h.name)}</a>` : ''}${g ? ` · <span>${esc(g.name)}</span>` : ''}</p>
+                ${x.note ? `<p class="note-x"><span>المطلوب</span>: <span class="no-i18n" dir="auto">${bidiRich(x.note)}</span></p>` : ''}
+                ${!past || adm ? `<div class="btns">${!past && s.id && examReady(s.id) ? `<a class="btn sm" href="#/exam/${esc(s.id)}">${I('trophy')} اختبار شامل</a>` : ''}${!past && s.id && dictOn(s.id) ? `<a class="btn sm ghost" href="#/dict/${esc(s.id)}">${I('dict')} القاموس</a>` : ''}${adm ? `<a class="btn sm ghost" href="#/admin/exams/edit/${encodeURIComponent(x.id)}">${I('pen')} تعديل</a>` : ''}</div>` : ''}</div></div>`;
+    }
+    function exams() {
+        setTab('timetable'); setHead('مواعيد الامتحانات', '#/timetable');
+        const next = nextExams(), done = myExams().filter(x => !next.includes(x)).reverse();
+        $view.innerHTML = `${next.length ? `<div class="btns xm-top"><button class="btn sm ghost" id="xmCal">${I('cal')} أضف المواعيد لتقويم موبايلك</button></div>
+                <div class="xm-list">${next.map(x => examRow(x)).join('')}</div>` : '<div class="card empty">بعدها ما نزلت مواعيد امتحانات جاية. أول ما تنزل تلكاها هنا.</div>'}
+            ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/exams/new">${I('plus')} إضافة امتحان</a>` : ''}
+            ${done.length ? `<details class="xm-done"><summary><span>امتحانات خلصت</span> <span class="faint">${done.length}</span></summary><div class="xm-list">${done.map(x => examRow(x, true)).join('')}</div></details>` : ''}`;
+        const b = document.getElementById('xmCal');
+        if (b) b.onclick = () => calOpen({
+            head: 'مواعيد الامتحانات بتقويمك', note: 'إذا تغيّر موعد امتحان لازم تعدله بتقويمك بنفسك.', fileHead: 'ملف واحد بكل الامتحانات',
+            fileNote: 'للآيفون وتقويم الحاسبة: افتح الملف واختر إضافة الكل. بيه تذكير قبل كل امتحان بيوم وبساعتين.', gNote: 'للأندرويد: اضغط على كل امتحان واحفظه.', file: 'CTE-exams', name: 'امتحانات CTE',
+            rows: next.map(x => ({ ev: examEvent(x), t: (byId(DB.subjects, x.subject_id) || {}).name || 'مادة', sub: examWhen(x) }))
+        });
+    }
+    // حدث الامتحان بالتقويم: بوقته، أو يوم كامل إذا الساعة بعدها ما معروفة
+    function examEvent(x) {
+        const s = byId(DB.subjects, x.subject_id) || {}, h = byId(DB.halls, x.hall_id), pad = n => String(n).padStart(2, '0');
+        const ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`, full = d => `${ymd(d)}T${pad(d.getHours())}${pad(d.getMinutes())}00`, a = dt(x.date, x.time);
+        return {
+            id: 'exam-' + x.id, allDay: !x.time, start: x.time ? full(a) : ymd(a), end: x.time ? full(examEnd(x)) : ymd(new Date(+a + 864e5)), alarms: x.time ? ['-P1D', '-PT2H'] : ['-PT6H'],
+            title: `${examName(x)}: ${s.name || ''}${x.kind ? ` (${x.kind})` : ''}`, loc: h ? calLoc(h) : '', desc: x.note || ''
+        };
+    }
+    // سطر الامتحان بصفحة المادة
+    function examLine(s, kind) {
+        const x = nextExams().find(e => String(e.subject_id) === String(s.id) && (!kind || !e.kind || e.kind === KINDS[kind]));
+        if (!x) return '';
+        const L = examLeft(x);
+        return `<a class="xm-line${hotOf(L)}" href="#/exams">${I('cal')}<span class="body"><b>${esc(examName(x))}</b><span class="sub">${examWhen2(x)}</span></span><span class="badge left">${L.text}</span></a>`;
+    }
 
     function news() {
         setTab('news'); setHead('التنبيهات');
@@ -606,6 +685,7 @@
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
                 ${dn ? `<div class="hero-prog"><span class="sprog"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span>درست ${dn} من ${all.length}</span></div>` : ''}
             </section>
+            ${examLine(s, kind)}
             ${subTools(s, kind)}
             ${body}`;
         // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
@@ -891,7 +971,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=74';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=75';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -1172,12 +1252,14 @@
             const dts = pOn('dict') && window.GLOSSARY ? DICT_SUBS.filter(id => byId(DB.subjects, id)).flatMap(id => dictOf(id).filter(t => hit(t.en, t.ar, t.sym.replace('_', ''))).map(t => ({ t, sj: byId(DB.subjects, id) }))) : [];
             const st = x => (norm(x.t.en) === toks.join(' ') ? 0 : norm(x.t.en).startsWith(toks[0]) ? 1 : 2);
             dts.sort((a, b) => st(a) - st(b));
-            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length + dts.length;
+            const dWords = norm('مواعيد امتحان امتحانات موعد exam exams date'), dates = toks.some(k => k.length > 2 && dWords.includes(k)) ? nextExams().filter(x => { const sj = byId(DB.subjects, x.subject_id) || {}; return hit(dWords, sj.name, sj.name_en, x.type); }) : [];
+            const total = dates.length + subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length + dts.length;
             const noteHit = l => notes[l.id] && hit(notes[l.id]) && !hit(l.title, l.title_en, l.summary) ? `<p class="faint s-note">${I('pen')} بملاحظاتك: ${esc(String(notes[l.id]).slice(0, 90))}</p>` : '';
             $r.innerHTML = !total ? `<div class="card empty">ما لكيت شي يطابق «${esc(q)}»</div>` :
                 (subs.length ? sec(I('book'), 'المواد', subs.length, `<div class="list">${subs.map(x => `<a class="row" href="#/s/${esc(x.id)}"><span class="num s-ic">${subIcon(x, 22)}</span><span class="body"><span class="title">${esc(x.name)}</span>${x.teacher ? `<span class="sub">${esc(x.teacher)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (dts.length ? sec(I('dict'), 'المصطلحات', dts.length, `<div class="list">${dts.slice(0, allTerms ? 200 : 6).map(({ t, sj }) => `<a class="row dict-row" href="#/dict/${esc(sj.id)}/~${encodeURIComponent(t.en)}"><span class="num s-ic">${I('dict')}</span><span class="body"><span class="title no-i18n"><b dir="ltr">${esc(t.en)}</b> · ${bidiRich(t.ar)}</span><span class="sub">${esc(sj.name)}</span></span>${ICON.chev}</a>`).join('')}</div>${dts.length > 6 && !allTerms ? '<button class="lnk s-more" id="sMore">اعرض كل المصطلحات</button>' : ''}`) : '') +
                 (lecs.length ? sec(I('file'), 'المحاضرات', lecs.length, `<div class="list">${lecs.slice(0, 30).map(l => lectureRow(l) + noteHit(l)).join('')}</div>`) : '') +
+                (dates.length ? sec(I('cal'), 'مواعيد الامتحانات', dates.length, `<div class="list">${dates.map(x => `<a class="row" href="#/exams"><span class="num s-ic">${I('cal')}</span><span class="body"><span class="title">${esc((byId(DB.subjects, x.subject_id) || {}).name || 'مادة')}</span><span class="sub">${examWhen(x)}</span></span><span class="badge left">${examLeft(x).text}</span></a>`).join('')}</div>`) : '') +
                 (exams.length ? sec(I('trophy'), 'الاختبارات الشاملة', exams.length, `<div class="list">${exams.map(x => `<a class="row" href="#/exam/${esc(x.id)}"><span class="num s-ic">${I('trophy')}</span><span class="body"><span class="title">${esc(x.name)}</span><span class="sub">${qN(examLecs(x.id).reduce((a, l) => a + l.quiz.length, 0))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (halls.length ? sec(I('pin'), 'القاعات', halls.length, `<div class="list">${halls.map(hallRow).join('')}</div>`) : '') +
                 (anns.length ? sec(I('mega'), 'الإعلانات', anns.length, `<div class="list">${anns.map(a => `<a class="row" href="#/news"><span class="num s-ic">${I('mega')}</span><span class="body"><span class="title">${esc(a.title || 'إعلان')}</span><span class="sub">${esc(String(a.body || '').replace(/\s+/g, ' ').slice(0, 80))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
@@ -1211,7 +1293,7 @@
     // ===== الإعدادات: كل شي بالتطبيق يتعدّل أو ينخفي، وينحفظ على هذا الجهاز (prefs.js) =====
     const TABS = ['home', 'subjects', 'lab', 'timetable', 'halls', 'chat', 'news', 'me'], TAB_FIXED = ['home', 'me'];   // الرئيسية وحسابي ما ينخفون (الإعدادات من حسابي)
     const TAB_NAMES = { home: 'الرئيسية', subjects: 'المواد', lab: 'المختبر', timetable: 'الجدول', halls: 'القاعات', chat: 'المحادثة', news: 'التنبيهات', me: 'حسابي' };
-    const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['fav', 'المحاضرات المفضلة'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
+    const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['exams', 'عدّاد الامتحان الجاي'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['fav', 'المحاضرات المفضلة'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
     const LAB_PARTS = [['eelab', 'العملي: مبادئ الهندسة الكهربائية'], ['build', 'مختبر الدوائر: ابنِ دائرتك'], ['circuits', 'تجارب الدوائر الكهربائية'], ['gates', 'البوابات المنطقية'], ['digital', 'المحاكاة الرقمية'], ['cpu', 'تجارب المعالجات']];
     const ACCENTS = [['cyan', 'فيروزي', '#22d3ee', '#8b5cf6'], ['blue', 'أزرق', '#60a5fa', '#818cf8'], ['violet', 'بنفسجي', '#a78bfa', '#ec4899'], ['pink', 'وردي', '#f472b6', '#a78bfa'], ['orange', 'برتقالي', '#fb923c', '#f43f5e'], ['green', 'أخضر', '#34d399', '#06b6d4']];
     const pOn = k => window.Prefs.get(k) !== 'off';      // الافتراضي شغّال
@@ -1756,7 +1838,8 @@
         const wk = pYes('ttWeek');   // من الإعدادات: الأسبوع كله بالموبايل بدل يوم واحد
         $view.innerHTML = `
             ${gs.length > 1 ? `<div class="chips" id="gchips"></div>` : ''}
-            ${DB.timetable.length ? `<button class="btn sm ghost tt-ics" id="ttIcs">${I('cal')} أضف الجدول لتقويم موبايلك</button>` : ''}
+            <div class="btns tt-tools">${DB.timetable.length ? `<button class="btn sm ghost" id="ttIcs">${I('cal')} أضفه لتقويمك</button>` : ''}
+                ${nextExams().length || isAdmin() ? `<a class="btn sm ghost" href="#/exams">${I('bell')} مواعيد الامتحانات</a>` : ''}</div>
             ${wk ? '' : '<div class="seg days ph-only" id="days"></div><div id="classes" class="ph-only"></div>'}
             <div id="week"${wk ? ' class="wk-all"' : ' class="dk-only"'}></div>`;
         // بالموبايل يوم واحد تختاره من الأزرار، وعلى الكمبيوتر الأسبوع كله بثلاث أعمدة (ph-only / dk-only بالـ CSS)
@@ -1794,29 +1877,41 @@
         const pad = n => String(n).padStart(2, '0'), now = new Date();
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((+c.day - now.getDay() + 7) % 7));
         const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`, hm = t => String(t || '0:0').split(':').slice(0, 2).map(x => pad(+x || 0)).join('') + '00';
-        const sj = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
+        const sj = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id);
         return {
-            start: `${ymd}T${hm(c.start_time)}`, end: `${ymd}T${hm(c.end_time)}`,
+            id: c.id, alarms: ['-PT15M'], start: `${ymd}T${hm(c.start_time)}`, end: `${ymd}T${hm(c.end_time)}`,
             rule: `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[+c.day] || 'SA'};UNTIL=${now.getFullYear() + (now.getMonth() > 5 ? 1 : 0)}0630T205959Z`,
             title: (sj.name || c.title || 'محاضرة') + (c.kind ? ` (${c.kind})` : ''),
-            loc: h ? [h.name, L.b ? `البناية ${L.b}` : '', L.f ? floorName(L.f) : ''].filter(Boolean).join(' · ') : '', desc: sj.teacher || ''
+            loc: h ? calLoc(h) : '', desc: sj.teacher || ''
         };
     }
-    const gcalUrl = c => { const e = calEvent(c); return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${e.start}/${e.end}`, ctz: 'Asia/Baghdad', recur: e.rule, location: e.loc, details: e.desc }); };
+    const calLoc = h => { const L = hallLoc(h); return [h.name, L.b ? `البناية ${L.b}` : '', L.f ? floorName(L.f) : ''].filter(Boolean).join(' · '); };
+    const gcalUrl = e => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${e.start}/${e.end}`, ctz: 'Asia/Baghdad', ...(e.rule ? { recur: e.rule } : {}), location: e.loc, details: e.desc });
     function calSheet(gid) {
         const dayIx = d => DAYS.findIndex(x => x[0] === +d);
         const list = DB.timetable.filter(c => !c.group_id || !gid || String(c.group_id) === String(gid))
             .sort((a, b) => dayIx(a.day) - dayIx(b.day) || String(a.start_time).localeCompare(String(b.start_time)));
         if (!list.length) { toast('ما بيه محاضرات بهذا الكروب'); return; }
-        const g = byId(DB.groups, gid), android = /Android/i.test(navigator.userAgent);
-        const file = `<section class="cal-opt"><b>ملف واحد بكل المحاضرات</b><p class="faint">للآيفون وتقويم الحاسبة: افتح الملف واختر إضافة الكل. بيه تذكير قبل كل محاضرة بربع ساعة.</p>
+        const g = byId(DB.groups, gid);
+        calOpen({
+            head: 'الجدول بتقويم موبايلك', note: 'تتكرر المحاضرات كل أسبوع لحد نهاية حزيران، وإذا تغيّر الجدول لازم تعدلها بنفسك.', fileHead: 'ملف واحد بكل المحاضرات',
+            fileNote: 'للآيفون وتقويم الحاسبة: افتح الملف واختر إضافة الكل. بيه تذكير قبل كل محاضرة بربع ساعة.', gNote: 'للأندرويد: اضغط على كل محاضرة، وتأكد إن التكرار أسبوعي، واحفظها.',
+            file: `CTE-${g ? String(g.name).replace(/^كروب\s*/, '') : 'timetable'}`, name: 'جدول CTE',
+            rows: list.map(c => { const sj = byId(DB.subjects, c.subject_id) || {}, cg = !gid && byId(DB.groups, c.group_id), dn = (DAYS[dayIx(c.day)] || [])[1] || '';
+                return { ev: calEvent(c), t: sj.name || c.title || 'محاضرة', sub: `<span>${esc(dn)}</span> · <span dir="ltr">${esc(fmtTime(c.start_time))}</span>${c.kind ? ` · <span>${esc(c.kind)}</span>` : ''}${cg ? ` · <span>${esc(cg.name)}</span>` : ''}` };
+            })
+        });
+    }
+    // نافذة «أضفها لتقويمك»: ملف واحد للآيفون والحاسبة، ورابط لكل حدث لتقويم Google
+    function calOpen(o) {
+        const android = /Android/i.test(navigator.userAgent);
+        const file = `<section class="cal-opt"><b>${o.fileHead}</b><p class="faint">${o.fileNote}</p>
             <button class="btn sm" data-cal="file">${I('download')} نزّل ملف التقويم</button></section>`;
-        const goog = `<section class="cal-opt"><b>تقويم Google</b><p class="faint">للأندرويد: اضغط على كل محاضرة، وتأكد إن التكرار أسبوعي، واحفظها.</p>
-            <div class="list">${list.map(c => { const sj = byId(DB.subjects, c.subject_id) || {}, cg = !gid && byId(DB.groups, c.group_id), dn = (DAYS[dayIx(c.day)] || [])[1] || '';
-                return `<a class="row" href="${esc(gcalUrl(c))}" target="_blank" rel="noopener"><span class="body"><span class="title">${esc(sj.name || c.title || 'محاضرة')}</span><span class="sub"><span>${esc(dn)}</span> · <span dir="ltr">${esc(fmtTime(c.start_time))}</span>${c.kind ? ` · <span>${esc(c.kind)}</span>` : ''}${cg ? ` · <span>${esc(cg.name)}</span>` : ''}</span></span><span class="cal-add">${I('plus')}</span></a>`; }).join('')}</div></section>`;
+        const goog = `<section class="cal-opt"><b>تقويم Google</b><p class="faint">${o.gNote}</p>
+            <div class="list">${o.rows.map(r => `<a class="row" href="${esc(gcalUrl(r.ev))}" target="_blank" rel="noopener"><span class="body"><span class="title">${esc(r.t)}</span><span class="sub">${r.sub}</span></span><span class="cal-add">${I('plus')}</span></a>`).join('')}</div></section>`;
         const bg = document.createElement('div'); bg.className = 'sheet-bg';
-        bg.innerHTML = `<div class="sheet cal-sheet" role="dialog" aria-modal="true" aria-label="الجدول بتقويم موبايلك"><h3>${I('cal')} الجدول بتقويم موبايلك</h3>
-            <p class="faint" style="margin:0">تتكرر المحاضرات كل أسبوع لحد نهاية حزيران، وإذا تغيّر الجدول لازم تعدلها بنفسك.</p>
+        bg.innerHTML = `<div class="sheet cal-sheet" role="dialog" aria-modal="true" aria-label="${o.head}"><h3>${I('cal')} ${o.head}</h3>
+            <p class="faint" style="margin:0">${o.note}</p>
             ${android ? goog + file : file + goog}<button class="btn ghost block" data-cal="close">إغلاق</button></div>`;
         document.body.appendChild(bg);
         bg.onclick = e => {
@@ -1824,16 +1919,16 @@
             if (e.target === bg || (b && b.dataset.cal === 'close')) { bg.remove(); return; }
             if (b && b.dataset.cal === 'file') {
                 const a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([icsOf(list)], { type: 'text/calendar;charset=utf-8' }));
-                a.download = `CTE-${g ? String(g.name).replace(/^كروب\s*/, '') : 'timetable'}.ics`;
+                a.href = URL.createObjectURL(new Blob([icsOf(o.rows.map(r => r.ev), o.name)], { type: 'text/calendar;charset=utf-8' }));
+                a.download = o.file + '.ics';
                 document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-                toast('نزل الملف: افتحه وأضف المحاضرات لتقويمك');
+                toast('نزل الملف: افتحه وأضفه لتقويمك');
             }
         };
     }
     // ملف تقويم (iCalendar) بتوقيت بغداد
-    function icsOf(list) {
+    function icsOf(evs, name) {
         const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
         const fold = line => {   // الأسطر أطول من 75 بايت تنطوي (العربي بايتين لكل حرف)
             const out = []; let cur = '', bytes = 0;
@@ -1841,13 +1936,11 @@
             return out.concat(cur).join('\r\n');
         };
         const tx = v => String(v || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
-        const ev = list.map(c => {
-            const e = calEvent(c);
-            return ['BEGIN:VEVENT', `UID:cte-${tx(c.id)}@eng.iptechiq.com`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Baghdad:${e.start}`, `DTEND;TZID=Asia/Baghdad:${e.end}`, e.rule, `SUMMARY:${tx(e.title)}`,
-                e.loc ? `LOCATION:${tx(e.loc)}` : '', e.desc ? `DESCRIPTION:${tx(e.desc)}` : '',
-                'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(e.title)}`, 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT'].filter(Boolean).map(fold).join('\r\n');
-        });
-        return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CTE//Timetable//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', fold('X-WR-CALNAME:جدول CTE'), 'X-WR-TIMEZONE:Asia/Baghdad',
+        const ev = evs.map(e => ['BEGIN:VEVENT', `UID:cte-${tx(e.id)}@eng.iptechiq.com`, `DTSTAMP:${stamp}`,
+            e.allDay ? `DTSTART;VALUE=DATE:${e.start}` : `DTSTART;TZID=Asia/Baghdad:${e.start}`, e.allDay ? `DTEND;VALUE=DATE:${e.end}` : `DTEND;TZID=Asia/Baghdad:${e.end}`, e.rule || '', `SUMMARY:${tx(e.title)}`,
+            e.loc ? `LOCATION:${tx(e.loc)}` : '', e.desc ? `DESCRIPTION:${tx(e.desc)}` : '',
+            ...(e.alarms || []).flatMap(t => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(e.title)}`, `TRIGGER:${t}`, 'END:VALARM']), 'END:VEVENT'].filter(Boolean).map(fold).join('\r\n'));
+        return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CTE//Timetable//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', fold(`X-WR-CALNAME:${name || 'CTE'}`), 'X-WR-TIMEZONE:Asia/Baghdad',
             'BEGIN:VTIMEZONE', 'TZID:Asia/Baghdad', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0300', 'TZNAME:+03', 'END:STANDARD', 'END:VTIMEZONE']
             .concat(ev, 'END:VCALENDAR').join('\r\n') + '\r\n';
     }

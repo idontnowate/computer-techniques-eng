@@ -53,12 +53,13 @@
     async function fetchRemote() {
         const parts = await Promise.all([
             ...TABLES.map(t => { const [col, asc] = ORDER[t]; return rest(`${t}?select=*&order=${col}.${asc ? 'asc' : 'desc'}.nullslast`); }),
-            rest('settings?select=value&key=eq.admins')   // بصمات المشرفين
+            rest('settings?select=key,value&key=in.(admins,exams)')   // بصمات المشرفين، ومواعيد الامتحانات
         ]);
         const out = {};
         TABLES.forEach((t, i) => { out[t] = parts[i] || []; });
-        const st = parts[TABLES.length];
-        out.admins = (st && st[0] && st[0].value) || [];
+        const st = parts[TABLES.length] || [], val = k => (st.find(r => r.key === k) || {}).value;
+        out.admins = val('admins') || [];
+        out.exams = val('exams') || [];
         return out;
     }
 
@@ -281,6 +282,9 @@
         out.halls.forEach(h => { const n = HALL_NAMES[h.id]; if (n && String(h.name || '').trim() === n[0]) h.name = n[1]; });
         out.groups.forEach(g => { g.keys = g.keys || []; delete g.members; });
         out.admins = Array.isArray(d && d.admins) ? d.admins : [];   // بصمات أسماء المشرفين
+        // مواعيد الامتحانات: [{id, subject_id, type, kind, date: '2027-01-12', time: '14:30', end, hall_id, group_id, note}]
+        out.exams = (Array.isArray(d && d.exams) ? d.exams : []).filter(x => x && x.subject_id && /^\d{4}-\d{2}-\d{2}$/.test(x.date))
+            .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
         out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)
         return out;
     }
@@ -312,6 +316,16 @@
     const UPLOAD_TYPES = ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'webp'];
     const UPLOAD_MAX_MB = 50;
 
+    // مواعيد الامتحانات كلها صف واحد بجدول settings (key = 'exams'): نقرأ آخر نسخة من القاعدة، نعدّلها، ونحفظها
+    async function editExams(change) {
+        const c = await client();
+        if (!check(await c.auth.getSession()).session) throw new Error('سجّل دخول بلوحة المشرف أولًا');
+        const cur = check(await c.from('settings').select('value').eq('key', 'exams').maybeSingle());
+        const list = change(cur && Array.isArray(cur.value) ? cur.value : []);
+        return check(await c.from('settings').upsert({ key: 'exams', value: list }).select().single());
+    }
+    const examRow = r => { const o = {}; ['id', 'subject_id', 'type', 'kind', 'date', 'time', 'end', 'hall_id', 'group_id', 'note'].forEach(k => { if (r[k] != null && r[k] !== '') o[k] = r[k]; }); if (!o.id) o.id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return o; };
+
     // ===== للمشرف =====
     const admin = {
         configured,
@@ -320,13 +334,17 @@
         async signOut() { const c = await client(); await c.auth.signOut(); },
         async isAdmin() { const c = await client(); return !!check(await c.rpc('is_admin')); },
         async save(table, row) {
+            if (table === 'exams') { const add = [].concat(row).map(examRow), ids = add.map(x => x.id); return editExams(l => l.filter(x => !ids.includes(x.id)).concat(add)); }
             const c = await client();
             const clean = { ...row };
             Object.keys(clean).forEach(k => { if (clean[k] === '' || clean[k] === undefined) clean[k] = null; });
             if (!clean.id) delete clean.id;
             return check(await c.from(table).upsert(clean).select().single());
         },
-        async remove(table, id) { const c = await client(); check(await c.from(table).delete().eq('id', id)); },
+        async remove(table, id) {
+            if (table === 'exams') return void await editExams(l => l.filter(x => String(x.id) !== String(id)));
+            const c = await client(); check(await c.from(table).delete().eq('id', id));
+        },
         async upload(file, folder) {
             // أنواع وحجم محددة (نفس حدود الـ bucket بـ supabase/storage_limits.sql)
             const ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
