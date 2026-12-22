@@ -1,5 +1,5 @@
 // tools/chat_check.mjs — يفحص سرعة المحادثة على القاعدة الحقيقية، بدون ما يكتب أي شي ولا يقرا أي رسالة:
-//   1) دوال المحادثة ترد: يسأل بمفتاح عشوائي ما موجود (يرجع فارغ)، ويحسب الوقت.
+//   1) دوال المحادثة ترد، والمتصفح مسموح له يقراها من الموقع، والمفتاح المجهول ينرفض: يسأل بمفتاح عشوائي، ويحسب الوقت.
 //   2) القناة الفورية (Supabase Realtime) شغّالة: جهازين وهميين بقناة فحص عشوائية، وكم ياخذ التنبيه بينهم.
 // من GitHub: Actions ← Chat check ← Run workflow. أو على حاسبة بيها Node 22: node tools/chat_check.mjs
 import fs from 'node:fs';
@@ -11,17 +11,24 @@ const KEY = process.env.CHECK_KEY || cfg.match(/supabaseKey:\s*'([^']+)'/)[1];  
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const stat = v => { const s = [...v].sort((a, b) => a - b); return `الوسيط ${Math.round(s[s.length >> 1])} ms، الأبطأ ${Math.round(s.at(-1))} ms`; };
 const secret = t => String(t).split(KEY).join('…');
+const SITE = 'https://eng.iptechiq.com';
+const call = (fn, args) => fetch(`${URL_}/rest/v1/rpc/${fn}?apikey=${encodeURIComponent(KEY)}`, { method: 'POST', headers: { Origin: SITE }, body: new URLSearchParams(args), signal: AbortSignal.timeout(15000) });
 let bad = 0;
 const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${secret(t)}`); };
 
 // ===== الدوال =====
-const times = []; let last = '';
+const times = []; let last = '', cors = '';
 for (let i = 0; i < 6; i++) {
     const t = performance.now();
-    const r = await fetch(`${URL_}/rest/v1/rpc/chat_me?apikey=${encodeURIComponent(KEY)}`, { method: 'POST', body: new URLSearchParams({ p_key: randomBytes(16).toString('hex') }), signal: AbortSignal.timeout(15000) });
-    last = `${r.status} ${(await r.text()).slice(0, 200)}`; if (i) times.push(performance.now() - t);   // أول طلب بيه وقت فتح الاتصال
+    const r = await call('chat_me', { p_key: randomBytes(16).toString('hex') });
+    cors = r.headers.get('access-control-allow-origin') || ''; last = `${r.status} ${(await r.text()).slice(0, 200)}`; if (i) times.push(performance.now() - t);   // أول طلب بيه وقت فتح الاتصال
 }
-if (last === '200 []') say(true, `دوال المحادثة ترد: ${stat(times)}`);
+if (last === '200 []') {
+    say(true, `دوال المحادثة ترد: ${stat(times)}`);
+    say(cors === '*' || cors === SITE, cors ? 'المتصفح مسموح له يقرا الرد من الموقع' : 'الرد ما بيه إذن للمتصفح (CORS)، والتطبيق يرجع وحده للطريقة العادية');
+    const r = await call('chat_fetch', { p_key: randomBytes(16).toString('hex'), p_room: 'all', p_after: '0' }), t = await r.text();
+    say(!r.ok && /unknown key/.test(t), !r.ok && /unknown key/.test(t) ? 'اللي مو طالب ينرفض وما يقرا شي' : `رد غير متوقع من chat_fetch: ${r.status} ${t.slice(0, 120)}`);
+}
 else if (/PGRST202|^404/.test(last)) say(false, 'المحادثة ما مجهزة: شغّل supabase/chat.sql');
 else console.log(secret(`! السيرفر ما قبل الطلب المختصر (${last})، والتطبيق يرجع وحده للطريقة العادية`));
 

@@ -381,12 +381,15 @@
             localStorage.removeItem(CACHE_KEY);
         },
         async saveAdmins(list) { const c = await client(); check(await c.from('settings').upsert({ key: 'admins', value: list })); },
-        // مفاتيح المحادثة (بصماتها بس، supabase/chat.sql): تستبدل بصمات كروب واحد، أو الكل إذا ماكو كروب
+        // مفاتيح المحادثة (بصماتها بس، supabase/chat.sql): بصمات كروب واحد، أو الكل إذا ماكو كروب.
+        // الجديدة تنضاف أول، وبعدها تنحذف اللي ما عادت بالقائمة. قبل كان الحذف أول، فاللي فاتح المحادثة بهاللحظة ينطلع منها
         async chatKeys(rows, gid) {
-            const c = await client();
+            const c = await client(), of = q => (gid ? q.eq('g', gid) : q), keep = new Set(rows.map(r => r.h)), old = [];
             if (!check(await c.auth.getSession()).session) throw new Error('سجّل دخول بلوحة المشرف أولًا');
-            check(gid ? await c.from('chat_keys').delete().eq('g', gid) : await c.from('chat_keys').delete().neq('h', ''));
+            for (let i = 0, n = 1000; n === 1000; i += 1000) { const p = check(await of(c.from('chat_keys').select('h')).order('h').range(i, i + 999)) || []; n = p.length; old.push(...p.map(x => x.h)); }
             for (let i = 0; i < rows.length; i += 200) check(await c.from('chat_keys').upsert(rows.slice(i, i + 200)));
+            const gone = old.filter(h => !keep.has(h));
+            for (let i = 0; i < gone.length; i += 60) check(await of(c.from('chat_keys').delete().in('h', gone.slice(i, i + 60))));
         },
         async dropLogins(hs) {
             const c = await client();

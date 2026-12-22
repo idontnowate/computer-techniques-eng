@@ -111,6 +111,13 @@
         'صيغة الوقت': 'Time format', 'الأسبوع كله بالموبايل': 'Whole week on phones', 'بدل يوم واحد بأزرار الأيام': 'Instead of one day with day buttons',
         'خريطة الجامعة ثلاثية الأبعاد': '3D campus map', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات': 'Turn off if your phone gets slow; buildings and the hall list stay',
         'القسم اللي ينفتح أول': 'Room that opens first', 'آخر قسم': 'Last room', 'كروبي': 'My group', 'العام': 'General', 'القسم العام': 'General room', 'أطفئه إذا تريد قسم كروبك بس': 'Turn off to keep only your group room',
+        // صفحة المحادثة
+        'كروبك': 'your group', 'القسم العام: يشوفه كل طلاب الدفعة.': 'General room: the whole class can see it.', 'اسمك يظهر:': 'Your name shows as:', 'مباشر': 'Live', 'ماكو إنترنت': 'No internet', 'جارٍ إعادة الاتصال': 'Reconnecting',
+        'بعده ماكو رسائل بهذا القسم. ابدأ أنت.': 'No messages in this room yet. Start the conversation.', 'تعذر تحميل الرسائل. نحاول مرة ثانية…': 'Could not load the messages. Trying again…', 'اكتب رسالة…': 'Write a message…', 'الرسالة': 'Message', 'إرسال': 'Send',
+        'حذف': 'Delete', 'حذف هذه الرسالة؟': 'Delete this message?', 'ما انحذفت. جرّب مرة ثانية': 'Not deleted. Try again', 'ما انرسلت': 'Not sent', 'إعادة الإرسال': 'Resend', 'رسائل جديدة': 'New messages', 'إعادة المحاولة': 'Try again',
+        'قسم عام لكل الكروبات، وقسم خاص بكروبك ما يشوفه غير طلابه. اكتب رمزك الشخصي مرة وحدة حتى تنفتح المحادثة على هذا الجهاز.': 'One general room for every group, and a room for your group that only its students can see. Enter your personal code once to open the chat on this device.',
+        'فتح المحادثة': 'Open the chat', 'الرمز غير صحيح.': 'The code is not correct.', 'تعذر التحقق، جرّب مرة ثانية.': 'Could not check the code. Try again.', 'اكتب رمزك من جديد': 'Enter your code again', 'صفحة الكروبات': 'Groups page',
+        'المحادثة بعدها ما جاهزة، ارجعلها بعدين.': 'The chat is not ready yet. Come back later.', 'حسابك بعده ما تفعّل بالمحادثة، المشرف يفعّلها. وإذا تغيّر رمزك، اكتبه من جديد.': 'Your account is not active in the chat yet; the admin activates it. If your code changed, enter it again.',
         'الإرسال بزر Enter': 'Send with Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد': 'On computers: Enter sends, Shift+Enter adds a new line',
         'التجارب الظاهرة بصفحة المختبر:': 'Experiments shown on the Lab page:', 'العملي: مبادئ الهندسة الكهربائية': 'Electrical principles: practical', 'مختبر الدوائر: ابنِ دائرتك': 'Circuit lab: build your own',
         'تجارب الدوائر الكهربائية': 'Electric circuit experiments', 'البوابات المنطقية': 'Logic gates', 'المحاكاة الرقمية': 'Digital simulation', 'تجارب المعالجات': 'Processor experiments',
@@ -229,6 +236,8 @@
         [/^أهلًا ب(?:ال)?مهندس(?:ة)? (.+)، أنت في (.+?)( \(مشرف\))?$/, (m, n, g, a) => `Welcome ${n}, you're in ${tr(g) || g}${a ? ' (admin)' : ''}`],
         [/^تم نسخ رسالة (.+)$/, (m, n) => `Copied ${n}'s message`],
         [/^صورة (.+)$/, (m, n) => `Photo of ${tr(n) || n}`],
+        [/^قسم (.+): ما يشوفه غير طلابه( والمشرف)?\.$/, (m, g, a) => `${tr(g) || g} room: only its students${a ? ' and the admin' : ''} can see it.`],
+        [/^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت) (\d+) (كانون الثاني|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين الأول|تشرين الثاني|كانون الأول)$/, (m, d, n, k) => `${word(d)} · ${MONTHS[k]} ${n}`],
         [/^(.+) · (.+)$/, (m, a, b) => { const x = tr(a), y = tr(b); return x || y ? `${x || a} · ${y || b}` : null; }]
     ];
     const FLOOR_EN = { 'الأول': '1st', 'الثاني': '2nd', 'الثالث': '3rd', 'الرابع': '4th', 'الخامس': '5th' };

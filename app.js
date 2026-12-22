@@ -110,7 +110,8 @@
     const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
     // الدخول ينحفظ بمكانين (localStorage + كوكي لسنة) حتى لو المتصفح مسح واحد منهم يبقى الثاني
     const COOKIE = 'cte_student';
-    const CHAT_KEY = 'chatKey:v1';   // مفتاح المحادثة (من الاسم والرمز)، يبقى على هذا الجهاز بس
+    // مفتاح المحادثة (من الاسم والرمز) وبديله، وآخر الرسائل، وآخر قسم مفتوح: كلها على هذا الجهاز بس، وتنمسح ويا الخروج
+    const CHAT_KEY = 'chatKey:v1', CHAT_ALT = 'chatKey2:v1', CHAT_BOX = 'chatBox:v1', CHAT_ROOM = 'chatRoom:v1';
     const readCookie = () => { const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
     function student() {
         let raw = null;
@@ -125,7 +126,8 @@
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // نطلب من المتصفح لا يمسح بيانات الموقع
     }
     function clearStudent() {
-        try { localStorage.removeItem(STUDENT); localStorage.removeItem(CHAT_KEY); } catch (e) { /* */ }
+        chatForget();
+        try { localStorage.removeItem(STUDENT); } catch (e) { /* */ }
         document.cookie = `${COOKIE}=; max-age=0; path=/`;
     }
     const myGroup = () => { const s = student(); return (s && byId(DB.groups, s.group)) || null; };
@@ -163,6 +165,7 @@
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
         const [page, id, sub] = parts;
         $view.dataset.page = page || 'home';   // للتنسيق حسب الصفحة (مثل عرض لوحة المشرف على الكمبيوتر)
+        if (page !== 'chat') chatStop();
         window.scrollTo(0, 0);
         document.querySelectorAll('.sheet-bg').forEach(x => x.remove());   // أي نافذة مفتوحة تنسد بتغيير الصفحة
         // أيقونة المشرف أعلى الصفحة: تظهر للمشرف فقط (ولوحة المشرف تبقى على الرابط #/admin)
@@ -202,7 +205,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=76';
+        const s = document.createElement('script'); s.src = 'admin.js?v=77';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -215,7 +218,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=76';
+        const s = document.createElement('script'); s.src = 'lab.js?v=77';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -481,56 +484,139 @@
     // ===== المحادثة: قسم عام لكل الكروبات، وقسم لكل كروب معزول عن غيره =====
     // العزل بالقاعدة نفسها (supabase/chat.sql): الرسائل تمر بس بدوال تتحقق من «مفتاح المحادثة» السري،
     // وتسمح بالقسم العام وقسم كروب الطالب. المفتاح ينحسب على هذا الجهاز من الاسم والرمز، والقاعدة تعرف بصمته بس.
-    const chatKey = () => { try { return localStorage.getItem(CHAT_KEY) || ''; } catch (e) { return ''; } };
-    const setChatKey = k => { try { if (k) localStorage.setItem(CHAT_KEY, k); else localStorage.removeItem(CHAT_KEY); } catch (e) { /* */ } };
-    async function chatCall(fn, body) {
-        if (!CFG.supabaseUrl) { const e = new Error('no db'); e.code = 'nosql'; throw e; }
-        let r;
+    //
+    // السرعة: الصفحة تنفتح من آخر رسائل محفوظة بالجهاز. رسالتك تظهر بلحظتها وتنرسل بالخلفية بالترتيب (chatPump)،
+    // وإذا الشبكة ضعيفة تنعاد وحدها بدون تكرار. ورسائل غيرك توصل بتنبيه فوري (liveOpen)، وإذا ما اشتغل نسأل القاعدة كل ثانيتين.
+    const nap = ms => new Promise(r => setTimeout(r, ms));
+    const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    const chatKey = () => lsGet(CHAT_KEY), chatAlt = () => lsGet(CHAT_ALT);
+    // مفتاحين: من الاسم كامل، ومن أول ثلاث أسماء. القاعدة بيها الاثنين، والطالب ممكن كتب اسمه أطول من اللي بالقائمة
+    function setChatKey(k, alt) {
         try {
-            r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body),
-                headers: { apikey: CFG.supabaseKey, Authorization: `Bearer ${CFG.supabaseKey}`, 'Content-Type': 'application/json' } });
-        } catch (e) { e.code = 'net'; throw e; }
-        if (r.ok) { const t = await r.text(); return t ? JSON.parse(t) : null; }
-        let m = '';
-        try { const j = await r.json(); m = `${j.message || ''} ${j.code || ''}`; } catch (e) { /* */ }
-        const err = new Error(m || `chat ${r.status}`);
-        err.code = r.status === 404 || /PGRST202|Could not find the function|does not exist/i.test(m) ? 'nosql'
-            : /unknown key/.test(m) ? 'nokey' : /room not allowed/.test(m) ? 'room' : /slow down/.test(m) ? 'slow' : /bad length/.test(m) ? 'len' : 'net';
-        throw err;
+            if (k) localStorage.setItem(CHAT_KEY, k); else localStorage.removeItem(CHAT_KEY);
+            if (k && alt && alt !== k) localStorage.setItem(CHAT_ALT, alt); else localStorage.removeItem(CHAT_ALT);
+        } catch (e) { /* التخزين ممنوع */ }
     }
-    const CHAT_ROOM = 'chatRoom:v1';
+
+    // ---- الاتصال بالقاعدة. الطلب «مختصر» (بدون هيدرات خاصة) حتى ما يحتاج المتصفح طلب إذن قبله، فأول رسالة تاخذ نص الوقت.
+    // إذا السيرفر ما قبله، أو شبكة الطالب تمنعه، نرجع للطريقة العادية. ولكل طلب مهلة: الشبكة الضعيفة ما تعلّق المحادثة
+    let chatForm = true, chatFormOk = false, chatFormBad = 0;
+    const chatErr = (code, m) => Object.assign(new Error(m || code), { code });
+    async function chatCall(fn, args, ms, ctl) {
+        if (!CFG.supabaseUrl) throw chatErr('nosql', 'no db');
+        const go = async form => {
+            const c = ctl || new AbortController(); let late = false;
+            const t = setTimeout(() => { late = true; c.abort(); }, ms || 12000);
+            try {
+                const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}${form ? `?apikey=${encodeURIComponent(CFG.supabaseKey)}` : ''}`, {
+                    method: 'POST', signal: c.signal, cache: 'no-store', keepalive: form && fn === 'chat_send',
+                    body: form ? new URLSearchParams(args) : JSON.stringify(args),
+                    headers: form ? {} : { apikey: CFG.supabaseKey, Authorization: `Bearer ${CFG.supabaseKey}`, 'Content-Type': 'application/json' } });
+                const text = await r.text();
+                if (form) chatFormOk = true;
+                return [r, text];
+            } catch (e) {
+                // ما مر ولا مرة، ومو لأن ماكو إنترنت أو إحنا تركناه: رفضين، أو ثلاث مهلات، ونحوّل
+                if (form && !chatFormOk && navigator.onLine !== false && (late || !c.signal.aborted) && (chatFormBad += late ? 1 : 2) > 2) chatForm = false;
+                throw chatErr('net', e.message);
+            } finally { clearTimeout(t); }
+        };
+        const form = chatForm;
+        let [r, t] = await go(form);
+        if (form && !r.ok && r.status < 500 && !/chat: /.test(t)) {
+            [r, t] = await go(false);
+            if (r.ok || /chat: /.test(t)) chatForm = false;
+        }
+        if (r.ok) return t ? JSON.parse(t) : null;
+        let m = '';
+        try { const j = JSON.parse(t); m = `${j.message || ''} ${j.code || ''}`; } catch (e) { /* */ }
+        throw chatErr(/unknown key/.test(m) ? 'nokey' : /room not allowed/.test(m) ? 'room' : /slow down/.test(m) ? 'slow' : /bad length/.test(m) ? 'len'
+            : r.status === 404 || /PGRST202|Could not find the function|does not exist/i.test(m) ? 'nosql' : 'net', m || `chat ${r.status}`);
+    }
+
+    // ---- المحفوظ بالجهاز: آخر الرسائل لكل قسم، والرسائل اللي بعدها ما انرسلت. مربوط بمفتاح الطالب، وينمسح ويا الخروج
+    let chatB = null, chatBT = 0;
+    const chatDraft = {}, chatTaken = new Set(), chatDone = [];   // الكتابة اللي ما انرسلت لكل قسم، وأرقام رسائلي اللي عرفنا إنها وصلت، وآخر اللي أرسلتها
+    function chatBox() {
+        const k = chatKey().slice(0, 12);
+        if (chatB && chatB.k === k) return chatB;
+        const v = lsJSON(CHAT_BOX, null);
+        chatB = v && v.k === k && v.rooms && Array.isArray(v.out) ? v : { k, me: null, at: 0, top: 0, rooms: {}, out: [] };
+        // رسائل بقت من فتحة سابقة: الجديدة تنرسل وحدها، والقديمة تنتظر الطالب يقرر
+        chatB.out.forEach(m => { m.tries = m.tries || 1; if (m.base == null) m.base = chatB.top; if (Date.now() - new Date(m.t) > 3 * 60e3) { m.st = 'fail'; m.why = 'old'; } else if (m.st !== 'fail') m.st = 'wait'; });
+        return chatB;
+    }
+    function chatSave(now) {
+        clearTimeout(chatBT);
+        const go = () => { if (chatB && chatKey() && chatB.k === chatKey().slice(0, 12)) lsPut(CHAT_BOX, chatB); };
+        if (now) go(); else chatBT = setTimeout(go, 250);
+    }
+
+    // تسجيل الخروج: ما يبقى شي من المحادثة على الجهاز
+    function chatForget() {
+        chatStop(); liveDrop(); clearTimeout(chatBT); chatB = null; chatTaken.clear(); chatDone.length = 0;
+        Object.keys(chatDraft).forEach(k => delete chatDraft[k]);
+        try { [CHAT_KEY, CHAT_ALT, CHAT_BOX, CHAT_ROOM].forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ }
+    }
+
     const groupShort = gid => String((byId(DB.groups, gid) || {}).name || gid || '').replace(/^كروب\s*/, '');
     const roomName = r => r === 'all' ? 'العام' : ((byId(DB.groups, r) || {}).name || r);
     const SEND_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 9.5 14.5"/><path d="M21 3l-7 18-4.5-6.5L3 10z"/></svg>';
-    let chatS = null;   // { me, room, list, msgs, last, timer, n, err, sig }
-    function chatStop() { if (chatS && chatS.timer) clearTimeout(chatS.timer); chatS = null; }
+    const mini = d => `<svg class="msg-s" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const MSG_WAIT = mini('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), MSG_OK = mini('<path d="M4 12.5l5 5L20 6.5"/>');
+
+    // S: المحادثة المفتوحة هسه (null إذا الصفحة مو مفتوحة)
+    let chatS = null;
+    function chatStop() {
+        const S = chatS; if (!S) return;
+        if (S.room) chatDraft[S.room] = S.ta.value;
+        chatS = null; clearTimeout(S.timer); if (S.ctl) S.ctl.abort();
+        S.off.forEach(f => f()); chatKb(); chatSave(true); liveHold(5000);
+    }
+    const chatWho = key => chatCall('chat_me', { p_key: key }, 10000).then(r => (r && r[0]) || null);
+    // قبل ما ترد القاعدة أول مرة: نعرف الاسم والكروب من تسجيل الدخول، فالصفحة تنفتح بدون انتظار
+    function chatGuess() {
+        const st = student() || {}, g = String(st.group == null ? '' : st.group);
+        return { g, name: shortName(st.name), is_admin: !!st.admin, rooms: ['all', ...(st.admin ? sortGroups().map(x => String(x.id)) : [g])] };
+    }
+    function chatRooms(me) {
+        const ord = sortGroups().map(g => String(g.id)), all = (me.rooms && me.rooms.length ? me.rooms : ['all', me.g]).filter(Boolean).map(String);
+        const own = all.filter(r => r !== 'all').sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
+        return pOn('chatAll') || !own.length ? all.filter(r => r === 'all').concat(own) : own;   // القسم العام ينخفي من الإعدادات
+    }
+    const chatHash = room => { if (location.hash !== `#/chat/${room}`) history.replaceState(null, '', `#/chat/${room}`); };
+    const chatDown = () => window.scrollTo(0, document.documentElement.scrollHeight);
+
     function chat(room) {
         setTab('chat'); setHead('المحادثة');
+        const O = chatS;
+        if (O && O.list.isConnected) {   // مفتوحة أصلاً (تبديل قسم، أو تحديث بيانات التطبيق): نكمل عليها بدون إعادة فتح
+            const y = O.y, end = O.end;
+            if (room && room !== O.room && O.rooms.includes(room)) return chatShow(O, room);
+            chatHash(O.room); chatChips(O); O.sig = null; chatDraw(O);   // أسماء الكروبات ممكن وصلت هسه
+            if (end) chatDown(); else window.scrollTo(0, y);
+            return chatStale() && chatCheck();
+        }
         chatStop();
         if (!chatKey()) return chatUnlock(room);
-        $view.innerHTML = '<div class="empty">جارٍ فتح المحادثة…</div>';
-        const view0 = $view.firstElementChild;
-        chatCall('chat_me', { p_key: chatKey() }).then(rows => {
-            if (!$view.contains(view0)) return;   // انتقل لصفحة ثانية
-            const me = rows && rows[0];
-            if (!me) { chatNotReady('nokey'); return; }
-            chatOpen(me, room);
-        }).catch(e => { if ($view.contains(view0)) chatNotReady(e.code); });
+        const B = chatBox(), g = String((student() || {}).group);
+        chatOpen(B.me && String(B.me.g) === g ? B.me : chatGuess(), room);
+        if (chatStale()) chatCheck();
+        chatPump();
     }
+    const chatStale = () => { const B = chatBox(); return !B.me || Date.now() - B.at > 15 * 60e3 || String(B.me.g) !== String((student() || {}).group); };
     function chatNotReady(code) {
         const adm = (student() || {}).admin;
         const msg = code === 'nosql'
             ? (adm ? 'المحادثة تحتاج تجهيز بقاعدة البيانات: شغّل ملف <span dir="ltr">supabase/chat.sql</span> من Supabase ← SQL Editor، وبعدها اضغط «تجهيز المحادثة» بصفحة الكروبات.' : 'المحادثة بعدها ما جاهزة، ارجعلها بعدين.')
-            : code === 'nokey'
-                ? (adm ? 'حسابك ما تفعّل بالمحادثة. اضغط «تجهيز المحادثة» بصفحة الكروبات حتى تتفعّل لكل الطلاب.' : 'حسابك بعده ما تفعّل بالمحادثة، المشرف يفعّلها. وإذا تغيّر رمزك، اكتبه من جديد.')
-                : 'تعذر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية.';
+            : adm ? 'حسابك ما تفعّل بالمحادثة. اضغط «تجهيز المحادثة» بصفحة الكروبات حتى تتفعّل لكل الطلاب.' : 'حسابك بعده ما تفعّل بالمحادثة، المشرف يفعّلها. وإذا تغيّر رمزك، اكتبه من جديد.';
         $view.innerHTML = `<section class="hero"><div class="hero-ic">${I('chat', 34)}</div><h2 style="margin-top:8px">المحادثة</h2><p>${msg}</p></section>
             <div class="btns" style="margin-top:12px;justify-content:center">
-                ${code === 'net' ? '<button class="btn" id="chRetry">إعادة المحاولة</button>' : ''}
+                <button class="btn" id="chRetry">إعادة المحاولة</button>
                 ${code === 'nokey' ? '<button class="btn ghost" id="chRekey">اكتب رمزك من جديد</button>' : ''}
-                ${adm && code !== 'net' ? '<a class="btn ghost" href="#/groups">صفحة الكروبات</a>' : ''}</div>`;
-        const r = document.getElementById('chRetry'); if (r) r.onclick = () => chat();
-        const k = document.getElementById('chRekey'); if (k) k.onclick = () => { setChatKey(''); chat(); };
+                ${adm ? '<a class="btn ghost" href="#/groups">صفحة الكروبات</a>' : ''}</div>`;
+        document.getElementById('chRetry').onclick = () => chat();
+        const k = document.getElementById('chRekey'); if (k) k.onclick = () => chatUnlock();
     }
     // الطالب اللي دخل قبل المحادثة: يكتب رمزه مرة وحدة حتى ينحسب مفتاحه على جهازه
     function chatUnlock(room) {
@@ -548,119 +634,435 @@
             if (code.length !== 6) { m.innerHTML = '<div class="note" style="margin-top:12px">الرمز الشخصي 6 حروف وأرقام.</div>'; return; }
             btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; m.innerHTML = '';
             try {
-                const [full] = await window.NameKey.keys(st.name, code);
+                const [[full], ck] = await Promise.all([window.NameKey.keys(st.name, code), window.NameKey.chatKeys(st.name, code)]);
                 if (st.k && full !== st.k) { m.innerHTML = '<div class="note" style="margin-top:12px">الرمز غير صحيح.</div>'; return; }
-                setChatKey((await window.NameKey.chatKeys(st.name, code))[0]);
-                chat(room);
+                setChatKey(ck[0], ck[1]);
+                if (f.isConnected) chat(room);
             } catch (err) { m.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق، جرّب مرة ثانية.</div>'; }
             finally { if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = 'فتح المحادثة'; } }
         };
     }
-    const chatTime = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
+
+    // ---- الرسم: كل رسالة عنصر ثابت، فالجديدة تنضاف بدون إعادة رسم الباقي
+    const chatTime = t => { const d = new Date(t); return fmtTimeX(`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); };
     function chatDay(t) {
         const d = new Date(t), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
         const diff = Math.round((day(now) - day(d)) / 864e5);
         return diff === 0 ? 'اليوم' : diff === 1 ? 'أمس' : `${DAY_NAME(d.getDay())} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
     }
-    function chatMsgs(S) {
-        let h = '', prev = null;
-        for (const m of S.msgs) {
-            const day = chatDay(m.created_at), same = prev && prev.name === m.name && prev.mine === m.mine && day === chatDay(prev.created_at)
-                && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60e3;
-            if (!prev || day !== chatDay(prev.created_at)) h += `<div class="chat-day"><span>${esc(day)}</span></div>`;
-            h += `<div class="msg ${m.mine ? 'mine' : 'other'}${same ? ' cont' : ''}" data-id="${m.id}">
-                ${!m.mine && !same ? `<div class="msg-h"><b>${esc(m.name)}</b>${S.room === 'all' && m.g ? `<span class="gtag">${esc(groupShort(m.g))}</span>` : ''}</div>` : ''}
-                <div class="msg-b" dir="auto">${esc(m.body).replace(/\n/g, '<br>')}</div>
-                <div class="msg-f"><span class="msg-t">${chatTime(m.created_at)}</span>${m.mine || S.me.is_admin ? '<button type="button" class="msg-del">حذف</button>' : ''}</div>
-            </div>`;
-            prev = m;
-        }
-        return h || `<div class="chat-empty">${I('chat', 28)}<p>بعده ماكو رسائل بهذا القسم. ابدأ أنت.</p></div>`;
+    // المقاطع الإنكليزية والأرقام تنعزل، حتى ما ينقلب ترتيبها داخل الكلام العربي
+    const chatText = t => String(t).split('\n').map(l => {
+        let h = '', at = 0;
+        for (const [a, b] of ltrRuns(l)) { h += `${esc(l.slice(at, a))}<bdi dir="ltr">${esc(l.slice(a, b))}</bdi>`; at = b; }
+        return h + esc(l.slice(at));
+    }).join('<br>');
+    function msgHtml(S, m, cont) {
+        const bad = m.st === 'fail', foot = bad
+            ? '<span class="msg-err">ما انرسلت</span><button type="button" class="msg-re">إعادة الإرسال</button><button type="button" class="msg-x">حذف</button>'
+            : `<span class="msg-t">${chatTime(m.created_at)}</span>${m.mine ? (m.st ? MSG_WAIT : MSG_OK) : ''}${!m.st && (m.mine || S.me.is_admin) ? '<button type="button" class="msg-del">حذف</button>' : ''}`;
+        return `<div class="msg ${m.mine ? 'mine' : 'other'}${cont ? ' cont' : ''}${bad ? ' bad' : m.st ? ' pend' : ''}" ${m.st ? `data-c="${esc(m.c)}"` : `data-id="${m.id}"`}>
+            ${!m.mine && !cont ? `<div class="msg-h no-i18n"><b>${esc(m.name)}</b>${S.room === 'all' && m.g ? `<span class="gtag">${esc(groupShort(m.g))}</span>` : ''}</div>` : ''}
+            <div class="msg-b no-i18n" dir="${/[\u0600-\u06FF]/.test(m.body) ? 'rtl' : 'auto'}">${chatText(m.body)}</div>
+            <div class="msg-f">${foot}</div>
+        </div>`;
     }
-    const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
     function chatDraw(S, toEnd) {
-        const sig = S.msgs.map(m => m.id).join(',');
-        if (sig === S.sig && !toEnd) return;
-        const stick = toEnd || nearBottom();
+        const items = [], out = chatBox().out.filter(m => m.room === S.room).map(o => ({ ...o, k: 'o' + o.c, mine: true, name: S.me.name, created_at: o.t }));
+        const sig = [S.room, S.ready, !!S.err, S.me.name, S.me.is_admin, new Date().toDateString(), S.msgs.map(m => m.id + (m.at ? '*' : '')).join(), out.map(m => m.c + m.st).join()].join('|');
+        if (sig === S.sig && !toEnd) { S.more.hidden = !S.fresh; return; }
         S.sig = sig;
-        S.list.innerHTML = chatMsgs(S);
-        if (stick) window.scrollTo(0, document.documentElement.scrollHeight);
-    }
-    async function chatPoll(full) {
-        const S = chatS;
-        if (!S) return;
-        if (!document.body.contains(S.list)) { chatStop(); return; }
-        if (!document.hidden) {
-            try {
-                const rows = await chatCall('chat_fetch', { p_key: chatKey(), p_room: S.room, p_after: full ? 0 : S.last }) || [];
-                if (S !== chatS) return;
-                if (full) {
-                    // أحدث 60 من القاعدة، ويا الأقدم اللي عندنا (حتى الحذف ينعكس بدون ما نخسر اللي فوق)
-                    const first = rows.length ? rows[0].id : Infinity;
-                    S.msgs = S.msgs.filter(m => m.id < first).concat(rows);
-                } else if (rows.length) S.msgs = S.msgs.concat(rows.filter(r => r.id > S.last));
-                if (S.msgs.length) S.last = Math.max(S.last, S.msgs[S.msgs.length - 1].id);
-                chatDraw(S, S.n === 0);
-                S.err = 0;
-            } catch (e) {
-                if (S !== chatS) return;
-                if (e.code === 'nokey') { setChatKey(''); chat(S.room); return; }
-                if (e.code === 'nosql') { chatNotReady('nosql'); chatStop(); return; }
-                S.err = (S.err || 0) + 1;
-                if (S.n === 0) S.list.innerHTML = '<div class="chat-empty"><p>تعذر تحميل الرسائل. نحاول مرة ثانية…</p></div>';
-            }
-            S.n++;
+        let prev = null, pd = '';
+        for (const m of S.msgs.concat(out)) {
+            const day = chatDay(m.created_at), k = m.k || 'm' + m.id;
+            if (day !== pd) items.push(['d' + k, `<div class="chat-day"><span>${esc(day)}</span></div>`]);
+            const cont = day === pd && prev.name === m.name && !!prev.mine === !!m.mine && new Date(m.created_at) - new Date(prev.created_at) < 5 * 60e3;
+            items.push([k, msgHtml(S, m, cont)]); prev = m; pd = day;
         }
-        if (S === chatS) S.timer = setTimeout(() => chatPoll(S.n % 10 === 0), S.err ? 8000 : document.hidden ? 5000 : 3000);
+        if (!items.length) items.push(['empty', S.ready ? `<div class="chat-empty">${I('chat', 28)}<p>بعده ماكو رسائل بهذا القسم. ابدأ أنت.</p></div>`
+            : S.err ? '<div class="chat-empty"><p>تعذر تحميل الرسائل. نحاول مرة ثانية…</p></div>' : '<div class="chat-empty"><p>جارٍ التحميل…</p></div>']);
+        const keep = new Set(), box = document.createElement('template');
+        let at = S.list.firstChild;
+        for (const [k, h] of items) {
+            let n = S.nodes.get(k);
+            if (!n || n.chatH !== h) {
+                box.innerHTML = h; const x = box.content.firstElementChild; x.chatH = h;
+                if (n) { if (n.classList.contains('sel') && x.querySelector('.msg-del')) x.classList.add('sel'); if (n === at) at = n.nextSibling; n.remove(); }
+                S.nodes.set(k, x); n = x;
+            }
+            if (n === at) at = at.nextSibling; else S.list.insertBefore(n, at);
+            keep.add(k);
+        }
+        for (const [k, n] of S.nodes) if (!keep.has(k)) { n.remove(); S.nodes.delete(k); }
+        if (toEnd || S.end) { S.end = true; S.fresh = 0; chatDown(); }
+        S.more.hidden = !S.fresh;
     }
-    function chatOpen(me, room) {
-        const all = me.rooms && me.rooms.length ? me.rooms : ['all', me.g];
-        const rooms = pOn('chatAll') || all.length < 2 ? all : all.filter(r => r !== 'all');   // القسم العام ينخفي من الإعدادات
-        let saved = null; try { saved = localStorage.getItem(CHAT_ROOM); } catch (e) { /* */ }
-        const pick = window.Prefs.get('chatRoom'), def = pick === 'group' ? me.g : pick === 'all' ? 'all' : saved;
-        room = rooms.includes(room) ? room : rooms.includes(def) ? def : rooms.includes(saved) ? saved : rooms[0];
+    // سطر الحالة فوق: مباشر، أو ماكو إنترنت، أو جارٍ إعادة الاتصال
+    function chatState(S) {
+        const [c, t] = navigator.onLine === false ? ['off', 'ماكو إنترنت'] : S.lost || S.err > 1 || chatBox().out.some(m => m.why === 'net' && m.st !== 'fail') ? ['off', 'جارٍ إعادة الاتصال'] : live && live.on.has(S.room) ? ['on', 'مباشر'] : ['', ''];
+        if (S.stT !== t) { S.stT = t; S.st.className = 'chat-live ' + c; S.st.textContent = t; }
+    }
+    function chatChips(S) {
+        S.chips.innerHTML = S.rooms.map(r => `<button type="button" data-r="${esc(r)}" class="${r === S.room ? 'on' : ''}${S.dots.has(r) ? ' dot' : ''}">${r === 'all' ? 'العام' : esc(roomName(r))}${r === String(S.me.g) && r !== 'all' ? ' · كروبك' : ''}</button>`).join('');
+        S.note.innerHTML = `${S.room === 'all' ? 'القسم العام: يشوفه كل طلاب الدفعة.' : `قسم ${esc(roomName(S.room))}: ما يشوفه غير طلابه${S.me.is_admin ? ' والمشرف' : ''}.`} <span>اسمك يظهر:</span> <b class="no-i18n">${esc(S.me.name)}</b>`;
+        const on = S.chips.querySelector('.on');
+        if (on && S.chips.scrollWidth > S.chips.clientWidth) { const a = on.getBoundingClientRect(), b = S.chips.getBoundingClientRect(); S.chips.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; }
+    }
+
+    // ---- القسم المفتوح: يبين المحفوظ فوراً، وبعده الجديد من القاعدة
+    function chatShow(S, room) {
+        if (S.room) chatDraft[S.room] = S.ta.value;
+        clearTimeout(S.timer); if (S.ctl) S.ctl.abort();
+        const c = chatBox().rooms[room] || {};
+        Object.assign(S, { room, seq: S.seq + 1, busy: false, again: 0, ctl: null, sig: null, msgs: (c.m || []).filter(m => !S.gone.has(m.id)), last: c.l || 0, ready: !!c.s, err: 0, fullAt: 0, end: true, fresh: 0, cut: false, at: Date.now(), pingTop: 0, pingAt: 0, miss: Date.now(), sent: Date.now() });
+        S.dots.delete(room);
         try { localStorage.setItem(CHAT_ROOM, room); } catch (e) { /* */ }
-        if (location.hash !== `#/chat/${room}`) history.replaceState(null, '', `#/chat/${room}`);
+        chatHash(room); chatChips(S);
+        S.ta.value = chatDraft[room] || ''; S.grow();
+        chatDraw(S, true); chatState(S); chatSync(S, true);
+    }
+    // طلب واحد بالوقت: إذا أكو واحد ماشي، نعيد بعده مباشرة (قبل كانت الطلبات تتكاثر ويا كل رسالة)
+    let chatMs = 0;   // كم ياخذ التحديث بشبكة هذا الطالب (متوسط)
+    function chatSync(S, full) {
+        if (S !== chatS || S.lost) return;
+        if (!S.list.isConnected) return chatStop();
+        if (S.busy) { S.again = Math.max(S.again, full ? 2 : 1); return; }
+        clearTimeout(S.timer);
+        if (document.hidden) return;   // ترجع أول ما يفتح الشاشة (chatWake)
+        if (!S.last) full = true;
+        const seq = S.seq, t0 = Date.now(), mine = () => S === chatS && seq === S.seq;
+        S.busy = true; S.sent = t0; S.ctl = new AbortController();
+        // المهلة قصيرة أول مرة حتى طلب واحد علّق ما يوقف المحادثة، وتطول إذا الشبكة فعلاً بطيئة
+        const lim = Math.max([4000, 8000, 12000][Math.min(S.err, 2)], Math.min(4 * chatMs, 20000));
+        chatCall('chat_fetch', { p_key: chatKey(), p_room: S.room, p_after: full ? 0 : S.last }, lim, S.ctl).then(rows => {
+            if (!mine()) return;
+            const d = Date.now() - t0; chatMs = chatMs ? chatMs * .6 + d * .4 : d; S.cut = false;
+            const back = S.err > 0; S.ready = true; S.err = 0; if (full) S.fullAt = t0;
+            if (back) chatBack();
+            chatMerge(S, rows || [], full, t0); chatDraw(S);
+        }, e => {
+            if (!mine()) return;
+            if (e.code === 'nosql') { chatStop(); chatNotReady('nosql'); return; }
+            if (e.code === 'nokey' || e.code === 'room') { chatLost(S); return; }
+            S.err++; chatDraw(S);
+        }).catch(e => { console.error(e); S.err++; }).then(() => {
+            if (!mine()) return;
+            S.busy = false; chatState(S);
+            const a = S.again; S.again = 0;
+            if (a) chatSync(S, a === 2); else chatTick(S);
+        });
+    }
+    const chatCut = S => { if (S.busy) { S.seq++; S.busy = false; if (S.ctl) S.ctl.abort(); } };   // نترك الطلب المعلّق
+    // وصل تنبيه والطلب الحالي طوّل فوق المعتاد (علّق): نتركه ونطلب من جديد. مرة وحدة لحد ما ينجح طلب،
+    // حتى بالشبكة البطيئة والقسم المزدحم التنبيهات ما تقطع التحديث كل مرة
+    function chatHurry(S) {
+        if (!chatMs || S.cut) return;
+        const at = S.sent, left = Math.max(1500, 3 * chatMs) - (Date.now() - at);
+        if (left <= 0) { S.cut = true; chatCut(S); return; }
+        clearTimeout(S.cutT);
+        S.cutT = setTimeout(() => {
+            if (S !== chatS || !S.busy || S.sent !== at || S.cut) return;
+            const f = S.again === 2; S.again = 0; S.cut = true; chatCut(S); chatSync(S, f);
+        }, left + 20);
+    }
+    // التحديث الجاي: القناة الفورية شغّالة → مرور احتياطي كل 5 ثواني (أو 3 إذا وصلت رسالة بدون تنبيه، من نسخة قديمة أو شبكة تمنع القناة). مو شغّالة → كل ثانيتين
+    function chatTick(S) {
+        clearTimeout(S.timer);
+        if (S !== chatS || document.hidden) return;
+        const now = Date.now(), ms = S.err ? (now - S.sent > 3500 ? 200 : Math.min(1500 * 2 ** (S.err - 1), 12000))   // انتظرنا المهلة كلها: نعيد مباشرة
+            : live && live.on.has(S.room) ? (now - S.miss < 120e3 ? 3000 : 5000) : now - S.at < 90e3 ? 2000 : now - S.at < 600e3 ? 4000 : 8000;
+        S.timer = setTimeout(() => chatSync(S, Date.now() - S.fullAt > 45e3), ms);
+    }
+    function chatMerge(S, rows, full, t0) {
+        const B = chatBox(), had = new Map(S.msgs.map(m => [m.id, m])), lo = rows.length ? rows[0].id : 0, hi = rows.length ? rows[rows.length - 1].id : 0;
+        const join = rows.length >= 60 && S.msgs.some(m => m.id >= lo);
+        rows = rows.filter(r => !S.gone.has(r.id));
+        for (const r of rows) {
+            const o = had.get(r.id);
+            if (o) { if (o.k) r.k = o.k; continue; }
+            if (r.mine && !chatTaken.has(r.id)) {   // رسالتي وصلت قبل ما يرجع رد الإرسال (أو الرد ضاع): نفس العنصر، بدون تكرار
+                const m = B.out.find(x => x.room === S.room && x.body === r.body && x.base != null && r.id > x.base);
+                if (m) { r.k = 'o' + m.c; chatGot(m, r.id); B.out = B.out.filter(x => x !== m); liveSay(S.room, 'm', r.id); }
+                // انقطع الاتصال قبل الرد فالمتصفح أعاد الطلب وحده، وانحفظت مرتين: نحذف الزايدة
+                else if (chatDone.some(x => { const y = x.room === S.room && x.body === r.body && r.id > x.base && rows.find(z => z.id === x.id); return y && Math.abs(new Date(r.created_at) - new Date(y.created_at)) < (x.dur || 0) + 200; })) chatDup(S.room, r.id);
+            } else if (!r.mine && r.id > S.last) {
+                if (!S.end) S.fresh++;
+                if (r.id > S.pingTop) S.miss = Date.now();
+            }
+        }
+        rows = rows.filter(r => !S.gone.has(r.id));
+        const ids = new Set(rows.map(r => r.id));
+        // التحديث الكامل (آخر 60) هو الصحيح لمداه: اللي مو بيه انحذف. نخلي الأقدم إذا متصل وياه، ورسالتي اللي وصلت بعد ما انطلب
+        S.msgs = S.msgs.filter(m => !ids.has(m.id) && (!full || (join && m.id < lo) || (m.id > hi && m.at > t0))).concat(rows).sort((a, b) => a.id - b.id).slice(-300);
+        S.last = full ? hi : Math.max(S.last, hi); B.top = Math.max(B.top, hi);
+        if (rows.length || full) chatPut(S);
+    }
+    function chatGot(m, id) { m.done = true; m.id = id; chatTaken.add(id); chatDone.push(m); if (chatDone.length > 30) chatDone.shift(); }
+    function chatDup(room, id) {
+        const S = chatS; chatTaken.add(id);
+        if (S) { S.gone.add(id); S.msgs = S.msgs.filter(x => x.id !== id); chatDraw(S); }
+        chatCall('chat_delete', { p_key: chatKey(), p_id: id }).then(() => liveSay(room, 'd', id), () => { if (S) S.gone.delete(id); });
+    }
+    function chatPut(S) { chatBox().rooms[S.room] = { m: S.msgs.slice(-60), l: S.last, s: 1 }; chatSave(); }
+
+    // اسمي وأقسامي من القاعدة (بالخلفية والصفحة مفتوحة)
+    async function chatCheck() {
+        const S = chatS; if (!S) return;
+        try { const me = await chatWho(chatKey()); if (S !== chatS) return; if (me) chatMe(S, me); else chatLost(S); }
+        catch (e) { if (S === chatS && e.code === 'nosql') { chatStop(); chatNotReady('nosql'); } }
+    }
+    function chatMe(S, me) {
+        const B = chatBox(), rooms = chatRooms(me), same = me.name === S.me.name && !me.is_admin === !S.me.is_admin && String(me.g) === String(S.me.g), sameR = rooms.join() === S.rooms.join();
+        B.me = me; B.at = Date.now(); chatSave();
+        S.me = me; S.rooms = rooms;
+        if (same && sameR) return;
+        if (!sameR) { liveDrop(); liveOpen(); }
+        if (!rooms.includes(S.room)) return chatShow(S, rooms[0]);
+        chatChips(S); chatDraw(S);
+    }
+    // القاعدة ما عرفت المفتاح: ممكن المشرف دا يحدّث القائمة بهاللحظة، أو اسمي بالقائمة أقصر من اللي كتبته.
+    // نجرّب المفتاحين كم مرة والرسائل باقية قدّامه، وما نمسح شي ولا نطلّعه إلا إذا صدك ما موجود
+    async function chatLost(S) {
+        if (S.lost) return;
+        S.lost = true; clearTimeout(S.timer); chatState(S);
+        for (let i = 0, end = chatBox().me ? 5 : 2; S === chatS;) {
+            let net = false;
+            for (const k of i || !chatBox().me ? [chatKey(), chatAlt()] : [chatKey()]) {
+                if (!k) continue;
+                try {
+                    const me = await chatWho(k);
+                    if (S !== chatS) return;
+                    if (!me) continue;
+                    if (k !== chatKey()) { const B = chatBox(); setChatKey(k); B.k = k.slice(0, 12); chatB = B; }
+                    S.lost = false; S.busy = false; S.again = 0; S.seq++; chatMe(S, me); chatState(S); chatSync(S, true); chatPump();
+                    return;
+                } catch (e) { net = true; }
+            }
+            if (!net && ++i >= end) break;
+            await nap(net ? 3000 : 900 * i);
+        }
+        if (S === chatS) { chatStop(); chatNotReady('nokey'); }
+    }
+
+    // ---- الإرسال: الرسالة تدخل الطابور وتظهر فوراً، وتنرسل بالخلفية بالترتيب حتى لو انتقل لصفحة ثانية
+    let chatBusy = false;
+    async function chatPump() {
+        if (chatBusy) return;
+        chatBusy = true;
+        try {
+            for (;;) {
+                const B = chatBox(), m = chatKey() ? B.out.find(x => x.st === 'wait') : null;
+                if (!m) break;
+                m.st = 'send'; chatShown(m);
+                for (let i = 0; chatS && !chatS.fullAt && !chatS.err && !chatS.lost && i < 30; i++) await nap(100);   // أول ما تنفتح: نعرف آخر رقم حتى نميّز رسالتي عن قديمة بنفس النص
+                if (chatBox() !== B) continue;   // سجّل خروج بهالوقت
+                try {
+                    if (m.base == null) {
+                        if (!B.top && !(chatS && chatS.fullAt && chatS.room === m.room)) (await chatCall('chat_fetch', { p_key: chatKey(), p_room: m.room, p_after: 0 }, 9000) || []).forEach(x => { B.top = Math.max(B.top, x.id); });
+                        m.base = B.top;
+                    }
+                    if (m.tries) {   // محاولة سابقة ضاع ردها: نتأكد أول هل وصلت، حتى ما تتكرر
+                        const got = (await chatCall('chat_fetch', { p_key: chatKey(), p_room: m.room, p_after: m.base }, 9000) || []).find(r => r.mine && r.body === m.body && r.id > m.base && !chatTaken.has(r.id));
+                        if (got && !m.done) chatSent(m, got.id);
+                    }
+                    if (m.done) continue;
+                    const t0 = Date.now(), id = await chatCall('chat_send', { p_key: chatKey(), p_room: m.room, p_body: m.body }, 12000);
+                    m.dur = Date.now() - t0;
+                    if (!m.done) chatSent(m, id); else if (id !== m.id) chatDup(m.room, id);
+                } catch (e) {
+                    if (m.done) continue;
+                    m.why = e.code;
+                    if (e.code === 'slow') {   // القاعدة تسمح بـ6 رسائل كل 20 ثانية: ننتظر ونكمل بدون ما نزعجه
+                        m.slow = (m.slow || 0) + 1; m.st = m.slow > 14 ? 'fail' : 'wait'; if (m.st === 'wait') await nap(2000);
+                    } else if (e.code === 'net') {
+                        m.tries = (m.tries || 0) + 1;
+                        m.st = m.tries > 4 || navigator.onLine === false ? 'fail' : 'wait';
+                        if (m.st === 'wait') await nap(Math.min(500 * 2 ** m.tries, 5000));
+                    } else if (e.code === 'nokey') { m.st = 'wait'; if (chatS) chatLost(chatS); chatShown(m); break; }   // يكمل بعد ما يرجع المفتاح
+                    else m.st = 'fail';
+                    chatShown(m); chatSave();
+                }
+            }
+        } finally { chatBusy = false; }
+    }
+    // رجع الاتصال: اللي ما انرسلت بسبب الشبكة ترجع للطابور وحدها
+    function chatBack() {
+        const l = chatB ? chatB.out.filter(m => m.st === 'fail' && m.why === 'net') : [];
+        l.forEach(m => { m.st = 'wait'; m.tries = 1; });
+        if (l.length) chatPump();
+    }
+    const chatShown = m => { if (chatS) { chatState(chatS); if (chatS.room === m.room) chatDraw(chatS); } };
+    function chatSent(m, id) {
+        const B = chatBox(), S = chatS && chatS.room === m.room ? chatS : null, me = (chatS || B).me || {};
+        if (!B.out.includes(m)) return;   // سجّل خروج بهالوقت
+        chatGot(m, id);
+        B.out = B.out.filter(x => x !== m); B.top = Math.max(B.top, id);
+        const row = { id, room: m.room, g: me.g, name: me.name || '', body: m.body, mine: true, created_at: m.t, k: 'o' + m.c, at: Date.now() };
+        if (S) { if (!S.msgs.some(x => x.id === id)) S.msgs = S.msgs.concat(row).sort((a, b) => a.id - b.id); chatDraw(S); chatPut(S); chatSync(S); }
+        else { const c = B.rooms[m.room]; if (c && !c.m.some(x => x.id === id)) c.m = c.m.concat(row).slice(-60); }
+        if (chatS) chatState(chatS);
+        chatSave(); liveSay(m.room, 'm', id);
+    }
+
+    // ---- التنبيه الفوري: قناة Realtime لكل قسم. القناة عامة، فيمر بيها رقم الرسالة بس، بدون اسم ولا نص.
+    // المحتوى دائماً من chat_fetch اللي تتحقق من المفتاح، يعني العزل بين الكروبات باقي بالقاعدة
+    let live = null, liveTry = 0, liveT = 0, liveHT = 0, liveOff = false, liveQ = [];
+    const liveTopic = r => 'realtime:cte-chat-' + r;
+    function liveOpen() {
+        clearTimeout(liveT); clearTimeout(liveHT);
+        if (!chatS || liveOff || document.hidden || !window.WebSocket || !CFG.supabaseUrl) return;
+        if (live) { if (live.rooms.join() === chatS.rooms.join()) return; liveDrop(); }
+        let ws; try { ws = new WebSocket(`${CFG.supabaseUrl.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(CFG.supabaseKey)}&vsn=1.0.0`); } catch (e) { return; }
+        const L = live = { ws, rooms: chatS.rooms.slice(), on: new Set(), joins: {}, ref: 0, wait: false, seen: Date.now(), t0: Date.now() };
+        L.say = (topic, event, payload, join) => { const ref = String(++L.ref); ws.send(JSON.stringify({ topic, event, payload, ref, join_ref: join || ref })); return ref; };
+        L.late = setTimeout(() => ws.close(), 12000);
+        const dead = () => {
+            clearTimeout(L.late); clearInterval(L.beat);
+            if (live !== L) return;
+            live = null; liveTry = Date.now() - L.t0 > 40000 ? 1 : liveTry + 1;
+            if (chatS) { chatState(chatS); if (L.on.size && !chatS.busy) chatTick(chatS); }
+            liveT = setTimeout(liveOpen, Math.min(1000 * 2 ** Math.min(liveTry, 6), 60000));
+        };
+        ws.onclose = dead; ws.onerror = () => {};
+        ws.onopen = () => {
+            for (const r of L.rooms) L.joins[r] = L.say(liveTopic(r), 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '', enabled: false }, postgres_changes: [], private: false } });
+            L.beat = setInterval(() => { if (L.wait) { ws.close(); dead(); return; } L.wait = true; L.say('phoenix', 'heartbeat', {}); }, 25000);
+        };
+        ws.onmessage = e => {
+            let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+            L.seen = Date.now();
+            if (m.topic === 'phoenix') { L.wait = false; return; }
+            const r = L.rooms.find(x => liveTopic(x) === m.topic), p = m.payload || {}, S = chatS;
+            if (!r || live !== L) return;
+            if (m.event === 'phx_reply' && m.ref === L.joins[r]) {
+                if (p.status === 'ok') {
+                    L.on.add(r); clearTimeout(L.late);
+                    liveQ = liveQ.filter(q => { if (q[0] !== r) return true; if (Date.now() - q[3] < 20000) liveSay(q[0], q[1], q[2]); return false; });
+                    if (S && S.room === r) { chatState(S); chatSync(S); }   // رسالة وصلت بين آخر تحديث وفتح القناة
+                } else { liveOff = /private/i.test(JSON.stringify(p)); ws.close(); dead(); }   // القنوات العامة مقفولة بالمشروع: نبقى على السؤال كل ثانيتين
+            } else if (m.event === 'broadcast') livePing(r, p.event, +((p.payload || {}).id) || 0);
+            else if (m.event === 'phx_error' || m.event === 'phx_close') { ws.close(); dead(); }
+        };
+    }
+    function livePing(r, ev, id) {
+        const S = chatS; if (!S) return;
+        if (r !== S.room) { if (ev === 'm' && !S.dots.has(r)) { S.dots.add(r); chatChips(S); } return; }
+        if (ev === 'm') { S.pingTop = Math.max(S.pingTop, id); if (id <= S.last) return; } else if (ev !== 'd') return;
+        S.at = Date.now();
+        if (S.busy) chatHurry(S);
+        const gap = 300 - (Date.now() - S.pingAt), full = ev === 'd';
+        if (gap <= 0) { S.pingAt = Date.now(); chatSync(S, full); return; }
+        S.pingF = S.pingF || full;   // تنبيهات كثيرة ورا بعض: تحديث واحد يكفيها
+        if (!S.pingT) S.pingT = setTimeout(() => { const f = S.pingF; S.pingT = 0; S.pingF = false; S.pingAt = Date.now(); chatSync(S, f); }, gap);
+    }
+    function liveSay(r, ev, id) {
+        const L = live;
+        if (L && L.on.has(r) && L.ws.readyState === 1) L.say(liveTopic(r), 'broadcast', { type: 'broadcast', event: ev, payload: { id } }, L.joins[r]);
+        else if (chatS) liveQ.push([r, ev, id, Date.now()]);
+    }
+    function liveDrop() {
+        const L = live; live = null; clearTimeout(liveT); clearTimeout(liveHT);
+        if (!L) return;
+        clearTimeout(L.late); clearInterval(L.beat); L.ws.onclose = L.ws.onmessage = L.ws.onopen = null;
+        try { L.ws.close(); } catch (e) { /* */ }
+    }
+    // طلع من الصفحة أو طفّت الشاشة: القناة تبقى شوية (يمكن يرجع، أو بعدها رسالة دا تنرسل) وبعدين تنسد
+    function liveHold(ms) { clearTimeout(liveHT); clearTimeout(liveT); liveHT = setTimeout(() => { if (!chatS || document.hidden) liveDrop(); }, ms); }
+
+    // رجع للتطبيق أو رجع الإنترنت: تحديث فوري بدل انتظار الدور
+    let chatHid = 0;
+    function chatWake(net) {
+        if (document.hidden) { if (!chatS) return; chatHid = Date.now(); clearTimeout(chatS.timer); chatSave(true); liveHold(30000); return; }
+        if (!chatKey()) return;
+        const S = chatS;
+        if (net === true) { liveTry = 0; chatMs = 0; chatBack(); }   // شبكة ثانية
+        if (S) {
+            if (live && (net === true || Date.now() - live.seen > 40000)) liveDrop();   // القناة نامت ويا الموبايل
+            liveOpen(); S.at = Date.now();
+            chatCut(S);
+            chatState(S); chatSync(S, net === true || Date.now() - chatHid > 20000);
+        }
+        if (S || chatB) chatPump();
+    }
+    document.addEventListener('visibilitychange', () => chatWake());
+    window.addEventListener('pageshow', e => { if (e.persisted) chatWake(); });
+    window.addEventListener('pagehide', () => { if (chatB) chatSave(true); });
+    window.addEventListener('online', () => chatWake(true));
+    window.addEventListener('offline', () => { if (chatS) chatState(chatS); });
+
+    // الكيبورد: صندوق الكتابة يصير فوقها مباشرة، والشريط السفلي يختفي ما دامت مفتوحة
+    function chatKb() {
+        const S = chatS, v = window.visualViewport, h = v ? v.height * v.scale : window.innerHeight, w = window.innerWidth;
+        const foc = !!S && document.activeElement === S.ta && matchMedia('(pointer: coarse)').matches;
+        if (S && (!foc || w !== S.vw || h > S.vh)) { S.vw = w; S.vh = h; }   // ارتفاع الشاشة بدون كيبورد
+        const on = foc && S.vh - h > 120, gap = on && v && v.scale < 1.05 ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
+        const end = S && S.end && (on !== S.kb || Math.abs(h - S.kh) > 60);
+        document.documentElement.style.setProperty('--kb', gap + 'px');
+        document.body.classList.toggle('chat-type', on);
+        if (S) { S.kb = on; if (Math.abs(h - (S.kh || 0)) > 60) S.kh = h; }
+        if (end) chatDown();
+    }
+
+    function chatOpen(me, room) {
+        const rooms = chatRooms(me), saved = lsGet(CHAT_ROOM), pick = window.Prefs.get('chatRoom'), def = pick === 'group' ? String(me.g) : pick === 'all' ? 'all' : saved;
+        room = [room, def, saved].find(r => r && rooms.includes(r)) || rooms[0];
         $view.innerHTML = `<div class="chat">
-            <div class="chips chat-rooms">${rooms.map(r => `<button type="button" data-r="${esc(r)}" class="${r === room ? 'on' : ''}">${r === 'all' ? 'العام' : esc(roomName(r))}${r === me.g && r !== 'all' ? ' · كروبك' : ''}</button>`).join('')}</div>
-            <p class="faint chat-note">${room === 'all' ? 'القسم العام: يشوفه كل طلاب الدفعة.' : `قسم ${esc(roomName(room))}: ما يشوفه غير طلابه${me.is_admin ? ' والمشرف' : ''}.`} اسمك يظهر كـ<b>${esc(me.name)}</b>.</p>
-            <div class="chat-list" id="chatList"><div class="empty">جارٍ التحميل…</div></div>
+            <div class="chat-top"><div class="chips chat-rooms"></div><span class="chat-live" role="status"></span></div>
+            <p class="faint chat-note"></p>
+            <div class="chat-list" id="chatList"></div>
             <form class="chat-bar" id="chatBar" autocomplete="off">
+                <button type="button" class="chat-new" hidden>رسائل جديدة</button>
                 <textarea class="inp" name="t" rows="1" maxlength="1000" placeholder="اكتب رسالة…" dir="auto" aria-label="الرسالة"></textarea>
                 <button class="btn chat-send" aria-label="إرسال">${SEND_IC}</button>
             </form></div>`;
-        chatS = { me, room, list: document.getElementById('chatList'), msgs: [], last: 0, n: 0, err: 0, sig: null };
-        const S = chatS, f = document.getElementById('chatBar'), ta = f.t;
-        $view.querySelectorAll('.chat-rooms [data-r]').forEach(b => b.onclick = () => { location.hash = `#/chat/${b.dataset.r}`; });
-        const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
-        ta.oninput = grow;
-        ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && pOn('enterSend') && matchMedia('(pointer: fine)').matches) { e.preventDefault(); f.requestSubmit(); } };
-        f.onsubmit = async e => {
+        const q = s => $view.querySelector(s), f = q('#chatBar'), ta = f.t;
+        const S = chatS = { me, rooms, room: '', list: q('#chatList'), ta, chips: q('.chat-rooms'), note: q('.chat-note'), st: q('.chat-live'), more: q('.chat-new'), nodes: new Map(), dots: new Set(), gone: new Set(), msgs: [], seq: 0, end: true, pin: true, kb: false, y: 0, off: [] };
+        const on = (t, e, h, o) => { t.addEventListener(e, h, o); S.off.push(() => t.removeEventListener(e, h, o)); };
+        S.grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; if (S.end) chatDown(); };
+        const bar = document.querySelector('.topbar'), size = () => { q('.chat') && q('.chat').style.setProperty('--chat-top', bar.offsetHeight + 'px'); if (S.pin) chatDown(); };
+        size(); chatKb(); on(window, 'resize', () => { size(); chatKb(); });
+        on(window, 'scroll', () => {
+            S.y = window.scrollY; S.at = Date.now();
+            const left = document.documentElement.scrollHeight - window.innerHeight - S.y;
+            S.end = left < 160; S.pin = left < 12;   // قريب من الأخير: الرسالة الجديدة تنزّله. pin: بالأخير تماماً
+            if (S.end && S.fresh) { S.fresh = 0; S.more.hidden = true; }
+        }, { passive: true });
+        if (window.visualViewport) { on(window.visualViewport, 'resize', chatKb); on(window.visualViewport, 'scroll', chatKb); }
+        S.chips.onclick = e => { const b = e.target.closest('[data-r]'); if (b && b.dataset.r !== S.room) chatShow(S, b.dataset.r); };
+        S.more.onclick = () => { S.end = true; S.fresh = 0; S.more.hidden = true; chatDown(); };
+        // الضغط على زر الإرسال ما يسحب التركيز من صندوق الكتابة، فالكيبورد تبقى مفتوحة
+        [q('.chat-send'), S.more].forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+        ta.oninput = () => { S.at = Date.now(); S.grow(); };
+        ta.onfocus = () => setTimeout(chatKb, 350);
+        ta.onblur = () => setTimeout(chatKb, 120);
+        ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && pOn('enterSend') && matchMedia('(pointer: fine)').matches) { e.preventDefault(); f.requestSubmit(); } };
+        f.onsubmit = e => {
             e.preventDefault();
             const body = ta.value.trim();
-            if (!body || S.sending) return;
-            S.sending = true; f.classList.add('busy');
-            try {
-                await chatCall('chat_send', { p_key: chatKey(), p_room: S.room, p_body: body });
-                ta.value = ''; grow();
-                clearTimeout(S.timer); await chatPoll(false); chatDraw(S, true);
-            } catch (err) {
-                toast(err.code === 'slow' ? 'تمهّل شوية: أرسلت رسائل كثيرة ورا بعض' : err.code === 'len' ? 'الرسالة طويلة (1000 حرف بالأكثر)' : err.code === 'nokey' ? 'انتهى مفتاح المحادثة، اكتب رمزك من جديد' : 'ما انرسلت. تأكد من الإنترنت', 3200);
-                if (err.code === 'nokey') { setChatKey(''); chat(S.room); }
-            } finally { S.sending = false; f.classList.remove('busy'); }
+            if (!body) return;
+            chatBox().out.push({ c: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), room: S.room, body, t: new Date().toISOString(), st: 'wait' });
+            ta.value = ''; chatDraft[S.room] = ''; S.at = Date.now(); S.grow();
+            chatDraw(S, true); chatSave(); chatPump();
         };
         // الضغط على رسالتك (أو أي رسالة للمشرف) يطلّع زر الحذف
         S.list.onclick = async e => {
-            const del = e.target.closest('.msg-del'), msg = e.target.closest('.msg');
-            if (!msg) return;
-            if (!del) { if (msg.querySelector('.msg-del')) msg.classList.toggle('sel'); return; }
+            const msg = e.target.closest('.msg'); if (!msg) return;
+            const B = chatBox(), m = msg.dataset.c && B.out.find(x => x.c === msg.dataset.c);
+            if (m) {   // رسالة ما انرسلت: إعادة أو حذف
+                if (e.target.closest('.msg-re')) { m.st = 'wait'; m.slow = 0; m.tries = m.tries ? 1 : 0; chatDraw(S, true); chatPump(); }
+                else if (e.target.closest('.msg-x')) { B.out = B.out.filter(x => x !== m); chatDraw(S); }
+                return chatSave();
+            }
+            if (!e.target.closest('.msg-del')) { if (msg.querySelector('.msg-del')) msg.classList.toggle('sel'); return; }
             if (!confirm('حذف هذه الرسالة؟')) return;
-            try {
-                await chatCall('chat_delete', { p_key: chatKey(), p_id: +msg.dataset.id });
-                S.msgs = S.msgs.filter(m => m.id !== +msg.dataset.id); S.sig = null; chatDraw(S);
-            } catch (err) { toast('ما انحذفت. جرّب مرة ثانية'); }
+            const id = +msg.dataset.id, room0 = S.room, row = S.msgs.find(x => x.id === id);
+            S.gone.add(id); S.msgs = S.msgs.filter(x => x.id !== id); chatDraw(S);
+            try { await chatCall('chat_delete', { p_key: chatKey(), p_id: id }); liveSay(room0, 'd', id); if (S === chatS && S.room === room0) chatPut(S); }
+            catch (err) {
+                S.gone.delete(id); toast('ما انحذفت. جرّب مرة ثانية');
+                if (S === chatS && S.room === room0 && row) { S.msgs = S.msgs.concat(row).sort((a, b) => a.id - b.id); chatDraw(S); }
+            }
         };
-        chatPoll(true);
+        chatShow(S, room); liveOpen();
     }
 
     function subjects() {
@@ -978,7 +1380,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=76';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=77';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -1209,7 +1611,7 @@
                 return;
             }
             saveStudent({ name, group: g.id, admin, k: key });
-            try { localStorage.setItem(CHAT_KEY, (await window.NameKey.chatKeys(name, code))[0]); } catch (err) { /* تنطلب بصفحة المحادثة */ }
+            try { setChatKey(...await window.NameKey.chatKeys(name, code)); } catch (err) { /* تنطلب بصفحة المحادثة */ }
             logVisit(true);
             // نخلي المتصفح يحفظ الاسم والرمز (مثل كلمات المرور) حتى لو انمسح الدخول يتعبأ تلقائيًا
             try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: name, password: code, name })); } catch (err) { /* */ }
@@ -1712,28 +2114,29 @@
         return out.join(' ');
     };
     async function chatRows(g, onStep) {
-        const rows = new Map(), adm = DB.admins || [];
-        for (const [n, c] of (namesCache && namesCache[g.id]) || []) {
-            if (!n || !c) { if (onStep) onStep(); continue; }
-            const [lf] = await window.NameKey.keys(n, c);
-            const isAdm = adm.some(k => k && (k[0] === lf || k[1] === lf));
-            for (const ck of await window.NameKey.chatKeys(n, c)) {
-                if (!ck) continue;
-                const h = await window.NameKey.sha256(ck);
-                rows.set(h, { h, g: g.id, name: shortName(n), is_admin: isAdm });
+        const rows = new Map(), adm = DB.admins || [], NK = window.NameKey, names = (namesCache && namesCache[g.id]) || [];
+        const one = async ([n, c]) => {
+            if (n && c) {
+                const [[lf], cks] = await Promise.all([NK.keys(n, c), NK.chatKeys(n, c)]);
+                const isAdm = adm.some(k => k && (k[0] === lf || k[1] === lf));
+                for (const ck of cks) if (ck) { const h = await NK.sha256(ck); rows.set(h, { h, g: g.id, name: shortName(n), is_admin: isAdm }); }
             }
             if (onStep) onStep();
-        }
+        };
+        for (let i = 0; i < names.length; i += 6) await Promise.all(names.slice(i, i + 6).map(one));
         return [...rows.values()];
     }
-    async function chatProvision(gid, onStep) {
+    // عملية وحدة بالوقت: إذا أضاف طالبين ورا بعض، الثانية تنتظر الأولى حتى ما تحذف وحدة مفاتيح الثانية
+    let chatProvQ = Promise.resolve();
+    const chatProvision = (gid, onStep) => (chatProvQ = chatProvQ.catch(() => {}).then(async () => {
         if (!namesKey || !namesCache) throw new Error('افتح قائمة الأسماء أول');
         const list = gid ? DB.groups.filter(g => String(g.id) === String(gid)) : sortGroups();
         let rows = [];
         for (const g of list) rows = rows.concat(await chatRows(g, onStep));
+        if (!gid && !rows.length) throw new Error('قائمة الأسماء فارغة');
         await window.AppData.admin.chatKeys(rows, gid || null);
         return rows.length;
-    }
+    }));
 
     // ===== إدارة الطلاب: إضافة، حذف، رمز جديد =====
     // البصمات مجموعة (ما يهم ترتيبها)، فنشيل بصمتي الطالب أو نضيفها بدون ما نعيد حساب الكروب كله
@@ -2296,10 +2699,10 @@
             ['إخلاء المسؤولية', 'التطبيق مبادرة شخصية من الطالب منتظر محمد عباس وهو غير رسمي. الجامعة والكلية والقسم ما إلهم علاقة بيه ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه. والمرجع الرسمي هو اللي يصدر من القسم والأساتذة.'],
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
             ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ووقت موافقتك على إخلاء المسؤولية، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
-            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها. كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
+            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها، وآخر رسائل المحادثة حتى تنفتح بسرعة (تنمسح لمن تسجّل خروج). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
             ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات ومواعيد الامتحانات. أسماء الطلاب ما تنحفظ كنص (إلا الاسم المختصر ويا رسائل المحادثة): ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
-            ['المحادثة', 'رسائلك تنحفظ بقاعدة البيانات ويا اسمك المختصر (أول اسمين) وكروبك، ويقرأها بس طلاب القسم اللي كتبت بيه: كروبك أو القسم العام، والقاعدة نفسها تمنع أي كروب يقرأ قسم غيره. تكدر تحذف رسالتك بأي وقت، والمشرف يكدر يحذف أي رسالة. حتى تنفتح المحادثة، ينحسب على موبايلك «مفتاح» من اسمك ورمزك ويبقى بيه، والقاعدة تحفظ بس بصمته.'],
+            ['المحادثة', 'رسائلك تنحفظ بقاعدة البيانات ويا اسمك المختصر (أول اسمين) وكروبك، ويقرأها بس طلاب القسم اللي كتبت بيه: كروبك أو القسم العام، والقاعدة نفسها تمنع أي كروب يقرأ قسم غيره. تكدر تحذف رسالتك بأي وقت، والمشرف يكدر يحذف أي رسالة. حتى تنفتح المحادثة، ينحسب على موبايلك «مفتاح» من اسمك ورمزك ويبقى بيه، والقاعدة تحفظ بس بصمته. والتنبيه الفوري بالرسائل الجديدة يمر بيه رقم الرسالة بس، بدون اسم ولا نص.'],
             ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان.'],
             ['الإبلاغ عن مشكلة', 'الرسالة تنفتح بواتساب جاهزة، وبيها اسمك وكروبك ونوع موبايلك ونسخة التطبيق. أنت تقرر ترسلها لو لا.'],
             ['الخدمات المستعملة', 'الموقع على GitHub Pages، والبيانات والملفات على Supabase. مثل أي موقع، هاي الخدمات تشوف عنوان الإنترنت (IP) لمن تفتح التطبيق.'],
@@ -2309,10 +2712,10 @@
             ['Disclaimer', 'The app is a personal initiative by the student Muntadher Mohammed Abbas and is not official. The university, college and department are not affiliated with it and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department. The official reference is what the department and the lecturers publish.'],
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
             ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group, your visit count and the time you accepted the disclaimer are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
-            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), and the circuits you build and resistors you make in the Lab. They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
+            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), the circuits you build and resistors you make in the Lab, and the latest chat messages so the chat opens quickly (erased when you sign out). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
             ['What is in the database', 'Lectures, timetable, halls, announcements and exam dates. Student names are not stored as text (except the short name with chat messages): only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
-            ['Chat', 'Your messages are stored in the database with your short name (first two names) and your group, and only the students of the room you wrote in can read them: your group, or the general room. The database itself stops a group from reading another group\'s room. You can delete your messages at any time, and the admin can delete any message. To open the chat, a key is derived on your phone from your name and code and stays there; the database keeps only its fingerprint.'],
+            ['Chat', 'Your messages are stored in the database with your short name (first two names) and your group, and only the students of the room you wrote in can read them: your group, or the general room. The database itself stops a group from reading another group\'s room. You can delete your messages at any time, and the admin can delete any message. To open the chat, a key is derived on your phone from your name and code and stays there; the database keeps only its fingerprint. The instant new-message signal carries only the message number, with no name or text.'],
             ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. Turn them off anytime in Settings and the address is deleted.'],
             ['Report a problem', 'It opens a ready WhatsApp message containing your name, group, device type and app version. You decide whether to send it.'],
             ['Services used', 'The site is hosted on GitHub Pages; data and files on Supabase. Like any website, these services see your IP address when you open the app.'],
