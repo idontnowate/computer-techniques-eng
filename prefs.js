@@ -11,7 +11,7 @@
         tabs: [], tabsOff: [], tabLabels: 'on',          // ترتيب الشريط السفلي (فارغ = الافتراضي)، والأقسام المخفية منه، وأسماؤها تحت الأيقونات
         homeOff: [], subjOff: [], labOff: [],            // أقسام الرئيسية والمواد وتجارب المختبر المخفية
         quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on',
-        chatRoom: 'last', chatAll: 'on', enterSend: 'on', flow: 'on', newsBadge: 'on'
+        chatRoom: 'last', chatAll: 'on', enterSend: 'on', flow: 'on', newsBadge: 'on', dict: 'on'
     };
     const ACCENTS = ['cyan', 'blue', 'violet', 'pink', 'orange', 'green'], ZOOMS = ['90', '100', '110', '125'];
     const fresh = () => JSON.parse(JSON.stringify(DEFAULTS));

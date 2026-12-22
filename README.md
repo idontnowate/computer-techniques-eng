@@ -11,6 +11,7 @@
 |---|---|
 | `index.html` + `style.css` | الصفحة والتصميم الزجاجي الملون |
 | `app.js` | واجهة الطلاب (الرئيسية، المواد، المحاضرة، الاختبار، الكروبات، الجدول والقاعات) |
+| `glossary.js` | قاموس المصطلحات (ملف مولّد: عدّل `tools/glossary/*.txt` ثم شغّل `python3 tools/build_glossary.py`) |
 | `admin.js` | لوحة المشرف (تُحمَّل فقط عند فتح `#/admin`) |
 | `data.js` | يقرأ المحتوى من Supabase، أو من `data/seed.json` إذا لم يُربط بعد |
 | `config.js` | رابط مشروع Supabase والمفتاح العام |

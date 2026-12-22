@@ -1,0 +1,75 @@
+# اللغة الإنكليزية — نفس الصيغة
+@english
+Pronoun | ضمير | | 1 | كلمة نستعملها بدل الاسم لنتجنّب تكراره
+Subject pronoun | ضمير الفاعل | | 1 | يقوم بالفعل ويأتي قبله: I, you, he, she, it, we, they
+Object pronoun | ضمير المفعول به | | 1 | يقع عليه الفعل أو يأتي بعد حرف الجر: me, you, him, her, it, us, them
+Possessive adjective | صفة الملكية | | 1 | تأتي قبل الاسم: my, your, his, her, its, our, their
+Possessive pronoun | ضمير الملكية | | 1 | يحلّ محلّ الاسم المملوك: mine, yours, his, hers, ours, theirs
+Demonstrative pronoun | اسم الإشارة | | 1 | نشير بـ this و these إلى القريب، وبـ that و those إلى البعيد
+Noun | اسم | | 1 | كلمة تدلّ على شخص أو شيء أو مكان أو فكرة، مثل computer
+Verb | فعل | | 1 | كلمة تدلّ على حدث أو حالة، مثل study و be
+Preposition | حرف جر | | 1 | يأتي بعده ضمير المفعول به، مثل The instructor speaks to us
+Sentence | جملة | | 1 | كلمات تعطي معنى كاملاً
+Singular | مفرد | | 1 | يدلّ على واحد، ونشير إليه بـ this و that
+Plural | جمع | | 1 | يدلّ على أكثر من واحد، ونشير إليه بـ these و those
+Helping verb | فعل مساعد | | 1 | نكوّن به السؤال والجواب القصير، مثل do و does و did و will
+Yes/No question | سؤال نعم أو لا | | 1 | يبدأ بفعل مساعد أو بالفعل be، مثل Are you a student? | yes/no questions | yes no question
+Wh- question | سؤال استفهامي | | 1 | يبدأ بأداة استفهام ويطلب معلومة محددة | wh- questions | W H question
+Short answer | جواب قصير | | 1 | جواب موجز لا يكرّر الجملة كلها، مثل Yes, I am
+Synonym | مرادف | | 1 | كلمة لها معنى كلمة أخرى أو معنى قريب منه
+What | ما، ماذا | | 1 | نسأل بها عن شيء أو معلومة
+Where | أين | | 1 | نسأل بها عن المكان
+When | متى | | 1 | نسأل بها عن الوقت
+Who | مَن | | 1 | نسأل بها عن الشخص
+Why | لماذا | | 1 | نسأل بها عن السبب
+How | كيف | | 1 | نسأل بها عن الطريقة أو الحالة
+Which | أيّ | | 1 | نطلب بها الاختيار من بين أشياء
+This | هذا، هذه | | 1 | للمفرد القريب
+That | ذلك، تلك | | 1 | للمفرد البعيد
+These | هؤلاء، هذه | | 1 | للجمع القريب
+Those | أولئك، تلك | | 1 | للجمع البعيد
+
+Computer | حاسوب | PC | 1 | مرادفه PC أي الحاسوب الشخصي
+Laptop | حاسوب محمول | | 1 |
+Keyboard | لوحة المفاتيح | | 1 |
+Screen | شاشة | | 1 |
+Server | خادم | | 1 | حاسوب يقدّم البيانات والخدمات لأجهزة الشبكة
+Network | شبكة | | 1 | أجهزة متصلة ببعضها لتتبادل البيانات
+Device | جهاز | | 1 |
+Program | برنامج | | 1 | مرادفه Application أي تطبيق
+Application | تطبيق | App | 1 |
+Software | البرمجيات | | 1 | كل البرامج التي تعمل على الحاسوب
+Programming | البرمجة | | 1 | كتابة تعليمات ينفّذها الحاسوب
+Data | بيانات | | 1 | قيم يعالجها الحاسوب، وهي قريبة المعنى من Information
+Information | معلومات | | 1 |
+File | ملف | | 1 |
+Document | مستند | | 1 |
+Error | خطأ | | 1 | من مرادفاته Fault و Bug
+Bug | خلل برمجي | | 1 | خطأ داخل البرنامج
+Fault | عطل | | 1 |
+Repair | يُصلح | | 1 | مرادفه Fix
+Fix | يُصلح | | 1 | مرادفه Repair
+Choose | يختار | | 1 | مرادفه Select
+Select | يحدّد (يختار) | | 1 | مرادفه Choose
+Start | يبدأ | | 1 | من مرادفاته Begin و Launch
+Launch | يُشغّل (برنامجاً) | | 1 |
+End | يُنهي | | 1 | من مرادفاته Finish و Terminate
+Terminate | يوقف (برنامجاً) | | 1 |
+Store | يخزّن | | 1 | مرادفه Save
+Save | يحفظ | | 1 | مثل How do you save a file?
+Laboratory | مختبر | Lab | 1 |
+Department | قسم | | 1 |
+Major | التخصص الدراسي | | 1 | مثل What is your major?
+Instructor | مدرّس (مدرّب) | | 1 |
+Technician | فنّي | | 1 | يفحص الأجهزة ويصلحها
+Report | تقرير | | 1 |
+Task | مهمة | | 1 |
+Project | مشروع | | 1 |
+
+Choose the correct | اختر الصحيح | | q 1 | مثل Choose the correct pronoun أي اختر الضمير الصحيح
+Make questions | كوّن أسئلة | | q 1 | تعطى جملة، والمطلوب تحويلها إلى سؤال
+Give short answers | أعطِ أجوبة قصيرة | | q 1 | أجب بـ Yes أو No مع الفعل المساعد
+Answer | أجب (الجواب) | | q 1 |
+Exercise | تمرين | | q 1 |
+Example | مثال | | q 1 |
+Definition | تعريف | | q 1 | اذكر معنى المصطلح بجملة واضحة

@@ -1928,3 +1928,53 @@ html[dir="rtl"] .subject .faint[dir="ltr"] { text-align: right }
 .tcard b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .tcard .h { margin-top: auto }
 @media (min-width: 1024px) { .cols .tcard { flex: 1 1 0; width: auto; min-width: 118px; max-width: 260px } }
+
+/* ===== قاموس المصطلحات (v74) ===== */
+/* صفحة المادة: الاختبار الشامل والقاموس بطاقتان جنب بعض */
+.sub-tools { margin: 12px 0 }
+.sub-tools > .card { margin: 0 }
+.sub-tools .body { flex: 1; min-width: 0 }
+.sub-tools.n2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.sub-tools.n2 > .card { position: relative; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px }
+.sub-tools.n2 > .card > i { width: 40px; height: 40px; border-radius: 13px }
+.sub-tools.n2 > .card > svg { display: none }
+.sub-tools.n2 > .card > .badge { position: absolute; top: 14px; inset-inline-end: 14px }
+.sub-tools.n2 b { font-size: 15px; line-height: 1.4 }
+.dict-link > i { background: linear-gradient(135deg, #10b981, #0ea5e9) }
+.dict-top { display: flex; align-items: center; gap: 12px }
+.dict-top > i { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #10b981, #0ea5e9) }
+.dict-top .body { flex: 1; min-width: 0 }
+.dict-top b { font-size: 17px }
+.dict-top p { margin: 2px 0 0; line-height: 1.6 }
+.dict-top .btn { flex: none }
+.dict-top + .big-search { margin-top: 12px }
+.dict-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 8px 4px }
+.lnk { padding: 4px 0; border: 0; background: none; color: var(--ac-text); font-size: 13.5px; font-weight: 600; cursor: pointer }
+html[data-theme="light"] .lnk { color: var(--acl-text) }
+.dict-h { flex-wrap: wrap; gap: 0 12px }
+.dict-h h3 { flex: none }
+.dict-h .faint { flex: 1; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.terms { display: grid; gap: 8px }
+.term { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04) }
+html[data-theme="light"] .term { background: rgba(255, 255, 255, .85) }
+.term .tm { flex: 1; min-width: 0 }
+.term .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px }
+.term .en { font-size: 16px; line-height: 1.45; overflow-wrap: anywhere }
+.term .sym { flex: none; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.7; color: var(--text-2); background: rgba(255, 255, 255, .1) }
+.term .sym sub { font-size: .8em; line-height: 1 }
+html[data-theme="light"] .term .sym { background: rgba(0, 0, 0, .07) }
+.term .ar { display: block; margin-top: 1px; font-weight: 600; line-height: 1.6; color: var(--ac-text) }
+html[data-theme="light"] .term .ar { color: var(--acl-text) }
+.term p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.7 }
+.say { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border); background: rgba(255, 255, 255, .06); color: var(--text-2); cursor: pointer }
+.say svg.i { width: 19px; height: 19px }
+.say:active { transform: scale(.94) }
+.say.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #10b981, #0ea5e9) }
+.say:focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
+html[data-theme="light"] .say { background: rgba(0, 0, 0, .03); color: var(--text) }
+html[data-theme="light"] .say.on { color: #fff; background: linear-gradient(135deg, #059669, #0284c7) }
+.dict-row .title b { unicode-bidi: isolate }
+.s-more { display: block; margin: 8px 4px 0 }
+html[lang="en"] .hero p.muted { text-align: left }
+a.lac { text-decoration: none }
+@media (min-width: 900px) { .terms { grid-template-columns: 1fr 1fr } .sub-tools.n2 { max-width: 620px } }

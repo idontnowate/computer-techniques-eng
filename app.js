@@ -42,10 +42,10 @@
         while ((m = AR_RUN.exec(s))) {
             let a = m.index, b = m.index + m[0].length;
             for (;;) {
-                while (a < b && /[\s.,:;!?…)\]}]/.test(s[a])) a++;   // قوس إغلاق بالبداية يعود للنص العربي قبله
+                while (a < b && /[\s.,:;!?…)\]}«»]/.test(s[a])) a++;   // قوس إغلاق بالبداية يعود للنص العربي قبله
                 // جملة إنكليزية (3 كلمات أو أكثر) تحتفظ بنقطتها أو علامة استفهامها، وغيرها لا
                 const sentence = (s.slice(a, b).match(/[A-Za-z]+/g) || []).length >= 3;
-                const tail = sentence ? /[\s,:;…([{]/ : /[\s.,:;!?…([{]/;
+                const tail = sentence ? /[\s,:;…([{«»]/ : /[\s.,:;!?…([{«»]/;
                 while (b > a && tail.test(s[b - 1])) b--;
                 const seg = s.slice(a, b), o = (seg.match(/[([{]/g) || []).length, c = (seg.match(/[)\]}]/g) || []).length;
                 if (o > c && /[([{]/.test(s[a])) { a++; continue; }
@@ -104,6 +104,8 @@
         return `${h % 12 || 12}:${mm}` + (c === '12p' ? ' ' + (h < 12 ? (en ? 'AM' : 'ص') : (en ? 'PM' : 'م')) : '');
     };
     const norm = s => String(s || '').toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/ء/g, '').replace(/\s+/g, ' ').trim();   // البحث ما يفرّق بين الهمزات والتاء المربوطة
+    // كلمات البحث: بدون «ال» التعريف، حتى «المتمم» يلكى «متمّم الواحد»
+    const toksOf = q => norm(q).split(' ').filter(Boolean).map(k => (k.length > 4 ? k.replace(/^ال/, '') : k));
     // الطالب المسجّل على هذا الجهاز: {name, group}
     const STUDENT = 'student:v2';   // v2: الدخول صار بالاسم + الرمز الشخصي، فالكل يسجل من جديد
     // الدخول ينحفظ بمكانين (localStorage + كوكي لسنة) حتى لو المتصفح مسح واحد منهم يبقى الثاني
@@ -190,6 +192,8 @@
         if (page === 's' && id) return subject(id, sub);
         if (page === 'l' && id) return lecture(id, sub);
         if (page === 'exam' && id) return exam(id, sub);
+        if (page === 'dict' && id) return dict(id, sub);
+        if (page === 'dicttest' && id) return dictTest(id, sub);
         if (page === 'timetable') return timetable(id);
         if (page === 'halls') return halls(id, sub);
         if (page === 'hall' && id) return hall(id);
@@ -197,7 +201,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=73';
+        const s = document.createElement('script'); s.src = 'admin.js?v=74';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -210,7 +214,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=73';
+        const s = document.createElement('script'); s.src = 'lab.js?v=74';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -237,7 +241,7 @@
             <div class="emoji">${subIcon(s, 30)}</div>
             <h4>${esc(s.name)}</h4>
             ${kind ? `<span class="badge kind ${kind === 'lab' ? 'warn' : ''}">${KINDS[kind]}</span>` : ''}
-            ${s.name_en ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
+            ${s.name_en && !(window.I18n && I18n.on) ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
             ${d ? `<span class="sprog" aria-hidden="true"><i style="width:${Math.round(d / n * 100)}%"></i></span><span class="sprog-t">درست ${d} من ${n}</span>` : ''}
         </a>`;
     };
@@ -598,11 +602,11 @@
             <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
                 <div class="hero-ic">${subIcon(s, 34)}</div>
                 <h2 style="margin-top:8px">${esc(s.name)}</h2>
-                ${s.name_en ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
+                ${s.name_en && !(window.I18n && I18n.on) ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
                 ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
                 ${dn ? `<div class="hero-prog"><span class="sprog"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span>درست ${dn} من ${all.length}</span></div>` : ''}
             </section>
-            ${examReady(s.id, kind) ? examCard(s, kind) : ''}
+            ${subTools(s, kind)}
             ${body}`;
         // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
         $view.querySelectorAll('.seg [data-k]').forEach(b => b.onclick = () => location.replace(`#/s/${s.id}/${b.dataset.k}`));
@@ -655,12 +659,19 @@
                     <button class="lac" data-lac="fav" aria-pressed="${isFav(l.id)}">${STAR_IC}<span>${isFav(l.id) ? 'بالمفضلة' : 'أضفها للمفضلة'}</span></button>
                     <button class="lac" data-lac="done" aria-pressed="${isStudied(l.id)}">${I('check')}<span>${isStudied(l.id) ? 'درستها' : 'علّمها مدروسة'}</span></button>
                     ${l.files.some(f => fileType(f) !== 'video') ? `<button class="lac" data-lac="save" aria-pressed="false">${I('download')}<span>احفظها بالجهاز</span></button>` : ''}
+                    ${dictOn(s.id) ? `<a class="lac" id="lacDict" hidden href="#/dict/${esc(s.id)}/${esc(l.id)}">${I('dict')}<span>المصطلحات</span></a>` : ''}
                 </div>
             </div>
             ${tabs.length > 1 ? `<div class="seg">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
             <div id="tab"></div>`;
         $view.querySelectorAll('.seg button').forEach(b => b.onclick = () => history.replaceState(null, '', `#/l/${l.id}/${b.dataset.t}`) || lecture(id, b.dataset.t));
         bindLecActs(l);
+        // يبين الزر بس إذا المحاضرة إلها مصطلحات بالقاموس
+        const $dl = document.getElementById('lacDict');
+        if ($dl) loadDict().then(() => {
+            const n = dictOf(s.id).filter(t => t.l !== 'q' && t.l.includes(String(l.id))).length;
+            if (n) { $dl.querySelector('span').textContent = `المصطلحات (${n})`; $dl.hidden = false; }
+        }).catch(() => {});
         const $t = document.getElementById('tab');
         if (tab === 'quiz') { $t.className = 'narrow'; return quiz($t, l); }
         // الفيديوهات فوق، وتحتها ملفات الـ PDF والعروض
@@ -789,9 +800,9 @@
             const n = total(), pct = Math.round(right / n * 100), miss = wrong.slice(), ex = l.exam;
             if (!review && (!ex || ex.keep)) saveBest(l.id, pct);   // المراجعة ما تغيّر أفضل نتيجة، والشامل ينحسب بس إذا بكل المحاضرات
             const best = quizBest(l.id), from = {};
-            if (ex) miss.forEach(k => { const f = qs[k].from; (from[f.id] = from[f.id] || { f, n: 0 }).n++; });
+            if (ex) miss.forEach(k => { const f = qs[k].from; if (f) (from[f.id] = from[f.id] || { f, n: 0 }).n++; });
             const weak = Object.values(from).sort((a, b) => b.n - a.n);
-            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : ex ? 'راجع شرح المحاضرات ثم أعد المحاولة' : 'راجع شرح المحاضرة ثم أعد المحاولة';
+            const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : ex && ex.dict ? 'راجع المصطلحات ثم أعد المحاولة' : ex ? 'راجع شرح المحاضرات ثم أعد المحاولة' : 'راجع شرح المحاضرة ثم أعد المحاولة';
             $t.innerHTML = `<div class="card score">
                 <div class="big">${pct}%</div>
                 <div>${right} من ${n} إجابات صحيحة</div>
@@ -800,7 +811,9 @@
                 <div class="btns" style="justify-content:center">${miss.length ? `<button class="btn" id="fix">راجع أخطاءك (${miss.length})</button>` : ''}<button class="btn${miss.length ? ' ghost' : ''}" id="again">${ex ? 'اختبار جديد' : 'إعادة الاختبار'}</button>
                 ${ex ? '' : `<a class="btn ghost" href="#/l/${esc(l.id)}/files">الملفات</a>`}</div></div>
                 ${weak.length ? `<div class="section-title"><h3>${I('book')} راجع هاي المحاضرات</h3></div>
-                <div class="list">${weak.map(({ f, n }) => `<a class="row" href="#/l/${esc(f.id)}/files"><span class="num">${esc(f.num ?? '•')}</span><span class="body"><span class="title">${esc(f.title)}</span><span class="sub">${n === 1 ? 'سؤال واحد غلط' : n === 2 ? 'سؤالين غلط' : n <= 10 ? `${n} أسئلة غلط` : `${n} سؤال غلط`}</span></span>${ICON.chev}</a>`).join('')}</div>` : ''}`;
+                <div class="list">${weak.map(({ f, n }) => `<a class="row" href="#/l/${esc(f.id)}/files"><span class="num">${esc(f.num ?? '•')}</span><span class="body"><span class="title">${esc(f.title)}</span><span class="sub">${n === 1 ? 'سؤال واحد غلط' : n === 2 ? 'سؤالين غلط' : n <= 10 ? `${n} أسئلة غلط` : `${n} سؤال غلط`}</span></span>${ICON.chev}</a>`).join('')}</div>` : ''}
+                ${ex && ex.dict && miss.length ? `<div class="section-title"><h3>${I('dict')} راجع هاي المصطلحات</h3></div>${termList(miss.map(k => qs[k].term))}` : ''}`;
+            bindSay($t);
             window.scrollTo(0, 0);
             $t.querySelector('#again').onclick = () => { if (ex) return ex.again(); i = 0; right = 0; wrong = []; review = null; show(); };
             const $f = $t.querySelector('#fix');
@@ -818,7 +831,7 @@
     const examCard = (s, kind) => {
         const n = examLecs(s.id, kind).reduce((a, l) => a + l.quiz.length, 0), best = quizBest(examKey(s.id, kind));
         return `<a class="card set-link exam-link" href="#/exam/${esc(s.id)}${kind ? '/' + kind : ''}"><i>${I('trophy')}</i>
-            <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} من كل المحاضرات، للمراجعة قبل الامتحان</span></span>
+            <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} من كل المحاضرات</span></span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}${ICON.chev}</a>`;
     };
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -869,6 +882,145 @@
             draw();
         };
         intro();
+    }
+
+    // ===== قاموس المصطلحات: كل مصطلح من نص المحاضرات نفسها، ومعناه وتعريفه ولفظه =====
+    // البيانات بملف glossary.js (مولّد من tools/glossary)، يتحمّل أول ما نحتاجه وبعدها يشتغل بدون إنترنت
+    const DICT_SUBS = ['digital', 'electrical', 'math', 'workshops', 'english'];
+    const dictOn = sid => pOn('dict') && DICT_SUBS.includes(String(sid));
+    let dictLoad = null;
+    const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
+        if (window.GLOSSARY) return ok();
+        const el = document.createElement('script'); el.src = 'glossary.js?v=74';
+        el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
+        document.head.appendChild(el);
+    }));
+    const dictOf = sid => ((window.GLOSSARY || {})[sid] || []).map(([en, ar, d, l, sym, say]) => ({ en, ar, d: d || '', l, sym: sym || '', say: say || en.replace(/\s*\(.*?\)/g, '') }));
+    const tN = n => n === 1 ? 'مصطلح واحد' : n === 2 ? 'مصطلحان' : n <= 10 ? `${n} مصطلحات` : `${n} مصطلح`;
+    const dictCard = s => `<a class="card set-link dict-link" href="#/dict/${esc(s.id)}"><i>${I('dict')}</i>
+            <span class="body"><b>قاموس المصطلحات</b><span class="faint">المعنى والتعريف واللفظ</span></span>${ICON.chev}</a>`;
+    const subTools = (s, kind) => {
+        const a = [examReady(s.id, kind) ? examCard(s, kind) : '', dictOn(s.id) ? dictCard(s) : ''].filter(Boolean);
+        return a.length ? `<div class="sub-tools n${a.length}">${a.join('')}</div>` : '';
+    };
+    // اللفظ: صوت الجهاز نفسه (بدون إنترنت غالبًا)، والزر ما يبين إذا المتصفح ما يدعمه
+    const canSay = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    let saying = null;   // نحتفظ بيه حتى المتصفح ما يحذفه قبل ما يخلص
+    function sayEn(text, btn) {
+        const synth = window.speechSynthesis, u = saying = new SpeechSynthesisUtterance(text);
+        const vs = synth.getVoices(), v = vs.find(x => /^en[-_]US/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang));
+        u.lang = 'en-US'; u.rate = .85; if (v) u.voice = v;
+        const off = () => btn.classList.remove('on');
+        u.onend = off;
+        u.onerror = e => { off(); if (!/interrupted|canceled/.test(e.error || '')) toast('جهازك ما بيه صوت إنكليزي لللفظ'); };
+        synth.cancel(); document.querySelectorAll('.say.on').forEach(x => x.classList.remove('on'));
+        btn.classList.add('on'); synth.speak(u);
+    }
+    const bindSay = root => root.querySelectorAll('.terms').forEach(el => { el.onclick = e => { const b = e.target.closest('.say'); if (b) sayEn(b.dataset.say, b); }; });
+    const termList = ts => `<div class="terms no-i18n" role="list">${ts.map(t => `<div class="term" role="listitem"><div class="tm">
+            <div class="hd"><b class="en" dir="ltr" lang="en">${esc(t.en)}</b>${t.sym ? `<span class="sym" dir="ltr">${esc(t.sym).replace(/_(\w+)/g, '<sub>$1</sub>')}</span>` : ''}</div>
+            <span class="ar" dir="rtl" lang="ar">${bidiRich(t.ar)}</span>${t.d ? `<p dir="rtl" lang="ar">${bidiRich(t.d)}</p>` : ''}</div>
+            ${canSay ? `<button class="say" data-say="${esc(t.say)}" aria-label="${window.I18n && I18n.on ? 'Listen' : 'اسمع اللفظ'}: ${esc(t.en)}">${I('speak')}</button>` : ''}</div>`).join('')}</div>`;
+    // محاضرات المادة: النظري وبعده العملي، وأسماؤها القصيرة للأزرار
+    const dictLecs = s => ['th', 'lab'].flatMap(k => lecturesOf(s.id, k));
+    const lecTag = (s, l) => `${hasKinds(s) && lecKind(l) === 'lab' ? 'العملي' : 'المحاضرة'} ${l.num ?? ''}`.trim();
+    function dictWait(sid, again) {   // يرجع true إذا الملف بعده ما محمّل
+        if (window.GLOSSARY) return false;
+        const here = location.hash;
+        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+        loadDict().then(() => { if (location.hash === here) again(); }).catch(() => { if (location.hash === here) $view.innerHTML = '<div class="card empty">تعذر تحميل القاموس. تأكد من الإنترنت وارجع افتحه</div>'; });
+        return true;
+    }
+    function dict(sid, arg) {
+        const s = byId(DB.subjects, sid);
+        setTab('subjects');
+        if (s && !pOn('dict')) { location.replace(`#/s/${s.id}`); return; }   // مخفي من الإعدادات
+        const fromLec = s && arg && byId(DB.lectures, arg);
+        setHead('قاموس المصطلحات', fromLec ? `#/l/${arg}` : s ? `#/s/${s.id}` : '#/subjects');
+        if (!s || !dictOn(sid)) { $view.innerHTML = '<div class="card empty">لا يوجد قاموس لهذه المادة بعد</div>'; return; }
+        if (dictWait(sid, () => dict(sid, arg))) return;
+        const all = dictOf(sid), has = (t, id) => t.l !== 'q' && t.l.includes(String(id));
+        const lecs = dictLecs(s).filter(l => all.some(t => has(t, l.id))), qs = all.some(t => t.l === 'q');
+        let f = arg === 'q' && qs ? 'q' : lecs.some(l => String(l.id) === arg) ? arg : '', az = false;
+        $view.innerHTML = `<div class="card dict-top"><i>${subIcon(s, 24)}</i><div class="body"><b>${esc(s.name)}</b>
+                <p class="faint">${tN(all.length)} من محاضراتك</p></div>
+                <a class="btn sm" id="dTest">${I('quiz')} اختبر نفسك</a></div>
+            <div class="search big-search">${ICON.search}<input id="dq" type="search" placeholder="ابحث بالإنكليزي أو بالعربي…" autocomplete="off" enterkeyhint="search" aria-label="البحث بالقاموس"></div>
+            <div class="chips" id="dChips"><button data-f="">الكل</button>${lecs.map(l => `<button data-f="${esc(l.id)}">${esc(lecTag(s, l))}</button>`).join('')}${qs ? '<button data-f="q">كلمات الأسئلة</button>' : ''}</div>
+            <div class="dict-bar"><span class="faint" id="dN" role="status"></span><button class="lnk" id="dAz"></button></div>
+            <div id="dList"></div>`;
+        const $q = document.getElementById('dq'), $l = document.getElementById('dList'), $n = document.getElementById('dN'), $az = document.getElementById('dAz');
+        if (arg && arg[0] === '~') { try { $q.value = decodeURIComponent(arg.slice(1)); } catch (e) { $q.value = arg.slice(1); } }
+        const cmp = (a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base', numeric: true });
+        const draw = () => {
+            const toks = toksOf($q.value), head = t => norm([t.en, t.ar, t.sym.replace('_', '')].join(' '));
+            let ts = all.filter(t => !f || (f === 'q' ? t.l === 'q' : has(t, f)));
+            if (toks.length) {   // المصطلح أو معناه أولًا، وبعدها اللي ورد بتعريفه
+                const a = ts.filter(t => { const h = head(t); return toks.every(k => h.includes(k)); });
+                const st = t => (norm(t.en).startsWith(toks[0]) ? 0 : 1);
+                a.sort((x, y) => st(x) - st(y));
+                ts = a.concat(ts.filter(t => !a.includes(t) && toks.every(k => (head(t) + ' ' + norm(t.d)).includes(k))));
+            } else if (az) ts = [...ts].sort(cmp);
+            $n.textContent = tN(ts.length);
+            $az.textContent = az ? 'ترتيب حسب المحاضرات' : 'ترتيب أبجدي'; $az.hidden = !!toks.length || !!f;
+            document.getElementById('dTest').href = `#/dicttest/${s.id}${f ? '/' + f : ''}`;
+            document.querySelectorAll('#dChips button').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+            if (!ts.length) $l.innerHTML = `<div class="card empty">ما لكيت شي يطابق «${esc($q.value.trim())}»</div>`;
+            else if (toks.length || az || f) $l.innerHTML = termList(ts);
+            else {   // كل مصطلح يطلع مرة وحدة: بأول محاضرة ورد بيها
+                const left = new Set(ts), grp = (title, sub, list) => { list.forEach(t => left.delete(t)); return list.length ? `<div class="section-title dict-h"><h3>${title}</h3>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${termList(list)}` : ''; };
+                const html = lecs.map(l => grp(esc(lecTag(s, l)), esc(l.title), ts.filter(t => left.has(t) && has(t, l.id)))).join('');
+                const words = grp('كلمات الأسئلة', 'تجي بصيغة الأسئلة', ts.filter(t => t.l === 'q'));
+                $l.innerHTML = html + grp('مصطلحات أخرى', '', [...left]) + words;
+            }
+            bindSay($l);
+        };
+        let tm = 0;
+        $q.oninput = () => { clearTimeout(tm); tm = setTimeout(draw, 100); };
+        document.getElementById('dChips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; history.replaceState(null, '', `#/dict/${s.id}${f ? '/' + f : ''}`); draw(); };
+        $az.onclick = () => { az = !az; draw(); };
+        draw();
+        if (f) { const b = document.querySelector('#dChips .on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); window.scrollTo(0, 0); }
+    }
+    // اختبر نفسك: 10 أسئلة من المصطلحات (المعنى، أو المصطلح من معناه، أو من تعريفه)، والخيارات الغلط من نفس المادة
+    const NEAR = [['Show that', 'Prove that', 'Prove'], ['Find', 'Determine', 'Calculate', 'Solve'], ['Choose', 'Select'], ['Program', 'Application', 'Software'], ['Data', 'Information'], ['Error', 'Fault', 'Bug'],
+        ['Loop', 'Closed path'], ['Hazard', 'Risk'], ['End', 'Terminate'], ['Start', 'Launch'], ['Code', 'Coding system'], ['Network', 'Electric circuit'], ['Store', 'Save'], ['Exercise', 'Example'], ['Answer', 'Short answer'],
+        ['This', 'These'], ['That', 'Those'], ['Instructor', 'Technician'], ['Work', 'Energy'], ['Element', 'Branch'], ['Resistance', 'Resistivity'], ['Conductor', 'Strand', 'Wire'], ['Lamp', 'Fluorescent lamp', 'Indicator lamp'],
+        ['Negative-OR', 'NAND gate'], ['Negative-AND', 'NOR gate'], ['Transformer', 'Step-down transformer'], ['Parallel circuit', 'Series-parallel circuit'], ['Equivalent circuit', 'Circuit transformation'],
+        ['Digital electronics', 'Digital hardware'], ['Safety', 'Occupational safety and health', 'Health, Safety and Environment'], ['Domain', 'Function'], ['Result', 'Solution'], ['Hence', 'Therefore', 'Since']];
+    // كلمات عامة تجي ببداية مصطلحات مختلفة: وجودها بالاثنين ما يعني إن المعنى واحد
+    const HEADS = ['بوابه', 'دائره', 'مفتاح', 'قانون', 'قاعده', 'مخاطر', 'محور', 'ضمير', 'ترميز', 'نظام', 'شبكه', 'داله', 'معادله', 'مصدر'];
+    function dictQuiz(pool, all, n) {
+        const en = !!(window.I18n && I18n.on), STOP = ['من', 'في', 'على', 'الي', 'او', 'عن', 'مع', 'ذو', 'غير', 'ان', 'ما', 'كل'].concat(HEADS);
+        const words = t => t.w || (t.w = norm(t.ar).replace(/[^\u0621-\u064a ]+/g, ' ').split(' ').map(w => (w.length > 4 ? w.replace(/^ال/, '') : w)).filter(w => w.length > 1 && !STOP.includes(w)));
+        const clash = (a, b) => a === b || a.en === b.en || words(a).some(w => words(b).includes(w)) || NEAR.some(g => g.includes(a.en) && g.includes(b.en));
+        const out = [];
+        for (const t of shuffle([...pool])) {
+            if (out.length >= n) break;
+            const no = [];
+            const near = x => (t.l !== 'q' && x.l.some(id => t.l.includes(id)) ? 0 : 1);   // من نفس المحاضرة أولًا
+            for (const x of shuffle(all.filter(x => (x.l === 'q') === (t.l === 'q'))).sort((a, b) => near(a) - near(b))) { if (no.length === 3) break; if (!clash(x, t) && !no.some(y => clash(x, y))) no.push(x); }
+            if (no.length < 3) continue;
+            const latin = /[A-Za-z0-9]/.test(t.ar), defOk = t.d.length > 14 && (latin || !/[A-Za-z]/.test(t.d)) && !norm(t.d).includes(norm(t.en));
+            const kind = latin ? (defOk ? 2 : 0) : [0, 1, 2][out.length % 3] === 2 && !defOk ? 1 : out.length % 3;   // 0: المعنى، 1: المصطلح من معناه، 2: المصطلح من تعريفه
+            const opts = shuffle([t, ...no]), show = o => (kind === 0 ? o.ar : o.en);
+            const q = kind === 0 ? `ما معنى **${t.en}**؟` : kind === 1 ? `ما المصطلح الإنكليزي لـ «${t.ar}»؟` : `أي مصطلح هذا تعريفه: «${t.d}»؟`;
+            const qe = kind === 0 ? `What does **${t.en}** mean?` : kind === 1 ? `Which English term means «${t.ar}»?` : `Which term has this definition: «${t.d}»?`;
+            const o = { q, options: opts.map(show), answer: opts.indexOf(t), explain: `**${t.en}** = ${t.ar}${t.d ? ` · ${t.d}` : ''}`, term: t };
+            if (en) Object.assign(o, { q_en: qe, options_en: o.options, explain_en: o.explain });
+            out.push(o);
+        }
+        return out;
+    }
+    function dictTest(sid, f) {
+        const s = byId(DB.subjects, sid), back = s ? `#/dict/${s.id}${f ? '/' + f : ''}` : '#/subjects';
+        setTab('subjects'); setHead('اختبر نفسك', back);
+        if (!s || !dictOn(sid)) { location.replace(s ? `#/s/${s.id}` : '#/subjects'); return; }
+        if (dictWait(sid, () => dictTest(sid, f))) return;
+        const all = dictOf(sid), pool = all.filter(t => !f || (f === 'q' ? t.l === 'q' : t.l !== 'q' && t.l.includes(String(f)))), qs = dictQuiz(pool.length ? pool : all, all, 10);
+        $view.innerHTML = '<div class="narrow" id="tab" data-live="1"></div>';
+        window.scrollTo(0, 0);
+        quiz(document.getElementById('tab'), { id: 'dict:' + s.id, quiz: qs, exam: { dict: true, again: () => dictTest(sid, f) } });
     }
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
@@ -1002,11 +1154,12 @@
         $view.innerHTML = `<div class="search big-search">${ICON.search}<input id="sq" type="search" placeholder="ابحث عن مادة أو محاضرة أو قاعة…" autocomplete="off" enterkeyhint="search" aria-label="البحث"></div><div id="sres" aria-live="polite"></div>`;
         const $q = document.getElementById('sq'), $r = document.getElementById('sres');
         $q.value = q0 || '';
+        let allTerms = false;   // «اعرض كل المصطلحات»
         const sec = (icon, title, n, body) => `<div class="section-title"><h3>${icon} ${title}</h3><span class="faint">${n}</span></div>${body}`;
         const draw = () => {
-            const q = $q.value.trim(), toks = norm(q).split(' ').filter(Boolean);
+            const q = $q.value.trim(), toks = toksOf(q);
             try { history.replaceState(null, '', q ? '#/search/' + encodeURIComponent(q) : '#/search'); } catch (e) { /* */ }
-            if (!toks.length) { $r.innerHTML = `<p class="faint s-hint">اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.</p>`; return; }
+            if (!toks.length) { $r.innerHTML = `<p class="faint s-hint">اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو مصطلح إنكليزي حتى يطلع معناه، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.</p>`; return; }
             const hit = (...parts) => { const t = norm(parts.filter(Boolean).join(' ')); return toks.every(k => t.includes(k)); };
             const notes = notesAll();
             const subs = DB.subjects.filter(x => hit(x.name, x.name_en, x.teacher));
@@ -1016,10 +1169,14 @@
             const labs = LAB_PARTS.filter(([, n]) => hit(n));
             const sets = SET_SECS.filter(([, , n]) => hit(n, 'الإعدادات'));
             const exWords = norm('اختبار شامل امتحان مراجعة quiz exam test'), exams = toks.some(k => k.length > 2 && exWords.includes(k)) ? DB.subjects.filter(x => examReady(x.id) && hit(exWords, x.name, x.name_en)) : [];
-            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length;
+            const dts = pOn('dict') && window.GLOSSARY ? DICT_SUBS.filter(id => byId(DB.subjects, id)).flatMap(id => dictOf(id).filter(t => hit(t.en, t.ar, t.sym.replace('_', ''))).map(t => ({ t, sj: byId(DB.subjects, id) }))) : [];
+            const st = x => (norm(x.t.en) === toks.join(' ') ? 0 : norm(x.t.en).startsWith(toks[0]) ? 1 : 2);
+            dts.sort((a, b) => st(a) - st(b));
+            const total = subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length + dts.length;
             const noteHit = l => notes[l.id] && hit(notes[l.id]) && !hit(l.title, l.title_en, l.summary) ? `<p class="faint s-note">${I('pen')} بملاحظاتك: ${esc(String(notes[l.id]).slice(0, 90))}</p>` : '';
             $r.innerHTML = !total ? `<div class="card empty">ما لكيت شي يطابق «${esc(q)}»</div>` :
                 (subs.length ? sec(I('book'), 'المواد', subs.length, `<div class="list">${subs.map(x => `<a class="row" href="#/s/${esc(x.id)}"><span class="num s-ic">${subIcon(x, 22)}</span><span class="body"><span class="title">${esc(x.name)}</span>${x.teacher ? `<span class="sub">${esc(x.teacher)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`) : '') +
+                (dts.length ? sec(I('dict'), 'المصطلحات', dts.length, `<div class="list">${dts.slice(0, allTerms ? 200 : 6).map(({ t, sj }) => `<a class="row dict-row" href="#/dict/${esc(sj.id)}/~${encodeURIComponent(t.en)}"><span class="num s-ic">${I('dict')}</span><span class="body"><span class="title no-i18n"><b dir="ltr">${esc(t.en)}</b> · ${bidiRich(t.ar)}</span><span class="sub">${esc(sj.name)}</span></span>${ICON.chev}</a>`).join('')}</div>${dts.length > 6 && !allTerms ? '<button class="lnk s-more" id="sMore">اعرض كل المصطلحات</button>' : ''}`) : '') +
                 (lecs.length ? sec(I('file'), 'المحاضرات', lecs.length, `<div class="list">${lecs.slice(0, 30).map(l => lectureRow(l) + noteHit(l)).join('')}</div>`) : '') +
                 (exams.length ? sec(I('trophy'), 'الاختبارات الشاملة', exams.length, `<div class="list">${exams.map(x => `<a class="row" href="#/exam/${esc(x.id)}"><span class="num s-ic">${I('trophy')}</span><span class="body"><span class="title">${esc(x.name)}</span><span class="sub">${qN(examLecs(x.id).reduce((a, l) => a + l.quiz.length, 0))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (halls.length ? sec(I('pin'), 'القاعات', halls.length, `<div class="list">${halls.map(hallRow).join('')}</div>`) : '') +
@@ -1028,8 +1185,10 @@
                 (sets.length ? sec(I('gear'), 'الإعدادات', sets.length, `<div class="list">${sets.map(([id, ic, n]) => `<a class="row" href="#/settings/${id}"><span class="num s-ic">${I(ic)}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '');
         };
         let t = 0;
-        $q.oninput = () => { clearTimeout(t); t = setTimeout(draw, 120); };
+        $q.oninput = () => { allTerms = false; clearTimeout(t); t = setTimeout(draw, 120); };
+        $r.onclick = e => { if (e.target.id === 'sMore') { allTerms = true; draw(); } };
         draw();
+        if (pOn('dict') && !window.GLOSSARY) loadDict().then(() => { if ($r.isConnected && $q.value.trim()) draw(); }).catch(() => {});
         setTimeout(() => $q.focus(), 60);
     }
 
@@ -1113,6 +1272,7 @@
             box('home', HOME_PARTS.map(([k, n]) => shown('homeOff', k, n)).join('')) +
             box('subj', (subs.length ? `<p class="faint set-sub">المواد الظاهرة بصفحة المواد:</p>` + subs.map(s => shown('subjOff', s.id, s.name)).join('') : '') +
                 onoff('quiz', 'تبويب الاختبار بالمحاضرات', 'أطفئه إذا ما تريد اختبارات المراجعة') +
+                onoff('dict', 'قاموس المصطلحات', 'زره بصفحة المادة والمحاضرة، ونتائجه بالبحث') +
                 yes('saver', 'توفير البيانات', 'الفيديو ما يتحمّل إلا لما تضغط تشغيل، وبدون صور الغلاف')) +
             box('tt', row('صيغة الوقت', '', seg('clock', [['12', '2:30'], ['12p', en ? '2:30 PM' : '2:30 م'], ['24', '14:30']], 'no-i18n')) +
                 yes('ttWeek', 'الأسبوع كله بالموبايل', 'بدل يوم واحد بأزرار الأيام'));
@@ -2135,7 +2295,7 @@
         setTimeout(() => toast(st.k ? 'انتهى دخولك: اسمك مو موجود بالقائمة أو تغيّر رمزك. راجع ممثل الدفعة.' : 'سجّل دخولك مرة ثانية باسمك ورمزك.', 6000), 400);
     }
     // الطالب بنص اختبار، أو يكتب ملاحظة أو رسالة: إعادة رسم الصفحة تضيّع شغله (البيانات الجديدة تبين لمن ينتقل لصفحة ثانية)
-    const working = () => !!$view.querySelector('[data-live]') || [...$view.querySelectorAll('[data-note], #chatBar textarea, #sq')].some(e => e.value && (e === document.activeElement || e.name === 't'));
+    const working = () => !!$view.querySelector('[data-live]') || [...$view.querySelectorAll('[data-note], #chatBar textarea, #sq, #dq')].some(e => e.value && (e === document.activeElement || e.name === 't'));
     const redraw = who => { if (!working() || who !== (student() || {}).name) route(); };
     async function reload() {
         const me = () => (student() || {}).name;
