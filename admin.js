@@ -109,7 +109,7 @@ Q: What is the unit of current?
         exams: {
             label: 'الامتحانات', table: 'exams', icon: 'trophy',
             list: () => DB.exams || [],
-            line: x => [`${(DB.subjects.find(s => s.id === x.subject_id) || {}).name || 'مادة محذوفة'}${x.kind ? ' · ' + x.kind : ''}`, examLine(x)],
+            line: x => [`${(DB.subjects.find(s => s.id === x.subject_id) || {}).name || 'مادة محذوفة'}${x.kind ? ' · ' + x.kind : ''}`, examLine(x), [x.subject_id, x.kind || '', x.group_id || '', x.date].join('|') in (DB.examSent || {}) ? 'انرسل التذكير' : ''],
             fields: () => [
                 { k: 'subject_id', t: 'select', label: 'المادة', req: true, opts: subjectOpts() },
                 { k: 'type', t: 'select', label: 'الامتحان', opts: EXAM_TYPES.map(t => [t, t]) },
@@ -122,6 +122,10 @@ Q: What is the unit of current?
                 { k: 'note', label: 'المطلوب بالامتحان (مثل: المحاضرات 1 إلى 5)' }
             ],
             tools: () => `<button class="btn sm ghost" id="xmPaste">${I('clip')} لصق جدول كامل</button>${(DB.exams || []).length ? `<button class="btn sm ghost" id="xmAnn">${I('mega')} انشر إعلان بالمواعيد</button>` : ''}`,
+            // 'late' = أرسله الاحتياط (GitHub) لأن القاعدة ما أرسلته
+            note: () => (DB.examSent && !Object.values(DB.examSent).includes('late')
+                ? `<div class="xm-bell on">${I('check')}<span>التذكير التلقائي مفعّل: يوصل إشعار للطلاب الساعة 12 الظهر قبل كل امتحان بيوم. امتحان الكروب الواحد يوصل تذكيره لكروبه بس، ووقته تقريبي بين الظهر والليل.</span></div>`
+                : '<div class="note" style="margin:0 0 10px"><b>التذكير التلقائي بعده ما مفعّل.</b> شغّل ملف exam_reminders.sql مرة وحدة من صفحة SQL Editor بموقع Supabase، وبعدها يوصل إشعار للطلاب الساعة 12 الظهر قبل كل امتحان بيوم.</div>'),
             bind: session => {
                 const p = $root.querySelector('#xmPaste'), a = $root.querySelector('#xmAnn');
                 if (p) p.onclick = () => (DB.subjects.length ? pasteExams(session) : toast('أضف مادة أولًا'));
@@ -363,9 +367,10 @@ Q: What is the unit of current?
             <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${I(s.icon)} ${s.label}</button>`).join('')}</div>
             <div class="section-title"><h3>${I(sec.icon)} ${sec.label} (${items.length})</h3><button class="btn sm" id="add">+ إضافة</button></div>
             ${sec.tools ? `<div class="btns" style="margin:0 0 10px">${sec.tools()}</div>` : ''}
+            ${sec.note ? sec.note() : ''}
             ${items.length ? `<div class="stack">${items.map(it => {
-                const [a, b] = sec.line(it);
-                return `<div class="admin-item"><div class="body"><div style="font-weight:600">${esc(a)}</div><div class="faint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b)}</div></div>
+                const [a, b, c] = sec.line(it);
+                return `<div class="admin-item"><div class="body"><div style="font-weight:600">${esc(a)}${c ? ` <span class="badge">${esc(c)}</span>` : ''}</div><div class="faint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b)}</div></div>
                 <button class="btn sm ghost" data-edit="${esc(it.id)}">تعديل</button></div>`;
             }).join('')}</div>` : `<div class="card empty">لا يوجد شيء بعد${tab === 'subjects' ? '. ابدأ بإضافة مادة.' : ''}</div>`}
             ${DB.fromSeed ? `<div class="note" style="margin-top:14px"><b>قاعدة البيانات فارغة:</b> اللي تشوفه هسه من الملف التجريبي. انقله (المواد، المحاضرات، الكروبات، القاعات، الجدول) إلى قاعدة البيانات بضغطة واحدة قبل ما تعدل أي شي.

@@ -1,4 +1,5 @@
-# يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد (احتياط كل ~15 دقيقة، والأساسي من دالة Supabase خلال ثواني)
+# يرسل تنبيه للطلاب لمن تنضاف محاضرة أو إعلان جديد (احتياط، والأساسي من دالة Supabase خلال ثواني)
+# ويرسل تذكير امتحان الكروب الواحد لكروبه، واحتياط لتذكير امتحان الدفعة (الأساسي supabase/exam_reminders.sql)
 # يحتاج سر بالـ GitHub باسم SUPABASE_SECRET_KEY (Settings ← Secrets and variables ← Actions)
 name: Push notifications
 
@@ -6,6 +7,11 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+    inputs:
+      dry:
+        description: 'تجربة بدون إرسال'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +34,6 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save --no-audit --no-fund web-push@3.6.7
-      - run: node tools/push_send.mjs
+      - run: node tools/push_send.mjs ${{ inputs.dry && '--dry' || '' }}
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

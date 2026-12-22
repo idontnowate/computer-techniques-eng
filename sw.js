@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '75';
+const V = '76';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -47,10 +47,14 @@ function tidy(d) {
     if (tag.startsWith('a-')) {
         title = title.replace(/^(إعلان|Announcement)\s*[:·]\s*/, '') || (en ? 'New announcement' : 'إعلان جديد');
         body = body || (en ? 'New announcement · open the app to read it' : 'إعلان جديد · افتح التطبيق حتى تقراه');
+        if (tag.startsWith('a-exam-')) d = { ...d, url: './#/exams' };
     } else if (tag.startsWith('l-')) {
         const subj = title.split(' · ').slice(1).join(' · ');
         if (body) { title = body; body = (en ? 'New lecture' : 'محاضرة جديدة') + (subj ? ' · ' + subj : ''); }
     }
+    // تذكير امتحان وصل متأخر (الموبايل كان مطفي): بيوم الامتحان «باجر» تصير «اليوم»
+    const x = /^(?:a-)?exam-.*?(\d{4}-\d{2}-\d{2})/.exec(tag), t = new Date(), today = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    if (x && x[1] <= today) title = title.replace(/^(باجر |Tomorrow: )/, x[1] < today ? '' : en ? 'Today: ' : 'اليوم ');
     if (!en) { title = RLM + title; body = body && RLM + body; }
     return { ...d, title, body };
 }

@@ -53,13 +53,14 @@
     async function fetchRemote() {
         const parts = await Promise.all([
             ...TABLES.map(t => { const [col, asc] = ORDER[t]; return rest(`${t}?select=*&order=${col}.${asc ? 'asc' : 'desc'}.nullslast`); }),
-            rest('settings?select=key,value&key=in.(admins,exams)')   // بصمات المشرفين، ومواعيد الامتحانات
+            rest('settings?select=key,value&key=in.(admins,exams,exam_sent)')   // بصمات المشرفين، ومواعيد الامتحانات، وسجل تذكيراتها
         ]);
         const out = {};
         TABLES.forEach((t, i) => { out[t] = parts[i] || []; });
         const st = parts[TABLES.length] || [], val = k => (st.find(r => r.key === k) || {}).value;
         out.admins = val('admins') || [];
         out.exams = val('exams') || [];
+        out.examSent = val('exam_sent') || null;
         return out;
     }
 
@@ -285,6 +286,8 @@
         // مواعيد الامتحانات: [{id, subject_id, type, kind, date: '2027-01-12', time: '14:30', end, hall_id, group_id, note}]
         out.exams = (Array.isArray(d && d.exams) ? d.exams : []).filter(x => x && x.subject_id && /^\d{4}-\d{2}-\d{2}$/.test(x.date))
             .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
+        // سجل التذكيرات (supabase/exam_reminders.sql): {«مفتاح الامتحان»: …}، وفارغ (null) إذا الملف بعده ما اشتغل بالقاعدة
+        out.examSent = d && d.examSent && typeof d.examSent === 'object' ? d.examSent : null;
         out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)
         return out;
     }

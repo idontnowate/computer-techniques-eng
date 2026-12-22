@@ -202,7 +202,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=75';
+        const s = document.createElement('script'); s.src = 'admin.js?v=76';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -215,7 +215,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=75';
+        const s = document.createElement('script'); s.src = 'lab.js?v=76';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -269,13 +269,16 @@
     // تاريخ الإعلان: «اليوم» و«أمس» و«قبل 3 أيام» للأسبوع الأخير، وبعدها التاريخ الكامل
     const annAge = d => { const x = parseDate(d); if (!x) return null; const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(x); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); };
     const annWhen = d => { const n = annAge(d); return n == null ? '' : n <= 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : n < 7 ? `قبل ${n} أيام` : fmtDate(d); };
+    // إعلان تذكير الامتحان (supabase/exam_reminders.sql): رقمه exam-2027-01-05-…
+    const remOf = a => (/^exam-(\d{4}-\d{2}-\d{2})-/.exec(a.id) || [])[1];
+    const annTitle = a => { const d = remOf(a), n = d ? annAge(d) : -1; return n < 0 ? a.title : a.title.replace(/^باجر /, n ? '' : 'اليوم '); };
     const annCard = a => {
         const fresh = (annAge(a.created_at) ?? 99) < 3;
         return `<div class="card ann${a.pinned ? ' pinned' : ''}">
-        <div class="ann-h"><span class="ann-ic">${I(a.pinned ? 'tack' : 'mega', 18)}</span>
-            <div class="ann-hd"><div class="t">${esc(a.title)}</div>
+        <div class="ann-h"><span class="ann-ic">${I(a.pinned ? 'tack' : remOf(a) ? 'cal' : 'mega', 18)}</span>
+            <div class="ann-hd"><div class="t">${esc(annTitle(a))}</div>
             <div class="d">${esc(annWhen(a.created_at))}${a.pinned ? '<span class="ann-tag pin">مثبّت</span>' : ''}${fresh ? '<span class="ann-tag new">جديد</span>' : ''}</div></div></div>
-        <div class="b">${rich(a.body)}</div></div>`;
+        <div class="b">${rich(a.body)}</div>${remOf(a) ? `<a class="btn sm ghost ann-go" href="#/exams">${I('cal')} كل المواعيد</a>` : ''}</div>`;
     };
 
     // ===== الترحيب: أهلًا بالمهندس/المهندسة + خوذة =====
@@ -364,8 +367,9 @@
         const left = greet + (xmTop ? xm + nx : nx + xm) +
             (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
             (homeOn('today') ? todayStrip() : '') + (homeOn('fav') ? favStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
+        const plain = xm ? anns.filter(a => !remOf(a)) : anns, latest = plain.length ? plain : anns;
         const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
-            ${anns.length ? `<div class="stack home-anns">${anns.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
+            ${anns.length ? `<div class="stack home-anns">${latest.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
         // الأقسام المخفية من الإعدادات ما تنرسم، وإذا انخفت كلها تطلع رسالة ترجعها
         $view.innerHTML = !left.trim() && !right ? `<div class="card empty home-none">كل أقسام الرئيسية مخفية.<br><a href="#/settings/home">رجّعها من الإعدادات</a></div>`
             : left.trim() && right ? `<div class="cols home-cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="home-one">${left || right}</div>`;
@@ -433,10 +437,13 @@
     function exams() {
         setTab('timetable'); setHead('مواعيد الامتحانات', '#/timetable');
         const next = nextExams(), done = myExams().filter(x => !next.includes(x)).reverse();
-        $view.innerHTML = `${next.length ? `<div class="btns xm-top"><button class="btn sm ghost" id="xmCal">${I('cal')} أضف المواعيد لتقويم موبايلك</button></div>
+        const ps = pushState(), bell = ps === 'none' ? '' : ps === 'on' ? `<div class="xm-bell on">${I('check')}<span>يوصلك إشعار تذكير قبل كل امتحان بيوم</span></div>`
+            : `<div class="xm-bell">${I('bell')}<span>${ps === 'off' ? 'فعّل التنبيهات حتى يوصلك تذكير قبل كل امتحان بيوم' : pushRowText(ps)}</span>${ps === 'off' ? '<button class="btn sm" data-push-on>تفعيل</button>' : ''}</div>`;
+        $view.innerHTML = `${next.length ? `${bell}<div class="btns xm-top"><button class="btn sm ghost" id="xmCal">${I('cal')} أضف المواعيد لتقويم موبايلك</button></div>
                 <div class="xm-list">${next.map(x => examRow(x)).join('')}</div>` : '<div class="card empty">بعدها ما نزلت مواعيد امتحانات جاية. أول ما تنزل تلكاها هنا.</div>'}
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/exams/new">${I('plus')} إضافة امتحان</a>` : ''}
             ${done.length ? `<details class="xm-done"><summary><span>امتحانات خلصت</span> <span class="faint">${done.length}</span></summary><div class="xm-list">${done.map(x => examRow(x, true)).join('')}</div></details>` : ''}`;
+        bindPush($view);
         const b = document.getElementById('xmCal');
         if (b) b.onclick = () => calOpen({
             head: 'مواعيد الامتحانات بتقويمك', note: 'إذا تغيّر موعد امتحان لازم تعدله بتقويمك بنفسك.', fileHead: 'ملف واحد بكل الامتحانات',
@@ -971,7 +978,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=75';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=76';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -2249,7 +2256,7 @@
         pushSubscribe().catch(() => {});
     }
     const pushRowText = st => ({
-        on: 'توصلك المحاضرات الجديدة والإعلانات', off: 'توصلك المحاضرات الجديدة والإعلانات',
+        on: 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات', off: 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات',
         ios: 'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات',
         denied: 'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا',
         none: 'هذا المتصفح ما يدعم التنبيهات'
@@ -2258,7 +2265,7 @@
         if (!student() || pushState() !== 'off' || Notification.permission !== 'default') return '';
         if (Date.now() < Number(localStorage.getItem(PUSH_HIDE) || 0)) return '';
         return `<div class="card install banner push" style="margin-top:12px"><div class="ic">${I('bell', 22)}</div><div class="body"><b>فعّل التنبيهات</b>
-            <p class="faint">يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان.</p><button class="btn sm" data-push-on>تفعيل</button></div>
+            <p class="faint">يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان، وتذكير قبل كل امتحان بيوم.</p><button class="btn sm" data-push-on>تفعيل</button></div>
             <button class="x" data-push-hide aria-label="ليس الآن">×</button></div>`;
     }
     function bindPush(root) {
@@ -2290,7 +2297,7 @@
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
             ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ووقت موافقتك على إخلاء المسؤولية، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
             ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها. كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
-            ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات. أسماء الطلاب ما تنحفظ كنص (إلا الاسم المختصر ويا رسائل المحادثة): ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
+            ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات ومواعيد الامتحانات. أسماء الطلاب ما تنحفظ كنص (إلا الاسم المختصر ويا رسائل المحادثة): ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
             ['المحادثة', 'رسائلك تنحفظ بقاعدة البيانات ويا اسمك المختصر (أول اسمين) وكروبك، ويقرأها بس طلاب القسم اللي كتبت بيه: كروبك أو القسم العام، والقاعدة نفسها تمنع أي كروب يقرأ قسم غيره. تكدر تحذف رسالتك بأي وقت، والمشرف يكدر يحذف أي رسالة. حتى تنفتح المحادثة، ينحسب على موبايلك «مفتاح» من اسمك ورمزك ويبقى بيه، والقاعدة تحفظ بس بصمته.'],
             ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان.'],
@@ -2303,7 +2310,7 @@
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
             ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group, your visit count and the time you accepted the disclaimer are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
             ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), and the circuits you build and resistors you make in the Lab. They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
-            ['What is in the database', 'Lectures, timetable, halls and announcements. Student names are not stored as text (except the short name with chat messages): only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
+            ['What is in the database', 'Lectures, timetable, halls, announcements and exam dates. Student names are not stored as text (except the short name with chat messages): only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
             ['Chat', 'Your messages are stored in the database with your short name (first two names) and your group, and only the students of the room you wrote in can read them: your group, or the general room. The database itself stops a group from reading another group\'s room. You can delete your messages at any time, and the admin can delete any message. To open the chat, a key is derived on your phone from your name and code and stays there; the database keeps only its fingerprint.'],
             ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. Turn them off anytime in Settings and the address is deleted.'],
