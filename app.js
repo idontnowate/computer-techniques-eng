@@ -66,9 +66,18 @@
             if (!rs.length) return;
             const f = document.createDocumentFragment(); let last = 0;
             rs.forEach(([a, b]) => {
-                if (a > last) f.append(str.slice(last, a));
-                const el = document.createElement('bdi'); el.dir = 'ltr'; el.textContent = str.slice(a, b); f.append(el);
-                last = b;
+                const el = document.createElement('bdi'); el.dir = 'ltr'; el.textContent = str.slice(a, b);
+                // المعادلة القصيرة تنزل للسطر الثاني كاملة بدل ما تنقسم بين سطرين، ووياها القوس أو علامة الترقيم الملاصقة
+                let p = a, e = b;
+                if (b - a <= 36) {
+                    el.className = 'fx';
+                    while (p > last && /[([{«]/.test(str[p - 1])) p--;
+                    while (e < str.length && /[.,:;!?…،؛؟)\]}»]/.test(str[e])) e++;
+                }
+                if (p > last) f.append(str.slice(last, p));
+                if (p < a || e > b) { const x = document.createElement('span'); x.className = 'fxw'; x.append(str.slice(p, a), el, str.slice(b, e)); f.append(x); }
+                else f.append(el);
+                last = e;
             });
             if (last < str.length) f.append(str.slice(last));
             n.replaceWith(f);
@@ -205,7 +214,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=77';
+        const s = document.createElement('script'); s.src = 'admin.js?v=78';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -218,7 +227,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=77';
+        const s = document.createElement('script'); s.src = 'lab.js?v=78';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -1380,7 +1389,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=77';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=78';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));

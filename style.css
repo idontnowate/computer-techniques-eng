@@ -202,6 +202,9 @@ button, input, select, textarea { font: inherit; color: inherit }
 .opt.wrong .l { background: var(--danger); color: #3b0a0a }
 .opt:disabled { cursor: default }
 .explain { margin-top: 12px }
+/* معادلة داخل نص عربي: تبقى بسطر واحد، وإذا الشاشة أضيق منها تنقسم داخل نفسها */
+.fx { display: inline-block; max-width: 100%; white-space: normal }
+.fxw { white-space: nowrap }
 .score { text-align: center; padding: 10px 0 }
 .score .big { font-size: 46px; font-weight: 700; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent }
 
