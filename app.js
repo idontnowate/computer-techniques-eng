@@ -214,7 +214,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=78';
+        const s = document.createElement('script'); s.src = 'admin.js?v=79';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -227,7 +227,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=78';
+        const s = document.createElement('script'); s.src = 'lab.js?v=79';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -1389,7 +1389,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=78';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=79';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
