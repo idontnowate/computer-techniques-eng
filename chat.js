@@ -15,7 +15,7 @@ window.CTEChat = function (A) {
     'use strict';
     const esc = A.esc, toast = A.toast, $view = A.$view, CFG = window.APP_CONFIG || {}, P = window.Prefs;
     const en = P.get('lang') === 'en', T = (ar, e) => (en ? e : ar);
-    const KEY = 'chatKey:v1', ALT = 'chatKey2:v1', BOX = 'chatBox:v2', BOX1 = 'chatBox:v1', LAST = 'chatRoom:v1', STARS = 'chatStars:v1', MEDIA = 'cte-chat';
+    const KEY = 'chatKey:v1', ALT = 'chatKey2:v1', BOX = 'chatBox:v2', BOX1 = 'chatBox:v1', LAST = 'chatRoom:v1', STARS = 'chatStars:v1', MEDIA = 'cte-chat', PUSHK = 'chatPush:v1', BELL = 'chatBell:v1';
     const nap = ms => new Promise(r => setTimeout(r, ms));
     const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
     const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* التخزين ممنوع */ } };
@@ -78,7 +78,7 @@ window.CTEChat = function (A) {
     let form = true, formOk = false, formBad = 0;
     const fail = (code, m) => Object.assign(new Error(m || code), { code });
     const ERRS = [['unknown key', 'nokey'], ['room not allowed', 'room'], ['slow down', 'slow'], ['slow mode', 'slowmode'], ['bad length', 'len'], ['banned', 'ban'], ['admins only', 'admins'], ['media off', 'mediaoff'],
-        ['too big', 'big'], ['too late', 'late'], ['chat: gone', 'gone'], ['expired', 'expired'], ['quota', 'quota'], ['chat: bad', 'bad']];
+        ['too big', 'big'], ['too late', 'late'], ['chat: gone', 'gone'], ['expired', 'expired'], ['quota', 'quota'], ['no device', 'nodev'], ['chat: bad', 'bad']];
     async function call(fn, args, ms, ctl) {
         if (!CFG.supabaseUrl) throw fail('nosql', 'no db');
         const go = async f => {
@@ -86,7 +86,7 @@ window.CTEChat = function (A) {
             const t = setTimeout(() => { late = true; c.abort(); }, ms || 12000);
             try {
                 const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}${f ? `?apikey=${encodeURIComponent(CFG.supabaseKey)}` : ''}`, {
-                    method: 'POST', signal: c.signal, cache: 'no-store', keepalive: f && !args.p_data && (fn === 'chat_send' || fn === 'chat_post'),
+                    method: 'POST', signal: c.signal, cache: 'no-store', keepalive: f && !args.p_data && /^chat_(send|post|left|sub)$/.test(fn),
                     body: f ? new URLSearchParams(args) : JSON.stringify(args),
                     headers: f ? {} : { apikey: CFG.supabaseKey, Authorization: `Bearer ${CFG.supabaseKey}`, 'Content-Type': 'application/json' } });
                 const text = await r.text();
@@ -144,6 +144,8 @@ window.CTEChat = function (A) {
     function setKey(k, a) { lsSet(KEY, k); lsSet(ALT, k && a && a !== k ? a : ''); }
     // تسجيل الخروج: ما يبقى شي من المحادثة على الجهاز
     function forget() {
+        const k = key(), e = (pushK || lsGet(PUSHK)).split('|')[0]; pushK = ''; lsSet(PUSHK, '');
+        if (k && e) call('chat_sub', { p_key: k, p_e: e, p_mode: 'off' }, 8000).catch(() => {});   // هذا الجهاز ما توصله رسائله بعد ما يطلع
         stop(); liveDrop(); clearTimeout(boxT); box = null; meK = ''; taken.clear(); sentL.length = 0; mem.forEach(u => URL.revokeObjectURL(u)); mem.clear(); blobs.clear();
         [KEY, ALT, BOX, BOX1, LAST, STARS].forEach(k => lsSet(k, '')); badge();
         if (window.caches) caches.delete(MEDIA).catch(() => {});
@@ -271,6 +273,7 @@ window.CTEChat = function (A) {
                 if (S && was !== 2) { S.rev = 0; S.old = false; cut(S); }
                 gotMe(r.me);
                 if (S && was !== 2) sync(S, true);
+                pushSync(); poke(r.me);
                 return;
             } catch (e) { if (e.code !== 'nosql') throw e; B.v = 1; }
         }
@@ -313,8 +316,11 @@ window.CTEChat = function (A) {
                 <span class="rl-2"><span class="rl-s">${last}</span>${R.at && un ? `<i class="un at">${ic('at', 14, 2.4)}</i>` : ''}${un ? `<i class="un${B.mute[r] ? ' q' : ''}">${un > 99 ? '99+' : un}</i>` : ''}</span></span></a>`;
         }).join('');
         const st = stars().length, tip = B.v === 1 && me.is_admin
-            ? `<div class="note rl-tip">${T('الخيارات الجديدة (الردود والتفاعلات والصور والصوت والتصويت) تشتغل بعد ما تشغّل ملف <b dir="ltr">chat.sql</b> من Supabase ← SQL Editor.', 'The new options (replies, reactions, photos, voice, polls) start after you run <b dir="ltr">chat.sql</b> in Supabase → SQL Editor.')}</div>` : '';
-        return `<div class="rl-l">${rows}</div><div class="rl-x">
+            ? `<div class="note rl-tip">${T('الخيارات الجديدة (الردود والتفاعلات والصور والصوت والتصويت) تشتغل بعد ما تشغّل ملف <b dir="ltr">chat.sql</b> من Supabase ← SQL Editor.', 'The new options (replies, reactions, photos, voice, polls) start after you run <b dir="ltr">chat.sql</b> in Supabase → SQL Editor.')}</div>`
+            : B.v === 2 && me.is_admin && !B.np && noFn ? `<div class="note rl-tip">${T('إشعارات الرسائل والتطبيق مسدود تشتغل بعد ما تنشر نسخة دالة <b dir="ltr">push</b> الجديدة من Supabase ← Edge Functions.', 'Message notifications while the app is closed start after you deploy the new <b dir="ltr">push</b> function in Supabase → Edge Functions.')}</div>` : '';
+        const ps = B.v === 2 && B.np && P.get('chatPush') !== 'off' && Date.now() > +lsGet(BELL) ? A.pushState() : '', bell = ps === 'off' || ps === 'ios'
+            ? `<div class="rl-bell">${ic('bell', 22)}<span>${ps === 'ios' ? T('ثبّت التطبيق على الشاشة الرئيسية حتى توصلك الرسائل وهو مسدود', 'Add the app to your Home Screen to get messages while it is closed') : T('حتى توصلك الرسائل والتطبيق مسدود', 'Get messages while the app is closed')}</span><button type="button" class="btn sm" data-a="bell">${ps === 'ios' ? T('الطريقة', 'How') : T('تفعيل', 'Turn on')}</button><button type="button" class="cv-b" data-a="nobell" aria-label="${T('ليس الآن', 'Not now')}">${ic('x', 18)}</button></div>` : '';
+        return `${bell}<div class="rl-l">${rows}</div><div class="rl-x">
             <button type="button" class="rl-a" data-a="stars">${ic('star', 20)}<span>${T('الرسائل المميزة', 'Starred messages')}</span>${st ? `<i>${st}</i>` : ''}</button>
             ${me.is_admin && B.v === 2 ? `<button type="button" class="rl-a" data-a="admin">${ic('flag', 20)}<span>${T('البلاغات والممنوعين', 'Reports and bans')}</span>${B.rep ? `<i class="hot">${B.rep}</i>` : ''}</button>` : ''}
             <button type="button" class="rl-a" data-a="set">${ic('gear', 20)}<span>${T('إعدادات المحادثة', 'Chat settings')}</span></button></div>${tip}
@@ -328,7 +334,9 @@ window.CTEChat = function (A) {
         const b = e.target.closest('[data-a]'), r = e.target.closest('a[data-r]');
         if (r && S && S.room === r.dataset.r) e.preventDefault(); else if (r) viaList = true;
         if (!b) return;
-        if (b.dataset.a === 'stars') starSheet(); else if (b.dataset.a === 'admin') adminSheet(); else nav('#/settings/chat');
+        if (b.dataset.a === 'bell') { if (A.pushState() === 'ios') return A.iosSteps(); b.disabled = true; A.pushOn().catch(() => toast(T('تعذر تفعيل الإشعارات، جرّب مرة ثانية', 'Could not turn on notifications. Try again'))).then(() => { const L = document.getElementById('chatRooms'); if (L) L._h = ''; listDraw(); }); }
+        else if (b.dataset.a === 'nobell') { lsSet(BELL, String(Date.now() + 30 * 864e5)); listDraw(); }
+        else if (b.dataset.a === 'stars') starSheet(); else if (b.dataset.a === 'admin') adminSheet(); else nav('#/settings/chat');
     }
     // عدد غير المقروء على قسم المحادثة بالشريط السفلي، وعلى أيقونة التطبيق
     function badge() {
@@ -456,7 +464,7 @@ window.CTEChat = function (A) {
             msgs: v2() ? (R.m || []).slice() : (R.m || []).filter(m => !m.d), old: !!R.old, win: null, rev: R.rev || 0, last: R.last || 0, top: R.top || 0, set: R.set || {}, pins: R.pins || [], nodes: new Map(), gone: new Set(), typers: new Map(), at: Date.now(), names: new Map(),
             seq: 0, err: 0, busy: false, again: 0, end: true, fresh: 0, ready: !!R.s, first: true, my0: R.my, seen: 0, div: 0, pingTop: 0, pingAt: 0, miss: Date.now(), sent: Date.now(), re: null, ed: null, off: [], exp: new Set() };
         const on = (t, e, h, o) => { t.addEventListener(e, h, o); s.off.push(() => t.removeEventListener(e, h, o)); };
-        lsSet(LAST, room);
+        lsSet(LAST, room); if (!document.hidden) unnote(room);
         if (wide) document.getElementById('chatHost').replaceChildren(pane);
         else { document.body.appendChild(pane); document.documentElement.classList.add('chat-open'); if (!same && P.motionOn()) { pane.classList.add('in'); setTimeout(() => pane.classList.remove('in'), 320); } }
         q('.cv-back').onclick = back;
@@ -501,8 +509,19 @@ window.CTEChat = function (A) {
         if (VP.el && !VP.el.paused) VP.el.pause();
         S = null; clearTimeout(s.timer); clearTimeout(s.cutT); clearInterval(s.typT); if (s.ctl) s.ctl.abort();
         s.off.forEach(f => f()); keep(s); save(true); s.pane.remove();
-        if (v2() && s.seen > (s.told || 0)) call('chat_sync', args({ p_room: s.room, p_rev: s.rev || 0, p_seen: s.seen, ...hide() }), 8000).catch(() => {});
+        left(s);
         if (!swap) { document.documentElement.classList.remove('chat-open'); fit(); listDraw(); }
+    }
+    // طلع من القسم أو طفّت الشاشة: القاعدة تعرف وين وصل، وأنه مو متصل، فالرسالة الجاية توصله إشعار مباشرة
+    function left(s) {
+        if (!v2() || !s.ready || !key()) return;
+        const n = s.seen > (s.told || 0) ? s.seen : 0, a = args({ p_room: s.room });
+        call('chat_left', n ? { ...a, p_seen: n } : a, 8000).then(() => { if (n) s.told = Math.max(s.told || 0, n); }, e => { if (e.code === 'nosql' && n) return call('chat_sync', { ...a, p_rev: s.rev || 0, p_seen: n, ...hide() }, 8000); }).catch(() => {});
+    }
+    // إشعار القسم ينشال من شريط الموبايل أول ما ينفتح القسم
+    function unnote(room) {
+        if (!('serviceWorker' in navigator) || !window.Notification || Notification.permission !== 'granted') return;
+        navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: 'chat-' + room })).then(l => (l || []).forEach(n => n.close())).catch(() => {});
     }
     // الرجوع للقائمة: إذا انفتح القسم منها نرجع خطوة، وإذا من إشعار أو رابط نروحلها
     function back() {
@@ -968,14 +987,14 @@ window.CTEChat = function (A) {
     // رجع للتطبيق أو رجع الإنترنت: تحديث فوري بدل انتظار الدور
     let hidAt = 0;
     function wake(net) {
-        if (document.hidden) { if (S || listOn) { hidAt = Date.now(); if (S) clearTimeout(S.timer); save(true); liveHold(30000); } return; }
+        if (document.hidden) { if (S || listOn) { hidAt = Date.now(); if (S) { clearTimeout(S.timer); left(S); } save(true); liveHold(30000); } return; }
         if (!key()) return;
         if (net === true) { liveTry = 0; avg = 0; backOn(); }   // شبكة ثانية
         if (S || listOn) {
             if (live && (net === true || Date.now() - live.seen > 40000)) liveDrop();   // القناة نامت ويا الموبايل
             liveOpen(); homeSoon(100);
         } else if (Date.now() - homeAt > 45e3) homeSoon(800);
-        if (S) { S.at = Date.now(); cut(S); headDraw(S); fit(); seeing(S); sync(S, !v2() && (net === true || Date.now() - hidAt > 20000)); }
+        if (S) { S.at = Date.now(); cut(S); unnote(S.room); headDraw(S); fit(); seeing(S); sync(S, !v2() && (net === true || Date.now() - hidAt > 20000)); }
         if (S || box) pump();
     }
     document.addEventListener('visibilitychange', () => wake());
@@ -1317,7 +1336,7 @@ window.CTEChat = function (A) {
     // مضغوطة على الجهاز قبل الرفع (وبدون معلومات الموقع اللي تخزنها الكاميرا)، وتنحفظ بالجهاز بعد أول فتح
     const mem = new Map(), blobs = new Map();   // رقم الرسالة ← رابط الملف بالذاكرة
     const OKM = /^(image\/(jpeg|webp|png)|audio\/(webm|mp4|ogg|aac|mpeg))$/, murl = id => new Request(`./__chat/${id}`);
-    const store = async (id, f) => { try { const c = await caches.open(MEDIA); if (!f) return await c.delete(murl(id)); await c.put(murl(id), new Response(f, { headers: { 'Content-Type': f.type } })); const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - 150))) await c.delete(x); } catch (e) { /* ماكو تخزين */ } };
+    const store = async (id, f) => { try { const c = await caches.open(MEDIA); if (!f) return await c.delete(murl(id)); await c.put(murl(id), new Response(f, { headers: { 'Content-Type': f.type } })); const k = (await c.keys()).filter(x => !x.url.endsWith('__chat')); for (const x of k.slice(0, Math.max(0, k.length - 150))) await c.delete(x); } catch (e) { /* ماكو تخزين */ } };
     const read = async id => { try { const r = await (await caches.open(MEDIA)).match(murl(id)); return r ? await r.blob() : null; } catch (e) { return null; } };
     const stash = async c => blobs.get(c) || read('out-' + c);   // ملف رسالة بعدها ما انرسلت
     const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(fail('bad')); r.readAsDataURL(f); });
@@ -1481,14 +1500,30 @@ window.CTEChat = function (A) {
     function voiceSeek(m, f) { const id = m.st ? m.c : m.id; if (VP.id !== id || VP.wait) return voicePlay(id, m); try { VP.el.currentTime = VP.at = f * (VP.d || VP.el.duration || 0); } catch (e) { /* */ } voicePaint(); }
 
     // ===== إشعارات المحادثة والتطبيق مسدود (إذا دالة الإشعارات بالخادم تعرف المحادثة) =====
-    let pushK = '';
-    async function pushSync(force) {
-        const B = box; if (!B || B.v !== 2 || !B.np || !key()) return;
-        const e = await A.pushEndpoint().catch(() => ''), mode = e ? P.get('chatPush') : 'off', off = Object.keys(B.mute).concat(isOn('chatAll') ? [] : ['all']).join(','), k = [e, mode, off].join('|');
-        if (!e || (!force && k === (pushK || lsGet('chatPush:v1')))) return;
-        try { await call('chat_sub', args({ p_e: e, p_mode: mode, p_off: off }), 12000); pushK = k; lsSet('chatPush:v1', k); } catch (x) { /* المرة الجاية */ }
+    // ينرسل بس إذا تغيّر شي: الجهاز، أو الاختيار، أو المكتوم، أو الشخص وكروبه (ومرة بالأسبوع للتأكيد)
+    let pushK = '', markK = '';
+    async function pushSync(force, again) {
+        const B = box; if (!B || B.v !== 2 || !B.np || !B.me || !key()) return;
+        const e = await A.pushEndpoint().catch(() => ''), mode = P.get('chatPush'), off = Object.keys(B.mute).concat(isOn('chatAll') ? [] : ['all']).join(',');
+        if (!e || box !== B) return;
+        // علامة لـ sw.js: صاحب الرسائل مسجّل دخول بهذا الجهاز، فيطلع النص بالإشعار، والعدّاد على الأيقونة إذا مفعّله
+        const mk = isOn('chatBadge') ? '1' : '0'; if (mk !== markK && window.caches) { markK = mk; caches.open(MEDIA).then(c => c.put('./__chat', new Response(mk))).catch(() => { markK = ''; }); }
+        const k = [e, mode, off, B.me.u || '', B.me.g, B.me.is_admin ? 1 : 0, Math.floor(Date.now() / 6048e5)].join('|');
+        if (!force && k === (pushK || lsGet(PUSHK))) return;
+        try { await call('chat_sub', args({ p_e: e, p_mode: mode, p_off: off }), 12000); if (box === B) { pushK = k; lsSet(PUSHK, k); } }
+        catch (x) { if (x.code === 'nodev' && !again && box === B) return A.pushSave().then(() => pushSync(true, true)).catch(() => {}); /* وغيره: المرة الجاية */ }
     }
     setInterval(() => pushSync(), 60e3);
+    // المشرف: دالة الإشعارات الجديدة تسجّل نفسها أول ما تشتغل، فنشغّلها إذا بعدها ما مسجّلة (بدون جديد ما ترسل شي)
+    let pokeAt = 0, noFn = false;
+    function poke(me) {
+        if (!me.is_admin || box.np) { noFn = false; return; }
+        const t = Date.now() - pokeAt;
+        if (pokeAt && t > 2500 && !noFn) { noFn = true; listDraw(); }   // اشتغلت وما سجّلت نفسها: بعدها النسخة القديمة
+        if (t > 10 * 60e3) { pokeAt = Date.now(); fetch(CFG.supabaseUrl + '/functions/v1/push', { method: 'POST', mode: 'no-cors' }).then(() => homeSoon(3000), () => {}); }
+    }
+    // وصل إشعار والتطبيق مفتوح: إذا القسم نفسه مفتوح ينشال، وإلا يتحدث العدّاد مباشرة
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const r = (e.data || {}).chat; if (!r || !key() || document.hidden) return; if (S && S.room === r) unnote(r); else homeSoon(200); });
 
     return {
         route, stop, forget, setKey, badge, pushSync, pushReady: () => !!(box || (key() && getBox())) && !!getBox().np,

@@ -74,6 +74,7 @@ create table if not exists chat_seen (                             -- وين و�
     hide boolean not null default false,                           -- مطفّي علامة القراءة من إعداداته
     primary key (room, p)
 );
+alter table chat_seen add column if not exists away boolean not null default false;   -- طلع من القسم، فالرسالة الجاية توصله إشعار
 create table if not exists chat_media (                            -- الصور والصوت (مضغوطة من الجهاز قبل الرفع)
     msg bigint primary key references chat_messages(id) on delete cascade,
     mime text not null, data bytea not null, n int not null,
@@ -105,6 +106,12 @@ create table if not exists chat_subs (                             -- إشعار
     sent jsonb not null default '{}',                               -- آخر إشعار لكل قسم
     at   timestamptz not null default now()
 );
+do $$ begin   -- الجهاز اللي يطفّي الإشعارات أو ينتهي عنوانه ينشال من هنا وحده
+    if to_regclass('public.push_subs') is not null and not exists (select 1 from pg_constraint where conname = 'chat_subs_e_fkey') then
+        delete from chat_subs s where not exists (select 1 from push_subs u where u.endpoint = s.e);
+        alter table chat_subs add constraint chat_subs_e_fkey foreign key (e) references push_subs (endpoint) on delete cascade;
+    end if;
+end $$;
 
 -- كل الجداول مقفولة على الطلاب. المشرف (من لوحة المشرف) يدير المفاتيح ويقرا الرسائل
 alter table chat_keys enable row level security;
@@ -283,7 +290,7 @@ begin
         res := res || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('r', r, 'un', un, 'my', my,
             'at', case when un > 0 and exists (select 1 from chat_messages m where m.room = r and m.id > my and m.sender <> me and not m.gone and chat_mine(m, me, k.name)) then 1 end,
             'mem', (select count(distinct (c.g, c.name)) from chat_keys c where r = 'all' or c.g = r),
-            'on', (select count(*) from chat_seen s where s.room = r and s.at > now() - interval '80 seconds' and s.p <> me and not s.hide),
+            'on', (select count(*) from chat_seen s where s.room = r and s.at > now() - interval '80 seconds' and s.p <> me and not s.hide and not s.away),
             'l', case when l.id is not null then jsonb_strip_nulls(jsonb_build_object('id', l.id, 'n', l.name, 'u', chat_alias(l.sender), 'me', case when l.sender = me then 1 end,
                 'k', nullif(l.kind, 'text'), 'b', left(l.body, 120), 'w', l.meta -> 'd', 't', chat_ms(l.created_at))) end)));
     end loop;
@@ -303,8 +310,8 @@ begin
     select max(m.id) into mx from chat_messages m where m.room = p_room;
     select s.last_id into my from chat_seen s where s.room = p_room and s.p = me;
     insert into chat_seen as s (room, p, n, g, last_id, at, hide) values (p_room, me, k.name, k.g, least(coalesce(p_seen, my, mx, 0), coalesce(mx, 0)), now(), h)
-        on conflict (room, p) do update set last_id = greatest(s.last_id, excluded.last_id), at = now(), n = excluded.n, g = excluded.g, hide = excluded.hide
-        where s.at is null or s.at < now() - interval '40 seconds' or s.hide <> excluded.hide or (p_seen is not null and s.last_id < excluded.last_id);
+        on conflict (room, p) do update set last_id = greatest(s.last_id, excluded.last_id), at = now(), n = excluded.n, g = excluded.g, hide = excluded.hide, away = false
+        where s.at is null or s.away or s.at < now() - interval '40 seconds' or s.hide <> excluded.hide or (p_seen is not null and s.last_id < excluded.last_id);
     -- رقم آخر تغيير ينقرا قبل الرسائل: إذا وصلت رسالة بينهن، تنرسل مرتين أحسن ما تفوت
     select coalesce(max(m.rev), 0) into cur from chat_messages m where m.room = p_room;
     full_ := coalesce(p_rev, 0) <= 0 or p_rev > cur;
@@ -316,7 +323,7 @@ begin
     if full_ then
         select min(z.id), jsonb_agg(chat_json(z, me) order by z.id) into lo, rows from (select m.* from chat_messages m where m.room = p_room and not m.gone order by m.id desc limit 60) z;
     end if;
-    res := jsonb_build_object('rev', cur, 'on', (select count(*) from chat_seen s where s.room = p_room and s.at > now() - interval '80 seconds' and s.p <> me and not s.hide),
+    res := jsonb_build_object('rev', cur, 'on', (select count(*) from chat_seen s where s.room = p_room and s.at > now() - interval '80 seconds' and s.p <> me and not s.hide and not s.away),
         'top', case when not h then (select max(s.last_id) from chat_seen s where s.room = p_room and s.p <> me and s.at is not null and not s.hide) end,
         'set', (select jsonb_build_object('post', c.post, 'media', c.media, 'slow', c.slow, 'about', c.about) from chat_rooms c where c.room = p_room),
         'ban', chat_ms(chat_banned(me)));
@@ -327,6 +334,16 @@ begin
             from (select m.* from chat_messages m where m.room = p_room and m.pinned_at is not null and not m.gone order by m.pinned_at desc limit 10) z), '[]'::jsonb));
     end if;
     return jsonb_strip_nulls(res);
+end $$;
+
+-- طلع من القسم أو طفّت شاشته: ما ينحسب متصل، والرسالة الجاية توصله إشعار مباشرة
+create or replace function chat_left(p_key text, p_room text, p_seen bigint default null)
+returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare k chat_keys;
+begin
+    k := chat_in(p_key, p_room);
+    update chat_seen set away = true, last_id = greatest(last_id, least(coalesce(p_seen, 0), coalesce((select max(id) from chat_messages where room = p_room), 0))) where room = p_room and p = k.p;
 end $$;
 
 -- صفحة من الرسائل: الأقدم من رقم (-1)، أو الأحدث منه (1)، أو حواليه (0) للقفز لرسالة قديمة
@@ -634,11 +651,13 @@ begin
     k := chat_in(p_key, 'all');
     if p_mode = 'off' then delete from chat_subs where e = p_e; return; end if;
     if p_e !~ '^https://' or length(p_e) > 1000 or p_mode not in ('all', 'me') then raise exception 'chat: bad kind' using errcode = '22023'; end if;
+    if not exists (select 1 from push_subs where endpoint = p_e) then raise exception 'chat: no device' using errcode = 'P0002'; end if;   -- التطبيق يسجّل الجهاز من جديد ويعيد
     insert into chat_subs (e, p, g, adm, mode, off) values (p_e, k.p, k.g, k.is_admin, p_mode, coalesce((string_to_array(nullif(left(p_off, 1000), ''), ','))[1:40], '{}'))
         on conflict (e) do update set p = excluded.p, g = excluded.g, adm = excluded.adm, mode = excluded.mode, off = excluded.off, at = now();
 end $$;
 -- لدالة الإشعارات بس (supabase/functions/push): تحجز الرسالة وترجع لمن تنرسل. ما نزعج: إشعار واحد لكل قسم لحد ما يفتحه
--- الطالب أو تمر 10 دقايق (إلا الرد عليه أو الإشارة إله)، واللي فاتح القسم هسه ما يوصله
+-- الطالب أو تمر 10 دقايق (إلا الرد عليه أو الإشارة إله)، واللي فاتح القسم هسه ما يوصله.
+-- الكروب ينقرا من مفاتيح الطلاب بوقت الإرسال: اللي انتقل لكروب ثاني أو انشال مفتاحه ما توصله رسائل كروبه القديم
 create or replace function chat_push(p_id bigint)
 returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
@@ -646,12 +665,14 @@ declare m chat_messages; res jsonb;
 begin
     update chat_messages set pushed = true where id = p_id and not pushed and not gone and created_at > now() - interval '5 minutes' returning * into m;
     if m.id is null then return null; end if;
-    with t as (
+    with k as (
+        select coalesce(c.p, c.h) as p, max(c.name) as n, bool_or(c.is_admin or c.g = m.room) or m.room = 'all' as may from chat_keys c group by 1
+    ), t as (
         select s.e, u.p256dh, u.auth, u.lang, s.mode, (s.sent ->> m.room)::bigint as last, chat_ms(v.at) as seen,
-            chat_mine(m, s.p, coalesce(v.n, (select c.name from chat_keys c where coalesce(c.p, c.h) = s.p limit 1), '')) as me,
+            chat_mine(m, s.p, coalesce(v.n, k.n)) as me,
             (select count(*) from (select 1 from chat_messages c where c.room = m.room and c.id > coalesce(v.last_id, m.id - 1) and c.sender <> s.p and not c.gone limit 100) z) as un
-        from chat_subs s join push_subs u on u.endpoint = s.e left join chat_seen v on v.room = m.room and v.p = s.p
-        where s.p <> m.sender and (m.room = 'all' or s.g = m.room or s.adm) and not (m.room = any(s.off)) and (v.at is null or v.at < now() - interval '50 seconds')
+        from chat_subs s join push_subs u on u.endpoint = s.e join k on k.p = s.p and k.may left join chat_seen v on v.room = m.room and v.p = s.p
+        where s.p <> m.sender and not (m.room = any(s.off)) and (v.at is null or v.away or v.at < now() - interval '50 seconds')
     ), w as (
         select * from t where t.me or (t.mode = 'all' and (t.last is null or t.last < chat_ms(now()) - 600000 or t.seen > t.last))
     ), d as (
@@ -707,7 +728,7 @@ do $$ declare f regprocedure; begin
         execute format('revoke all on function %s from public, anon, authenticated', f);
     end loop;
     for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-        ('chat_me', 'chat_home', 'chat_sync', 'chat_page', 'chat_post', 'chat_forward', 'chat_edit', 'chat_delete', 'chat_react', 'chat_vote', 'chat_pin', 'chat_info', 'chat_file', 'chat_find',
+        ('chat_me', 'chat_home', 'chat_sync', 'chat_left', 'chat_page', 'chat_post', 'chat_forward', 'chat_edit', 'chat_delete', 'chat_react', 'chat_vote', 'chat_pin', 'chat_info', 'chat_file', 'chat_find',
          'chat_report', 'chat_set', 'chat_ban', 'chat_admin', 'chat_sub', 'chat_fetch', 'chat_send') loop
         execute format('grant execute on function %s to anon, authenticated', f);
     end loop;

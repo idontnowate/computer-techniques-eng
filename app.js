@@ -213,7 +213,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=81';
+        const s = document.createElement('script'); s.src = 'admin.js?v=82';
         s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
         document.head.appendChild(s);
     }
@@ -226,7 +226,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=81';
+        const s = document.createElement('script'); s.src = 'lab.js?v=82';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -498,7 +498,8 @@
         return sub ? sub.endpoint : '';
     }
     const Chat = window.CTEChat({
-        $view, esc, toast, I, subIcon, glow, subjectOf, norm, ltrRuns, MONTHS, lsJSON, lsPut, setHead, setTab, student, sortGroups, pushEndpoint,
+        $view, esc, toast, I, subIcon, glow, subjectOf, norm, ltrRuns, MONTHS, lsJSON, lsPut, setHead, setTab, student, sortGroups, iosSteps,
+        pushEndpoint, pushState, pushOn, pushSave: () => pushSubscribe(),
         db: () => DB, time: t => fmtTimeX(t), shortName: n => shortName(n)
     });
 
@@ -819,7 +820,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=81';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=82';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -953,7 +954,7 @@
 
     // ===== تسجيل الدخول بالاسم والرمز الشخصي =====
     // ===== إخلاء المسؤولية والموافقة =====
-    const TERMS_KEY = 'terms:v2', TERMS_V = 2;
+    const TERMS_KEY = 'terms:v2', TERMS_V = 3;
     const agreement = () => { try { return JSON.parse(localStorage.getItem(TERMS_KEY) || 'null'); } catch (e) { return null; } };
     const agreed = () => !!agreement();
     const TERMS = {
@@ -961,7 +962,7 @@
             'هذا التطبيق مبادرة شخصية من الطالب منتظر محمد عباس، وهو غير رسمي.',
             'الجامعة والكلية والقسم ما إلهم علاقة بالتطبيق، ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه.',
             'المرجع الرسمي للمحاضرات والجداول والإعلانات هو اللي يصدر من القسم والأساتذة، وإذا صار أي اختلاف يُعتمد الرسمي.',
-            'التطبيق ما يطلب أي صلاحية من موبايلك، إلا الإشعارات إذا تريدها وتفعّلها بنفسك.',
+            'التطبيق ما يطلب أي صلاحية من موبايلك، إلا الإشعارات إذا تفعّلها بنفسك، والمايكروفون بس وقت تسجّل رسالة صوتية بالمحادثة.',
             'استعمالك للتطبيق اختياري، وتكدر تسجّل خروج وتنمسح بياناتك من جهازك بأي وقت.',
             'موافقتك ووقتها تنحفظ ويا سجل دخولك (ببصمة اسمك مو الاسم نفسه)، والمشرف بس يشوفها.'],
             privacy: 'اقرأ سياسة الخصوصية', agree: 'قرأت النقاط أعلاه وأوافق عليها', go: 'متابعة', lang: 'English' },
@@ -969,7 +970,7 @@
             'This app is a personal initiative by the student Muntadher Mohammed Abbas and is not official.',
             'The university, college and department are not affiliated with the app and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department.',
             'The official reference for lectures, timetables and announcements is what the department and the lecturers publish; if anything differs, the official version applies.',
-            'The app asks for no permissions on your phone, except notifications if you choose to turn them on yourself.',
+            'The app asks for no permissions on your phone, except notifications if you turn them on yourself, and the microphone only while you record a voice message in the chat.',
             'Using the app is optional, and you can sign out at any time to delete your data from your device.',
             'Your agreement and its time are saved with your sign-in record (using a fingerprint of your name, not the name itself), visible only to the admin.'],
             privacy: 'Read the privacy policy', agree: 'I have read the points above and agree', go: 'Continue', lang: 'العربية' }
@@ -1240,7 +1241,7 @@
             if (k === 'tabs' || k === 'tabsOff') applyTabs();
             if (k === 'newsBadge') newsBadge();
             if (k === 'chatBadge' || k === 'chatAll') Chat.badge();
-            if (k === 'chatPush' || k === 'chatAll') Chat.pushSync(true);
+            if (k === 'chatPush' || k === 'chatAll') Chat.pushSync(true); else if (k === 'chatBadge') Chat.pushSync();
         };
         $view.querySelector('.set-nav').onclick = e => { const b = e.target.closest('[data-go]'); if (b) document.getElementById('set-' + b.dataset.go).scrollIntoView({ behavior: window.Prefs.motionOn() ? 'smooth' : 'auto', block: 'start' }); };
         $view.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', e => {
@@ -1272,7 +1273,7 @@
             const f = $tabs.querySelector(`[data-tab-row="${id}"] ${t ? '[data-tabtg]' : `[data-move="${mv.dataset.move}"]`}`);
             if (f && !f.disabled) f.focus();
         };
-        $view.addEventListener('click', async e => {
+        $view.querySelector('.set-cols').addEventListener('click', async e => {   // مو على $view نفسه: يبقى بين الصفحات، فكل زيارة تضيف مستمع والضغطة تشتغل مرتين
             const a = e.target.closest('[data-act]'), c = e.target.closest('[data-clear]');
             if (a && a.dataset.act === 'tabs-reset') { P.set('tabs', []); P.set('tabsOff', []); applyTabs(); $tabs.innerHTML = tabRows(); toast('رجع الشريط مثل ما كان'); }
             else if (a && a.dataset.act === 'push') {
@@ -1298,7 +1299,7 @@
             navigator.storage.estimate().then(r => { if ($u.isConnected) $u.textContent = mb(r.usage || 0); }).catch(() => { $u.textContent = '—'; });
         };
         usage();
-        if (sec && document.getElementById('set-' + sec)) setTimeout(() => document.getElementById('set-' + sec).scrollIntoView({ block: 'start' }), 30);
+        if (sec) setTimeout(() => { const x = document.getElementById('set-' + sec); if (x) x.scrollIntoView({ block: 'start' }); }, 30);
     }
     // إشعار تجربة من الجهاز نفسه: يطلع بعد ثانيتين حتى تلحق تطلع من التطبيق وتسمع الصوت مثل الإشعار الحقيقي
     async function testPush(btn) {
@@ -2046,7 +2047,7 @@
             const last = +localStorage.getItem(LOG_KEY) || 0, ag = agreement();
             if (!force && Date.now() - last < LOG_EVERY && !(ag && !ag.sent)) return;
             const body = { p_h: await nameHash(st.name), p_g: String(st.group) };
-            if (ag) { body.p_a = new Date(ag.at).toISOString(); body.p_v = ag.v || TERMS_V; }
+            if (ag) { body.p_a = new Date(ag.at).toISOString(); body.p_v = ag.v || 2; }
             try { await rpc('log_login', body); }
             catch (e) { if (!ag) throw e; delete body.p_a; delete body.p_v; await rpc('log_login', body); }   // قاعدة بيانات قديمة بدون terms.sql: الموافقة تنرسل ويا الزيارات الجاية
             localStorage.setItem(LOG_KEY, String(Date.now()));
@@ -2090,7 +2091,7 @@
         const p = await Notification.requestPermission();
         if (p !== 'granted') { toast(p === 'denied' ? 'التنبيهات مقفولة من إعدادات المتصفح' : 'ما تفعّلت التنبيهات'); return false; }
         await pushSubscribe();
-        toast('تفعّلت التنبيهات');
+        toast('تفعّلت التنبيهات'); Chat.pushSync(true);
         return true;
     }
     async function pushOff() {
@@ -2106,10 +2107,11 @@
         const s = pushSaved();
         if (pushState() !== 'on' || !navigator.onLine) return;
         if (s.lang === (window.Prefs ? window.Prefs.get('lang') : 'ar') && Date.now() - (s.at || 0) < 7 * 86400000) return;
-        pushSubscribe().catch(() => {});
+        pushSubscribe().then(() => Chat.pushSync()).catch(() => {});
     }
+    const pushWhat = () => (Chat.pushReady() ? 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات ورسائل المحادثة' : 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات');
     const pushRowText = st => ({
-        on: 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات', off: 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات',
+        on: pushWhat(), off: pushWhat(),
         ios: 'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات',
         denied: 'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا',
         none: 'هذا المتصفح ما يدعم التنبيهات'
@@ -2156,7 +2158,7 @@
             ['الصور والصوت بالمحادثة', 'الصورة تنضغط على موبايلك قبل ما تنرسل، وتنشال منها معلومات الكاميرا والموقع. الصور والرسائل الصوتية يفتحها بس طلاب القسم، وتنمسح من القاعدة وحدها بعد 60 يوم، أو أول ما تحذف الرسالة. اللي فتحتها تبقى محفوظة على جهازك لحد ما تسجّل خروج.'],
             ['علامة القراءة و«متصل»', 'القاعدة تحفظ آخر رسالة وصلتلها بكل قسم ووقتها، حتى يطلع عدد غير المقروء وعلامة «انشافت» وعدد المتصلين. صاحب الرسالة يكدر يشوف منو قراها. تكدر تخفي نشاطك من إعدادات المحادثة.'],
             ['البلاغات', 'إذا بلّغت على رسالة، المشرف يشوف الرسالة واسمك وسبب البلاغ، وصاحبها ما يعرف منو بلّغ.'],
-            ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان.'],
+            ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. ولإشعارات المحادثة ينربط العنوان ببصمة مفتاحك وبالأقسام اللي كتمتها. نص الإشعار يمر بخدمة إشعارات متصفحك (كوكل أو آبل مثلاً) مشفّر، وما يفتحه غير جهازك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان، ولمن تسجّل خروج توكف إشعارات المحادثة.'],
             ['الإبلاغ عن مشكلة', 'الرسالة تنفتح بواتساب جاهزة، وبيها اسمك وكروبك ونوع موبايلك ونسخة التطبيق. أنت تقرر ترسلها لو لا.'],
             ['الخدمات المستعملة', 'الموقع على GitHub Pages، والبيانات والملفات على Supabase. مثل أي موقع، هاي الخدمات تشوف عنوان الإنترنت (IP) لمن تفتح التطبيق.'],
             ['مسح بياناتك', 'تسجيل الخروج يمسح بياناتك من الموبايل، ومنها ملاحظاتك ونتائجك. وملفات المحاضرات تنمسح من الإعدادات. ولمسح اسمك من قائمة الدفعة، راسل المشرف على الرقم 07762525551.']
@@ -2172,7 +2174,7 @@
             ['Photos and voice in the chat', 'A photo is compressed on your phone before it is sent, which also removes the camera and location details. Only the students of the room can open photos and voice messages. They are erased from the database automatically after 60 days, or as soon as you delete the message. The ones you opened stay saved on your device until you sign out.'],
             ['Read receipts and "online"', 'The database keeps the last message you reached in each room and when, to show the unread count, the "seen" mark and how many are online. The writer of a message can see who read it. You can hide your activity in the chat settings.'],
             ['Reports', 'If you report a message, the admin sees the message, your name and the reason. The writer is not told who reported it.'],
-            ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. Turn them off anytime in Settings and the address is deleted.'],
+            ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. For chat notifications the address is linked to the fingerprint of your chat key and the rooms you muted. The text of a notification passes through your browser\'s notification service (such as Google or Apple) encrypted, and only your device can open it. Turn them off anytime in Settings and the address is deleted; chat notifications stop when you sign out.'],
             ['Report a problem', 'It opens a ready WhatsApp message containing your name, group, device type and app version. You decide whether to send it.'],
             ['Services used', 'The site is hosted on GitHub Pages; data and files on Supabase. Like any website, these services see your IP address when you open the app.'],
             ['Deleting your data', 'Signing out deletes your data from the phone, including your notes and results. Lecture files are deleted from Settings. To remove your name from the class list, contact the admin at 07762525551.']

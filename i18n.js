@@ -86,7 +86,7 @@
         'نسخ رسالة الدخول': 'Copy sign-in message',
         'الإبلاغ عن مشكلة': 'Report a problem', 'واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.': 'Found a problem or have a suggestion? Message me on WhatsApp or call.',
         'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف': 'Could not load the admin panel',
-        'التنبيهات': 'Notifications', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات': 'Get new lectures, announcements and exam reminders',
+        'التنبيهات': 'Notifications', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات': 'Get new lectures, announcements and exam reminders', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات ورسائل المحادثة': 'Get new lectures, announcements, exam reminders and chat messages',
         'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات': 'Add the app to your Home Screen to get notifications',
         'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا': 'Blocked in browser settings. Allow them in site settings, then come back',
         'هذا المتصفح ما يدعم التنبيهات': 'This browser does not support notifications',
@@ -254,10 +254,11 @@
         return null;
     }
     const SKIP = 'script, style, textarea, input, .names, .no-i18n, [data-no-i18n], .q-body';
+    const TABS = { 'التنبيهات': 'Alerts' };   // الشريط السفلي ضيق على الموبايل: كلمة أقصر
     function node(n) {
         if (n.nodeType === 3) {
             const p = n.parentElement; if (!p || p.closest(SKIP)) return;
-            const r = tr(n.nodeValue); if (r == null || r === n.nodeValue.trim()) return;   // نفس النص: لا نكتب (حتى ما تصير حلقة)
+            const r = (p.closest('.tabbar') && TABS[n.nodeValue.trim()]) || tr(n.nodeValue); if (r == null || r === n.nodeValue.trim()) return;   // نفس النص: لا نكتب (حتى ما تصير حلقة)
             const lead = n.nodeValue.match(/^\s*/)[0], tail = n.nodeValue.match(/\s*$/)[0];
             n.nodeValue = lead + r + tail;
         } else if (n.nodeType === 1) {

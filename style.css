@@ -1651,6 +1651,11 @@ html[data-theme="light"] .rl-dr { color: #b91c1c }
 .rl-a i.hot { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: #dc2626 }
 .rl-a:active { background: rgba(148, 163, 184, .12) }
 .rl-a:focus-visible { outline: 2px solid var(--cv-ac); outline-offset: -3px; border-radius: 16px }
+.rl-bell { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-block: 10px; padding-inline: 16px 6px; border-radius: 22px; background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--border); font-size: 14px; font-weight: 600; line-height: 1.55 }
+.rl-bell > .ci { flex: none; color: var(--cv-ac) }
+.rl-bell > span { flex: 1; min-width: 0 }
+.rl-bell > .btn { flex: none }
+.rl-bell > .cv-b { flex: none; width: 34px; height: 40px; margin-inline-start: -8px; color: var(--muted) }
 .rl-tip { margin-top: 14px; font-size: 13.5px; line-height: 1.8 }
 .rl-me { margin: 12px 6px 0; line-height: 1.8 }
 .rl-me b { color: var(--text) }

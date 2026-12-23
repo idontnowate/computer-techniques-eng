@@ -2,6 +2,7 @@
 // قاعدة البيانات تشغّلها أول ما تنضاف محاضرة أو إعلان (supabase/push_trigger.sql)،
 // فتشوف الجديد من آخر إرسال وترسل إشعار لكل المشتركين. ما تثق بأي شي بالطلب نفسه،
 // فلو أحد شغّلها بدون سبب، ما يصير شي غير فحص (إذا ماكو جديد ما ترسل).
+// ورسالة المحادثة الجديدة تنادي نفس الدالة برقمها (supabase/chat.sql)، والقاعدة هي اللي تقرر منو توصله.
 // مكتوبة بـ WebCrypto فقط (بدون مكتبات): تشفير Web Push (RFC 8291) وتوقيع VAPID (RFC 8292).
 
 const URL_ = Deno.env.get('SUPABASE_URL');
@@ -56,11 +57,11 @@ async function encrypt(sub, text) {
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc.encode(text), new Uint8Array([2]))));
     return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPublic, ct);
 }
-async function send(sub, msg, privateB64) {
+async function send(sub, msg, privateB64, opt = {}) {
     const r = await fetch(sub.endpoint, {
         method: 'POST', body: await encrypt(sub, JSON.stringify(msg)),
         headers: { Authorization: await vapidHeader(sub.endpoint, privateB64), 'Content-Encoding': 'aes128gcm',
-            'Content-Type': 'application/octet-stream', TTL: String(3 * 86400), Urgency: 'normal' }
+            'Content-Type': 'application/octet-stream', TTL: String(3 * 86400), Urgency: 'normal', ...opt }
     });
     await r.body?.cancel();
     return r.status;
@@ -110,7 +111,48 @@ async function runLogins(vapidValue) {
     return { logins: rows.length, admins: admins.length, sent };
 }
 
+// ===== إشعار رسالة بالمحادثة =====
+// دالة chat_push بالقاعدة تحجز الرسالة مرة وحدة وترجع الأجهزة اللي توصلها، فإذا أحد نادى برقم من عنده ما يصير شي.
+const KIND = { image: ['صورة', 'Photo'], voice: ['رسالة صوتية', 'Voice message'], poll: ['تصويت', 'Poll'] };
+const MARKS = ['\\*', '_', '~', '`'].map((c) => new RegExp(`(^|[\\s.,:;!?،؛؟(\\["'«*_~-])${c}([^\\s${c}](?:[^${c}]*[^\\s${c}])?)${c}(?=$|[\\s.,:;!?،؛؟)\\]"'»*_~-])`, 'g'));
+const LEC = /https?:\/\/[^\s/]+\/(?:index\.html)?#\/l\/[\w-]+/g;   // رابط محاضرة من التطبيق
+function chatMessage(c, s) {
+    const en = s.lang === 'en', k = KIND[c.kind], raw = String(c.body || ''), lec = raw.search(LEC) >= 0;
+    const text = MARKS.reduce((t, re) => t.replace(re, '$1$2'), raw.replace(LEC, ' ')).trim() || (lec ? (en ? 'Lecture' : 'محاضرة') : '');
+    const len = c.kind === 'voice' && c.d ? ` ${Math.floor(c.d / 60)}:${String(Math.round(c.d) % 60).padStart(2, '0')}` : '';
+    const what = k ? (en ? k[1] : k[0]) + len : '', title = String(c.title || c.room);
+    const room = c.room === 'all' ? (en ? 'General' : 'العام') : en ? title.replace(/^كروب\s*/, 'Group ') : title;
+    return { kind: 'chat', n: Number(s.un) || 1, tag: `chat-${c.room}`, url: `./#/chat/${encodeURIComponent(c.room)}${s.me ? '/' + c.id : ''}`, lang: en ? 'en' : 'ar', dir: en ? 'ltr' : 'rtl',
+        title: s.me ? (en ? `For you · ${room}` : `رد أو إشارة إلك · ${room}`) : room + (s.un > 1 ? ` (${s.un > 99 ? '99+' : s.un})` : ''),
+        body: clip(`${c.name}: ${[what, text].filter(Boolean).join(' · ')}`, 160) };
+}
+async function runChat(id) {
+    const c = await rest('rpc/chat_push', { method: 'POST', body: JSON.stringify({ p_id: id }) });
+    if (!c || !c.to.length) return { chat: 0 };
+    const [vapid] = await rest('secrets?select=value&key=eq.vapid_private');
+    // تهم هسه: عاجلة، وتنتهي بعد 12 ساعة، وإذا الموبايل كان مطفي توصله آخر وحدة من كل قسم بس (Topic)
+    const topic = ('chat-' + c.room).replace(/[^\w-]/g, '').slice(0, 32), opt = { TTL: String(12 * 3600), Urgency: 'high', Topic: topic };
+    let sent = 0, gone = 0;
+    await Promise.all(c.to.map(async (s) => {
+        let st = 0;
+        try { st = await send(s, chatMessage(c, s), vapid.value, opt); } catch (_) { st = 0; }
+        if (st === 404 || st === 410) { gone++; await rest(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' }).catch(() => {}); }
+        else if (st >= 200 && st < 300) sent++;
+    }));
+    return { chat: 1, sent, gone };
+}
+// القاعدة ما تنبّه الدالة برسائل المحادثة إلا إذا هي نسخة تعرفها: نسجّل مرة وحدة أول ما نشتغل
+let known = false;
+async function chatReady() {
+    if (known) return;
+    if (!(await rest('settings?select=key&key=eq.push_chat')).length) {
+        await rest('settings', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: 'push_chat', value: { v: 1 } }) });
+    }
+    known = true;
+}
+
 async function run() {
+    try { await chatReady(); } catch (e) { console.error('chat push setup failed:', e && e.message || e); }
     // الدخولات بخطوة منفصلة: إذا جدولها مو جاهز ما توكف تنبيهات المحاضرات
     let logins = null;
     try { logins = await runLogins(); } catch (e) { console.error('login push failed:', e && e.message || e); }
@@ -145,8 +187,10 @@ async function runContent() {
     return { lectures: lectures.length, announcements: anns.length, subscribers: subs.length, sent, gone, failed };
 }
 
-Deno.serve(async () => {
-    try { return Response.json(await run()); }
+Deno.serve(async (req) => {
+    let chat = 0;
+    try { chat = Number(JSON.parse((await req.text()).slice(0, 2000)).chat); } catch (_) { /* طلب المحاضرات والإعلانات بدون رقم */ }
+    try { return Response.json(Number.isSafeInteger(chat) && chat > 0 ? await runChat(chat) : await run()); }
     // التفاصيل تنكتب بسجلات Supabase بس، واللي طلب الدالة توصله رسالة عامة
     catch (e) { console.error('push failed:', e && e.message || e); return Response.json({ error: 'internal error' }, { status: 500 }); }
 });

@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '81';
+const V = '82';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -58,24 +58,41 @@ function tidy(d) {
     if (!en) { title = RLM + title; body = body && RLM + body; }
     return { ...d, title, body };
 }
+// رسالة بالمحادثة: الاسم والنص يطلعون بس إذا صاحبها بعده مسجّل دخول بهذا الجهاز (chat.js يحط العلامة، وتنمسح ويا الخروج)
+async function chatNote(d) {
+    const r = await caches.match('./__chat').catch(() => null), en = d.lang === 'en';
+    if (r) return { ...d, count: await r.text() === '1' };
+    return { ...d, n: 0, url: './#/chat/list', title: en ? 'New chat message' : 'رسالة جديدة بالمحادثة', body: en ? 'Open the app to read it' : 'افتح التطبيق حتى تقراها' };
+}
+// بعد ما يطلع: التطبيق إذا مفتوح يعرف، وعدد غير المقروء يطلع على أيقونته. واحد ورا الثاني، حتى لو وصل إشعارين سوة يطلع مجموعهم
+let line = Promise.resolve();
+const chatShown = d => (line = line.then(() => shownOne(d)).catch(() => {}));
+async function shownOne(d) {
+    (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(w => w.postMessage({ chat: String(d.tag).slice(5) }));
+    if (!d.count || !self.navigator.setAppBadge) return;
+    const un = new Map((await self.registration.getNotifications()).map(x => [x.tag, (x.data || {}).n || 0])).set(d.tag, +d.n || 0);
+    const n = [...un.values()].reduce((a, x) => a + x, 0);
+    if (n) await self.navigator.setAppBadge(n);
+}
 self.addEventListener('push', e => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
-    e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : Promise.resolve(d)).then(tidy).then(d => self.registration.showNotification(d.title || 'CTE', {
+    e.waitUntil((d.kind === 'login' && d.h ? loginTitle(d) : d.kind === 'chat' ? chatNote(d) : Promise.resolve(d)).then(tidy).then(d => self.registration.showNotification(d.title || 'CTE', {
         body: d.body || '', tag: d.tag, lang: d.lang || 'ar', dir: d.dir || 'rtl',
-        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', timestamp: Date.now(), data: { url: d.url || './' },
+        icon: 'icons/icon-192.png?v=4', badge: 'icons/badge-96.png', timestamp: Date.now(), data: { url: d.url || './', n: +d.n || 0 },
         // صوت واهتزاز: الصوت نفسه صوت إشعارات الجهاز (المتصفح ما يسمح بصوت خاص)، و renotify يخلّي الإشعار اللي يحل محل
         // إشعار قديم بنفس الـ tag (مثل «محاضرات جديدة») يرن من جديد بدل ما ينزل ساكت
         silent: false, renotify: !!d.tag, vibrate: [180, 80, 180]
-    })));
+    }).then(() => (d.kind === 'chat' ? chatShown(d) : 0))));
 });
 self.addEventListener('notificationclick', e => {
     e.notification.close();
     const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
     e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
         const w = ws.find(c => c.url.startsWith(self.registration.scope));
-        if (w) return w.focus().then(() => w.navigate(url)).catch(() => self.clients.openWindow(url));
-        return self.clients.openWindow(url);
+        if (!w) return self.clients.openWindow(url);
+        const to = new URL(w.url); to.hash = new URL(url).hash || '#/';   // التطبيق مفتوح: تتغير الصفحة بيه بدون ما يعيد التحميل
+        return w.focus().then(() => w.navigate(to.href)).catch(() => self.clients.openWindow(url));
     }));
 });
 
