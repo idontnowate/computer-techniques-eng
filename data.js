@@ -36,7 +36,18 @@
     const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 
     function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; } }
-    function writeCache(d) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch (e) { /* المساحة ممتلئة: نكمل بدون حفظ */ } }
+    function writeCache(d) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); return true; } catch (e) { return false; /* المساحة ممتلئة: نكمل بدون حفظ */ } }
+
+    // ===== فتحة خفيفة لموبايل الطالب =====
+    // أسئلة الاختبارات ثلاثة أرباع حجم المحتوى وقليل ما تتغير، وقوائم الأسماء المشفرة للمشرف بس. فكل فتحة ينزل الباقي،
+    // والأسئلة تنزل إذا المحاضرة جديدة أو تغيّرت، أو المشرف عدّل من اللوحة (quiz_at)، أو مرّت 12 ساعة على آخر مرة.
+    // هذا السجل يحفظ وقت آخر مرة، ورقم تعديل اللوحة، وبصمة كل محاضرة. ما ينحفظ إلا ويا المحتوى نفسه.
+    // LIGHT بيه كل أعمدة الجدول ما عدا الثقيل: أي عمود جديد بالقاعدة ينضاف هنا
+    const FULL_KEY = 'lecturesFull:v1', FULL_AGE = 12 * 3600e3;
+    const LIGHT = { lectures: 'id,subject_id,num,kind,title,title_en,summary,files,created_at', groups: 'id,name,note,sort,keys,created_at' };
+    const mark = l => { const x = JSON.stringify(LIGHT.lectures.split(',').map(k => (l[k] === undefined ? null : l[k]))); let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + x.length; };
+    function readFull() { try { const f = JSON.parse(localStorage.getItem(FULL_KEY)); return f && f.at && Math.abs(Date.now() - f.at) < FULL_AGE && f.m ? f : null; } catch (e) { return null; } }
+    function writeFull(f) { try { if (f) localStorage.setItem(FULL_KEY, JSON.stringify(f)); else localStorage.removeItem(FULL_KEY); } catch (e) { /* المرة الجاية ينزل كامل */ } }
 
     async function fetchSeed() {
         const r = await fetch('data/seed.json', { cache: 'no-cache' });
@@ -47,13 +58,20 @@
     // القراءة للطلاب: طلبات مباشرة لـ REST (بدون تحميل مكتبة Supabase الكبيرة)، وكلها بنفس الوقت
     async function rest(path) {
         const r = await fetch(`${CFG.supabaseUrl}/rest/v1/${path}`, { headers: { apikey: CFG.supabaseKey, Accept: 'application/json' } });
-        if (!r.ok) throw new Error(`تعذر تحميل البيانات (${r.status})`);
+        if (!r.ok) throw Object.assign(new Error(`تعذر تحميل البيانات (${r.status})`), { status: r.status });
         return r.json();
     }
-    async function fetchRemote() {
+    // all: المحتوى كامل (أجهزة المشرف). غيره موبايل طالب، و had المحفوظ بيه إذا نكدر نكمل منه الأسئلة
+    async function fetchRemote(all, had) {
+        const f = !all && had ? readFull() : null;
+        const cols = t => (all || (t === 'lectures' && !f) ? '*' : LIGHT[t] || '*');
+        const get = t => {
+            const [col, asc] = ORDER[t], q = c => rest(`${t}?select=${c}&order=${col}.${asc ? 'asc' : 'desc'}.nullslast`), c = cols(t);
+            return c === '*' ? q(c) : q(c).catch(e => { if (e.status === 400) return q('*'); throw e; });   // قاعدة ناقصها عمود
+        };
         const parts = await Promise.all([
-            ...TABLES.map(t => { const [col, asc] = ORDER[t]; return rest(`${t}?select=*&order=${col}.${asc ? 'asc' : 'desc'}.nullslast`); }),
-            rest('settings?select=key,value&key=in.(admins,exams,exam_sent)')   // بصمات المشرفين، ومواعيد الامتحانات، وسجل تذكيراتها
+            ...TABLES.map(get),
+            rest('settings?select=key,value&key=in.(admins,exams,exam_sent,quiz_at)')   // بصمات المشرفين، ومواعيد الامتحانات، وسجل تذكيراتها، وآخر تعديل للأسئلة
         ]);
         const out = {};
         TABLES.forEach((t, i) => { out[t] = parts[i] || []; });
@@ -61,6 +79,19 @@
         out.admins = val('admins') || [];
         out.exams = val('exams') || [];
         out.examSent = val('exam_sent') || null;
+        if (all) return out;
+        // نفس ترتيب المحفوظ، حتى إذا ما تغيّر شي ما تنرسم الصفحة من جديد
+        const old = t => new Map(((had && had[t]) || []).map(x => [String(x.id), x])), qz = val('quiz_at') || 0, ol = old('lectures'), og = old('groups');
+        if (f) {
+            const lack = l => !('quiz' in l) && (f.q !== qz || f.m[l.id] !== mark(l) || !ol.has(String(l.id)) || !Array.isArray(ol.get(String(l.id)).quiz));
+            const need = out.lectures.filter(lack).map(l => String(l.id));
+            const got = new Map(need.length ? (await rest(`lectures?select=id,quiz${need.length > 8 ? '' : `&id=in.(${need.map(x => encodeURIComponent(`"${x.replace(/["\\]/g, '\\$&')}"`)).join(',')})`}`)).map(x => [String(x.id), x.quiz]) : []);
+            out.lectures = out.lectures.map(l => { const o = ol.get(String(l.id)); return { ...o, ...l, quiz: 'quiz' in l ? l.quiz : got.has(String(l.id)) ? got.get(String(l.id)) : (o || {}).quiz || [] }; });
+        }
+        out.groups = out.groups.map(g => { const x = { ...og.get(String(g.id)), ...g }; delete x.names_enc; return x; });
+        out.part = 1;   // ناقص القوائم المشفرة: صفحات المشرف تجيب الكامل قبل ما تنفتح (full)
+        // المشرف ممكن حفظ أسئلة وإحنا ننزّل: إذا رقمه من آخر دقيقة، الفتحة الجاية تنزّلهن مرة ثانية
+        out.full = { at: f ? f.at : Date.now(), q: !f && Date.now() - qz < 60e3 ? -1 : qz, m: Object.fromEntries(out.lectures.map(l => [l.id, mark(l)])) };
         return out;
     }
 
@@ -369,20 +400,22 @@
             .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
         // سجل التذكيرات (supabase/exam_reminders.sql): {«مفتاح الامتحان»: …}، وفارغ (null) إذا الملف بعده ما اشتغل بالقاعدة
         out.examSent = d && d.examSent && typeof d.examSent === 'object' ? d.examSent : null;
+        if (d && d.part) out.part = 1;   // محتوى موبايل الطالب (بدون القوائم المشفرة)
         out.fromSeed = !!(d && d.fromSeed);   // المحتوى من الملف التجريبي (قاعدة البيانات فارغة أو غير جاهزة)
         return out;
     }
 
     // يرجع المحتوى: من الجهاز فورًا إن وُجد، ثم يحدّثه من المصدر (onFresh)
-    async function load(onFresh) {
+    // all: جهاز المشرف، ينزل عنده كلشي كل مرة
+    async function load(onFresh, all) {
         const cached = readCache();
         // إذا قاعدة البيانات بعدها فارغة (قبل الاستيراد) أو ما جاهزة، نعرض المحتوى من seed.json حتى ما يطلع التطبيق فارغ
         const seed = () => fetchSeed().then(d => ({ ...d, fromSeed: true }));
         const src = configured()
-            ? fetchRemote().then(d => (d.subjects.length || d.groups.length) ? d : seed()).catch(seed)
+            ? fetchRemote(all, cached).then(d => (d.subjects.length || d.groups.length) ? d : seed()).catch(e => { if (cached && !cached.fromSeed) throw e; return seed(); })   // بدون إنترنت: آخر نسخة محفوظة، مو المرفق
             : seed();
         const fresh = src.then(d => {
-            d = normalize(d); writeCache(d); return d;
+            const f = d.full; d = normalize(d); writeFull(writeCache(d) ? f : null); return d;
         });
         const update = base => fresh.then(d => { if (JSON.stringify(d) !== JSON.stringify(base)) onFresh && onFresh(d); }).catch(() => { /* بدون إنترنت: تبقى النسخة المحفوظة */ });
         if (cached) { update(cached); return { data: normalize(cached), offline: false }; }
@@ -396,6 +429,10 @@
         try { return { data: await fresh, offline: false }; }
         catch (e) { return { data: normalize(null), offline: true, error: e.message }; }
     }
+
+    // المحتوى الكامل من القاعدة مباشرة (بدون المحفوظ): قبل ما تنفتح لوحة المشرف أو صفحة الأسماء على جهاز محتواه مختصر
+    let fullP = null;
+    const full = () => fullP || (fullP = fetchRemote(true).then(d => { d = normalize(d); writeFull(null); writeCache(d); return d; }).finally(() => { fullP = null; }));
 
     const UPLOAD_TYPES = ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'webp'];
     const UPLOAD_MAX_MB = 50;
@@ -416,6 +453,9 @@
         if (cur && (cur.names_enc || '') !== (was || '')) { localStorage.removeItem(CACHE_KEY); throw new Error('القائمة تغيّرت من جهاز ثاني. حدّث الصفحة وجرّب مرة ثانية'); }
     }
 
+    // رقم يتغير ويا كل حفظ لمحاضرة. إذا ما انحفظ الرقم، الطلاب يوصلهم التعديل خلال 12 ساعة
+    async function quizMark(c) { try { check(await c.from('settings').upsert({ key: 'quiz_at', value: Date.now() })); } catch (e) { console.error(e); } }
+
     // ===== للمشرف =====
     const admin = {
         configured,
@@ -430,7 +470,9 @@
             const clean = { ...row };
             Object.keys(clean).forEach(k => { if (clean[k] === '' || clean[k] === undefined) clean[k] = null; });
             if (!clean.id) delete clean.id;
-            return check(await c.from(table).upsert(clean).select().single());
+            const res = check(await c.from(table).upsert(clean).select().single());
+            if (table === 'lectures') await quizMark(c);
+            return res;
         },
         async remove(table, id) {
             if (table === 'exams') return void await editExams(l => l.filter(x => String(x.id) !== String(id)));
@@ -456,6 +498,7 @@
                 check(await c.from(t).upsert(d[t]));
             }
             if (d.admins.length) check(await c.from('settings').upsert({ key: 'admins', value: d.admins }));
+            await quizMark(c);
             localStorage.removeItem(CACHE_KEY);
         },
         // يعلّم اشتراك التنبيهات بهذا الجهاز كاشتراك مشرف (حتى توصله إشعارات الدخول)
@@ -497,5 +540,5 @@
         refresh() { localStorage.removeItem(CACHE_KEY); }
     };
 
-    window.AppData = { load, admin, configured };
+    window.AppData = { load, full, admin, configured };
 })();

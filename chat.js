@@ -464,6 +464,12 @@ window.CTEChat = function (A) {
         save(); listDraw(); badge();
     }
     const homeSoon = ms => { clearTimeout(homeT); homeT = setTimeout(() => { if (!document.hidden && key()) home(true).then(() => {}, homeErr); }, ms || 500); };
+    // رسالة بقسم ثاني: القائمة تتحدث. هذا أثقل طلب على القاعدة، فبالزحمة يصير مرة كل كم ثانية مو ويا كل رسالة
+    let homeHT = 0;
+    function homeHear() {
+        const n = most(); if (n <= CROWD) return homeSoon();
+        if (!homeHT) homeHT = setTimeout(() => { homeHT = 0; if (S || listOn) homeSoon(50); }, Math.max(500, homeAt + (S ? desk() ? 8000 : 20000 : 5000) - Date.now()) + Math.random() * 1500);
+    }
     const homeErr = e => { if ((e.code === 'nokey' || e.code === 'nosql') && (S || listOn)) lost(e.code); };
     function gotMe(me) {
         const B = getBox(), old = S && S.me, rooms = roomsOf(me), u0 = myU();
@@ -635,7 +641,7 @@ window.CTEChat = function (A) {
         const q = s => pane.querySelector(s), ta = q('textarea');
         const s = S = { room, R, me, rooms, pane, ta, wide, list: q('.cv-list'), inn: q('.cv-in'), down: q('.cv-down'), pinB: q('.cv-pin'), foot: q('.cv-foot'), reB: q('.cv-re'), sug: q('.cv-sug'), date: q('.cv-date'), live: q('.chat-live'),
             msgs: v2() ? (R.m || []).slice() : (R.m || []).filter(m => !m.d), old: !!R.old, win: null, rev: R.rev || 0, last: R.last || 0, top: R.top || 0, set: R.set || {}, pins: R.pins || [], nodes: new Map(), gone: new Set(), typers: new Map(), at: Date.now(), names: new Map(),
-            seq: 0, err: 0, busy: false, again: 0, end: true, fresh: 0, ready: !!R.s, first: true, my0: R.my, seen: 0, div: 0, pingTop: 0, pingAt: 0, miss: Date.now(), sent: Date.now(), re: null, ed: null, off: [], exp: new Set() };
+            seq: 0, err: 0, busy: false, again: 0, end: true, fresh: 0, ready: !!R.s, first: true, my0: R.my, seen: 0, div: 0, pingTop: 0, pingAt: 0, miss: Date.now() - 90e3, sent: Date.now(), told1: R.my || 0, beat: 0, quiet: 0, re: null, ed: null, off: [], exp: new Set() };
         const on = (t, e, h, o) => { t.addEventListener(e, h, o); s.off.push(() => t.removeEventListener(e, h, o)); };
         lsSet(LAST, room); if (!document.hidden) unnote(room);
         if (wide) document.getElementById('chatHost').replaceChildren(pane);
@@ -688,7 +694,7 @@ window.CTEChat = function (A) {
     // طلع من القسم أو طفّت الشاشة: القاعدة تعرف وين وصل، وأنه مو متصل، فالرسالة الجاية توصله إشعار مباشرة
     function left(s) {
         if (!v2() || !s.ready || !key()) return;
-        const n = s.seen > (s.told || 0) ? s.seen : 0, a = args({ p_room: s.room });
+        s.beat = 0; const n = s.seen > (s.told || 0) ? s.seen : 0, a = args({ p_room: s.room });
         call('chat_left', n ? { ...a, p_seen: n } : a, 8000).then(() => { if (n) s.told = Math.max(s.told || 0, n); }, e => { if (e.code === 'nosql' && n) return call('chat_sync', { ...a, p_rev: s.rev || 0, p_seen: n, ...hide() }, 8000); }).catch(() => {});
     }
     // إشعار القسم ينشال من شريط الموبايل أول ما ينفتح القسم
@@ -855,7 +861,12 @@ window.CTEChat = function (A) {
         if (!id || id <= s.seen) return;
         s.seen = id; s.R.my = Math.max(s.R.my || 0, id); s.R.un = s.msgs.filter(m => m.id > s.R.my && !m.me).length; if (!s.R.un) s.R.at = 0;
         save(); badge(); listDraw();
-        if (v2() && !isYes('chatHide')) { clearTimeout(s.sayT); s.sayT = setTimeout(() => { if (s === S) say(s.room, 's', { id: s.seen }); }, 700); }
+        // واحد يكفي يخبر الكل إن الرسالة انقرت: كل جهاز ينتظر وقت عشوائي، وإذا غيره سبقه يسكت. وبالزحمة تجي ويا التحديث
+        if (v2() && !isYes('chatHide') && !s.sayT && !packed(s.room)) s.sayT = setTimeout(() => {
+            s.sayT = 0; if (s !== S) return;
+            const l = s.msgs; let i = l.length - 1; while (i >= 0 && (l[i].me || l[i].id > s.seen)) i--;
+            if (i >= 0 && l[i].id > s.told1) { s.told1 = l[i].id; say(s.room, 's', { id: l[i].id }); }
+        }, 400 + Math.random() * 300 * onIn(s.room));
     }
     // صفحة أقدم (-1) أو أحدث (1) من القاعدة
     async function more(s, dir) {
@@ -907,7 +918,7 @@ window.CTEChat = function (A) {
             const d = Date.now() - t0, was = s.err > 0; avg = avg ? avg * .6 + d * .4 : d; s.cutN = false; s.err = 0; if (full) s.fullAt = t0;
             const ch = !s.ready; s.ready = true;
             if (was) backOn();
-            if (two) { s.told = Math.max(s.told || 0, seen); merge(s, r, ch); } else merge1(s, r, full, t0);
+            if (two) { if (t0 - s.beat > 43e3 || seen > (s.told || 0)) s.beat = t0; s.told = Math.max(s.told || 0, seen); merge(s, r, ch); } else merge1(s, r, full, t0);
         }, e => {
             if (!mine()) return;
             if (['nokey', 'room', 'nosql'].includes(e.code)) { if (e.code === 'nosql' && two) { getBox().v = 0; home(true).then(() => {}, homeErr); } else lost(e.code); return; }
@@ -932,9 +943,30 @@ window.CTEChat = function (A) {
     function tick(s) {
         clearTimeout(s.timer);
         if (s !== S || document.hidden) return;
-        const now = Date.now(), ms = s.err ? (now - s.sent > 3500 ? 200 : Math.min(1500 * 2 ** (s.err - 1), 12000))   // انتظرنا المهلة كلها: نعيد مباشرة
-            : live && live.on.has(s.room) ? (now - s.miss < 120e3 ? 3000 : v2() ? 9000 : 5000) : now - s.at < 90e3 ? 2000 : now - s.at < 600e3 ? 4000 : 8000;
+        const now = Date.now(), n = onIn(s.room), big = n > CROWD; let ms;
+        if (s.err) ms = now - s.sent > 3500 ? 200 : Math.min(1500 * 2 ** (s.err - 1), 12000) * (1 + Math.random() * .3);   // انتظرنا المهلة كلها: نعيد مباشرة
+        else if (liveOk(s.room)) {
+            const step = !v2() ? 5000 : live.weak || now - s.miss < 120e3 ? (big ? 8000 : 3000) : big ? 22e3 : 9000;
+            // القاعدة تعتبر القسم مفتوح لحد 50 ثانية من آخر تسجيل، والتسجيل يتجدد إذا عمره فوق 40. فنقسّم الوقت حتى يصير مرور
+            // بينهن دائماً، وإلا يوصل إشعار للموبايل والقسم مفتوح كدامه. والزيادة العشوائية حتى الأجهزة ما تسأل كلها بنفس اللحظة
+            const left = v2() ? Math.max(1000, s.beat + 43.5e3 - now) : step;
+            ms = left / Math.ceil(left / step) * (1 + Math.random() * .06);
+            if (big && mineWait(s)) ms = Math.min(ms, 4000);
+        } else ms = (now - s.at < 90e3 ? 2000 : now - s.at < 600e3 ? 4000 : 8000) * (1 + n / 300);
         s.timer = setTimeout(() => sync(s, !v2() && now - (s.fullAt || 0) > 45e3), ms);
+    }
+    // رسالتي الأخيرة بعد ما انقرت (بأول دقيقة): بالزحمة ماكو تنبيه قراءة، فصاحبها يسأل أقرب
+    function mineWait(s) {
+        if (Date.now() - (s.mineAt || 0) > 60e3) return false;
+        for (let i = s.msgs.length - 1; i >= 0; i--) if (s.msgs[i].me) return s.msgs[i].id > s.top;
+        return false;
+    }
+    // رسالة وصلت بالتحديث بدون تنبيه: يمكن تنبيهها بالطريق فننتظره شوية. ما وصل → القناة ما ينوثق بيها، ونسأل أسرع دقيقتين
+    function noPing(s) {
+        if (!s.npT) s.npT = setTimeout(() => {
+            s.npT = 0; if (s !== S || s.quiet <= s.pingTop || !liveOk(s.room) || Date.now() - live.okAt < 4500) return;
+            s.miss = Date.now(); if (!s.busy) tick(s);
+        }, 2500);
     }
     // رسالة جديدة أو متغيّرة تنحط بمكانها. يرجع هل تغيّر شي
     function put(list, m, old) {
@@ -958,7 +990,7 @@ window.CTEChat = function (A) {
         for (const m of r.msgs || []) {
             if (m.d) continue;
             if (m.me && m.c) { const o = B.out.find(x => x.c === m.c); if (o) { o.done = true; B.out = B.out.filter(x => x !== o); if (blobs.has(o.c)) mem.set(m.id, mem.get(o.c)); } }   // وصلت قبل ما يرجع رد الإرسال
-            else if (!m.me && m.id > hi && !s.first) { n++; if (m.id > s.pingTop) s.miss = Date.now(); ping = true; s.typers.delete(m.u); }
+            else if (!m.me && m.id > hi && !s.first) { n++; if (m.id > s.pingTop) { s.quiet = m.id; noPing(s); } ping = true; s.typers.delete(m.u); }
         }
         s.rev = r.rev || 0; s.last = Math.max(r.full ? 0 : s.last, ...(r.msgs || []).map(m => m.id)); B.top = Math.max(B.top || 0, s.last);
         if (r.pins) { const k = JSON.stringify(r.pins); if (k !== s.pinK) { s.pinK = k; s.pins = r.pins; pinDraw(s); } }
@@ -1082,7 +1114,7 @@ window.CTEChat = function (A) {
         const B = getBox(), s = S && S.room === o.room ? S : null; if (!B.out.includes(o)) return;   // سجّل خروج بهالوقت
         B.out = B.out.filter(x => x !== o); m.c = o.c; m.me = 1; B.top = Math.max(B.top || 0, m.id);
         if (blobs.has(o.c)) { mem.set(m.id, mem.get(o.c)); stash(o.c).then(f => { if (f) store(m.id, f); store('out-' + o.c, null); }); }
-        if (s) { put(s.msgs, m); draw(s); keep(s); headDraw(s); if (B.v !== 2) sync(s); }
+        if (s) { put(s.msgs, m); s.mineAt = Date.now(); draw(s); keep(s); headDraw(s); if (B.v !== 2) sync(s); else if (packed(s.room) && !s.busy) tick(s); }
         else { const R = roomBox(o.room); if (R.s) put(R.m, m); R.l = sum(m); }
         save(); listDraw(); say(o.room, 'm', { id: m.id });
     }
@@ -1090,41 +1122,51 @@ window.CTEChat = function (A) {
     // ===== التنبيه الفوري =====
     // قناة Realtime لكل قسم. القناة عامة، فيمر بيها رقم الرسالة بس (ورقم مستعار للي يكتب)، بدون اسم ولا نص.
     // المحتوى دائماً من القاعدة بعد التحقق من المفتاح، يعني العزل بين الكروبات باقي
-    let live = null, liveTry = 0, liveT = 0, liveHT = 0, liveOff = false, liveQ = [];
-    const topic = r => 'realtime:cte-chat-' + r;
+    let live = null, liveTry = 0, liveT = 0, liveHT = 0, liveOff = false, liveQ = [], postT = 0, postOff = 0;
+    const topic = r => 'realtime:cte-chat-' + r, liveOk = r => !!live && live.on.has(r);
+    // الزحمة: كل تنبيه ينحسب مرة لكل جهاز فاتح القسم (الخطة المجانية 100 بالثانية و2 مليون بالشهر)، فإذا كل واحد قرا رسالة
+    // نبّه الباقين يصير العدد مربّع المتصلين. لحد 12 متصل كلشي فوري، وفوقها يبقى تنبيه الرسالة بس: «يكتب» ينطفي، وعلامة القراءة تجي ويا التحديث
+    const CROWD = 12, onIn = r => roomBox(r).on || 0, packed = r => onIn(r) > CROWD, most = () => Math.max(0, ...Object.values(getBox().rooms).map(R => R.on || 0));
     function liveOpen() {
         clearTimeout(liveT); clearTimeout(liveHT);
         if ((!S && !listOn) || liveOff || document.hidden || !window.WebSocket || !CFG.supabaseUrl) return;
         const rooms = roomsOf(meNow());
         if (live) { if (live.rooms.join() === rooms.join()) return; liveDrop(); }
         let ws; try { ws = new WebSocket(`${CFG.supabaseUrl.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(CFG.supabaseKey)}&vsn=1.0.0`); } catch (e) { return; }
-        const L = live = { ws, rooms, on: new Set(), joins: {}, ref: 0, wait: false, seen: Date.now(), t0: Date.now() };
+        const L = live = { ws, rooms, on: new Set(), joins: {}, ref: 0, got: 0, weak: 0, okAt: 0, sent: [], seen: Date.now(), t0: Date.now() };
         L.say = (tp, event, payload, join) => { const ref = String(++L.ref); ws.send(JSON.stringify({ topic: tp, event, payload, ref, join_ref: join || ref })); return ref; };
+        // نبضة كل 25 ثانية، وورا كل رسالة أرسلها: ردها يأكد إن القناة حية وإن اللي انرسل قبلها وصل. ما ردت بـ 5 ثواني:
+        // اللي ما تأكد وصوله يروح بطلب عادي، ونسأل القاعدة أسرع لحد ما ترد أو تنفتح قناة جديدة
+        L.pulse = () => {
+            const n = +L.say('phoenix', 'heartbeat', {});
+            setTimeout(() => { if (live !== L || L.got >= n) return; L.weak = L.weak || Date.now(); liveQ.push(...L.sent.splice(0)); post(); if (S && !S.busy) sync(S); }, 5000);
+        };
         L.late = setTimeout(() => ws.close(), 12000);
         const dead = () => {
             clearTimeout(L.late); clearInterval(L.beat);
             if (live !== L) return;
-            live = null; liveTry = Date.now() - L.t0 > 40000 ? 1 : liveTry + 1;
+            live = null; liveTry = Date.now() - L.t0 > 40000 ? 1 : liveTry + 1; again(L);
             if (S) { headDraw(S); if (L.on.size && !S.busy) tick(S); }
-            liveT = setTimeout(liveOpen, Math.min(1000 * 2 ** Math.min(liveTry, 6), 60000));
+            // كل الأجهزة تنقطع سوة إذا الخادم وقف: الرجوع يتوزع حتى ما ترجع كلها بنفس الثانية
+            liveT = setTimeout(liveOpen, Math.min(1000 * 2 ** Math.min(liveTry, 6), 60000) * (.7 + Math.random() * .6) + Math.random() * 40 * most());
         };
         ws.onclose = dead; ws.onerror = () => {};
         ws.onopen = () => {
             for (const r of L.rooms) L.joins[r] = L.say(topic(r), 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '', enabled: false }, postgres_changes: [], private: false } });
-            L.beat = setInterval(() => { if (L.wait) { ws.close(); dead(); return; } L.wait = true; L.say('phoenix', 'heartbeat', {}); }, 25000);
+            L.beat = setInterval(() => { if (L.weak && Date.now() - L.weak > 12000) { ws.close(); dead(); } else L.pulse(); }, 25000);
         };
         ws.onmessage = e => {
             let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-            L.seen = Date.now();
-            if (m.topic === 'phoenix') { L.wait = false; return; }
+            L.seen = Date.now(); L.weak = 0;
+            if (m.topic === 'phoenix') { L.got = m.ref == null ? L.ref : Math.max(L.got, +m.ref || 0); L.sent = L.sent.filter(q => q[4] > L.got); return; }
             const r = L.rooms.find(x => topic(x) === m.topic), p = m.payload || {};
             if (!r || live !== L) return;
             if (m.event === 'phx_reply' && m.ref === L.joins[r]) {
                 if (p.status === 'ok') {
-                    L.on.add(r); clearTimeout(L.late);
+                    L.on.add(r); L.okAt = Date.now(); clearTimeout(L.late);
                     liveQ = liveQ.filter(q => { if (q[0] !== r) return true; if (Date.now() - q[3] < 20000) say(q[0], q[1], q[2]); return false; });
                     if (S && S.room === r) { headDraw(S); sync(S); }   // رسالة وصلت بين آخر تحديث وفتح القناة
-                } else { liveOff = /private/i.test(JSON.stringify(p)); ws.close(); dead(); }   // القنوات العامة مقفولة بالمشروع: نبقى على السؤال كل ثانيتين
+                } else { const x = JSON.stringify(p); liveOff = /private/i.test(x); if (/too.?many|limit|rate/i.test(x)) liveTry = Math.max(liveTry, 4); ws.close(); dead(); }   // القنوات العامة مقفولة بالمشروع: نبقى على السؤال كل ثانيتين
             } else if (m.event === 'broadcast') heard(r, p.event, p.payload || {});
             else if (m.event === 'phx_error' || m.event === 'phx_close') { ws.close(); dead(); }
         };
@@ -1132,32 +1174,40 @@ window.CTEChat = function (A) {
     // m رسالة جديدة، d انحذفت، c تغيّرت (تعديل، تفاعل، تصويت، تثبيت)، s أحد وصل بالقراءة لهذا الرقم، t أحد يكتب
     function heard(r, ev, p) {
         const s = S, id = +p.id || 0;
-        if (!s || r !== s.room) { if (ev === 'm' || ev === 'd') homeSoon(); return; }
-        if (ev === 't') { const u = String(p.u || '').slice(0, 20); if (!u || u === s.me.u || isYes('chatHide')) return; s.typers.set(u, Date.now() + 4500); if (s.typers.size > 20) s.typers.clear(); headDraw(s); clearInterval(s.typT); s.typT = setInterval(() => { headDraw(s); if (![...s.typers.values()].some(t => t > Date.now())) { s.typers.clear(); clearInterval(s.typT); } }, 1000); return; }
-        if (ev === 's') { if (id > s.top && s.msgs.length && id <= s.msgs[s.msgs.length - 1].id && !isYes('chatHide')) { s.top = id; s.R.top = id; draw(s); } return; }
-        if (ev === 'm') { s.pingTop = Math.max(s.pingTop, id); if (id <= s.last) return; } else if (ev !== 'd' && (ev !== 'c' || !v2())) return;
+        if (!s || r !== s.room) { if (ev === 'm' || ev === 'd') homeHear(); return; }
+        if (ev === 't') { const u = String(p.u || '').slice(0, 20); if (!u || u === s.me.u || isYes('chatHide')) return; s.typers.set(u, Date.now() + 5500); if (s.typers.size > 20) s.typers.clear(); headDraw(s); clearInterval(s.typT); s.typT = setInterval(() => { headDraw(s); if (![...s.typers.values()].some(t => t > Date.now())) { s.typers.clear(); clearInterval(s.typT); } }, 1000); return; }
+        if (ev === 's') { const z = s.msgs.length ? s.msgs[s.msgs.length - 1].id : 0; if (id > s.told1 && id <= Math.max(z, s.pingTop)) s.told1 = id; if (id > s.top && id <= z && !isYes('chatHide')) { s.top = id; s.R.top = id; draw(s); } return; }
+        if (ev === 'm') { s.pingTop = Math.max(s.pingTop, id); if (!s.quiet) s.miss = 0; if (id <= s.last) return; } else if (ev !== 'd' && (ev !== 'c' || !v2())) return;
         s.at = Date.now();
         if (s.busy) hurry(s);
-        const gap = 300 - (Date.now() - s.pingAt), full = ev === 'd' && !v2();
+        const gap = 300 + (packed(r) ? 9 * Math.min(onIn(r), 100) : 0) - (Date.now() - s.pingAt), full = ev === 'd' && !v2();
         if (gap <= 0) { s.pingAt = Date.now(); sync(s, full); return; }
         s.pingF = s.pingF || full;   // تنبيهات كثيرة ورا بعض: تحديث واحد يكفيها
         if (!s.pingT) s.pingT = setTimeout(() => { const f = s.pingF; s.pingT = 0; s.pingF = false; s.pingAt = Date.now(); sync(s, f); }, gap);
     }
     function say(r, ev, p) {
-        const L = live;
-        if (L && L.on.has(r) && L.ws.readyState === 1) L.say(topic(r), 'broadcast', { type: 'broadcast', event: ev, payload: p }, L.joins[r]);
-        else if ((S || listOn) && ev !== 't' && ev !== 's') liveQ.push([r, ev, p, Date.now()]);
+        const L = live, must = ev !== 't' && ev !== 's', q = [r, ev, p, Date.now()];   // «يكتب» و«انقرت» إذا ضاعن عادي، الباقي لازم يوصل
+        if (liveOk(r) && L.ws.readyState === 1) { q[4] = +L.say(topic(r), 'broadcast', { type: 'broadcast', event: ev, payload: p }, L.joins[r]); if (must) { L.sent.push(q); L.pulse(); } }
+        else if (must) { liveQ.push(q); clearTimeout(postT); postT = setTimeout(post, live ? 2500 : 300); }
     }
+    // القناة مو مفتوحة (شبكة تمنعها، أو عدد المتصلين بلغ الحد): التنبيه يروح بطلب عادي، فالباقين ما ينتظرون المرور الاحتياطي
+    function post() {
+        const l = liveQ.filter(q => Date.now() - q[3] < 20000); liveQ = [];
+        if (!l.length || Date.now() < postOff || navigator.onLine === false) return;
+        fetch(CFG.supabaseUrl + '/realtime/v1/api/broadcast', { method: 'POST', headers: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: l.map(q => ({ topic: 'cte-chat-' + q[0], event: q[1], payload: q[2] })) }) })
+            .then(r => { if (!r.ok) postOff = Date.now() + 600e3; }, () => {});
+    }
+    const again = L => { if (!L.sent.length) return; liveQ.push(...L.sent.splice(0)); clearTimeout(postT); postT = setTimeout(post, 2500); };   // انسدّت القناة قبل ما يتأكد وصولهن
     function liveDrop() {
         const L = live; live = null; clearTimeout(liveT); clearTimeout(liveHT);
         if (!L) return;
-        clearTimeout(L.late); clearInterval(L.beat); L.ws.onclose = L.ws.onmessage = L.ws.onopen = null;
+        clearTimeout(L.late); clearInterval(L.beat); L.ws.onclose = L.ws.onmessage = L.ws.onopen = null; again(L);
         try { L.ws.close(); } catch (e) { /* */ }
     }
     // طلع من الصفحة أو طفّت الشاشة: القناة تبقى شوية (يمكن يرجع، أو بعدها رسالة دا تنرسل) وبعدين تنسد
     function liveHold(ms) { clearTimeout(liveHT); clearTimeout(liveT); liveHT = setTimeout(() => { if ((!S && !listOn) || document.hidden) liveDrop(); }, ms); }
     let typAt = 0;
-    function typing(s) { if (!v2() || isYes('chatHide') || !s.me.u || Date.now() - typAt < 2500) return; typAt = Date.now(); say(s.room, 't', { u: s.me.u }); }
+    function typing(s) { if (!v2() || isYes('chatHide') || !s.me.u || packed(s.room) || Date.now() - typAt < 4000) return; typAt = Date.now(); say(s.room, 't', { u: s.me.u }); }
     // رجع للتطبيق أو رجع الإنترنت: تحديث فوري بدل انتظار الدور
     let hidAt = 0;
     function wake(net) {
@@ -1620,7 +1670,7 @@ window.CTEChat = function (A) {
             R.lv.push(v); const n = R.lv.length; bars.forEach((x, i) => { const z = R.lv[n - bars.length + i]; x.style.transform = `scaleY(${Math.max(.08, z || 0)})`; });
             const d = (Date.now() - R.t0) / 1000; tm.textContent = dur(d); if (d >= R.max) { recStop(true); toast(T('أطول تسجيل دقيقتين', 'Two minutes is the longest recording')); }
         }, 100);
-        mr.start(500); footDraw(s); buzz(15); say(s.room, 't', { u: s.me.u });
+        mr.start(500); footDraw(s); buzz(15); typing(s);
     }
     function recStop(send) {
         const R = rec; if (!R) return; rec = null; clearInterval(R.iv); const d = (Date.now() - R.t0) / 1000, s = R.s;

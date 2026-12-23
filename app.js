@@ -201,6 +201,7 @@
         document.getElementById('searchBtn').hidden = !['', 'home', 'subjects'].includes(page || '') || !inApp;
         if (page === 'news') markNewsSeen();
         newsBadge();
+        if (DB.part && (page === 'admin' || page === 'groups')) return allData(page);
         if (page === 'admin') { document.body.classList.remove('gated'); setTab(''); setHead('لوحة المشرف', '#/'); return window.AdminPanel ? window.AdminPanel.render($view, DB, reload, parts.slice(1)) : loadAdmin(); }
         if (page === 'groups') return groups();
         if (page === 'privacy') return privacy();
@@ -231,7 +232,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=83';
+        const s = document.createElement('script'); s.src = 'admin.js?v=84';
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
         document.head.appendChild(s);
@@ -245,7 +246,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=83';
+        const s = document.createElement('script'); s.src = 'lab.js?v=84';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -838,7 +839,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=83';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=84';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -2342,9 +2343,23 @@
     // الطالب بنص اختبار، أو يكتب ملاحظة أو رسالة: إعادة رسم الصفحة تضيّع شغله (البيانات الجديدة تبين لمن ينتقل لصفحة ثانية)
     const working = () => !!$view.querySelector('[data-live]') || Chat.busy() || [...$view.querySelectorAll('[data-note], #sq, #dq')].some(e => e.value && e === document.activeElement);
     const redraw = who => { if (!working() || who !== (student() || {}).name) route(); };
+    // موبايل الطالب محتواه مختصر (بدون القوائم المشفرة وبأسئلة محفوظة). جهاز المشرف ينزل عنده كلشي كل مرة
+    const staff = () => { try { return !!((student() || {}).admin || localStorage.getItem(NAMES_PW) || localStorage.getItem('lecturesAuth')) || /^#\/?(admin|groups)(\/|$)/.test(location.hash); } catch (e) { return true; } };
+    // صفحة مشرف انفتحت على جهاز محتواه مختصر: ننزّل الكامل أول، حتى ما ينفتح نموذج بأسئلة قديمة أو قائمة ناقصة
+    async function allData(page) {
+        document.body.classList.remove('gated'); setTab(''); setHead(page === 'admin' ? 'لوحة المشرف' : 'الكروبات والأسماء', page === 'admin' ? '#/' : '#/admin');
+        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+        const here = () => (location.hash.replace(/^#\/?/, '') || '').split('/')[0] === page;
+        try { const d = await window.AppData.full(); if (!DB.part) return; DB = d; window.I18n && I18n.data(DB); checkStudent(); if (here()) route(); }
+        catch (e) { if (here() && DB.part) { $view.innerHTML = '<div class="card empty"><p>هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.</p><button class="btn" id="again" style="margin-top:12px">إعادة المحاولة</button></div>'; document.getElementById('again').onclick = () => route(); } }
+    }
     async function reload() {
         const me = () => (student() || {}).name;
-        const r = await window.AppData.load(d => { const w = me(); DB = d; window.I18n && I18n.data(DB); checkStudent(); redraw(w); });
+        const r = await window.AppData.load(async d => {
+            // صفحة مشرف مفتوحة على محتوى كامل: ما يتبدل بالمختصر، ننزّل الكامل الجديد
+            if (d.part && !DB.part && staff()) try { d = await window.AppData.full(); } catch (e) { return; }
+            const w = me(); DB = d; window.I18n && I18n.data(DB); checkStudent(); redraw(w);
+        }, staff());
         const w = me();
         DB = r.data; offline = r.offline;
         checkStudent();
@@ -2429,7 +2444,7 @@
     reload();
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=83';
+        const c = navigator.connection || {}, u = 'lab.js?v=84';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});
