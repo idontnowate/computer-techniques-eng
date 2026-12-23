@@ -39,7 +39,7 @@ window.CTEChat = function (A) {
         photo: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="M4 17.500l4.700-4.300 3 2.700 4-4 4.800 4.600"/>', poll: '<path d="M5 20v-7M12 20V4M19 20v-10" stroke-width="2.600"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', book: '<path d="M4 19V5.500A2.500 2.500 0 0 1 6.500 3H19v13H6.500A2.500 2.500 0 0 0 4 18.500 2.500 2.500 0 0 0 6.500 21H19"/>',
         send: '<path d="M20.500 3.500L10 14"/><path d="M20.500 3.500l-6.300 17-4.200-6.500-6.500-4.200z"/>', play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>', pause: '<path d="M8.500 6v12M15.500 6v12" stroke-width="3.600"/>', down: '<path d="M6 9.500l6 6 6-6"/>', up: '<path d="M6 14.500l6-6 6 6"/>', ok: '<path d="M4.500 12.500l5 5L20 6.500"/>',
         ok2: '<path d="M2.500 12.800l4.500 4.500L16 7.500M12 16l1.300 1.300L22.500 7.500"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', bad: '<circle cx="12" cy="12" r="8.700"/><path d="M12 7.500v5.300M12 16.400h.01" stroke-width="2.500"/>', bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0"/>', mute: '<path d="M6 16v-5a6 6 0 0 1 9.500-4.900M18 11v5l1.500 2H9"/><path d="M10 20.500a2.200 2.200 0 0 0 4 0M4 4l16 16"/>',
-        users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.4-3.300 3-5 6.200-5s5.800 1.700 6.200 5"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.900c2 .6 3.400 2.200 3.700 4.600"/>', save: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/>', at: '<circle cx="12" cy="12" r="3.700"/><path d="M15.700 8.500v4.700a2.500 2.500 0 0 0 5 0V12a8.700 8.700 0 1 0-3.500 7"/>'
+        users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.4-3.300 3-5 6.200-5s5.800 1.700 6.200 5"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.900c2 .6 3.400 2.200 3.700 4.600"/>', save: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"/>', turn: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L19.5 9"/><path d="M19.5 4v5h-5"/>', at: '<circle cx="12" cy="12" r="3.700"/><path d="M15.700 8.500v4.700a2.500 2.500 0 0 0 5 0V12a8.700 8.700 0 1 0-3.500 7"/>'
     };
     const FLIP = { back: 1, reply: 1, fwd: 1, send: 1 };
     const ic = (n, s, w) => `<svg class="ci${FLIP[n] ? ' flip' : ''}" width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
@@ -69,8 +69,178 @@ window.CTEChat = function (A) {
     const roomName = r => (r === 'all' ? T('العام', 'General') : en ? 'Group ' + groupShort(r) : (group(r) || {}).name || r);
     const hue = u => { let h = 0; for (const c of String(u || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; };
     const initials = n => { const w = String(n || '').trim().split(/\s+/).map(x => x.replace(/^ال(?=..)/, '')); return esc((w[0] || '?')[0] + (w[1] ? '\u200c' + w[1][0] : '')); };
-    const avatar = (n, u, cls) => `<span class="av pc${hue(u || n)}${cls ? ' ' + cls : ''}" aria-hidden="true">${initials(n)}</span>`;
+    // الحروف الأولى من الاسم، وصورته فوكاها إذا عنده (faceShow يحطها، فنص العنصر ما يتغيّر)
+    const avatar = (n, u, cls) => `<span class="av pc${hue(u || n)}${cls ? ' ' + cls : ''}"${u ? ` data-u="${esc(u)}"` : ''} aria-hidden="true">${initials(n)}</span>`;
     const roomAv = r => `<span class="rv${r === 'all' ? ' all' : ''}" aria-hidden="true">${r === 'all' ? ic('users', 24) : `<b dir="ltr">${esc(groupShort(r))}</b>`}</span>`;
+
+    // ===== صور الأشخاص (supabase/faces.sql) =====
+    // كل صورة بحدود 10 كيلو: تتحمّل مرة وحدة وتبقى بالجهاز، وبعدها نسأل بس عن اللي تغيّر.
+    // B.fc: الفهرس {v: آخر رقم، l: {الرقم المستعار: رقم نسخة صورته}}، والصور نفسها بمخزن المتصفح
+    const FACES = 'cte-face', faceU = new Map(), faceQ = new Set(), furl = u => new Request(`./__face/${u}`);
+    let faceOk = null, faceAt = 0, faceP = null, faceBusy = false, faceNap = 0, faceHot = false;   // faceOk: القاعدة بيها صور لو لا (null = بعد ما نعرف)
+    const faceIx = () => { const B = getBox(); return B.fc && B.fc.l ? B.fc : (B.fc = { v: 0, at: 0, l: {} }); };
+    const myU = () => ((key() && getBox().me) || {}).u || '';
+    const faceCan = () => (faceOk == null ? !!(key() && (getBox().fc || {}).at) : faceOk);
+    const faceStore = () => (window.caches ? caches.open(FACES).catch(() => null) : Promise.resolve(null));
+    function faceSet(u, v, f) {
+        const o = faceU.get(u); if (o) setTimeout(() => URL.revokeObjectURL(o.url), 3000);
+        if (f) faceU.set(u, { v, url: URL.createObjectURL(f) }); else faceU.delete(u);
+    }
+    function faceDrop() { faceU.forEach(o => URL.revokeObjectURL(o.url)); faceU.clear(); faceQ.clear(); faceP = null; faceAt = 0; faceHot = false; if (window.caches) caches.delete(FACES).catch(() => {}); }
+    // يحط الصور بكل الدوائر اللي بالصفحة (أو بداخل root)، واللي بعدها ما موجودة يطلبها (إلا إذا still)
+    function faceShow(root, still) {
+        const l = [...(root || document).querySelectorAll('.av[data-u]')]; if (!l.length) return;
+        const X = key() ? faceIx() : { l: {} }, me = myU(), all = isOn('chatFaces'), need = [];
+        for (const a of l) {
+            const mine = a.dataset.u === 'me', u = mine ? me : a.dataset.u, v = u && (all || mine) ? X.l[u] : 0, o = v && faceU.get(u); let im = a.querySelector('img');
+            if (o) {
+                if (!im) { im = document.createElement('img'); im.alt = ''; im.decoding = 'sync'; im.draggable = false; if (a.isConnected) im.className = 'late'; im.src = o.url; a.appendChild(im); } else if (im.src !== o.url) im.src = o.url;
+            } else if (im && !v) im.remove();
+            if (v && (!o || o.v !== v)) need.push(u);
+        }
+        if (!root) document.querySelectorAll('.me-face').forEach(b => { b.classList.toggle('can', faceCan()); b.classList.toggle('has', !!X.l[me]); b.disabled = !faceCan(); });
+        if (need.length && !still) { need.forEach(u => { faceQ.delete(u); faceQ.add(u); }); faceLoad(); }
+    }
+    async function faceLoad() {
+        if (faceBusy) return; faceBusy = true;
+        const k = key();
+        try {
+            await nap(20);   // نجمع كل اللي بالصفحة بطلب واحد
+            while (faceQ.size && key() === k) {
+                const us = [...faceQ].slice(-12), X = faceIx(), miss = [], c = await faceStore(); us.forEach(u => faceQ.delete(u));   // من الأخير: الأقرب للرسائل الجديدة
+                await Promise.all(us.map(async u => {
+                    const v = X.l[u], r = v && c && await c.match(furl(u)).catch(() => null);
+                    if (r && +r.headers.get('X-V') === v) faceSet(u, v, await r.blob()); else if (v) miss.push(u);
+                }));
+                if (miss.length && Date.now() > faceNap && navigator.onLine !== false) {
+                    const r = await call('chat_faces', args({ p_since: X.v, p_us: miss.join(',') }), 25000); if (key() !== k) return;
+                    const got = new Set();
+                    for (const f of r.f || []) if (/^image\/(webp|jpeg)$/.test(f.m)) { const b = new Blob([bytes(f.d)], { type: f.m }); got.add(f.u); X.l[f.u] = f.v; faceSet(f.u, f.v, b); faceKeep(f.u, f.v, b); }
+                    miss.forEach(u => { if (!got.has(u)) delete X.l[u]; }); faceMerge(r);
+                }
+                faceShow(null, true);
+            }
+        } catch (e) { faceNap = Date.now() + (e.code === 'quota' ? 36e5 : 2e4); faceQ.clear(); }
+        finally { faceBusy = false; }
+    }
+    const bytes = d => { const b = atob(d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+    const faceKeep = (u, v, f) => faceStore().then(c => c && (f ? c.put(furl(u), new Response(f, { headers: { 'Content-Type': f.type, 'X-V': String(v) } })) : c.delete(furl(u)))).catch(() => {});
+    function faceMerge(r) {
+        const X = faceIx();
+        for (const [u, v] of r.l || []) if (v) X.l[u] = v; else { delete X.l[u]; faceSet(u); faceKeep(u); }
+        X.v = r.v < X.v ? 0 : r.v; X.at = Date.now(); save();
+    }
+    // نسأل عن اللي تغيّر: كل 3 دقايق بالكثير والتطبيق مفتوح
+    function faceSync(force) {
+        if (faceP) return faceP;
+        if (document.hidden || navigator.onLine === false || (!force && Date.now() - faceAt < (faceOk === false ? 30 : 3) * 60e3)) return Promise.resolve();
+        faceAt = Date.now(); const k = key();
+        return (faceP = call('chat_faces', { p_key: k, p_since: k && Date.now() - faceIx().at < 50 * 864e5 ? faceIx().v : 0 }, 12000).then(r => {
+            faceOk = true; if (key() !== k) return;
+            if (!faceIx().v || Date.now() - faceIx().at >= 50 * 864e5) { const old = faceIx().l; getBox().fc = { v: 0, at: 0, l: {} }; faceMerge(r); for (const u in old) if (!faceIx().l[u]) { faceSet(u); faceKeep(u); } } else faceMerge(r);
+        }, e => { if (e.code === 'nosql') { faceOk = false; if (k) delete getBox().fc; } else if (e.code === 'nokey') faceOk = true; else faceAt = Date.now() - 150e3; }).then(() => { faceP = null; faceShow(); }));
+    }
+    // قبل ما تنفتح الرسائل: المحفوظ بالجهاز يصير بالذاكرة، فالصور تطلع ويا الرسائل مباشرة
+    async function faceWarm() {
+        if (faceHot || !key()) return; faceHot = true;
+        const X = faceIx(), c = Object.keys(X.l).length && await faceStore(); if (!c) return;
+        await Promise.all(Object.keys(X.l).slice(-150).map(async u => { const r = !faceU.has(u) && await c.match(furl(u)).catch(() => null); if (r && +r.headers.get('X-V') === X.l[u] && !faceU.has(u)) faceSet(u, X.l[u], await r.blob()); }));
+        faceShow();
+    }
+    // صاحب هذا الجهاز: للرئيسية وصفحة حسابي. إذا بعد ما نعرف رقمه المستعار نسأل القاعدة مرة وحدة
+    function faceHome() {
+        faceShow();
+        if (key() && !myU() && getBox().v !== 1) home().then(() => faceSync(), () => {}); else faceSync(!faceAt || faceOk === false);
+    }
+    const myAv = () => { const n = key() ? meNow().name : A.shortName((A.student() || {}).name || ''); return avatar(n, 'me').replace(/pc\d/, 'pc' + hue(myU() || n)); };
+    const myFace = () => `<button type="button" class="me-face no-i18n" disabled aria-label="${T('صورة البروفايل', 'Profile photo')}">${myAv()}<i>${ic('cam', 18, 2)}</i><em>${T('أضف صورتك', 'Add your photo')}</em></button>`;
+    const faceGo = (cam, fn) => { const f = el(`<input type="file" accept="image/*"${cam ? ` capture="${cam}"` : ''} hidden>`); f.onchange = () => { const x = f.files[0]; f.remove(); if (x) fn(x); }; f.oncancel = () => f.remove(); document.body.appendChild(f); f.click(); };
+    function faceEdit() {
+        if (!key()) return codeSheet(faceEdit);
+        const has = !!faceIx().l[myU()], sh = sheet(`${sHead(T('صورة البروفايل', 'Profile photo'))}<div class="wh">${myAv()}<p class="faint">${T('يشوفها طلاب الدفعة ويا رسائلك بالمحادثة. تتصغّر على جهازك قبل ما تنرفع (بحدود 10 كيلو)، وتكدر تشيلها بأي وقت.', 'The students of the batch see it with your chat messages. It is made small on your device before upload (about 10 KB), and you can remove it at any time.')}</p></div>
+            <div class="btns cs-b"><button type="button" class="btn" data-f="">${ic('photo', 20)} ${T('اختيار صورة', 'Choose a photo')}</button>${touch() ? `<button type="button" class="btn ghost" data-f="user">${ic('cam', 20)} ${T('الكاميرا', 'Camera')}</button>` : ''}</div>
+            ${has ? `<div class="btns cs-b wh-x"><button type="button" class="btn danger" data-rm>${ic('trash', 19)} ${T('إزالة صورتي', 'Remove my photo')}</button></div>` : ''}`, { cls: 'who' });
+        sh.bg.addEventListener('click', e => {
+            const b = e.target.closest('[data-f]'), x = e.target.closest('[data-rm]');
+            if (b) faceGo(b.dataset.f, f => { sh.close(); faceCrop(f); });
+            else if (x) { x.disabled = true; faceSend('').then(() => { sh.close(); toast(T('انشالت صورتك', 'Your photo was removed')); }, er => { x.disabled = false; toast(faceErr(er)); }); }
+        });
+    }
+    // الرمز الشخصي مرة وحدة، للي دخل قبل المحادثة وما فتحها ولا مرة
+    function codeSheet(then) {
+        const sh = sheet(`${sHead(T('صورة البروفايل', 'Profile photo'), T('اكتب رمزك الشخصي مرة وحدة حتى نعرف إن الصورة إلك. الرمز ما ينرسل لأي مكان.', 'Enter your personal code once so we know the photo is yours. The code is not sent anywhere.'))}<form>${codeForm(T('متابعة', 'Continue'))}</form>`, { cls: 'who' });
+        codeBind(sh.q('form'), () => { sh.close(); home(true).then(() => faceSync(true), () => {}); setTimeout(then, 60); });
+    }
+    const faceErr = e => ({ ban: T('المشرف منعك من الكتابة، فما تكدر تغيّر صورتك هسه', 'The admin blocked you, so you cannot change your photo now'), quota: T('غيّرت صورتك هواية اليوم، جرّب باجر', 'Too many changes today. Try again tomorrow'), slow: T('استنى دقيقة وجرّب', 'Wait a minute and try again'),
+        nokey: T('حسابك بعده ما تفعّل بالمحادثة، كلّم المشرف', 'Your account is not active in the chat yet. Ask the admin'), nosql: T('صور البروفايل بعدها ما جاهزة، ارجعلها بعدين', 'Profile photos are not ready yet. Please try later') }[e.code] || (e.code === 'bad' || e.code === 'big' ? T('ما كدرنا نستعمل هاي الصورة، جرّب وحدة ثانية', 'This photo could not be used. Try another one') : T('ما انحفظت. تأكد من الإنترنت وجرّب مرة ثانية', 'Not saved. Check your internet and try again')));
+    async function faceSend(data, f, again) {
+        try {
+            const r = await call('chat_face', args({ p_data: data }), 30000), X = faceIx(), old = myU();
+            if (r.u !== old && getBox().me) getBox().me.u = r.u;
+            if (r.v) X.l[r.u] = r.v; else delete X.l[r.u];
+            faceSet(r.u, r.v, f); faceKeep(r.u, r.v, f); save(); faceShow();
+        } catch (e) {
+            if (e.code !== 'nokey' || again || !alt()) throw e;   // القاعدة بيها أول ثلاث أسماء بس: المفتاح الثاني
+            const me = ((await call('chat_me', { p_key: alt() }, 10000)) || [])[0]; if (!me) throw e;
+            const B = getBox(), k = alt(); setKey(k); B.k = k.slice(0, 12); gotMe(me); return faceSend(data, f, true);
+        }
+    }
+    // القص: دائرة، والصورة تتحرك بإصبع وتكبر بإصبعين أو بالشريط
+    async function faceCrop(f) {
+        let P0; try { P0 = await openPic(f); } catch (e) { return toast(T('ما كدرنا نفتح هاي الصورة، جرّب وحدة ثانية', 'Could not open this photo. Try another one')); }
+        const work = (src, w, h, turn) => { const k = Math.min(1, 1280 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), c = document.createElement('canvas'); c.width = turn ? H : W; c.height = turn ? W : H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; if (turn) { x.translate(H, 0); x.rotate(Math.PI / 2); } x.drawImage(src, 0, 0, W, H); return c; };
+        let cv = work(P0.im, P0.im.naturalWidth, P0.im.naturalHeight); URL.revokeObjectURL(P0.url);
+        if (Math.min(cv.width, cv.height) < 40) return toast(T('الصورة صغيرة هواية، جرّب وحدة أوضح', 'The photo is too small. Try a clearer one'));
+        const sh = sheet(`${sHead(T('حدّد مكان الصورة', 'Position the photo'))}<div class="fc" tabindex="0" role="group" aria-label="${T('حرّك الصورة داخل الدائرة', 'Move the photo inside the circle')}"><i></i></div>
+            <div class="fc-z"><button type="button" class="cv-b" data-turn aria-label="${T('تدوير', 'Rotate')}">${ic('turn', 22)}</button><input type="range" min="0" max="100" value="0" aria-label="${T('تكبير', 'Zoom')}"><button type="button" class="cv-b" data-in aria-label="${T('تكبير', 'Zoom in')}">${ic('plus', 22)}</button></div>
+            <div class="btns cs-b"><button type="button" class="btn block" data-ok>${T('حفظ الصورة', 'Save photo')}</button></div>`, { cls: 'who' });
+        const box = sh.q('.fc'), rg = sh.q('input'), go = sh.q('[data-ok]'), pt = new Map(), MAX = 4; let z = 1, x = 0, y = 0, st = null, busy = false;
+        const D = () => box.clientWidth, k0 = () => D() / Math.min(cv.width, cv.height), q = () => box.getBoundingClientRect().width / (box.offsetWidth || 1) || 1;
+        const put = () => { const k = k0() * z, mx = (cv.width * k - D()) / 2, my = (cv.height * k - D()) / 2; x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); cv.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k.toFixed(4)})`; rg.value = Math.round(Math.log(z) / Math.log(MAX) * 100); };
+        const zoom = (n, cx, cy) => { n = Math.max(1, Math.min(MAX, n)); const f = n / z; x = (cx || 0) + (x - (cx || 0)) * f; y = (cy || 0) + (y - (cy || 0)) * f; z = n; put(); };
+        const mount = () => { box.querySelectorAll('canvas').forEach(c => c.remove()); box.prepend(cv); put(); };
+        const mid = () => { const p = [...pt.values()], b = box.getBoundingClientRect(), s = q(); return { x: (p.reduce((a, o) => a + o.x, 0) / p.length - b.left - b.width / 2) / s, y: (p.reduce((a, o) => a + o.y, 0) / p.length - b.top - b.height / 2) / s, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 }; };
+        box.onpointerdown = e => { pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { box.setPointerCapture(e.pointerId); } catch (er) { /* */ } st = mid(); };
+        box.onpointermove = e => { if (!pt.has(e.pointerId)) return; pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); const m = mid(); x += m.x - st.x; y += m.y - st.y; if (st.d && m.d) zoom(z * m.d / st.d, m.x, m.y); else put(); st = m; };
+        box.onpointerup = box.onpointercancel = e => { pt.delete(e.pointerId); if (pt.size) st = mid(); };
+        box.onwheel = e => { e.preventDefault(); zoom(z * (e.deltaY < 0 ? 1.1 : .91)); };
+        box.onkeydown = e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (m) { e.preventDefault(); x += m[0] * 12; y += m[1] * 12; put(); } else if (e.key === '+' || e.key === '=') zoom(z * 1.15); else if (e.key === '-') zoom(z / 1.15); };
+        rg.oninput = () => zoom(MAX ** (rg.value / 100));
+        sh.q('[data-in]').onclick = () => zoom(z * 1.3);
+        sh.q('[data-turn]').onclick = () => { cv = work(cv, cv.width, cv.height, true); [x, y] = [-y, x]; mount(); };
+        go.onclick = async () => {
+            if (busy) return; busy = true; go.disabled = true; go.innerHTML = '<i class="spin"></i>';
+            try {
+                const s = D() / (k0() * z), at = (n, o) => Math.max(0, Math.min(n - s, n / 2 - o / (k0() * z) - s / 2)), out = await facePack(cv, at(cv.width, x), at(cv.height, y), s);
+                await faceSend(await b64(out), out); sh.close(); toast(T(`انحفظت صورتك (${Math.max(1, Math.round(out.size / 1024))} كيلو)`, `Your photo was saved (${Math.max(1, Math.round(out.size / 1024))} KB)`));
+            } catch (e) { busy = false; go.disabled = false; go.textContent = T('حفظ الصورة', 'Save photo'); toast(faceErr(e)); }
+        };
+        mount(); requestAnimationFrame(put);
+    }
+    // 256 بكسل وبحدود 10 كيلو: ننزّل الجودة شوية شوية، وبعدها القياس إذا الصورة بيها تفاصيل هواية
+    async function facePack(cv, sx, sy, s) {
+        const type = picType(); let best = null;
+        for (const [n, qs] of [[256, [.82, .74, .66, .58, .5, .42]], [208, [.55, .45, .36]], [160, [.45, .34, .25]]]) {
+            const N = Math.max(96, Math.min(n, Math.round(s))), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(cv, sx, sy, s, s, 0, 0, N, N);
+            for (const q of qs) { const b = await new Promise(ok => c.toBlob(ok, type, q)); if (!b) continue; if (!best || b.size < best.size) best = b; if (b.size <= 10240) return b; }
+        }
+        if (!best || best.size > 20000) throw fail('big');
+        return best;
+    }
+    // صاحب الرسالة: صورته كبيرة واسمه وكروبه، والإشارة إله. والمشرف يكدر يشيل الصورة
+    function whoSheet(s, m) {
+        const has = !!(isOn('chatFaces') && faceIx().l[m.u]), can = v2() && s.foot.querySelector('.cv-note').hidden && !rec;
+        const sh = sheet(`${sHead(esc(m.n))}<div class="wh">${avatar(m.n, m.u)}<p>${m.a ? `<span class="atag">${T('المشرف', 'Admin')}</span>` : ''}${m.g ? `<span class="gtag">${esc(groupShort(m.g))}</span>` : ''}</p></div>
+            <div class="btns cs-b">${can ? `<button type="button" class="btn" data-at>${ic('at', 20)} ${T('إشارة بالمحادثة', 'Mention')}</button>` : ''}${has && s.me.is_admin ? `<button type="button" class="btn danger" data-rm>${ic('trash', 19)} ${T('إزالة الصورة', 'Remove photo')}</button>` : has ? `<button type="button" class="btn ghost" data-rep>${ic('flag', 19)} ${T('إبلاغ عن الصورة', 'Report photo')}</button>` : ''}</div>`, { cls: 'who', label: m.n });
+        sh.bg.addEventListener('click', async e => {
+            if (e.target.closest('[data-at]')) { sh.close(); if (s !== S) return; const t = s.ta, v = t.value, i = t.selectionStart == null ? v.length : t.selectionStart, a = v.slice(0, i), w = (a && !/\s$/.test(a) ? ' ' : '') + '@' + m.n + ' '; t.value = a + w + v.slice(i); t.focus({ preventScroll: true }); t.setSelectionRange(i + w.length, i + w.length); t.oninput(); s.sug.hidden = true; }
+            else if (e.target.closest('[data-rep]')) { sh.close(); call('chat_report', args({ p_id: m.id, p_why: T('صورة البروفايل غير مناسبة', 'Inappropriate profile photo') }), 12000).then(() => toast(T('وصل البلاغ للمشرف', 'The admin got your report')), () => toast(T('ما انرسل البلاغ، جرّب مرة ثانية', 'Not sent. Try again'))); }
+            else if (e.target.closest('[data-rm]')) ask(T(`إزالة صورة ${esc(m.n)}؟`, `Remove the photo of ${esc(m.n)}?`), '', T('إزالة', 'Remove'), () => { call('chat_face', args({ p_u: m.u }), 12000).then(() => { delete faceIx().l[m.u]; faceSet(m.u); faceKeep(m.u); save(); faceShow(); sh.close(); toast(T('انشالت الصورة', 'The photo was removed')); }, () => toast(T('ما ضبطت، جرّب مرة ثانية', 'It did not work. Try again'))); });
+        });
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && key()) setTimeout(() => faceSync(), 1500); });
+    window.addEventListener('online', () => { faceNap = 0; if (key()) setTimeout(() => faceSync(true), 1200); });
+    setTimeout(() => { if (key()) faceSync(); }, 5000);
 
     // ===== الاتصال بالقاعدة =====
     // الطلب «مختصر» (بدون هيدرات خاصة) حتى ما يحتاج المتصفح طلب إذن قبله، فأول رسالة تاخذ نص الوقت.
@@ -146,7 +316,7 @@ window.CTEChat = function (A) {
     function forget() {
         const k = key(), e = (pushK || lsGet(PUSHK)).split('|')[0]; pushK = ''; lsSet(PUSHK, '');
         if (k && e) call('chat_sub', { p_key: k, p_e: e, p_mode: 'off' }, 8000).catch(() => {});   // هذا الجهاز ما توصله رسائله بعد ما يطلع
-        stop(); liveDrop(); clearTimeout(boxT); box = null; meK = ''; taken.clear(); sentL.length = 0; mem.forEach(u => URL.revokeObjectURL(u)); mem.clear(); blobs.clear();
+        stop(); liveDrop(); clearTimeout(boxT); box = null; meK = ''; taken.clear(); sentL.length = 0; mem.forEach(u => URL.revokeObjectURL(u)); mem.clear(); blobs.clear(); faceDrop();
         [KEY, ALT, BOX, BOX1, LAST, STARS].forEach(k => lsSet(k, '')); badge();
         if (window.caches) caches.delete(MEDIA).catch(() => {});
     }
@@ -222,8 +392,8 @@ window.CTEChat = function (A) {
     }
 
     // ===== النوافذ فوق المحادثة، وزر الرجوع بالهاتف يسدها قبل ما يطلع من المحادثة =====
-    const ovs = []; let ovIn = false, ovSkip = false, ovNext = null;
-    function ovOpen(o) { ovs.push(o); if (!ovIn) { ovIn = true; history.pushState({ chat: 1 }, ''); } }
+    const ovs = []; let ovIn = false, ovSkip = false, ovNext = null, ovAt = '';
+    function ovOpen(o) { if (!ovs.length) ovAt = location.hash; ovs.push(o); if (!ovIn) { ovIn = true; history.pushState({ chat: 1 }, ''); } }
     function ovClose(o) { const i = ovs.indexOf(o); if (i < 0) return; ovs.splice(i, 1); o.close(); if (!ovs.length) setTimeout(() => { if (ovIn && !ovs.length && !ovSkip) { ovSkip = true; history.back(); } }, 0); }
     function ovClear() { ovs.splice(0).forEach(o => o.close()); }
     window.addEventListener('popstate', () => {
@@ -240,7 +410,7 @@ window.CTEChat = function (A) {
         const ov = { close() { bg.classList.add('closing'); setTimeout(() => { bg.remove(); fit(); }, P.motionOn() ? 240 : 0); if (o.onclose) o.onclose(); } };
         const S = { bg, q: s => bg.querySelector(s), all: s => [...bg.querySelectorAll(s)], close: () => ovClose(ov) };
         bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) return S.close(); const a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } });
-        document.body.appendChild(bg); ovOpen(ov); fit(); if (!touch()) { const f = bg.querySelector('.sheet'); f.tabIndex = -1; f.focus({ preventScroll: true }); }
+        faceShow(bg); document.body.appendChild(bg); ovOpen(ov); fit(); if (!touch()) { const f = bg.querySelector('.sheet'); f.tabIndex = -1; f.focus({ preventScroll: true }); }
         return S;
     }
     const sHead = (t, sub) => `<div class="cs-h"><h3>${t}</h3><button type="button" class="cv-b" data-x aria-label="${T('إغلاق', 'Close')}">${ic('x', 20)}</button></div>${sub ? `<p class="faint cs-sub">${sub}</p>` : ''}`;
@@ -296,10 +466,11 @@ window.CTEChat = function (A) {
     const homeSoon = ms => { clearTimeout(homeT); homeT = setTimeout(() => { if (!document.hidden && key()) home(true).then(() => {}, homeErr); }, ms || 500); };
     const homeErr = e => { if ((e.code === 'nokey' || e.code === 'nosql') && (S || listOn)) lost(e.code); };
     function gotMe(me) {
-        const B = getBox(), old = S && S.me, rooms = roomsOf(me);
-        me.g = String(me.g); B.me = me; meK = B.k; B.at = Date.now(); save(); listDraw(); badge();
+        const B = getBox(), old = S && S.me, rooms = roomsOf(me), u0 = myU();
+        me.g = String(me.g); B.me = me; if (me.u !== u0) setTimeout(faceShow, 0); meK = B.k; B.at = Date.now(); save(); listDraw(); badge();
         for (const r in B.rooms) if (!(me.rooms || []).map(String).includes(r)) delete B.rooms[r];   // انتقل لكروب ثاني: ما يبقى شي من القديم
         if (live && live.rooms.join() !== rooms.join()) { liveDrop(); liveOpen(); }
+        faceSync();
         if (!S) return;
         S.me = me; S.rooms = rooms;
         if (!rooms.includes(S.room)) { const r = rooms[0]; closeRoom(); return desk() ? openRoom(r) : location.replace('#/chat/list'); }
@@ -369,12 +540,12 @@ window.CTEChat = function (A) {
         if (!r) { closeRoom(); window.scrollTo(0, 0); }
         else if (!S || S.room !== r) openRoom(r, +msg || 0);
         else { headDraw(S); draw(S); if (+msg) jump(S, +msg); }   // مفتوح أصلاً (تحديث بيانات التطبيق): نكمل عليه، وأسماء الكروبات ممكن وصلت هسه
-        listDraw(); badge(); liveOpen();
+        listDraw(); badge(); liveOpen(); faceWarm();
         home(true).then(() => {}, homeErr);
         pump();
     }
     function stop() {
-        if (!listOn && !S) return;
+        if (!listOn && !S) { if (ovs.length && ovAt !== location.hash) { ovClear(); if (!ovSkip) ovIn = false; } return; }
         ovClear(); if (!ovSkip) ovIn = false; closeRoom(); listOn = false; clearTimeout(homeT); save(true); liveHold(5000); document.body.classList.remove('chat-wide');
     }
     function notReady(code) {
@@ -392,23 +563,25 @@ window.CTEChat = function (A) {
     }
     // الطالب اللي دخل قبل المحادثة: يكتب رمزه مرة وحدة حتى ينحسب مفتاحه على جهازه
     function unlock(room) {
-        const st = A.student(), note = t => `<div class="note" style="margin-top:12px">${t}</div>`, open = T('فتح المحادثة', 'Open the chat');
-        if (!st) { location.hash = '#/'; return; }
+        if (!A.student()) { location.hash = '#/'; return; }
         $view.innerHTML = `<div class="no-i18n"><section class="hero"><div class="hero-ic">${A.I('chat', 34)}</div><h2 style="margin-top:8px">${T('المحادثة', 'Chat')}</h2>
                 <p>${T('قسم عام لكل الكروبات، وقسم خاص بكروبك ما يشوفه غير طلابه. اكتب رمزك الشخصي مرة وحدة حتى تنفتح المحادثة على هذا الجهاز.', 'A general room for all groups, and a private room only your group can see. Enter your personal code once to open the chat on this device.')}</p></section>
-            <form class="card" id="cuf" style="margin-top:14px"><label class="f"><span>${T('رمزك الشخصي', 'Your personal code')}</span><input class="inp ltr code-inp" name="c" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" maxlength="12" required></label>
-                <button class="btn block" style="margin-top:12px">${open}</button><div id="cum"></div></form></div>`;
-        const f = document.getElementById('cuf');
+            <form class="card" id="cuf" style="margin-top:14px">${codeForm(T('فتح المحادثة', 'Open the chat'))}</form></div>`;
+        const f = document.getElementById('cuf'); codeBind(f, () => { if (f.isConnected) route(room); });
+    }
+    const codeForm = go => `<label class="f"><span>${T('رمزك الشخصي', 'Your personal code')}</span><input class="inp ltr code-inp" name="c" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" maxlength="12" required></label><button class="btn block" style="margin-top:12px">${go}</button><div class="cum"></div>`;
+    function codeBind(f, done) {
+        const st = A.student() || {}, note = t => `<div class="note" style="margin-top:12px">${t}</div>`, open = f.querySelector('button').textContent;
         f.onsubmit = async e => {
             e.preventDefault();
-            const code = window.NameKey.normCode(f.c.value), btn = f.querySelector('button'), m = document.getElementById('cum');
+            const code = window.NameKey.normCode(f.c.value), btn = f.querySelector('button'), m = f.querySelector('.cum');
             if (code.length !== 6) { m.innerHTML = note(T('الرمز الشخصي 6 حروف وأرقام.', 'The personal code is 6 letters and digits.')); return; }
             btn.disabled = true; btn.textContent = T('جارٍ التحقق…', 'Checking…'); m.innerHTML = '';
             try {
                 const [[full], ck] = await Promise.all([window.NameKey.keys(st.name, code), window.NameKey.chatKeys(st.name, code)]);
                 if (st.k && full !== st.k) { m.innerHTML = note(T('الرمز غير صحيح.', 'The code is not correct.')); return; }
                 setKey(ck[0], ck[1]);
-                if (f.isConnected) route(room);
+                done();
             } catch (err) { m.innerHTML = note(T('تعذر التحقق، جرّب مرة ثانية.', 'Could not check it. Try again.')); }
             finally { if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = open; } }
         };
@@ -625,7 +798,7 @@ window.CTEChat = function (A) {
         for (const [k, h] of items) {
             let n = s.nodes.get(k);
             if (!n || n._h !== h) {
-                const x = el(h); x._h = h;
+                const x = el(h); x._h = h; faceShow(x);
                 if (n) {
                     const a = n.querySelector('.fu'), b = x.querySelector('.fu'); if (a && b && a.src === b.src) b.replaceWith(a);   // نفس الصورة: ما تومض
                     if (n === at) at = n.nextSibling; n.remove();
@@ -744,6 +917,7 @@ window.CTEChat = function (A) {
             s.busy = false; headDraw(s);
             const a = s.again; s.again = 0;
             if (a) sync(s, a === 2); else tick(s);
+            faceSync();
         });
     }
     // وصل تنبيه والطلب الحالي طوّل فوق المعتاد (علّق): نتركه ونطلب من جديد، مرة وحدة لحد ما ينجح طلب
@@ -1067,6 +1241,7 @@ window.CTEChat = function (A) {
         const m = msgOf(s, n), B = getBox(); if (!m) return;
         if (t('.msg-re')) { if (m.why === 'old' && v2()) m.t = Date.now(); m.st = 'wait'; m.slow = 0; m.tries = m.tries ? 1 : 0; m.why = ''; draw(s, true); save(); pump(); }
         else if (t('.msg-x')) { B.out = B.out.filter(x => x !== m); draw(s); save(); listDraw(); }
+        else if (t('.av') && !m.me) whoSheet(s, m);
         else if (t('[data-q]')) jump(s, +t('[data-q]').dataset.q);
         else if (t('[data-more]')) { s.exp.add(m.id); draw(s); }
         else if (t('[data-rx]')) react(s, m, m.y === t('[data-rx]').dataset.rx ? '' : t('[data-rx]').dataset.rx);
@@ -1189,7 +1364,7 @@ window.CTEChat = function (A) {
             if (r.v) h += o.map((x, i) => { const v = r.v.filter(z => z.o === i); return v.length ? sec(ic('poll', 17), `<span dir="auto">${esc(x)}</span>`, v.length, v.map(z => person(z)).join('')) : ''; }).join('');
             if (r.x) h += sec(ri('like', 18), T('التفاعلات', 'Reactions'), r.x.length, r.x.map(z => person(z, `<span class="pr-r">${RS[z.r] ? ri(z.r, 20) : ''}</span>`)).join(''));
             if (r.seen) h += sec(ic('ok2', 18, 2.2), T('شافوها', 'Seen by'), r.seen.length, r.seen.length ? r.seen.map(z => person(z)).join('') : `<p class="faint">${T('بعد ما شافها أحد، أو مطفّين علامة القراءة.', 'Nobody has seen it yet, or their read receipts are off.')}</p>`);
-            box.innerHTML = h || `<p class="faint">${T('ماكو تفاصيل بعد.', 'Nothing to show yet.')}</p>`;
+            box.innerHTML = h || `<p class="faint">${T('ماكو تفاصيل بعد.', 'Nothing to show yet.')}</p>`; faceShow(box);
         } catch (e) { box.innerHTML = `<p class="faint">${e.code === 'gone' ? T('الرسالة انحذفت.', 'This message was deleted.') : T('تعذر التحميل، جرّب مرة ثانية.', 'Could not load. Try again.')}</p>`; }
     }
     function fwdSheet(s, m) {
@@ -1224,7 +1399,7 @@ window.CTEChat = function (A) {
         const paint = r => {
             getBox().rep = r.reps.length; listDraw();
             box.innerHTML = `<h4>${ic('flag', 17)} ${T('البلاغات', 'Reports')} <i>${r.reps.length}</i></h4>${r.reps.map(x => `<div class="pr rp"><span><b>${esc(x.n)}</b><small>${esc(roomName(x.r))} · ${listTime(x.t)}</small><span class="st-b">${snip(x)}</span><small>${x.by.map(z => `${esc(z.n)}: ${esc(z.w || '')}`).join(' · ')}</small></span><span class="btns"><a class="btn sm ghost" href="#/chat/${esc(x.r)}/${x.id}">${T('افتحها', 'Open')}</a><button type="button" class="btn sm ghost" data-done="${x.id}">${T('تم', 'Done')}</button></span></div>`).join('') || `<p class="faint">${T('ماكو بلاغات.', 'No reports.')}</p>`}
-                <h4>${ic('ban', 17)} ${T('ممنوعين من الكتابة', 'Blocked from writing')} <i>${r.bans.length}</i></h4>${r.bans.map(x => person(x, `<small>${T('لحد', 'until')} ${listTime(x.t)}</small><button type="button" class="btn sm ghost" data-un="${esc(x.u)}">${T('رفع المنع', 'Unblock')}</button>`)).join('') || `<p class="faint">${T('ماكو أحد ممنوع.', 'Nobody is blocked.')}</p>`}`;
+                <h4>${ic('ban', 17)} ${T('ممنوعين من الكتابة', 'Blocked from writing')} <i>${r.bans.length}</i></h4>${r.bans.map(x => person(x, `<small>${T('لحد', 'until')} ${listTime(x.t)}</small><button type="button" class="btn sm ghost" data-un="${esc(x.u)}">${T('رفع المنع', 'Unblock')}</button>`)).join('') || `<p class="faint">${T('ماكو أحد ممنوع.', 'Nobody is blocked.')}</p>`}`; faceShow(box);
         };
         const go = async a => { try { paint(await call('chat_admin', args(a), 12000)); } catch (e) { box.innerHTML = `<p class="faint">${T('تعذر التحميل، جرّب مرة ثانية.', 'Could not load. Try again.')}</p>`; } };
         sh.bg.addEventListener('click', e => { const d = e.target.closest('[data-done]'), u = e.target.closest('[data-un]'); if (d) go({ p_done: d.dataset.done }); else if (u) go({ p_unban: u.dataset.un }); });
@@ -1292,7 +1467,7 @@ window.CTEChat = function (A) {
         const k = m ? A.norm(m[2]) : '', l = m && v2() ? [...s.names].filter(([u, n]) => A.norm(n).split(' ').some((w, i, a) => a.slice(i).join(' ').startsWith(k))).slice(-6) : [];
         s.sug.hidden = !l.length; if (!l.length) return;
         s.sug.innerHTML = l.map(([u, n]) => `<button type="button" data-n="${esc(n)}">${avatar(n, u)}<b>${esc(n)}</b></button>`).join('');
-        s.sug.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = v.length - m[2].length, rest = s.ta.value.slice(v.length); s.ta.value = v.slice(0, i) + b.dataset.n + ' ' + rest; const c = i + b.dataset.n.length + 1; s.ta.setSelectionRange(c, c); s.sug.hidden = true; s.ta.focus({ preventScroll: true }); s.ta.oninput(); };
+        faceShow(s.sug); s.sug.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const i = v.length - m[2].length, rest = s.ta.value.slice(v.length); s.ta.value = v.slice(0, i) + b.dataset.n + ' ' + rest; const c = i + b.dataset.n.length + 1; s.ta.setSelectionRange(c, c); s.sug.hidden = true; s.ta.focus({ preventScroll: true }); s.ta.oninput(); };
     }
 
     // ===== الإضافات: صورة، تصويت، محاضرة =====
@@ -1365,13 +1540,18 @@ window.CTEChat = function (A) {
         if (!isOn('chatPhotos') || isYes('saver') || c.saveData || /2g/.test(c.effectiveType || '')) { const f = await read(id); if (!f || s !== S) return; }
         loadPhoto(s, id);
     }
-    async function shrink(f) {
+    async function openPic(f) {
         const url = URL.createObjectURL(f), im = new Image();
+        try { await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; }); if (!im.naturalWidth || !im.naturalHeight) throw fail('bad'); return { im, url }; } catch (e) { URL.revokeObjectURL(url); throw e; }
+    }
+    // الآيفون ما يضغط WebP، فياخذ JPEG
+    const picType = () => (document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg');
+    async function shrink(f) {
+        const { im, url } = await openPic(f);
         try {
-            await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
-            const W = im.naturalWidth, H = im.naturalHeight; if (!W || !H) throw fail('bad');
+            const W = im.naturalWidth, H = im.naturalHeight;
             const cv = (max, q, type) => { const k = Math.min(1, max / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return q ? new Promise(ok => c.toBlob(b => ok([b, c.width, c.height]), type, q)) : c; };
-            const type = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+            const type = picType();
             let best = null;
             for (const [m, q] of [[1440, .74], [1440, .6], [1280, .55], [1080, .5], [900, .45], [720, .4]]) { const r = await cv(m, q, type); if (r[0]) best = r; if (best && best[0].size < 170e3) break; }
             if (!best || best[0].size > 480e3) throw fail('big');
@@ -1526,7 +1706,7 @@ window.CTEChat = function (A) {
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const r = (e.data || {}).chat; if (!r || !key() || document.hidden) return; if (S && S.room === r) unnote(r); else homeSoon(200); });
 
     return {
-        route, stop, forget, setKey, badge, pushSync, pushReady: () => !!(box || (key() && getBox())) && !!getBox().np,
+        route, stop, forget, setKey, badge, pushSync, myFace, myAv, faceHome, faceShow, faceEdit, pushReady: () => !!(box || (key() && getBox())) && !!getBox().np,
         // الطالب يكتب أو يسجّل أو يرفع: لا نعيد تحميل الصفحة هسه
         busy: () => !!rec || ovs.length > 0 || (!!S && !!S.ta.value && document.activeElement === S.ta) || (!!box && box.out.some(m => m.st === 'send' || (m.st === 'wait' && m.k)))
     };

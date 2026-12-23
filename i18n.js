@@ -52,7 +52,7 @@
         'افتحه بـ Safari أو Chrome حتى تكدر تثبته ويبقى دخولك محفوظ: اضغط ⋯ أو ⋮ ثم «فتح في المتصفح».':
             'Open it in Safari or Chrome so you can install it and stay signed in: tap ⋯ or ⋮ then "Open in browser".',
         'نسخ الرابط': 'Copy link', 'تم نسخ الرابط': 'Link copied',
-        'بدون إنترنت · تشوف آخر نسخة محفوظة': 'Offline · showing the last saved copy', 'رجع الاتصال · تم التحديث': 'Back online · updated',
+        'بدون إنترنت · تشوف آخر نسخة محفوظة': 'Offline · showing the last saved copy', 'رجع الاتصال · تم التحديث': 'Back online · updated', 'رجع الاتصال': 'Back online',
         'أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.': "You're offline and nothing is saved yet. Open the app once with internet.",
         // المواد والمحاضرات
         'قريبًا': 'Soon', 'محاضرة': 'lecture', 'محاضرتان': '2 lectures', 'لا توجد مواد بعد': 'No subjects yet', 'لا توجد محاضرات بعد': 'No lectures yet',
@@ -61,7 +61,7 @@
         'فتح': 'Open', 'تنزيل': 'Download', 'ملف': 'file',
         'فيديو': 'Video', 'فيديو الشرح': 'Explanation video', 'صوت إنكليزي مع ترجمة عربية': 'English voice with Arabic subtitles',
         'فيديو الشرح بالإنكليزي': 'Explanation video (English)', 'صوت عربي': 'Arabic voice',
-        'ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PDF files open directly on your phone. PowerPoint files download and open in a slides app.',
+        'ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PowerPoint files download and open in a slides app.', 'البوابة': 'Gate',
         'المحاضرة مع الشرح': 'Lecture with explanation', 'المحاضرة الأصلية': 'Original lecture', 'الفصل مع الشرح': 'Chapter with explanation', 'الفصل الأصلي': 'Original chapter',
         'المحاضرة المترجمة': 'Translated lecture', 'الفصل المترجم': 'Translated chapter',
         'السؤال': 'Question', 'من': 'of', 'التالي': 'Next', 'النتيجة': 'Result', 'إعادة الاختبار': 'Retake quiz', 'إجابات صحيحة': 'correct answers',
@@ -85,10 +85,11 @@
         'لا توجد أسماء': 'No names', 'جدوله': 'Timetable', 'قفل القائمة': 'Lock the list', 'لم تُضف الكروبات بعد': 'No groups yet',
         'نسخ رسالة الدخول': 'Copy sign-in message',
         'الإبلاغ عن مشكلة': 'Report a problem', 'واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.': 'Found a problem or have a suggestion? Message me on WhatsApp or call.',
-        'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف': 'Could not load the admin panel',
+        'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.': 'Could not load the admin panel. Check your internet and open it again.',
         'التنبيهات': 'Notifications', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات': 'Get new lectures, announcements and exam reminders', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات ورسائل المحادثة': 'Get new lectures, announcements, exam reminders and chat messages',
         'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات': 'Add the app to your Home Screen to get notifications',
         'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا': 'Blocked in browser settings. Allow them in site settings, then come back',
+        'التنبيهات مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا': 'Notifications are blocked in browser settings. Allow them in site settings, then come back',
         'هذا المتصفح ما يدعم التنبيهات': 'This browser does not support notifications',
         'فعّل التنبيهات': 'Turn on notifications', 'يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان، وتذكير قبل كل امتحان بيوم.': 'Get notified as soon as a new lecture or announcement is posted, and reminded the day before each exam.',
         'تفعيل': 'Turn on', 'تفعّلت التنبيهات': 'Notifications on', 'توقفت التنبيهات': 'Notifications off', 'ما تفعّلت التنبيهات': 'Notifications not enabled',
@@ -116,6 +117,7 @@
         'حجم الكتابة': 'Text size', 'خلفية المحادثة': 'Chat background', 'دوائر': 'Circuits', 'نقاط': 'Dots', 'مربعات': 'Grid', 'سادة': 'Plain', 'لمن تفتح المحادثة': 'When you open the chat', 'القائمة': 'List',
         'عدّاد الرسائل الجديدة': 'New message counter', 'رقم على قسم المحادثة بالشريط، وعلى أيقونة التطبيق': 'A number on the Chat tab and on the app icon',
         'إشعارات المحادثة': 'Chat notifications', 'توصلك والتطبيق مسدود': 'They reach you even when the app is closed', 'فعّل التنبيهات أول من قسم التنبيهات': 'Turn on notifications first in the Notifications section', 'الردود عليّ': 'Replies to me', 'مطفية': 'Off',
+        'صور البروفايل': 'Profile photos', 'أطفئها إذا تريد الحروف الأولى من الاسم بدل صور الطلاب': 'Turn off to see initials instead of student photos',
         'تحميل الصور وحدها': 'Load photos automatically', 'أطفئها حتى ما تتحمّل صورة إلا لمن تضغط عليها': 'Turn off to load a photo only when you tap it',
         'السحب للرد': 'Swipe to reply', 'اسحب الرسالة لليمين أو لليسار حتى ترد عليها': 'Swipe a message left or right to reply to it', 'ضغطتين للإعجاب': 'Double tap to like', 'اضغط على الرسالة مرتين ورا بعض': 'Tap a message twice quickly',
         'أصوات المحادثة': 'Chat sounds', 'صوت خفيف لمن ترسل أو توصلك رسالة والمحادثة مفتوحة': 'A soft sound when you send or get a message while the chat is open',
@@ -230,6 +232,8 @@
         [/^(بناية \S+) · (.+)$/, (m, b, f) => `${tr(b)} · ${tr(f) || f}`],
         [/^قاعة (\S+)$/, (m, h) => `Hall ${h}`],
         [/^لا توجد محاضرات يوم (\S+)$/, (m, d) => `No classes on ${word(d)}`],
+        [/^أقرب محاضرات: (\S+)$/, (m, d) => `Next classes: ${word(d)}`],
+        [/^(نظري|عملي) \((\d+)\)$/, (m, k, n) => `${word(k)} (${n})`],
         [/^(\d+) (كانون الثاني|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين الأول|تشرين الثاني|كانون الأول) (\d{4})$/, (m, d, mo, y) => `${MONTHS[mo]} ${d}, ${y}`],
         [/^السؤال (\d+) من (\d+)$/, (m, a, b) => `Question ${a} of ${b}`],
         [/^(\d+) من (\d+)$/, (m, a, b) => `${a} of ${b}`],
@@ -261,6 +265,8 @@
             const r = (p.closest('.tabbar') && TABS[n.nodeValue.trim()]) || tr(n.nodeValue); if (r == null || r === n.nodeValue.trim()) return;   // نفس النص: لا نكتب (حتى ما تصير حلقة)
             const lead = n.nodeValue.match(/^\s*/)[0], tail = n.nodeValue.match(/\s*$/)[0];
             n.nodeValue = lead + r + tail;
+            // Chrome يخلي النقطتين والأقواس اللي بين الكلمات على ترتيبها القديم من اليمين («Then :Math»): نبدلها بنسخة جديدة حتى تنرسم صح
+            for (const s of [p.previousSibling, p.nextSibling]) if (s && s.nodeType === 3 && s.nodeValue.trim() && !/[؀-ۿ]/.test(s.nodeValue)) s.replaceWith(document.createTextNode(s.nodeValue));
         } else if (n.nodeType === 1) {
             if (n.closest && n.closest(SKIP) && !n.matches('input, textarea')) return;
             for (const a of ['placeholder', 'title', 'aria-label', 'alt']) {

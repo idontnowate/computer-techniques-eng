@@ -6,7 +6,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '82';
+const V = '83';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
@@ -21,7 +21,7 @@ self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== 'cte-admin' && k !== 'cte-chat').map(k => caches.delete(k))))
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
         .then(() => self.clients.claim()));
 });
 

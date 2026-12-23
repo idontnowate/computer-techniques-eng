@@ -146,10 +146,26 @@
     const classesOf = (day, gid) => DB.timetable.filter(c => +c.day === +day && (!c.group_id || !gid || String(c.group_id) === String(gid)))
         .sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
 
+    // الرسالة الجديدة تاخذ مكان القديمة، حتى ما ينكتبن فوق بعض
+    let $toast = null, toastT = 0;
     function toast(msg, ms) {
-        const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-        document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2600);
+        if ($toast) $toast.remove();
+        const t = $toast = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+        document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => { t.remove(); if ($toast === t) $toast = null; }, ms || 2600);
     }
+    // نافذة تطلع فوق الصفحة: لوحة المفاتيح وقارئ الشاشة ينتقلون إلها، و Esc يسدها (إلا الاستمارة، حتى ما يضيع المكتوب)
+    function showSheet(bg) {
+        const s = bg.querySelector('.sheet'); bg.from = document.activeElement;
+        s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.tabIndex = -1;
+        document.body.appendChild(bg); s.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+        const bg = [...document.querySelectorAll('body > .sheet-bg:not(.cs)')].pop();
+        if (!bg || bg.querySelector('form.sheet')) return;
+        const from = bg.from; bg.click();
+        if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true });
+    });
     const ICON = {
         chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
         pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -161,7 +177,9 @@
         $title.textContent = title; document.title = title === CFG.appName ? title : `${title} · ${CFG.appName || ''}`;
         $back.hidden = !back; $back.onclick = () => (history.length > 1 ? history.back() : (location.hash = back));
     }
-    function setTab(tab) { document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab)); }
+    function setTab(tab) {
+        document.querySelectorAll('.tabbar a').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    }
 
     function route() {
         let out;
@@ -213,8 +231,9 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=82';
-        s.onload = route; s.onerror = () => { $view.innerHTML = '<div class="empty">تعذر تحميل لوحة المشرف</div>'; };
+        const s = document.createElement('script'); s.src = 'admin.js?v=83';
+        const on = () => /^#\/?admin\b/.test(location.hash);
+        s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
         document.head.appendChild(s);
     }
     // المختبر الافتراضي: ملفه يتحمّل أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت
@@ -226,7 +245,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=82';
+        const s = document.createElement('script'); s.src = 'lab.js?v=83';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -373,19 +392,19 @@
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
    // بالموبايل 3 وبالكمبيوتر 6
         // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم، وجنبها الإعلانات. وبالموبايل نفس الترتيب
-        const greet = !homeOn('greet') ? '' : `<div class="greet"><h2>${st ? `أهلًا ب${engTitle(st.name)} <b>${esc(firstName(st.name))}</b>` : 'أهلًا بالمهندسين'} ${HELMET}</h2>
+        const greet = !homeOn('greet') ? '' : `<div class="greet${st ? ' with-av' : ''}">${st ? `<a class="greet-av no-i18n" href="#/me" aria-label="حسابي">${Chat.myAv()}</a>` : ''}<h2>${st ? `أهلًا ب${engTitle(st.name)} <span class="nm"><b>${esc(firstName(st.name))}</b>${HELMET}</span>` : `أهلًا بالمهندسين ${HELMET}`}</h2>
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
         const xm = homeOn('exams') ? examHome() : '', xmTop = xm && examLeft(nextExams()[0]).d <= 7, nx = homeOn('next') ? nextCard() : '';
         const left = greet + (xmTop ? xm + nx : nx + xm) +
             (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
             (homeOn('today') ? todayStrip() : '') + (homeOn('fav') ? favStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
         const plain = xm ? anns.filter(a => !remOf(a)) : anns, latest = plain.length ? plain : anns;
-        const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a href="#/news">الكل (${anns.length})</a>` : ''}</div>
+        const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a class="more" href="#/news">الكل (${anns.length})</a>` : ''}</div>
             ${anns.length ? `<div class="stack home-anns">${latest.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
         // الأقسام المخفية من الإعدادات ما تنرسم، وإذا انخفت كلها تطلع رسالة ترجعها
         $view.innerHTML = !left.trim() && !right ? `<div class="card empty home-none">كل أقسام الرئيسية مخفية.<br><a href="#/settings/home">رجّعها من الإعدادات</a></div>`
             : left.trim() && right ? `<div class="cols home-cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="home-one">${left || right}</div>`;
-        bindInstall($view); bindPush($view);
+        bindInstall($view); bindPush($view); Chat.faceShow();
         // الإعلان الطويل يبين 3 أسطر، والضغط عليه يفتحه كامل
         $view.querySelectorAll('.home-anns .ann').forEach(c => {
             const b = c.querySelector('.b');
@@ -443,14 +462,14 @@
             <span class="xd"><small>${DAY_NAME(d.getDay())}</small><b>${d.getDate()}</b><small>${MONTHS[d.getMonth()]}</small></span>
             <div class="body"><div class="hd"><b>${esc(s.name || 'مادة')}</b>${x.kind ? `<span class="badge">${esc(x.kind)}</span>` : ''}${L ? `<span class="badge left">${L.text}</span>` : ''}</div>
                 <p class="sub"><span>${esc(examName(x))}</span>${x.time ? ` · <span>الساعة ${fmtTimeX(x.time)}</span>${x.end ? ` <span>إلى ${fmtTimeX(x.end)}</span>` : ''}` : ''}${h ? ` · <a href="#/hall/${esc(h.id)}">${esc(h.name)}</a>` : ''}${g ? ` · <span>${esc(g.name)}</span>` : ''}</p>
-                ${x.note ? `<p class="note-x"><span>المطلوب</span>: <span class="no-i18n" dir="auto">${bidiRich(x.note)}</span></p>` : ''}
-                ${!past || adm ? `<div class="btns">${!past && s.id && examReady(s.id) ? `<a class="btn sm" href="#/exam/${esc(s.id)}">${I('trophy')} اختبار شامل</a>` : ''}${!past && s.id && dictOn(s.id) ? `<a class="btn sm ghost" href="#/dict/${esc(s.id)}">${I('dict')} القاموس</a>` : ''}${adm ? `<a class="btn sm ghost" href="#/admin/exams/edit/${encodeURIComponent(x.id)}">${I('pen')} تعديل</a>` : ''}</div>` : ''}</div></div>`;
+                ${x.note ? `<p class="note-x"><span>المطلوب</span>: <span class="no-i18n" dir="auto">${bidiRich(x.note)}</span></p>` : ''}</div>
+            ${!past || adm ? `<div class="btns">${!past && s.id && examReady(s.id) ? `<a class="btn sm" href="#/exam/${esc(s.id)}">${I('trophy')} اختبار شامل</a>` : ''}${!past && s.id && dictOn(s.id) ? `<a class="btn sm ghost" href="#/dict/${esc(s.id)}">${I('dict')} القاموس</a>` : ''}${adm ? `<a class="btn sm ghost" href="#/admin/exams/edit/${encodeURIComponent(x.id)}">${I('pen')} تعديل</a>` : ''}</div>` : ''}</div>`;
     }
     function exams() {
         setTab('timetable'); setHead('مواعيد الامتحانات', '#/timetable');
         const next = nextExams(), done = myExams().filter(x => !next.includes(x)).reverse();
         const ps = pushState(), bell = ps === 'none' ? '' : ps === 'on' ? `<div class="xm-bell on">${I('check')}<span>يوصلك إشعار تذكير قبل كل امتحان بيوم</span></div>`
-            : `<div class="xm-bell">${I('bell')}<span>${ps === 'off' ? 'فعّل التنبيهات حتى يوصلك تذكير قبل كل امتحان بيوم' : pushRowText(ps)}</span>${ps === 'off' ? '<button class="btn sm" data-push-on>تفعيل</button>' : ''}</div>`;
+            : `<div class="xm-bell">${I('bell')}<span>${ps === 'off' ? 'فعّل التنبيهات حتى يوصلك تذكير قبل كل امتحان بيوم' : ps === 'denied' ? 'التنبيهات مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا' : pushRowText(ps)}</span>${ps === 'off' ? '<button class="btn sm" data-push-on>تفعيل</button>' : ''}</div>`;
         $view.innerHTML = `${next.length ? `${bell}<div class="btns xm-top"><button class="btn sm ghost" id="xmCal">${I('cal')} أضف المواعيد لتقويم موبايلك</button></div>
                 <div class="xm-list">${next.map(x => examRow(x)).join('')}</div>` : '<div class="card empty">بعدها ما نزلت مواعيد امتحانات جاية. أول ما تنزل تلكاها هنا.</div>'}
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/exams/new">${I('plus')} إضافة امتحان</a>` : ''}
@@ -604,8 +623,7 @@
         // الفيديوهات فوق، وتحتها ملفات الـ PDF والعروض
         const vids = l.files.filter(f => fileType(f) === 'video'), docs = l.files.filter(f => fileType(f) !== 'video');
         // وعلى الكمبيوتر: الفيديو بعمود والملفات جنبه
-        const docsHtml = docs.length ? `<div class="list">${docs.map(fileRow).join('')}</div>
-            <p class="faint" style="margin-top:10px">ملفات PDF تفتح مباشرة على الهاتف. ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>` : '';
+        const docsHtml = docs.length ? `<div class="list">${docs.map(fileRow).join('')}</div>${docs.some(f => fileType(f) === 'pptx') ? '<p class="faint" style="margin-top:10px">ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.</p>' : ''}` : '';
         const notes = `<div class="card lec-notes"><h4>${I('pen')} ملاحظاتي</h4>
             <textarea class="inp" rows="3" maxlength="5000" dir="auto" data-note placeholder="اكتب ملاحظاتك عن هاي المحاضرة… تنحفظ على جهازك بس" aria-label="ملاحظاتي"></textarea><span class="faint note-st" data-note-st></span></div>`;
         $t.innerHTML = vids.some(f => f.tall)   // فيديو عمودي: على الكمبيوتر الملفات والملاحظات جنبه بدل ما تنزل جوّه
@@ -820,7 +838,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=82';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=83';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -1034,7 +1052,8 @@
         f.onsubmit = async e => {
             e.preventDefault();
             const name = f.n.value.trim().replace(/\s+/g, ' ');
-            const btn = f.querySelector('button'), msg = document.getElementById('lmsg');
+            const btn = f.querySelector('.btn'), msg = document.getElementById('lmsg');
+            if (btn.disabled) return;
             const code = window.NameKey.normCode(f.c.value);
             if (window.NameKey.tokens(name).length < 3) { msg.innerHTML = '<div class="note" style="margin-top:12px">اكتب اسمك الثلاثي على الأقل.</div>'; return; }
             if (code.length !== 6) { msg.innerHTML = '<div class="note" style="margin-top:12px">الرمز الشخصي 6 حروف وأرقام.</div>'; return; }
@@ -1043,11 +1062,11 @@
             msg.innerHTML = '';
             let key = null;
             try { ({ group: g, admin, key } = await window.NameKey.match(name, code, DB.groups, DB.admins)); } catch (err) { msg.innerHTML = '<div class="note" style="margin-top:12px">تعذر التحقق على هذا المتصفح. حدّث المتصفح وحاول مرة ثانية.</div>'; }
-            btn.disabled = false; btn.textContent = 'دخول';
+            btn.textContent = 'دخول';
             if (!g) {
                 if (!msg.innerHTML) msg.innerHTML = `<div class="note" style="margin-top:12px">الاسم أو الرمز غير صحيح. تأكد من الرمز، وجرّب اسمك <b>الرباعي</b> كما في قوائم القسم.
                     إذا بقي ما يشتغل، راجع ممثل الدفعة.</div>`;
-                await new Promise(r => setTimeout(r, 1500));   // تأخير بسيط يبطّئ التخمين
+                setTimeout(() => { btn.disabled = false; }, 1500);   // تأخير بسيط يبطّئ التخمين
                 return;
             }
             saveStudent({ name, group: g.id, admin, k: key });
@@ -1214,6 +1233,7 @@
                 onoff('chatAll', 'القسم العام', 'أطفئه إذا تريد قسم كروبك بس') +
                 onoff('chatBadge', 'عدّاد الرسائل الجديدة', 'رقم على قسم المحادثة بالشريط، وعلى أيقونة التطبيق') +
                 (Chat.pushReady() ? row('إشعارات المحادثة', ps === 'on' ? 'توصلك والتطبيق مسدود' : 'فعّل التنبيهات أول من قسم التنبيهات', seg('chatPush', [['all', 'الكل'], ['me', 'الردود عليّ'], ['off', 'مطفية']])) : '') +
+                onoff('chatFaces', 'صور البروفايل', 'أطفئها إذا تريد الحروف الأولى من الاسم بدل صور الطلاب') +
                 onoff('chatPhotos', 'تحميل الصور وحدها', 'أطفئها حتى ما تتحمّل صورة إلا لمن تضغط عليها') +
                 onoff('chatSwipe', 'السحب للرد', 'اسحب الرسالة لليمين أو لليسار حتى ترد عليها') +
                 onoff('chatTap', 'ضغطتين للإعجاب', 'اضغط على الرسالة مرتين ورا بعض') +
@@ -1240,10 +1260,41 @@
             if (k === 'sound' && pOn('sound')) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + 0.05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } }
             if (k === 'tabs' || k === 'tabsOff') applyTabs();
             if (k === 'newsBadge') newsBadge();
+            if (k === 'chatFaces') Chat.faceShow();
             if (k === 'chatBadge' || k === 'chatAll') Chat.badge();
             if (k === 'chatPush' || k === 'chatAll') Chat.pushSync(true); else if (k === 'chatBadge') Chat.pushSync();
         };
-        $view.querySelector('.set-nav').onclick = e => { const b = e.target.closest('[data-go]'); if (b) document.getElementById('set-' + b.dataset.go).scrollIntoView({ behavior: window.Prefs.motionOn() ? 'smooth' : 'auto', block: 'start' }); };
+        const $nav = $view.querySelector('.set-nav'), $cols = [...$view.querySelectorAll('.set-cols > .col')];
+        let navTap = '', navLock = 0, navQ = 0;
+        const navMark = id => {
+            const b = $nav.querySelector(`[data-go="${id}"]`);
+            if (!b || b.classList.contains('on')) return;
+            $nav.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
+            $nav.scrollTo({ left: b.offsetLeft - ($nav.clientWidth - b.offsetWidth) / 2, behavior: P.motionOn() ? 'smooth' : 'auto' });
+        };
+        const navSpy = () => {
+            navQ = 0;
+            if (!$nav.isConnected) { removeEventListener('scroll', navOn); return; }
+            if (Date.now() < navLock) return;
+            const line = $nav.getBoundingClientRect().bottom + 70, stacked = $cols[1].offsetTop > $cols[0].offsetTop + 10;
+            // آخر قسم وصل لتحت الشريط بكل عمود. بالموبايل العمودين فوق بعض: ناخذ الأخير
+            const at = $cols.map(c => [...c.querySelectorAll('.set-sec')].filter(x => x.getBoundingClientRect().top <= line).pop()).filter(Boolean).map(x => x.id.slice(4));
+            // بآخر الصفحة ما يكدر القسم الأخير يوصل لفوق: القسم اللي ضغطته إذا ظاهر، وإلا آخر واحد
+            const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4, tapped = navTap && document.getElementById('set-' + navTap).getBoundingClientRect();
+            if (end && tapped && tapped.bottom > line && tapped.top < innerHeight - 90) navMark(navTap);
+            else if (stacked) navMark(end ? SET_SECS[SET_SECS.length - 1][0] : at[at.length - 1] || 'look');
+            else navMark(at.includes(navTap) ? navTap : at[0] || 'look');
+        };
+        const navOn = () => { if (!navQ) navQ = requestAnimationFrame(navSpy); };
+        addEventListener('scroll', navOn, { passive: true });
+        $nav.addEventListener('pointerdown', () => { navLock = 0; });
+        $nav.onclick = e => {
+            const b = e.target.closest('[data-go]');
+            if (!b) return;
+            navTap = b.dataset.go; navLock = Date.now() + (P.motionOn() ? 900 : 60); navMark(navTap);
+            document.getElementById('set-' + navTap).scrollIntoView({ behavior: P.motionOn() ? 'smooth' : 'auto', block: 'start' });
+        };
+        navMark(sec && SET_SECS.some(x => x[0] === sec) ? sec : 'look');
         $view.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', e => {
             const b = e.target.closest('button[data-v]');
             if (!b) return;
@@ -1318,7 +1369,7 @@
         const today = g ? classesOf(new Date().getDay(), g.id).length : 0;
         $view.innerHTML = `<div class="cols me-cols"><div class="col">
             <section class="hero profile">
-                <div class="hero-ic">${I('users', 34)}</div>
+                ${Chat.myFace()}
                 <h2>${esc(st.name)}</h2>
                 <p>${g && g.note ? esc(g.note) : g ? esc(g.name) : 'الكروب غير معروف'}</p>
                 <div class="pstats">
@@ -1344,6 +1395,7 @@
             ${CREDIT}
             </div></div>`;
         bindInstall($view); bindPush($view);
+        $view.querySelector('.me-face').onclick = Chat.faceEdit; Chat.faceHome();
         document.getElementById('report').onclick = () => {
             const bg = document.createElement('div'); bg.className = 'sheet-bg';
             bg.innerHTML = `<div class="sheet report"><h3>${I('chat')} الإبلاغ عن مشكلة</h3>
@@ -1352,7 +1404,7 @@
                 <div class="btns" style="margin-top:14px">
                     <a class="btn" style="flex:1" href="${esc(reportLink(st, g))}" target="_blank" rel="noopener">${I('chat')} واتساب</a>
                     <a class="btn ghost" href="tel:${SUPPORT_PHONE}">${I('phone')} اتصال</a></div></div>`;
-            document.body.appendChild(bg);
+            showSheet(bg);
             bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('a')) bg.remove(); });
         };
         document.getElementById('out').onclick = () => {
@@ -1409,8 +1461,11 @@
 
     // ===== الكروبات والأسماء (للمشرف فقط، بكلمة مرور) =====
     const NAMES_PW = 'namesPw:v1';   // كلمة مرور الأسماء محفوظة على جهاز المشرف فقط (إذا اختار)
-    let namesKey = null, namesCache = null;
+    let namesKey = null, namesCache = null, namesFrom = {}, namesRun = 0;
     async function groups() {
+        // الصفحة تنتظر الشبكة: إذا راح المشرف لصفحة ثانية بهالوقت، أو بدت رسمة أجدد، ما نرسم فوقها
+        const run = ++namesRun, here = () => run === namesRun && /^#\/?groups(\/|$)/.test(location.hash);
+        if (!here()) return;
         setTab(''); setHead('الكروبات والأسماء', '#/admin');
         document.body.classList.remove('gated');
         const list = sortGroups();
@@ -1418,6 +1473,7 @@
         if (!namesKey && localStorage.getItem(NAMES_PW)) {
             $view.innerHTML = '<div class="empty">جارٍ فتح القائمة…</div>';
             try { namesKey = await window.NameKey.unlock(localStorage.getItem(NAMES_PW), list); } catch (e) { localStorage.removeItem(NAMES_PW); }
+            if (!here()) return;
         }
         if (!namesKey) {
             $view.innerHTML = `<form class="card" id="pf">
@@ -1434,17 +1490,22 @@
             };
             return;
         }
-        if (!namesCache) {
-            namesCache = {};
-            for (const g of list) { try { namesCache[g.id] = await window.NameKey.decryptNames(namesKey, g.names_enc); } catch (e) { namesCache[g.id] = []; } }
+        // كل كروب ينفك من نسخته الحالية: إذا تغيّرت قائمته من جهاز ثاني تنفك من جديد. واللي ما ينفك يبقى null وما ينكتب فوقه
+        const names = namesCache || {}, key = namesKey;
+        for (const g of list) if (!(g.id in names) || namesFrom[g.id] !== g.names_enc) {
+            const blob = g.names_enc; let l = null;
+            try { l = await window.NameKey.decryptNames(key, blob); } catch (e) { /* null */ }
+            names[g.id] = l; namesFrom[g.id] = blob;
         }
+        if (!namesKey) return;   // انقفلت القائمة وهي تنفتح
+        namesCache = names;
         // سجل الدخول: نطابق بصمات الأسماء ويا القائمة (الاسم الكامل أو أول ثلاثة)
         const seen = new Map();   // "كروب/رقم" ← صف السجل
         let logs = null, unknown = 0; const gone = [];
         try { logs = await window.AppData.admin.logins(); } catch (e) { logs = null; }
         if (logs) {
             const owners = new Map();
-            for (const g of list) for (const [i, [n]] of (namesCache[g.id] || []).entries()) {
+            for (const g of list) for (const [i, [n]] of (names[g.id] || []).entries()) {
                 const t = window.NameKey.tokens(n), hs = new Set([await nameHash(n)]);
                 if (t.length > 3) hs.add(await nameHash(t.slice(0, 3).join(' ')));
                 for (const h of hs) owners.set(h, owners.has(h) ? null : `${g.id}/${i}`);   // null = مشترك بين اثنين
@@ -1458,20 +1519,21 @@
             }
         }
         const seenOf = (g, i) => seen.get(`${g.id}/${i}`);
+        if (!here() || !namesKey) return;
         if (logs) adminAlerts(list).catch(() => {});
         const stamp = (g, i) => {
             if (!logs) return '';
             const r = seenOf(g, i);
             if (!r) return '<small class="seen no">ما دخل</small>';
-            const ok = r.agreed_at ? ` · وافق على الإخلاء: ${new Date(r.agreed_at).toLocaleString('ar-IQ')}` : ' · ما مسجلة موافقته';
-            return `<small class="seen${r.agreed_at ? ' agreed' : ''}" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ'))} · ${r.n} زيارة${esc(ok)}">${esc(ago(r.last_at))}${r.agreed_at ? ' · وافق' : ''}</small>`;
+            const ok = r.agreed_at ? ` · وافق على الإخلاء: ${new Date(r.agreed_at).toLocaleString('ar-IQ-u-nu-latn')}` : ' · ما مسجلة موافقته';
+            return `<small class="seen${r.agreed_at ? ' agreed' : ''}" title="أول دخول: ${esc(new Date(r.first_at).toLocaleString('ar-IQ-u-nu-latn'))} · ${r.n} زيارة${esc(ok)}">${esc(ago(r.last_at))}${r.agreed_at ? ' · وافق' : ''}</small>`;
         };
         let q = '';
-        const total = list.reduce((n, g) => n + (namesCache[g.id] || []).length, 0);
+        const total = list.reduce((n, g) => n + (names[g.id] || []).length, 0);
         const day = Date.now() - 864e5;
         const recent = [...seen.entries()].sort((a, b) => (a[1].last_at < b[1].last_at ? 1 : -1)).slice(0, 8).map(([k, r]) => {
             const [gid, i] = k.split('/'); const g = list.find(x => String(x.id) === gid);
-            return `<li><span>${esc(namesCache[gid][+i][0])}</span><small class="seen">${esc(g ? g.name.replace('كروب ', '') : '')} · ${esc(ago(r.last_at))}</small></li>`;
+            return `<li><span>${esc(names[gid][+i][0])}</span><small class="seen">${esc(g ? g.name.replace('كروب ', '') : '')} · ${esc(ago(r.last_at))}</small></li>`;
         }).join('');
         const logCard = logs === null
             ? `<div class="note" style="margin-top:12px">${I('lock')} سجل الدخول يظهر بعد ما تدخل <a href="#/admin">لوحة المشرف</a> بحسابك (وإذا ما يظهر بعدها، شغّل <span dir="ltr">supabase/logins.sql</span>).</div>`
@@ -1499,10 +1561,11 @@
                 <button class="btn block" id="chatProv" style="margin-top:10px">تجهيز المحادثة لكل الطلاب</button></div>
             <div class="section-title"><h3>${I('users')} الكروبات (${list.length})</h3><span class="faint">${total} طالب</span></div>
             <div class="stack">${list.map(g => {
-                const m = namesCache[g.id] || [];
+                const m = names[g.id] || [];
                 return `<details class="card group">
                     <summary><span class="gname">${esc(g.name)}</span><span class="faint">${m.length} طالب${logs ? ` · دخل ${m.filter((_, i) => seenOf(g, i)).length}` : ''}</span>${ICON.chev}</summary>
                     ${g.note ? `<p class="muted" style="margin:8px 0 0">${rich(g.note)}</p>` : ''}
+                    ${g.names_enc && !names[g.id] ? '<div class="note" style="margin-top:8px">ما انفتحت أسماء هذا الكروب: انحفظت بكلمة مرور ثانية. اكتب قائمته من جديد من لوحة المشرف.</div>' : ''}
                     ${m.length ? `<ol class="names">${m.map(([n, c], i) => `<li class="${logs && !seenOf(g, i) ? 'unseen' : 'seen-li'}"><span>${esc(n)}</span>${stamp(g, i)}${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}<button type="button" class="st-edit" data-g="${esc(g.id)}" data-i="${i}" aria-label="إدارة ${esc(n)}">${I('gear', 16)}</button></li>`).join('')}</ol>` : '<p class="faint">لا توجد أسماء</p>'}
                     <div class="btns" style="margin-top:10px"><a class="btn sm ghost" href="#/timetable/${esc(g.id)}">${I('cal')} جدوله</a></div>
                 </details>`;
@@ -1514,12 +1577,12 @@
             $view.classList.toggle('only-unseen', ns.checked);
             if (ns.checked) $view.querySelectorAll('details.group').forEach(d => d.open = true);
         };
-        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; localStorage.removeItem(NAMES_PW); dropAdminNames(); groups(); };
+        document.getElementById('lock').onclick = () => { namesKey = null; namesCache = null; namesFrom = {}; localStorage.removeItem(NAMES_PW); dropAdminNames(); groups(); };
         document.getElementById('q').oninput = e => {
             q = norm(e.target.value).replace(/ /g, '');
             if (q.length < 2) { $res.innerHTML = ''; return; }
             const hits = [];
-            list.forEach(g => (namesCache[g.id] || []).forEach(([n, c], i) => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, c, g, i]); }));
+            list.forEach(g => (names[g.id] || []).forEach(([n, c], i) => { if (norm(n).replace(/ /g, '').includes(q)) hits.push([n, c, g, i]); }));
             $res.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.slice(0, 40).map(([n, c, g, i]) => `<div class="row">
                 <span class="body"><span class="title">${esc(n)}</span><span class="sub">${esc(g.name)}</span></span>
                 ${c ? `<button type="button" class="code" data-n="${esc(n)}" data-c="${esc(c)}" title="نسخ رسالة الدخول">${esc(c)}</button>` : ''}<button type="button" class="st-edit" data-g="${esc(g.id)}" data-i="${i}" aria-label="إدارة ${esc(n)}">${I('gear', 16)}</button></div>`).join('')}</div>`
@@ -1582,6 +1645,7 @@
     const chatProvision = (gid, onStep) => (chatProvQ = chatProvQ.catch(() => {}).then(async () => {
         if (!namesKey || !namesCache) throw new Error('افتح قائمة الأسماء أول');
         const list = gid ? DB.groups.filter(g => String(g.id) === String(gid)) : sortGroups();
+        list.forEach(namesOpen);
         let rows = [];
         for (const g of list) rows = rows.concat(await chatRows(g, onStep));
         if (!gid && !rows.length) throw new Error('قائمة الأسماء فارغة');
@@ -1592,7 +1656,10 @@
     // ===== إدارة الطلاب: إضافة، حذف، رمز جديد =====
     // البصمات مجموعة (ما يهم ترتيبها)، فنشيل بصمتي الطالب أو نضيفها بدون ما نعيد حساب الكروب كله
     const sameKey = (a, b) => a && b && a[0] === b[0];
+    // قائمة ما انفتحت (تلفت أو بكلمة مرور ثانية): لا نكتب فوقها ولا نحذف مفاتيح طلابها
+    const namesOpen = g => { if (g.names_enc && !(namesCache && namesCache[g.id])) throw new Error(`ما انفتحت قائمة ${g.name}، فما أكدر أعدّل عليها`); };
     async function writeNames(g, names, dropKeys, addKeys) {
+        namesOpen(g);
         let keys = (g.keys || []).filter(k => !(dropKeys || []).some(d => sameKey(k, d)));
         if ((dropKeys || []).length && keys.length === (g.keys || []).length) {
             // البصمة القديمة ما لكيناها (قائمة قديمة أو مو متطابقة): نعيد حساب الكروب كله حتى نضمن الحذف
@@ -1600,8 +1667,9 @@
             keys = []; for (const [n, c] of names) keys.push(await window.NameKey.keys(n, c));
         } else keys = keys.concat(addKeys || []);
         const enc = await window.NameKey.encryptNames(namesKey, names);
-        await window.AppData.admin.saveNames(g.id, keys, enc);
-        g.keys = keys; g.names_enc = enc; namesCache[g.id] = names;
+        await window.AppData.admin.saveNames(g.id, keys, enc, g.names_enc);
+        for (const x of new Set([g, byId(DB.groups, g.id) || g])) { x.keys = keys; x.names_enc = enc; }
+        namesCache[g.id] = names; namesFrom[g.id] = enc;
         chatProvision(g.id).catch(() => {});   // مفاتيح المحادثة لهذا الكروب تتحدث وياه (إذا المحادثة مجهزة)
         // إذا الطالب مشرف، نحدّث بصمات المشرفين حتى ما تروح صلاحيته
         const adm = DB.admins || [];
@@ -1626,7 +1694,7 @@
                 <label class="f"><span>الرمز الشخصي</span><span style="display:flex;gap:8px"><input class="inp ltr" name="c" maxlength="6" style="flex:1;letter-spacing:3px;text-transform:uppercase" value="${window.NameKey.genCode()}">
                     <button type="button" class="btn ghost" id="stGen">رمز ثاني</button></span></label>
                 <div class="btns" style="margin-top:16px"><button class="btn" type="submit" style="flex:1">إضافة</button><button class="btn ghost" type="button" id="stX">إلغاء</button></div></form>`;
-        document.body.appendChild(bg);
+        showSheet(bg);
         const close = () => bg.remove();
         bg.addEventListener('click', e => { if (e.target === bg) close(); });
         bg.querySelector('#stX').onclick = close;
@@ -1637,7 +1705,7 @@
             d.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3><p style="margin:0 0 4px">${esc(n)}</p>
                 <p class="faint" style="margin:0 0 12px">الرمز: <b class="ltr" style="letter-spacing:2px">${esc(c)}</b></p>
                 <div class="stack"><button class="btn block" id="dCopy">نسخ رسالة الدخول</button><button class="btn ghost block" id="dX">تم</button></div></div>`;
-            document.body.appendChild(d);
+            showSheet(d);
             d.querySelector('#dCopy').onclick = () => copyLoginMsg(n, c);
             d.querySelector('#dX').onclick = () => d.remove();
             d.addEventListener('click', e => { if (e.target === d) d.remove(); });
@@ -1712,19 +1780,32 @@
                     <div class="section-title"><h3>${n}${d === today ? '<span class="badge">اليوم</span>' : ''}</h3>${l.length ? `<span class="faint">${lecN(l.length)}</span>` : ''}</div>
                     ${l.length ? `<div class="list">${l.map(classRow).join('')}</div>` : '<div class="card empty wk-none">لا توجد محاضرات</div>'}</section>`;
             }).join('')}</div>`;
+        const nearDay = () => {
+            const at = DAYS.findIndex(d => d[0] === day), d = [...DAYS.slice(at + 1), ...DAYS.slice(0, at)].find(x => classesOf(x[0], gid).length);
+            return d ? `<button class="btn sm ghost" data-near="${d[0]}">${I('cal')} <span>أقرب محاضرات: ${d[1]}</span></button>` : '';
+        };
+        // الأزرار اللي تنسحب بالجانب: المختار يبقى ظاهر بالنص (ومرة ثانية بعد الترجمة، لأن الكلمات يتغيّر عرضها)
+        const mid = box => {
+            const go = () => { const on = box.querySelector('.on'); if (!on || box.scrollWidth <= box.clientWidth) return; const b = box.getBoundingClientRect(), r = on.getBoundingClientRect(); box.scrollLeft += r.left + r.width / 2 - b.left - b.width / 2; };
+            go(); requestAnimationFrame(go);
+        };
         function draw() {
             const $g = document.getElementById('gchips');
             if ($g) {
                 $g.innerHTML = `<button data-g="" class="${gid ? '' : 'on'}">كل الدفعة</button>` + gs.map(g => `<button data-g="${esc(g.id)}" class="${String(g.id) === String(gid) ? 'on' : ''}">${esc(g.name)}</button>`).join('');
                 $g.querySelectorAll('button').forEach(b => b.onclick = () => { gid = b.dataset.g; draw(); });
+                mid($g);
             }
             const $d = document.getElementById('days');
             if ($d) {
             $d.innerHTML = DAYS.map(([d, n]) => `<button data-d="${d}" class="${d === day ? 'on' : ''}">${n}${d === today ? '<i class="dot"></i>' : ''}</button>`).join('');
             $d.querySelectorAll('button').forEach(b => b.onclick = () => { day = +b.dataset.d; draw(); });
+            mid($d);
             const list = classesOf(day, gid);
             document.getElementById('classes').innerHTML = !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
-                : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty">لا توجد محاضرات يوم ${dayName(day)}</div>`;
+                : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty"><span>لا توجد محاضرات يوم ${dayName(day)}</span>${nearDay()}</div>`;
+            const nb = document.querySelector('#classes [data-near]');
+            if (nb) nb.onclick = () => { day = +nb.dataset.near; draw(); };
             }
             document.getElementById('week').innerHTML = weekHtml();
         }
@@ -1774,7 +1855,7 @@
         bg.innerHTML = `<div class="sheet cal-sheet" role="dialog" aria-modal="true" aria-label="${o.head}"><h3>${I('cal')} ${o.head}</h3>
             <p class="faint" style="margin:0">${o.note}</p>
             ${android ? goog + file : file + goog}<button class="btn ghost block" data-cal="close">إغلاق</button></div>`;
-        document.body.appendChild(bg);
+        showSheet(bg);
         bg.onclick = e => {
             const b = e.target.closest('[data-cal]');
             if (e.target === bg || (b && b.dataset.cal === 'close')) { bg.remove(); return; }
@@ -1902,7 +1983,7 @@
             if (e.target.closest('a.row')) bg.remove();
         });
         draw();
-        setTimeout(() => { if (map && !map.isConnected) return; document.body.appendChild(bg); }, map && map.classList.contains('zoomed') ? 160 : 0);
+        setTimeout(() => { if (map && !map.isConnected) return; showSheet(bg); }, map && map.classList.contains('zoomed') ? 160 : 0);
     }
 
     const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
@@ -2026,7 +2107,7 @@
             <div class="step-i"><span class="n">3</span><span class="si">${I('check', 22)}</span><div><b>اضغط «إضافة»</b><div class="faint">وراح تطلع أيقونة التطبيق ويا تطبيقاتك</div></div></div>
             <button class="btn block" style="margin-top:14px">فهمت</button></div>`;
         bg.onclick = e => { if (e.target === bg || e.target.closest('button')) bg.remove(); };
-        document.body.appendChild(bg);
+        showSheet(bg);
     }
 
     // ===== التنبيهات: محاضرة جديدة أو إعلان (الإرسال من tools/push_send.mjs) =====
@@ -2062,7 +2143,7 @@
         const d = Math.floor(m / 1440);
         if (d === 1) return 'أمس';
         if (d < 7) return `قبل ${d} أيام`;
-        return new Date(ts).toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long' });
+        return new Date(ts).toLocaleDateString('ar-IQ-u-nu-latn', { day: 'numeric', month: 'long' });
     }
 
     const PUSH_KEY = 'push:v1', PUSH_HIDE = 'pushHide:v1';
@@ -2151,11 +2232,12 @@
             ['إخلاء المسؤولية', 'التطبيق مبادرة شخصية من الطالب منتظر محمد عباس وهو غير رسمي. الجامعة والكلية والقسم ما إلهم علاقة بيه ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه. والمرجع الرسمي هو اللي يصدر من القسم والأساتذة.'],
             ['ماكو تتبع ولا إعلانات', 'التطبيق ما بيه أي أداة تحليلات أو تتبع أو إعلانات، وما نسجّل شنو تفتح أو شكد تقعد.'],
             ['سجل الدخول', 'لمن تدخل أو تفتح التطبيق، ينحفظ وقت آخر دخول وكروبك وعدد زياراتك، ووقت موافقتك على إخلاء المسؤولية، ويا «بصمة» من اسمك بدل الاسم نفسه. المشرف بس يكدر يشوفه، حتى يعرف منو دخل ومنو يحتاج رمزه.'],
-            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها، وآخر رسائل المحادثة والمميزة منها حتى تنفتح بسرعة (تنمسح لمن تسجّل خروج). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
+            ['شنو ينحفظ على موبايلك', 'اسمك وكروبك حتى يبقى دخولك محفوظ، ونتائج الاختبارات، وملاحظاتك على المحاضرات، والمحاضرات المفضلة والمدروسة، وملفات المحاضرات اللي تفتحها أو تحفظها، وإعداداتك (المظهر واللغة)، والدوائر اللي تبنيها بالمختبر والمقاومات اللي تصنعها، وآخر رسائل المحادثة والمميزة منها وصور البروفايل حتى تنفتح بسرعة (تنمسح لمن تسجّل خروج). كلها تبقى على جهازك بس. وإذا وافقت المتصفح يحفظ الرمز، ينحفظ بمدير كلمات المرور مالته.'],
             ['شنو بقاعدة البيانات', 'المحاضرات والجدول والقاعات والإعلانات ومواعيد الامتحانات. أسماء الطلاب ما تنحفظ كنص (إلا الاسم المختصر ويا رسائل المحادثة): ينحفظ بس «بصمة» من الاسم والرمز (ما تنرجع للاسم)، وقائمة الأسماء مشفّرة بكلمة مرور المشرف، فما يقراها غيره.'],
             ['الرمز الشخصي', 'رمزك ما ينرسل لأي مكان. التطبيق يتحقق منه على موبايلك نفسه. لا تنطيه لأحد.'],
             ['المحادثة', 'رسائلك تنحفظ بقاعدة البيانات ويا اسمك المختصر (أول اسمين) وكروبك، ومعاها ردودك وتفاعلاتك وأصواتك بالتصويت. يقرأها بس طلاب القسم اللي كتبت بيه والمشرف: كروبك أو القسم العام، والقاعدة نفسها تمنع أي كروب يقرأ قسم غيره. تكدر تحذف رسالتك بأي وقت، والمشرف يكدر يحذف أي رسالة. حتى تنفتح المحادثة، ينحسب على موبايلك «مفتاح» من اسمك ورمزك ويبقى بيه، والقاعدة تحفظ بس بصمته. والتنبيه الفوري يمر بيه رقم الرسالة ورقم مستعار بس، بدون اسم ولا نص.'],
             ['الصور والصوت بالمحادثة', 'الصورة تنضغط على موبايلك قبل ما تنرسل، وتنشال منها معلومات الكاميرا والموقع. الصور والرسائل الصوتية يفتحها بس طلاب القسم، وتنمسح من القاعدة وحدها بعد 60 يوم، أو أول ما تحذف الرسالة. اللي فتحتها تبقى محفوظة على جهازك لحد ما تسجّل خروج.'],
+            ['صورة البروفايل', 'اختيارية. تتصغّر على موبايلك قبل ما تنرفع (بحدود 10 كيلو) وتنشال منها معلومات الكاميرا والموقع، وتنحفظ بقاعدة البيانات. يشوفها بس طلاب الدفعة المسجّلين والمشرف. تكدر تغيّرها أو تشيلها بأي وقت من «حسابي» وتنمسح مباشرة، والمشرف يكدر يشيل أي صورة.'],
             ['علامة القراءة و«متصل»', 'القاعدة تحفظ آخر رسالة وصلتلها بكل قسم ووقتها، حتى يطلع عدد غير المقروء وعلامة «انشافت» وعدد المتصلين. صاحب الرسالة يكدر يشوف منو قراها. تكدر تخفي نشاطك من إعدادات المحادثة.'],
             ['البلاغات', 'إذا بلّغت على رسالة، المشرف يشوف الرسالة واسمك وسبب البلاغ، وصاحبها ما يعرف منو بلّغ.'],
             ['التنبيهات', 'إذا فعّلتها، ينحفظ عنوان إشعار يصدره متصفحك، ويا اسم كروبك ولغة التطبيق، بدون اسمك. ولإشعارات المحادثة ينربط العنوان ببصمة مفتاحك وبالأقسام اللي كتمتها. نص الإشعار يمر بخدمة إشعارات متصفحك (كوكل أو آبل مثلاً) مشفّر، وما يفتحه غير جهازك. تكدر تطفيها بأي وقت من الإعدادات وينمسح العنوان، ولمن تسجّل خروج توكف إشعارات المحادثة.'],
@@ -2167,11 +2249,12 @@
             ['Disclaimer', 'The app is a personal initiative by the student Muntadher Mohammed Abbas and is not official. The university, college and department are not affiliated with it and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department. The official reference is what the department and the lecturers publish.'],
             ['No tracking, no ads', 'The app has no analytics, tracking or ads, and does not record what you open or for how long.'],
             ['Sign-in log', 'When you sign in or open the app, the time of your last visit, your group, your visit count and the time you accepted the disclaimer are stored with a one-way "fingerprint" of your name instead of the name itself. Only the admin can see it, to know who has signed in and who still needs their code.'],
-            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), the circuits you build and resistors you make in the Lab, and the latest and starred chat messages so the chat opens quickly (erased when you sign out). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
+            ['What is stored on your phone', 'Your name and group (to keep you signed in), quiz results, your notes on lectures, your favorite and studied lectures, lecture files you open or save, your settings (theme, language), the circuits you build and resistors you make in the Lab, and the latest and starred chat messages and profile photos so the chat opens quickly (erased when you sign out). They stay on your device only. If you let the browser save your code, it is kept in its password manager.'],
             ['What is in the database', 'Lectures, timetable, halls, announcements and exam dates. Student names are not stored as text (except the short name with chat messages): only a one-way "fingerprint" of name + code, and the names list is encrypted with the admin\'s password, so only the admin can read it.'],
             ['Your personal code', 'Your code is never sent anywhere. The app checks it on your own phone. Do not share it.'],
             ['Chat', 'Your messages are stored in the database with your short name (first two names) and your group, together with your replies, reactions and poll votes. Only the students of the room you wrote in and the admin can read them: your group, or the general room. The database itself stops a group from reading another group\'s room. You can delete your messages at any time, and the admin can delete any message. To open the chat, a key is derived on your phone from your name and code and stays there; the database keeps only its fingerprint. The instant signal carries only a message number and an alias number, with no name or text.'],
             ['Photos and voice in the chat', 'A photo is compressed on your phone before it is sent, which also removes the camera and location details. Only the students of the room can open photos and voice messages. They are erased from the database automatically after 60 days, or as soon as you delete the message. The ones you opened stay saved on your device until you sign out.'],
+            ['Profile photo', 'Optional. It is made small on your phone before upload (about 10 KB), which also removes the camera and location details, and is stored in the database. Only signed-in students of the batch and the admin can see it. You can change or remove it at any time from “My account” and it is erased right away; the admin can remove any photo.'],
             ['Read receipts and "online"', 'The database keeps the last message you reached in each room and when, to show the unread count, the "seen" mark and how many are online. The writer of a message can see who read it. You can hide your activity in the chat settings.'],
             ['Reports', 'If you report a message, the admin sees the message, your name and the reason. The writer is not told who reported it.'],
             ['Notifications', 'If you turn them on, a notification address issued by your browser is stored together with your group and app language, without your name. For chat notifications the address is linked to the fingerprint of your chat key and the rooms you muted. The text of a notification passes through your browser\'s notification service (such as Google or Apple) encrypted, and only your device can open it. Turn them off anytime in Settings and the address is deleted; chat notifications stop when you sign out.'],
@@ -2182,7 +2265,7 @@
     };
     const SAFETY = {
         ar: { title: 'الأمان والأذونات', sub: 'التطبيق موقع ويب يشتغل داخل المتصفح، فما يكدر يوصل لأي شي بموبايلك إلا اللي توافق عليه بنفسك.',
-            perms: [['موقعك الجغرافي (GPS)', 0], ['جهات الاتصال والرسائل', 0], ['التنبيهات', 'اختيارية، بس إذا ضغطت تفعيل'], ['المايكروفون', 'اختياري، بس وقت تسجّل رسالة صوتية بالمحادثة'], ['الكاميرا والصور', 'بس الصورة اللي تختارها أنت حتى ترسلها بالمحادثة']],
+            perms: [['موقعك الجغرافي (GPS)', 0], ['جهات الاتصال والرسائل', 0], ['التنبيهات', 'اختيارية، بس إذا ضغطت تفعيل'], ['المايكروفون', 'اختياري، بس وقت تسجّل رسالة صوتية بالمحادثة'], ['الكاميرا والصور', 'بس الصورة اللي تختارها أنت: للمحادثة أو لصورة البروفايل']],
             no: 'ما يطلبها',
             cards: [
                 ['ما ينزل برنامج على موبايلك', 'تثبيت التطبيق على الشاشة يضيف أيقونة تفتح الموقع بس، بدون ملف APK أو برنامج. وتكدر تشيله مثل أي أيقونة.'],
@@ -2190,7 +2273,7 @@
                 ['تأكد بنفسك', 'اضغط علامة القفل جنب الرابط بالمتصفح وافتح أذونات الموقع، راح تشوف ما مسموح له شي إلا اللي فعّلته بنفسك: التنبيهات أو المايكروفون. وتكدر تفحص رابط الموقع بـ VirusTotal أو Google Safe Browsing.']
             ] },
         en: { title: 'Security & permissions', sub: 'The app is a website running inside your browser, so it cannot reach anything on your phone except what you allow yourself.',
-            perms: [['Your location (GPS)', 0], ['Contacts and messages', 0], ['Notifications', 'Optional, only if you tap Enable'], ['Microphone', 'Optional, only while you record a voice message in the chat'], ['Camera and photos', 'Only the photo you choose yourself to send in the chat']],
+            perms: [['Your location (GPS)', 0], ['Contacts and messages', 0], ['Notifications', 'Optional, only if you tap Enable'], ['Microphone', 'Optional, only while you record a voice message in the chat'], ['Camera and photos', 'Only the photo you choose yourself: for the chat or your profile photo']],
             no: 'Never asked',
             cards: [
                 ['Nothing is installed on your phone', 'Adding the app to your home screen only adds an icon that opens the site, with no APK or program. You can remove it like any icon.'],
@@ -2205,7 +2288,7 @@
             <p class="no-i18n">${en ? 'What CTE can access, what it stores, and where.' : 'شنو يكدر يوصله CTE، وشنو يحفظ، ووين.'}</p></section>
             <div class="stack no-i18n" style="margin-top:12px" ${en ? 'dir="ltr"' : ''}>
                 <div class="card safety"><b>${I('shield', 18)} ${esc(sf.title)}</b><p style="margin:6px 0 10px">${esc(sf.sub)}</p>
-                    <ul class="perm-list">${sf.perms.map(([n, ok]) => `<li class="${ok ? 'opt' : 'no'}"><span>${esc(n)}</span><small>${esc(ok || sf.no)}</small></li>`).join('')}</ul></div>
+                    <ul class="perm-list">${sf.perms.map(([n, ok]) => `<li class="${ok ? 'ask' : 'no'}"><span>${esc(n)}</span><small>${esc(ok || sf.no)}</small></li>`).join('')}</ul></div>
                 ${sf.cards.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}
                 <h3 style="margin:10px 4px 0">${en ? 'Your data' : 'بياناتك'}</h3>
                 ${p.items.map(([t, b]) => `<div class="card"><b>${esc(t)}</b><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('')}</div>
@@ -2222,8 +2305,9 @@
     }
     window.addEventListener('offline', () => netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off'));
     window.addEventListener('online', async () => {
-        try { await reload(); } catch (e) { /* */ }
-        netPill('رجع الاتصال · تم التحديث', 'on', 2600);
+        let ok = true;
+        try { await reload(); } catch (e) { ok = false; }
+        netPill(ok && !offline ? 'رجع الاتصال · تم التحديث' : 'رجع الاتصال', 'on', 2600);
     });
 
     // ===== حركة الظهور: عناصر الصفحة تطلع وحدة ورا الثانية (تنطفي من الإعدادات) =====
@@ -2277,7 +2361,7 @@
         document.getElementById('fixApp').onclick = async () => {
             try {
                 if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-                if ('caches' in window) for (const k of await caches.keys()) if (!['cte-admin', 'lectures-files-v1', 'cte-chat'].includes(k)) await caches.delete(k);
+                if ('caches' in window) for (const k of await caches.keys()) if (!['cte-admin', 'lectures-files-v1', 'cte-chat', 'cte-face'].includes(k)) await caches.delete(k);
             } catch (e) { /* نكمل التحديث */ }
             location.reload();
         };
@@ -2343,4 +2427,11 @@
     window.addEventListener('hashchange', route);
     window.App = { esc, rich, toast, reload, get db() { return DB; } };
     reload();
+    // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
+    setTimeout(() => {
+        const c = navigator.connection || {}, u = 'lab.js?v=83';
+        if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+        if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
+        caches.match(u).then(hit => hit || fetch(u)).catch(() => {});
+    }, 9000);
 })();

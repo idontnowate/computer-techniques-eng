@@ -137,7 +137,7 @@
         const slabG = el('g', { class: 'c3-slab' });
         const gnd = el('g', {}, groundSVG(id));
         const objG = el('g', { class: 'c3-objs' });
-        const comp = el('g', { class: 'c3-compass' }, '<circle r="13"/><path class="cn" d="M0 -10L3.6 0H-3.6Z"/><path class="cs" d="M0 10L3.6 0H-3.6Z"/><text dy=".35em">ش</text>');
+        const comp = el('g', { class: 'c3-compass' }, '<circle r="13"/><path class="cn" d="M0 -10L3.6 0H-3.6Z"/><path class="cs" d="M0 10L3.6 0H-3.6Z"/><text dy=".35em">' + (window.I18n && window.I18n.on ? 'N' : 'ش') + '</text>');
         const lead = el('g', { class: 'c3-leads' });
         svg.append(slabG, gnd, objG, lead, comp);
         host.appendChild(svg);
@@ -453,8 +453,16 @@
                 const was = st.drag, moved = Math.hypot(e.clientX - st.x, e.clientY - st.y);
                 st = null; host.classList.remove('dragging');
                 if (was || moved > 7 || e.type === 'pointercancel') return;
-                const t = e.target.closest && e.target.closest('[data-b]');
-                if (t && opts.onPick) opts.onPick(t.getAttribute('data-b'));
+                // الإصبع أعرض من اسم البناية: إذا اللمسة جنب اسم (لحد 10 بكسل) ينفتح الأقرب، وإلا البناية اللي تحت الإصبع
+                let b = '', near = 10;
+                if (!host.classList.contains('zoomed')) for (const k in chips) {
+                    const q = chips[k].getBoundingClientRect();
+                    const d = Math.hypot(Math.max(q.left - e.clientX, 0, e.clientX - q.right), Math.max(q.top - e.clientY, 0, e.clientY - q.bottom));
+                    if (d < near) { near = d; b = k; }
+                }
+                const t = !b && e.target.closest && e.target.closest('[data-b]');
+                if (t) b = t.getAttribute('data-b');
+                if (b && opts.onPick) opts.onPick(b);
             };
             svg.addEventListener('pointerup', end);
             svg.addEventListener('pointercancel', end);

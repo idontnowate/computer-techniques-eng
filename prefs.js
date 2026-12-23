@@ -13,7 +13,7 @@
         quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on',
         flow: 'on', newsBadge: 'on', dict: 'on',
         // المحادثة: حجم الكتابة والخلفية، وشنو ينفتح أول، والعدّاد والإشعارات والصور والحركات والأصوات، وإخفاء النشاط
-        chatText: 'm', chatWall: 'circuit', chatStart: 'list', chatAll: 'on', chatBadge: 'on', chatPush: 'all', chatPhotos: 'on',
+        chatText: 'm', chatWall: 'circuit', chatStart: 'list', chatAll: 'on', chatBadge: 'on', chatPush: 'all', chatPhotos: 'on', chatFaces: 'on',
         chatSwipe: 'on', chatTap: 'on', chatSound: 'off', chatHide: 'off', enterSend: 'on'
     };
     const ACCENTS = ['cyan', 'blue', 'violet', 'pink', 'orange', 'green'], ZOOMS = ['90', '100', '110', '125'];

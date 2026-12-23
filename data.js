@@ -410,6 +410,12 @@
     }
     const examRow = r => { const o = {}; ['id', 'subject_id', 'type', 'kind', 'date', 'time', 'end', 'hall_id', 'group_id', 'note'].forEach(k => { if (r[k] != null && r[k] !== '') o[k] = r[k]; }); if (!o.id) o.id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return o; };
 
+    // إذا قائمة الكروب تغيّرت من جهاز ثاني بعد ما انفتحت هنا، الكتابة فوقها تضيّع التغيير
+    async function namesSame(c, id, was) {
+        const cur = check(await c.from('groups').select('names_enc').eq('id', id).maybeSingle());
+        if (cur && (cur.names_enc || '') !== (was || '')) { localStorage.removeItem(CACHE_KEY); throw new Error('القائمة تغيّرت من جهاز ثاني. حدّث الصفحة وجرّب مرة ثانية'); }
+    }
+
     // ===== للمشرف =====
     const admin = {
         configured,
@@ -417,9 +423,10 @@
         async signIn(email, password) { const c = await client(); return check(await c.auth.signInWithPassword({ email, password })); },
         async signOut() { const c = await client(); await c.auth.signOut(); },
         async isAdmin() { const c = await client(); return !!check(await c.rpc('is_admin')); },
-        async save(table, row) {
+        async save(table, row, was) {
             if (table === 'exams') { const add = [].concat(row).map(examRow), ids = add.map(x => x.id); return editExams(l => l.filter(x => !ids.includes(x.id)).concat(add)); }
             const c = await client();
+            if (table === 'groups' && row.id && row.names_enc) await namesSame(c, row.id, was && was.names_enc);
             const clean = { ...row };
             Object.keys(clean).forEach(k => { if (clean[k] === '' || clean[k] === undefined) clean[k] = null; });
             if (!clean.id) delete clean.id;
@@ -454,9 +461,10 @@
         // يعلّم اشتراك التنبيهات بهذا الجهاز كاشتراك مشرف (حتى توصله إشعارات الدخول)
         async pushAdmin(endpoint) { const c = await client(); check(await c.rpc('push_admin', { e: endpoint })); },
         // تعديل أسماء كروب (البصمات + القائمة المشفرة) بدون لمس باقي حقوله
-        async saveNames(id, keys, names_enc) {
+        async saveNames(id, keys, names_enc, was) {
             const c = await client();
             if (!check(await c.auth.getSession()).session) throw new Error('سجّل دخول بلوحة المشرف أولًا');
+            await namesSame(c, id, was);
             const r = check(await c.from('groups').update({ keys, names_enc }).eq('id', id).select('id'));
             if (!r || !r.length) throw new Error('ما انحفظ: تأكد إنك داخل بحساب المشرف');
             localStorage.removeItem(CACHE_KEY);

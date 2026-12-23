@@ -263,7 +263,7 @@ Q: What is the unit of current?
             btn.disabled = !list.length || !!errs.length; btn.textContent = !list.length ? 'حفظ' : list.length === 1 ? 'حفظ امتحان واحد' : list.length === 2 ? 'حفظ امتحانين' : `حفظ ${list.length} ${list.length <= 10 ? 'امتحانات' : 'امتحان'}`;
         };
         f.oninput = draw; f.onchange = draw;
-        bg.onclick = e => { if (e.target === bg || e.target.id === 'cancel') close(); };
+        bg.onclick = e => { if ((e.target === bg || e.target.id === 'cancel') && (!f.t.value.trim() || confirm(UNSAVED))) close(); };
         f.onsubmit = async e => {
             e.preventDefault(); if (!cur.length) return;
             btn.disabled = true;
@@ -302,16 +302,21 @@ Q: What is the unit of current?
 
     // ===== الواجهة =====
     // link: أجزاء الرابط بعد #/admin (من app.js). بدونه (إعادة الرسم من داخل اللوحة) يبقى الطلب السابق
+    // اللوحة تنتظر الشبكة: إذا المشرف راح لصفحة ثانية بهالوقت، لا نرسم فوقها ولا نرجّعه
+    const here = () => { const on = /^#\/?admin(\/|$)/.test(location.hash); if (!on) want = null; return on; };
     async function render($el, db, reloadFn, link) {
+        if (!here()) return;
         $root = $el; DB = db; reload = reloadFn;
         if (link) want = deepLink(link);
         if (!A.configured()) return notConfigured();
         $root.innerHTML = '<div class="empty">جارٍ التحقق…</div>';
         let session;
-        try { session = await A.session(); } catch (e) { return fail(e); }
+        try { session = await A.session(); } catch (e) { return here() && fail(e); }
+        if (!here()) return;
         if (!session) return login();
         let ok = false;
-        try { ok = await A.isAdmin(); } catch (e) { return fail(e); }
+        try { ok = await A.isAdmin(); } catch (e) { return here() && fail(e); }
+        if (!here()) return;
         if (!ok) {
             $root.innerHTML = `<div class="card"><h3 style="margin-top:0">هذا الحساب ليس مشرفًا</h3>
                 <p class="muted">أضف الحساب إلى جدول المشرفين من Supabase ← SQL Editor:</p>
@@ -402,11 +407,13 @@ Q: What is the unit of current?
         A.refresh();
         await reload();
         DB = window.App.db;
+        if (!here()) return;
         location.hash = '#/admin';
         panel(session);
     }
 
     // ===== نموذج الإضافة والتعديل =====
+    const UNSAVED = 'ما انحفظ اللي كتبته. تسد النموذج بدون حفظ؟';
     function form(sec, item, session) {
         const fields = sec.fields();
         const row = JSON.parse(JSON.stringify(item || {}));
@@ -453,8 +460,11 @@ Q: What is the unit of current?
         document.body.appendChild(bg);
         const $f = bg.querySelector('form');
         const close = () => bg.remove();
-        bg.addEventListener('click', e => { if (e.target === bg) close(); });
-        bg.querySelector('#cancel').onclick = close;
+        // ضغطة بالغلط برّا النموذج ما تضيّع المكتوب
+        let dirty = false; const leave = () => { if (!dirty || confirm(UNSAVED)) close(); };
+        $f.addEventListener('input', () => { dirty = true; }); $f.addEventListener('change', () => { dirty = true; });
+        bg.addEventListener('click', e => { if (e.target === bg) leave(); });
+        bg.querySelector('#cancel').onclick = leave;
 
         // الملفات
         const $files = bg.querySelector('#files');
@@ -464,7 +474,7 @@ Q: What is the unit of current?
                 <div class="body"><input class="inp" data-label="${i}" value="${esc(f.label || '')}" placeholder="اسم الملف (مثل: المحاضرة مع الشرح)"><div class="faint ltr" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px">${esc(f.url)}</div></div>
                 <button type="button" class="btn sm danger" data-rm="${i}" aria-label="حذف الملف">${I('x')}</button></div>`).join('') : '<div class="faint">لا توجد ملفات بعد</div>';
             $files.querySelectorAll('[data-label]').forEach(inp => inp.oninput = () => { row.files[+inp.dataset.label].label = inp.value; });
-            $files.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { row.files.splice(+b.dataset.rm, 1); drawFiles(); });
+            $files.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { row.files.splice(+b.dataset.rm, 1); dirty = true; drawFiles(); });
         }
         drawFiles();
         const $up = bg.querySelector('#up');
@@ -483,7 +493,7 @@ Q: What is the unit of current?
         const $link = bg.querySelector('#link');
         if ($link) $link.onclick = () => {
             const url = prompt('رابط الملف (مثل رابط Google Drive):');
-            if (url) { row.files.push({ label: 'ملف', url: url.trim(), type: /\.pdf(\?|$)/i.test(url) ? 'pdf' : 'link' }); drawFiles(); }
+            if (url) { dirty = true; row.files.push({ label: 'ملف', url: url.trim(), type: /\.pdf(\?|$)/i.test(url) ? 'pdf' : 'link' }); drawFiles(); }
         };
 
         bg.querySelectorAll('[data-img]').forEach(inp => inp.onchange = async () => {
@@ -539,7 +549,7 @@ Q: What is the unit of current?
             }
             if (sec.table === 'exams' && out.end && (!out.time || out.end <= out.time)) return toast('وقت النهاية لازم يكون بعد البداية');
             const btn = $f.querySelector('[type=submit]'); btn.disabled = true;
-            try { await A.save(sec.table, out); close(); toast('تم الحفظ'); refresh(session); }
+            try { await A.save(sec.table, out, item); close(); toast('تم الحفظ'); refresh(session); }
             catch (err) { toast(err.message); btn.disabled = false; }
         };
     }
