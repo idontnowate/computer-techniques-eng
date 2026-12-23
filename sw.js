@@ -6,12 +6,12 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '80';
+const V = '81';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const CORE = [
     './', 'index.html', 'manifest.webmanifest', 'data/seed.json',
-    ...['prefs.js', 'i18n.js', 'style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'campus3d.js', 'app.js', 'glass.js', 'glossary.js'].map(f => `${f}?v=${V}`),
+    ...['prefs.js', 'i18n.js', 'style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'campus3d.js', 'chat.js', 'app.js', 'glass.js', 'glossary.js'].map(f => `${f}?v=${V}`),
     'icons/icon-192.png?v=4', 'icons/favicon-64.png?v=4',
     'fonts/plex-arabic-400.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-arabic-700.woff2',
     'fonts/plex-latin-400.woff2', 'fonts/plex-latin-600.woff2', 'fonts/plex-latin-700.woff2'
@@ -21,7 +21,7 @@ self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== 'cte-admin').map(k => caches.delete(k))))
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== 'cte-admin' && k !== 'cte-chat').map(k => caches.delete(k))))
         .then(() => self.clients.claim()));
 });
 
