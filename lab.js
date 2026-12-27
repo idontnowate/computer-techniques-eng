@@ -1,19 +1,17 @@
-/* lab.js — المختبر الافتراضي: تجارب تفاعلية تشتغل على الجهاز نفسه
- * (يتحمّل أول مرة يفتح الطالب تبويب «المختبر»، مثل admin.js، وبعدها ينحفظ بالجهاز ويشتغل بدون إنترنت)
+/* lab.js — المختبر: ستة مختبرات بأدوات تفاعلية تشتغل على الجهاز نفسه
+ * (يتحمّل هو و lab.css أول مرة يفتح الطالب تبويب «المختبر»، مثل admin.js، وبعدها ينحفظ بالجهاز ويشتغل بدون إنترنت)
  *
- * #/lab            قائمة التجارب
- * #/lab/eelab      العملي (مبادئ الهندسة الكهربائية): منضدة قياس بأفوميتر ومصدر ومقاومات تُبدَّل وتُصنع، وألوان المقاومة، وخطوات التجربة الأولى
- * #/lab/build      مختبر الدوائر: لوحة مفتوحة يبني عليها الطالب أي دائرة (مصادر، مقاومات يصنعها، مفاتيح، مصابيح، LED، أميتر وفولتميتر) ويقيسها بالأفوميتر
- *                  (#/lab/build/1_… رابط مشاركة دائرة)
- * #/lab/circuits   الدوائر الكهربائية: قانون أوم وألوان المقاومة، كيرشوف للتيار وللجهد، التوالي والتوازي والمختلط، النجمة والمثلث
- * #/lab/gates      البوابات المنطقية: مفاتيح ومصباح، جدول الحقيقة، أرجل الدائرة المتكاملة، تحدَّ نفسك
- * #/lab/digital    المحاكاة الرقمية: نصف وكامل الجامع، المختار، عارض الأرقام، القلابات، العداد
- * #/lab/cpu        تجارب المعالج: معالج 8085 مبسّط (مجمّع، سجلات، أعلام، ذاكرة، خطوة بخطوة)
+ * #/lab            المختبرات الستة (وبالحاسبة: المختبرات بالجنب وأول مختبر مفتوح)
+ * #/lab/el         مختبر: طاولة الأجهزة، والتجارب، والحل بالخطوات (el dg cp dr ws mt)
+ * #/lab/meter      أداة. القائمة كلها بـ app.js ← LABS، والأدوات الأساسية هنا (DRAW)، وأدوات كل مختبر الجديدة بملفه:
+ *                  lab-el.js الكهرباء، lab-dg.js الرقمي، lab-cp.js المعالجات
+ * #/lab/build/1_…  رابط مشاركة دائرة
+ * روابط قبل v92: eelab ← meter، circuits ← el، digital ← dg
  *
  * - بدون قاعدة بيانات: القيم والقراءات والبرنامج تبقى بالذاكرة طول ما التطبيق مفتوح. عدا مختبر الدوائر: دوائر الطالب والمقاومات
  *   اللي يصنعها تنحفظ بجهازه نفسه (localStorage: lab:bld:v1 و lab:my:v1 و lab:kit:v1) وتنمسح بتسجيل الخروج.
  * - النصوص عربي وإنكليزي هنا مباشرة: T('عربي', 'English') حسب لغة التطبيق.
- * - الرسوم SVG من اليسار لليمين (اتجاه سريان الإشارة) حتى بالواجهة العربية. التنسيق بـ style.css ← «المختبر الافتراضي».
+ * - الرسوم SVG من اليسار لليمين (اتجاه سريان الإشارة) حتى بالواجهة العربية. التنسيق بـ lab.css.
  * - على الشاشات العريضة تنقسم التجربة عمودين (cols): التجربة نفسها، وجنبها النتائج والشرح.
  * - لا نضيف مستمعين على #view نفسه (يبقى بين الصفحات)، فقط على عناصر داخله تنمسح ويا الصفحة.
  */
@@ -43,7 +41,7 @@
 
     // ===== الحالة: تبقى طول ما التطبيق مفتوح =====
     const S = {
-        circuits: 'ohm', gate: 'AND', digital: 'half',
+        gate: 'AND', mt: 'bench', kx: 'kcl', ax: 'half', mx: 'mux',   // المفتوح بكل أداة بيها أكثر من تجربة
         ohm: { v: 6, ri: 20, rec: [] },                       // ri: رقم القيمة بقائمة RVALS (20 ← 470 Ω)
         kir: { e: [12, 9], r: [24, 26, 24], loop: 'L', k: 0 },  // كيرشوف (التيار والجهد يتشاركونها): E1 E2، و R1 R2 R3 = 1 و1.5 و1 kΩ، الحلقة، خطوة المشي
         sp: { mode: 'series', v: 12, r: [12, 16, 18] },       // 100 و220 و330 Ω
@@ -55,7 +53,6 @@
         ff: { t: 'JK', in: { S: 0, R: 0, D: 0, J: 0, K: 0, T: 0 }, q: 0, hist: [] },
         cnt: { n: 0, mod: 16, dir: 1, auto: 0, hist: [] },
         cpu: null,
-        eex: 'bench',                                          // العملي: القياس، الألوان، الخطوات
         ee: {                                                  // المنضدة: الوضع والمقاومات بالخانات والمصدر والمفتاح الدوّار والمجسّان والقراءات
             mode: 'one', slots: ['f3', 'k47', 'k10'], sel: 0, vs: 5, il: 3, on: false, jumper: true, dial: 'off', rng: { V: 'v200', A: 'a2', R: 'r2M' },
             jack: 'v', hold: null, light: false, drag: null, red: null, blk: null, next: 'red', fuse: true, rec: [], kit: null, nk: 0,
@@ -320,47 +317,128 @@
         wrap.append(main, side);
     }
 
-    // ===================================================================== الصفحة الرئيسية للمختبر
+    // ===================================================================== واجهة المختبر: ستة مختبرات، وكل مختبر بأجهزته وتجاربه والحل بالخطوات
+    // القائمة نفسها بـ app.js (LABS) حتى يستعملها البحث والإعدادات. الموبايل: #/lab المختبرات الستة، و#/lab/el مختبر الكهرباء.
+    // والحاسبة: المختبرات بالجنب والمختبر المفتوح يمّهن، و#/lab يفتح أول مختبر ظاهر.
     const PIC = (name, size, html) => (window.Icons.pic ? window.Icons.pic(name, size, html) : html || '');   // المجسم، أو الأيقونة إذا الطالب مطفّي المجسمات
-    function home(view) {
-        const items = [
-            ['eelab', IC.meter, '251, 113, 133', T('العملي: مبادئ الهندسة الكهربائية', 'Electrical principles: practical'), T('اصنع المقاومات، وقِس الجهد والتيار بالأفوميتر', 'Make resistors, and measure voltage and current with the multimeter'), 'meter'],
-            ['build', IC.build, '96, 165, 250', T('مختبر الدوائر: ابنِ دائرتك', 'Circuit lab: build your own'), T('لوحة مفتوحة: صِل القطع وقِسها واحفظها', 'An open board: wire up parts, measure and save'), 'board'],
-            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('أوم وكيرشوف، والتوالي والتوازي، والنجمة والمثلث', "Ohm, Kirchhoff, series and parallel, star–delta"), 'bulb'],
-            ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات بجداول الحقيقة، واختبار سريع', 'Seven gates with truth tables and a quick quiz'), 'gate'],
-            ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع والمختار وعارض الأرقام والقلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter'), 'seg'],
-            ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step'), 'cpu']
-        ];
-        const feats = [
-            T('مختبر دوائر مفتوح: ابنِ أي دائرة وقِسها، واحفظها في جهازك أو شاركها مع زملائك برابط', 'An open circuit lab: build and measure any circuit, then save it on your device or share it with classmates by link'),
-            T('منضدة عملي فيها مصدر جهد وأفوميتر بمفتاح دوّار، ومقاومات تصنعها من ألوانها وتقيسها', 'A practical bench with a power supply, a multimeter with a rotary dial, and resistors you build from their colors and measure'),
-            T('جداول الحقيقة تتلوّن مع كل تغيير، واضغط أي سطر لتجربته', 'Truth tables highlight with every change; tap any row to try it'),
-            T('أجهزة قياس ورسم بياني للعلاقة بين الجهد والتيار', 'Meters and a live voltage–current graph'),
-            T('ميزان التيارات عند العقدة، ومشي خطوة بخطوة حول الحلقة لقانوني كيرشوف', 'A current balance at the node and a step-by-step walk around the loop for Kirchhoff’s laws'),
-            T('مخطط التوقيت للقلابات والعدادات مع كل نبضة ساعة', 'Timing diagrams for flip-flops and counters on every clock pulse'),
-            T('سجلات المعالج وذاكرته تتغير أمامك خطوة بخطوة', 'Processor registers and memory change in front of you, step by step')
-        ];
-        view.innerHTML = `
-            <section class="hero lab-hero sj-hero${PIC('flask', 1) ? ' with-pic' : ''}" style="--glow:45, 212, 191">${PIC('flask', 128, I('flask'))}
-                <h2>${T('المختبر الافتراضي', 'Virtual Lab')}</h2>
-                <p>${T('جرّب تجارب المختبر بنفسك من الموبايل: غيّر القيم وشغّل المفاتيح، والنتائج تظهر وتتغير مباشرة.', 'Try the lab experiments yourself on your phone: change values and flip switches, and the results update instantly.')}</p>
-            </section>
-            ${(() => { const off = items.filter(([id]) => window.Prefs && window.Prefs.hidden('labOff', id)).length; return off ? `<p class="faint hid-note">${off === 1 ? T('تجربة وحدة مخفية', 'One experiment is hidden') : T(`${off} تجارب مخفية`, `${off} experiments are hidden`)} · <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></p>` : ''; })()}
-            <div class="lab-grid">${items.filter(([id]) => !(window.Prefs && window.Prefs.hidden('labOff', id))).map(([id, icon, glow, t, sub, p]) => `
-                <a class="lab-card" href="#/lab/${id}" style="--glow:${glow}">${PIC(p, 104, icon)}<b>${t}</b><span>${sub}</span></a>`).join('')}</div>
-            <div class="card lab-idea">
-                <h4>${I('chart')} ${T('توضيح النتائج بشكل تفاعلي', 'Interactive results')}</h4>
-                <ul class="lab-feats">${feats.map(f => `<li>${I('check')}<span>${f}</span></li>`).join('')}</ul>
-            </div>`;
+    const L10 = (x, k) => (EN ? x[k === 'n' ? 'en' : k + 'En'] : x[k]) || x[k];   // اسم أو وصف حسب اللغة
+    const LABS = () => (window.App && window.App.labs) || [];
+    const isOff = id => !!window.Prefs && window.Prefs.hidden('labOff', id);
+    const ready = l => l.tools.filter(t => !t.soon), shown = l => ready(l).filter(t => !isOff(t.id));
+    const labsOn = () => LABS().filter(l => !isOff(l.id) && (shown(l).length || !ready(l).length));
+    const nTools = n => (EN ? (n === 1 ? '1 tool' : n + ' tools') : n === 1 ? 'أداة وحدة' : n === 2 ? 'أداتين' : n < 11 ? n + ' أدوات' : n + ' أداة');
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const SEEN = 'lab:seen:v1';   // الأدوات الجديدة اللي فتحها الطالب (تروح عنها كلمة «جديد»)
+    const seenIds = () => { const l = lsGet(SEEN); return Array.isArray(l) ? l : []; };
+    const KINDS = { d: T('الأجهزة', 'Devices'), x: T('التجارب', 'Experiments'), c: T('الحل بالخطوات', 'Step-by-step solutions') };
+    // طاولة الأجهزة: صورة وحدة، وكل جهاز رابط فوق مكانه (يسار، فوق، عرض، ارتفاع بالمئة) واسمه بمكانه (x، y بالمئة من الصورة)
+    const BENCH = {
+        ph: { src: 'bench', w: 840, h: 1003, at: {
+            scope: [10, 11, 33.5, 20.5, 29, 30.8], psu: [57.5, 11, 23, 20.5, 69.6, 30.3], fgen: [12, 42, 30, 14.5, 26.9, 56.7], colors: [48, 37.5, 28.5, 19, 66.9, 55.7],
+            build: [8, 72, 47, 21, 33.4, 90.6], meter: [62.5, 59, 18, 19, 55.3, 67.4], ictest: [61, 78.5, 31.5, 14, 78.3, 91.4] } },
+        dk: { src: 'bench-w', w: 1500, h: 642, at: {
+            psu: [9, 18, 11.5, 31, 14.4, 47.3], scope: [21, 16, 19.5, 32.5, 30.8, 46.8], fgen: [42, 24.5, 16, 23.5, 49.7, 46.5], colors: [59, 20, 13.5, 26, 64.4, 44.5],
+            ictest: [10, 66.5, 19, 21.5, 19, 87.9], build: [30, 62.5, 27, 27.5, 42, 90.9], meter: [60.5, 47.5, 9, 31, 64.7, 79.5], cpu: [71.5, 46.5, 20, 34, 80, 80.1], probe: [84, 19, 9.5, 19, 86.1, 43.3] } }
+    };
+    const onBench = id => benchOn() && !!BENCH[wide.matches ? 'dk' : 'ph'].at[id];
+    const benchOn = () => !(window.Prefs && window.Prefs.get('labBench') === 'off') && !!PIC('bench', 100);
+    function benchHTML(l) {
+        const B = BENCH[wide.matches ? 'dk' : 'ph'], all = LABS().flatMap(x => (isOff(x.id) ? [] : shown(x))), on = all.filter(t => B.at[t.id]);
+        // جهاز بمختبر الكهرباء ما إله مكان بالطاولة: الطاولة ما تكفي
+        if (shown(l).some(t => t.k === 'd' && !B.at[t.id])) return '';
+        const pic = PIC(B.src, 1000).replace(/ (width|height)="\d+"/g, '').replace('<img ', `<img width="${B.w}" height="${B.h}" fetchpriority="high" `);
+        return `<div class="lb-scene" role="group" aria-label="${T('طاولة الأجهزة', 'Device bench')}">${pic}${on.map(t => {
+            const [x, y, w, h, tx, ty] = B.at[t.id];
+            return `<a href="#/lab/${t.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="lb-tag" style="left:${f1((tx - x) / w * 100)}%;top:${f1((ty - y) / h * 100)}%">${{ ictest: T('فاحص 74xx', 'IC tester'), fgen: T('مولّد الإشارة', 'Generator') }[t.id] || L10(t, 'n')}</span></a>`;
+        }).join('')}</div>`;
+    }
+    const tileHTML = (t, l, seen) => `<a class="lb-tl" href="#/lab/${t.id}" style="--glow:${l.glow}">${t.fresh && !seen.includes(t.id) ? `<i class="lb-new">${T('جديد', 'New')}</i>` : ''}${PIC(t.pic, 92, I(l.ic))}<b>${L10(t, 'n')}</b><span>${L10(t, 'd')}</span></a>`;
+    const groupHTML = (l, k, seen) => { const a = shown(l).filter(t => t.k === k); return a.length ? `<section class="lb-gr" data-k="${k}"><h3 class="lb-gh">${KINDS[k]} <i>${nTools(a.length)}</i></h3><div class="lb-tls">${a.map(t => tileHTML(t, l, seen)).join('')}</div></section>` : ''; };
+    const hiddenNote = n => (n ? `<p class="faint hid-note">${EN ? (n === 1 ? 'One tool is hidden' : n + ' tools are hidden') : n === 1 ? 'أداة وحدة مخفية' : n === 2 ? 'أداتين مخفية' : n < 11 ? n + ' أدوات مخفية' : n + ' أداة مخفية'} · <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></p>` : '');
+    const soonHTML = () => `<em class="soon">${T('قريبًا', 'Soon')}</em>`;
+    // الموبايل: المختبرات الستة
+    function homeHTML() {
+        const ls = labsOn(), all = ls.reduce((n, l) => n + shown(l).length, 0), hid = LABS().flatMap(l => (isOff(l.id) ? ready(l) : ready(l).filter(t => isOff(t.id)))).length;
+        const six = ls.length === 6 ? T('<b>ستة مختبرات</b>، وكل واحد بأدوات مادته', '<b>Six labs</b>, each with its subject’s tools') : T('كل مختبر بأدوات مادته', 'Each lab has its subject’s tools');
+        return `<p class="lb-lead"><span>${six}</span><span>${nTools(all)}</span></p>${hiddenNote(hid)}
+            <div class="lb-labs">${ls.map(l => {
+                const n = shown(l).length, body = `${PIC(l.pic, 122, I(l.ic))}<b>${L10(l, 'n')}${n ? `<em>${n}</em>` : soonHTML()}</b><span>${L10(l, 'hint')}</span>`;
+                return n ? `<a class="lb-lab" href="#/lab/${l.id}" style="--glow:${l.glow}">${body}</a>` : `<div class="lb-lab off" style="--glow:${l.glow}">${body}</div>`;
+            }).join('')}</div>`;
+    }
+    function labHTML(l) {
+        const seen = seenIds(), bench = l.id === 'el' && benchOn() ? benchHTML(l) : '';
+        const x = groupHTML(l, 'x', seen), c = groupHTML(l, 'c', seen);
+        return `${bench || groupHTML(l, 'd', seen)}<div class="lb-two${x && c ? '' : ' one'}">${x}${c}</div>${hiddenNote(ready(l).filter(t => isOff(t.id)).length)}`;
+    }
+    const sideHTML = cur => `<nav class="lb-side" aria-label="${T('المختبرات', 'Labs')}">${labsOn().map(l => {
+        const n = shown(l).length, body = `${PIC(l.pic, 50, I(l.ic))}<b>${L10(l, 'n')}</b>${n ? `<i>${nTools(n)}</i>` : soonHTML()}`;
+        return n ? `<a href="#/lab/${l.id}" style="--glow:${l.glow}"${l === cur ? ' class="on" aria-current="page"' : ''}>${body}</a>` : `<div class="off" style="--glow:${l.glow}">${body}</div>`;
+    }).join('')}</nav>`;
+    function framePage(view, l) {
+        const first = labsOn().find(x => shown(x).length), cur = l || (wide.matches ? first : null);
+        view.innerHTML = !labsOn().length || !first ? `<div class="empty">${T('كل أدوات المختبر مخفية من الإعدادات.', 'All lab tools are hidden in the settings.')} <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></div>`
+            : wide.matches ? `<div class="lb-desk">${sideHTML(cur)}<div class="lb-main">${labHTML(cur)}</div></div>` : cur ? `<div class="lb-page">${labHTML(cur)}</div>` : `<div class="lb-page">${homeHTML()}</div>`;
+        const pic = view.querySelector('.lb-scene > img');   // صورة الطاولة ما تحمّلت (بدون إنترنت أول مرة): الأجهزة تطلع قائمة
+        if (pic) pic.addEventListener('error', () => { const s = view.querySelector('.lb-scene'); if (s) { s.outerHTML = groupHTML(cur, 'd', seenIds()); } });
+    }
+    // محاضرات الأداة: رابط لكل محاضرة موجودة بالتطبيق
+    function lecHTML(t) {
+        const db = window.App && window.App.db, ls = db ? (t.lec || []).map(id => db.lectures.find(x => x.id === id)).filter(Boolean) : [];
+        return ls.length ? `<p class="lb-lec">${I('file')}<span>${ls.length > 1 ? T('من المحاضرات', 'From the lectures') : T('من المحاضرة', 'From the lecture')}</span>${ls.map(x => `<a href="#/l/${esc(x.id)}">${esc(EN && x.title_en ? x.title_en : x.title)}</a>`).join('')}</p>` : '';
+    }
+    // أدوات كل مختبر الجديدة بملف وحده، ينطلب أول ما تنفتح وحدة منها
+    const TOOL_FILE = { el: 'lab-el.js', dg: 'lab-dg.js', cp: 'lab-cp.js', dr: 'lab-dr.js', ws: 'lab-ws.js', mt: 'lab-mt.js' };
+    const DRAW = {};   // المعرّف ← الدالة اللي ترسمها. الأدوات الأساسية هنا، والباقي يضيفها lab-*.js بـ Lab.add
+    // لوحة المفاتيح: الأداة تعيد رسم أزرارها بعد كل ضغطة، فالتركيز يرجع لنفس الزر بالرسم الجديد (مو لأول الصفحة). اللمس والماوس ما يتأثرون
+    let byKey = false;
+    addEventListener('keydown', () => { byKey = true; }, true);
+    addEventListener('pointerdown', () => { byKey = false; }, true);
+    function keepFocus(root) {
+        const CAN = 'button:not([disabled]),[tabindex="0"],input,select,a[href]';
+        let el = null, q = '', at = 0, up = [];
+        root.addEventListener('focusin', e => {
+            el = e.target; q = el.tagName + [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+            at = [...root.querySelectorAll(q)].indexOf(el); up = [];
+            for (let p = el.parentNode; p && p !== root.parentNode; p = p.parentNode) up.push(p);
+        });
+        new MutationObserver(() => {
+            if (!byKey || !el || el.isConnected || document.activeElement !== document.body) return;
+            const same = [...root.querySelectorAll(q)], n = same[at] || same[0], box = up.find(p => p.isConnected);
+            if (n) n.focus({ preventScroll: true });
+            if (document.activeElement === document.body && box) { const f = ((n && n.parentNode) || box).querySelector(CAN) || box.querySelector(CAN); if (f) f.focus({ preventScroll: true }); }
+        }).observe(root, { childList: true, subtree: true });
+    }
+    function toolPage(view, t, l, extra) {
+        const draw = DRAW[t.id];
+        if (!draw) {
+            const here = () => location.hash.replace(/^#\/?/, '').split('/')[1] === t.id && !(view.firstElementChild && view.firstElementChild.getAttribute('data-lab') === t.id);
+            view.innerHTML = `<div class="empty">${T('جارٍ التحميل…', 'Loading…')}</div>`;
+            window.loadJs(TOOL_FILE[l.id]).then(() => { if (here()) toolPage(view, t, l, extra); }, () => {
+                if (here()) view.innerHTML = `<div class="card lb-fail"><p>${T('تعذر تحميل الأداة. تأكد من الإنترنت وحاول مرة ثانية.', 'The tool did not load. Check your connection and try again.')}</p><a class="btn sm" href="#/lab/${l.id}">${T('رجوع إلى', 'Back to')} ${L10(l, 'full')}</a></div>`;
+            });
+            return;
+        }
+        view.innerHTML = `<div class="lab-body" data-lab="${t.id}"></div>${lecHTML(t)}`;
+        const body = view.firstElementChild;
+        draw(body, extra); cols(body); keepFocus(body);
+        if (t.fresh) { const s = seenIds(); if (!s.includes(t.id)) lsSet(SEEN, s.concat(t.id)); }
+    }
+    // بعد أول فتحة للمختبر: باقي ملفاته وصوره تنحفظ بهدوء، حتى تشتغل كل أدواته بدون إنترنت (إلا بتوفير البيانات أو الشبكة الضعيفة)
+    let kept = false;
+    function keepLab() {
+        const c = navigator.connection || {};
+        if (kept || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller || c.saveData || /2g/.test(c.effectiveType || '') || (window.Prefs && window.Prefs.get('saver') === 'on')) return;
+        kept = true;
+        setTimeout(async () => {
+            const on = LABS().filter(l => ready(l).length), url = (n, size) => (/src="([^"]+)"/.exec(PIC(n, size)) || [])[1];
+            const list = on.map(l => TOOL_FILE[l.id]).map(f => window.fileUrl(f)).filter(u => u.includes('?v='))
+                .concat([wide.matches ? 'bench-w' : 'bench', 'scope-front', 'fgen-front', 'psu-front', 'ictest-front', 'probe-front', 'io-front', 'dip14', 'dip16'].map(n => url(n, 100)), LABS().map(l => url(l.pic, wide.matches ? 50 : 122)), on.flatMap(l => ready(l).map(t => url(t.pic, 92))));
+            for (const u of new Set(list.filter(Boolean))) if (!(await caches.match(u))) { try { await fetch(u, { priority: 'low' }); } catch (e) { kept = false; return; } }
+        }, 2500);
     }
 
     // ===================================================================== الدوائر الكهربائية
-    function circuitsPage(view) {
-        subPage(view, 'circuits', [['ohm', T('قانون أوم', "Ohm's law")], ['kcl', T('كيرشوف للتيار', 'Kirchhoff: current')], ['kvl', T('كيرشوف للجهد', 'Kirchhoff: voltage')],
-            ['sp', T('التوالي والتوازي', 'Series & parallel')], ['yd', T('النجمة والمثلث', 'Star–delta')]],
-            (body, x) => ({ kcl, kvl, sp: seriesParallel, yd: starDelta }[x] || ohm)(body));
-    }
-
     // ----- قانون أوم -----
     function ohm(body) {
         const st = S.ohm;
@@ -469,7 +547,6 @@
     // داخل المعادلات: إشارة قبل كل حد، والقيمة السالبة بين قوسين
     const kNum = x => (x < -1e-12 ? `(−${sig(-x)})` : sig(x));
     const kSg = (p, first) => (p > 0 ? (first ? '+' : ' + ') : (first ? '−' : ' − '));
-    const okBadge = () => `<span class="badge ok">${T('صحيح', 'checks')}</span>`;
     const hotNote = () => `<div class="note lab-note">${T('إحدى المقاومات قدرتها أكبر من ربع واط (ملوّنة بالأحمر في الرسم)، وفي المختبر الحقيقي ستسخن.', 'A resistor dissipates more than a quarter watt (red in the drawing); a real one would overheat.')}</div>`;
     const kirSliders = st => slider('e0', T('المصدر', 'Source') + ' E1', 0, 24, 0.5, st.e[0]) + slider('e1', T('المصدر', 'Source') + ' E2', 0, 24, 0.5, st.e[1]) +
         [0, 1, 2].map(k => slider('r' + k, 'R' + (k + 1), 0, RVALS.length - 1, 1, st.r[k])).join('');
@@ -905,11 +982,6 @@
     }
 
     // ===================================================================== المحاكاة الرقمية
-    function digitalPage(view) {
-        subPage(view, 'digital', [['half', T('نصف الجامع', 'Half adder')], ['full', T('الجامع الكامل', 'Full adder')], ['mux', T('المختار 4 إلى 1', '4-to-1 MUX')],
-            ['bcd', T('عارض الأرقام', '7-segment')], ['ff', T('القلابات', 'Flip-flops')], ['cnt', T('العداد', 'Counter')]],
-            (body, x) => ({ half: halfAdder, full: fullAdder, mux: muxExp, bcd: sevenSeg, ff: flipFlop, cnt: counter })[x](body));
-    }
     // تجربة منطقية: رسم بمفاتيح، ونتائج فيها جدول حقيقة يُضغط
     function logicExp(body, o) {
         body.innerHTML = `<div class="card lab-bench" data-bench></div>${results()}<div class="card lab-res" data-res></div>${idea(o.idea)}`;
@@ -1168,11 +1240,15 @@
         NOP: ['', 0x00], HLT: ['', 0x76], MOV: ['rr', 0x40], MVI: ['rn', 0x06], INR: ['d', 0x04], DCR: ['d', 0x05],
         ADD: ['r', 0x80], SUB: ['r', 0x90], ANA: ['r', 0xA0], XRA: ['r', 0xA8], ORA: ['r', 0xB0], CMP: ['r', 0xB8],
         ADI: ['n', 0xC6], SUI: ['n', 0xD6], ANI: ['n', 0xE6], XRI: ['n', 0xEE], ORI: ['n', 0xF6], CPI: ['n', 0xFE],
-        LDA: ['a', 0x3A], STA: ['a', 0x32], JMP: ['a', 0xC3], JNZ: ['a', 0xC2], JZ: ['a', 0xCA], JNC: ['a', 0xD2], JC: ['a', 0xDA]
+        ADC: ['r', 0x88], SBB: ['r', 0x98], ACI: ['n', 0xCE], SBI: ['n', 0xDE],
+        RLC: ['', 0x07], RRC: ['', 0x0F], RAL: ['', 0x17], RAR: ['', 0x1F], CMA: ['', 0x2F], STC: ['', 0x37], CMC: ['', 0x3F],
+        IN: ['p', 0xDB], OUT: ['p', 0xD3],   // المنافذ: تشتغل في «لوحة الإدخال والإخراج» فقط (c.io)
+        LDA: ['a', 0x3A], STA: ['a', 0x32], JMP: ['a', 0xC3], JNZ: ['a', 0xC2], JZ: ['a', 0xCA], JNC: ['a', 0xD2], JC: ['a', 0xDA],
+        JP: ['a', 0xF2], JM: ['a', 0xFA], JPE: ['a', 0xEA], JPO: ['a', 0xE2]
     };
-    const SIZE = { '': 1, rr: 1, d: 1, r: 1, rn: 2, n: 2, a: 3 };
-    const NEED = { '': 0, rr: 2, rn: 2, d: 1, r: 1, n: 1, a: 1 };
-    const ALU = { ADI: 'ADD', SUI: 'SUB', ANI: 'ANA', XRI: 'XRA', ORI: 'ORA', CPI: 'CMP' };
+    const SIZE = { '': 1, rr: 1, d: 1, r: 1, rn: 2, n: 2, p: 2, a: 3 };
+    const NEED = { '': 0, rr: 2, rn: 2, d: 1, r: 1, n: 1, p: 1, a: 1 };
+    const ALU = { ADI: 'ADD', ACI: 'ADC', SUI: 'SUB', SBI: 'SBB', ANI: 'ANA', XRI: 'XRA', ORI: 'ORA', CPI: 'CMP' };
     const DEC = [];   // البايت ← التعليمة
     Object.keys(OPS).forEach(m => {
         const [k, base] = OPS[m], regs = [0, 1, 2, 3, 4, 5, 7];
@@ -1181,7 +1257,7 @@
         else if (k === 'r') regs.forEach(s => { DEC[base | s] = { m, k, s }; });
         else DEC[base] = { m, k };
     });
-    const sample = (op, k) => ({ '': op, rr: 'MOV B, A', rn: op + ' B, 05H', d: op + ' B', r: op + ' B', n: op + ' 05H', a: op + (op[0] === 'J' ? ' LOOP' : ' 0030H') }[k]);
+    const sample = (op, k) => ({ '': op, rr: 'MOV B, A', rn: op + ' B, 05H', d: op + ' B', r: op + ' B', n: op + ' 05H', p: op + (op === 'IN' ? ' 00H' : ' 01H'), a: op + (op[0] === 'J' ? ' LOOP' : ' 0030H') }[k]);
     function asmNum(t) {
         t = String(t).trim().toUpperCase();
         if (/^[0-9][0-9A-F]*H$/.test(t)) return parseInt(t, 16);
@@ -1247,7 +1323,7 @@
                 else if (k === 'rn') { const d = reg(a[0], it.i); bytes = [d == null ? null : base | d << 3, byte(a[1], it.i)]; }
                 else if (k === 'd') { const d = reg(a[0], it.i); bytes = [d == null ? null : base | d << 3]; }
                 else if (k === 'r') { const s = reg(a[0], it.i); bytes = [s == null ? null : base | s]; }
-                else if (k === 'n') bytes = [base, byte(a[0], it.i)];
+                else if (k === 'n' || k === 'p') bytes = [base, byte(a[0], it.i)];
                 else {
                     const v = asmNum(a[0]), ad = isNaN(v) ? labels[a[0].toUpperCase()] : v;
                     if (ad == null) { err(it.i, T(`تسمية غير معرّفة: ${a[0]}`, `Undefined label: ${a[0]}`)); return; }
@@ -1331,7 +1407,7 @@
             case 'rn': return `MVI ${RN[d.d]}, ${h2(n)}`;
             case 'd': return `${d.m} ${RN[d.d]}`;
             case 'r': return `${d.m} ${RN[d.s]}`;
-            case 'n': return `${d.m} ${h2(n)}`;
+            case 'n': case 'p': return `${d.m} ${h2(n)}`;
             default: return `${d.m} ${d.m[0] === 'J' ? lab() : h4(ad)}`;
         }
     }
@@ -1366,21 +1442,32 @@
             if (ad >= MEM) return fail(T(`العنوان ${h4(ad)} خارج ذاكرة المحاكي`, `Address ${h4(ad)} is outside the simulator memory`));
             if (m === 'LDA') { setR(7, c.mem[ad]); ex = T(`اقرأ البايت من العنوان ${h4(ad)} إلى المركّم: A = ${h2(R[7])}`, `Read the byte at ${h4(ad)} into the accumulator: A = ${h2(R[7])}`); }
             else { if (c.mem[ad] !== A0) c.mchg.add(ad); c.mem[ad] = A0; ex = T(`اكتب A = ${h2(A0)} في الذاكرة عند العنوان ${h4(ad)}`, `Write A = ${h2(A0)} to memory at ${h4(ad)}`); }
-        } else if (m[0] === 'J') {
-            const cond = { JMP: [true, ''], JZ: [f.Z === 1, 'Z = 1'], JNZ: [f.Z === 0, 'Z = 0'], JC: [f.CY === 1, 'CY = 1'], JNC: [f.CY === 0, 'CY = 0'] }[m];
+        } else if (d.k === 'p') {
+            if (!c.io) return fail(T(`التعليمة ${m} تتعامل مع أجهزة خارجية، وهذه الصفحة بلا أجهزة. جرّبها في أداة «لوحة الإدخال والإخراج».`, `${m} talks to outside devices and this page has none. Try it in the “I/O board” tool.`));
+            if (m === 'IN') { setR(7, c.io.read(n)); ex = T(`اقرأ المنفذ ${h2(n)} إلى المركّم: A = ${h2(R[7])} = ${bin(R[7])}`, `Read port ${h2(n)} into the accumulator: A = ${h2(R[7])} = ${bin(R[7])}`); }
+            else { c.io.write(n, A0); ex = T(`أرسل A = ${h2(A0)} = ${bin(A0)} إلى المنفذ ${h2(n)}`, `Send A = ${h2(A0)} = ${bin(A0)} to port ${h2(n)}`); }
+        } else if (m === 'RLC' || m === 'RRC' || m === 'RAL' || m === 'RAR') {
+            const left = m[1] === 'L' || m === 'RAL', out = left ? A0 >> 7 : A0 & 1, inn = m[1] === 'A' ? f.CY : out;
+            f.CY = out; setR(7, left ? (A0 << 1 | inn) & 255 : A0 >> 1 | inn << 7);
+            ex = T(`دوّر بتات A خانة واحدة ${left ? 'يسارًا' : 'يمينًا'}: ${bin(A0)} ← ${bin(R[7])}، والبت الخارج صار CY = ${out}`, `Rotate A one place ${left ? 'left' : 'right'}: ${bin(A0)} → ${bin(R[7])}; the bit that left becomes CY = ${out}`);
+        } else if (m === 'CMA') { setR(7, A0 ^ 255); ex = T(`اقلب كل بتات A: ${bin(A0)} ← ${bin(R[7])}`, `Flip every bit of A: ${bin(A0)} → ${bin(R[7])}`); }
+        else if (m === 'STC' || m === 'CMC') { f.CY = m === 'STC' ? 1 : f.CY ^ 1; ex = m === 'STC' ? T('اجعل CY = 1', 'Set CY = 1') : T(`اقلب علم الحمل، فصار CY = ${f.CY}`, `Flip the carry flag, so CY = ${f.CY}`); }
+        else if (m[0] === 'J') {
+            const cond = { JMP: [true, ''], JZ: [f.Z === 1, 'Z = 1'], JNZ: [f.Z === 0, 'Z = 0'], JC: [f.CY === 1, 'CY = 1'], JNC: [f.CY === 0, 'CY = 0'], JM: [f.S === 1, 'S = 1'], JP: [f.S === 0, 'S = 0'], JPE: [f.P === 1, 'P = 1'], JPO: [f.P === 0, 'P = 0'] }[m];
             const tgt = dis.split(' ')[1];
             if (cond[0]) { c.pc = ad; ex = m === 'JMP' ? T(`اقفز إلى ${tgt}`, `Jump to ${tgt}`) : T(`الشرط ${cond[1]} متحقق، فاقفز إلى ${tgt}`, `${cond[1]} holds, so jump to ${tgt}`); }
             else ex = T(`الشرط ${cond[1]} غير متحقق، فلا قفز ونكمل للتعليمة التالية`, `${cond[1]} does not hold, so no jump; carry on with the next instruction`);
         } else {   // ADD SUB ANA XRA ORA CMP (والمباشرة منها)
             const v = d.k === 'n' ? n : R[d.s], src = d.k === 'n' ? h2(n) : rn(d.s);
             let res;
-            if (m === 'ADD') { res = A0 + v; f.CY = res > 255 ? 1 : 0; }
-            else if (m === 'SUB' || m === 'CMP') { res = A0 - v; f.CY = res < 0 ? 1 : 0; }
+            const cy = m === 'ADC' || m === 'SBB' ? f.CY : 0, plus = m === 'ADD' || m === 'ADC', cyT = m === 'ADC' || m === 'SBB' ? [plus ? ' + CY' : ' − CY', (plus ? ' + ' : ' − ') + cy] : ['', ''];   // ADC و SBB يحسبان CY القديم أيضًا
+            if (plus) { res = A0 + v + cy; f.CY = res > 255 ? 1 : 0; }
+            else if (m === 'SUB' || m === 'SBB' || m === 'CMP') { res = A0 - v - cy; f.CY = res < 0 ? 1 : 0; }
             else { res = m === 'ANA' ? A0 & v : m === 'ORA' ? A0 | v : A0 ^ v; f.CY = 0; }
             res &= 255; szp(res);
             if (m !== 'CMP') setR(7, res);
-            if (m === 'ADD') ex = `A = A + ${src} = ${h2(A0)} + ${h2(v)} = ${h2(res)}` + (f.CY ? T(' (تجاوز 0FFH فصار CY = 1)', ' (passed 0FFH, so CY = 1)') : '');
-            else if (m === 'SUB') ex = `A = A − ${src} = ${h2(A0)} − ${h2(v)} = ${h2(res)}` + (f.CY ? T(' (استلاف فصار CY = 1)', ' (borrow, so CY = 1)') : '');
+            if (plus) ex = `A = A + ${src}${cyT[0]} = ${h2(A0)} + ${h2(v)}${cyT[1]} = ${h2(res)}` + (f.CY ? T(' (تجاوز 0FFH فصار CY = 1)', ' (passed 0FFH, so CY = 1)') : '');
+            else if (m === 'SUB' || m === 'SBB') ex = `A = A − ${src}${cyT[0]} = ${h2(A0)} − ${h2(v)}${cyT[1]} = ${h2(res)}` + (f.CY ? T(' (استلاف فصار CY = 1)', ' (borrow, so CY = 1)') : '');
             else if (m === 'CMP') ex = T(`قارن A مع ${src}: نطرح ${h2(A0)} − ${h2(v)} بدون تغيير A، فصار Z = ${f.Z} و CY = ${f.CY}`, `Compare A with ${src}: subtract ${h2(A0)} − ${h2(v)} without changing A, so Z = ${f.Z} and CY = ${f.CY}`);
             else ex = `A = ${bin(A0)} ${{ ANA: 'AND', ORA: 'OR', XRA: 'XOR' }[m]} ${bin(v)} = ${bin(res)} = ${h2(res)}`;
         }
@@ -1391,7 +1478,7 @@
     function cpuTick(c) {
         if (c.halted) return;
         cpuStep(c);
-        if (c.halted) return;
+        if (c.halted || c.io) return;   // ويّه الأجهزة الخارجية الحلقة الدائمة مقصودة (البرنامج يراقب المفاتيح)
         const key = c.pc + '|' + c.r.join(',') + '|' + c.f.S + c.f.Z + c.f.P + c.f.CY + '|' + c.mem.join(',');
         if (c.seen.has(key)) { c.halted = true; c.err = T('دخل البرنامج في حلقة لا تنتهي: عاد إلى الحالة نفسها تمامًا (PC والسجلات والأعلام والذاكرة)، فسيكرر نفسه إلى الأبد. تأكد من شرط القفز.', 'The program is in an endless loop: it came back to exactly the same state (PC, registers, flags and memory), so it would repeat forever. Check the jump condition.'); }
         else if (c.steps >= MAX_STEPS) { c.halted = true; c.err = T(`توقف التشغيل بعد ${MAX_STEPS} خطوة، ربما البرنامج في حلقة لا تنتهي.`, `Stopped after ${MAX_STEPS} steps; the program may be stuck in an endless loop.`); }
@@ -1408,6 +1495,8 @@
             <div class="cpu-flags">${FLAGS.map(([k, t]) => `<div class="cpu-flag${c.f[k] ? ' on' : ''}${c.fchg.has(k) ? ' chg' : ''}"><b>${k}</b><span>${c.f[k]}</span><small>${t}</small></div>`).join('')}</div>
             <div class="cpu-st">${status}<span class="faint">${T('الخطوات', 'Steps')}: ${c.steps}</span></div>`;
     }
+    // المعادلة داخل الشرح قطعة وحدة من اليسار لليمين، حتى ما تنعكس إذا نزلت لسطر ثاني
+    const exLtr = x => esc(x).replace(/[A-Z]{1,2}\S* = [^\u0600-\u06ff،؛:(]*[^\s\u0600-\u06ff،؛:(]/g, m => `<span class="ltr">${m}</span>`);
     function expHTML(c) {
         if (c.err) return `<div class="lab-err">${esc(c.err)}</div>`;
         if (!c.last) return `<h4 class="lab-h">${IC.step} ${T('دورة التعليمة', 'Instruction cycle')}</h4><p class="lab-desc">${T('اضغط «خطوة» لتنفيذ أول تعليمة وترى مراحلها الثلاث: الجلب ثم فك التشفير ثم التنفيذ. أو اضغط «تشغيل» لتنفيذ البرنامج كله.', 'Press “Step” to run the first instruction and see its three stages: fetch, decode, execute. Or press “Run” to run the whole program.')}</p>`;
@@ -1415,7 +1504,7 @@
         return `<h4 class="lab-h">${IC.step} ${T('آخر تعليمة', 'Last instruction')} <span class="ltr">${esc(L.dis)}</span></h4><div class="cpu-exp">
             <div class="cpu-ph"><b>${T('1. الجلب', '1. Fetch')}</b><span>${T(`من العنوان ${h4(L.pc)} (قيمة PC) قُرئ <span class="ltr mono">${by}</span>`, `read <span class="ltr mono">${by}</span> from ${h4(L.pc)} (the PC)`)}</span></div>
             <div class="cpu-ph"><b>${T('2. فك التشفير', '2. Decode')}</b><span><span class="ltr mono">${esc(L.dis)}</span> · ${L.size} ${T('بايت', L.size > 1 ? 'bytes' : 'byte')}</span></div>
-            <div class="cpu-ph"><b>${T('3. التنفيذ', '3. Execute')}</b><span>${esc(L.ex)}</span></div></div>`;
+            <div class="cpu-ph"><b>${T('3. التنفيذ', '3. Execute')}</b><span>${exLtr(L.ex)}</span></div></div>`;
     }
     function listHTML(c) {
         return `<div class="cpu-list ltr">${c.prog.list.map(L => {
@@ -1449,6 +1538,10 @@
         ['JMP addr', T('اقفز دائمًا', 'Always jump')],
         ['JZ · JNZ', T('اقفز إذا Z = 1 أو إذا Z = 0', 'Jump if Z = 1 / if Z = 0')],
         ['JC · JNC', T('اقفز إذا CY = 1 أو إذا CY = 0', 'Jump if CY = 1 / if CY = 0')],
+        ['JP · JM', T('اقفز إذا S = 0 (موجب) أو إذا S = 1 (سالب)', 'Jump if S = 0 (plus) / if S = 1 (minus)')],
+        ['ADC · SBB', T('جمع أو طرح يحسب علم الحمل CY أيضًا (ومعهما ACI و SBI)', 'Add or subtract including the carry flag (also ACI, SBI)')],
+        ['RLC · RRC · RAL · RAR', T('دوّر بتات A خانة واحدة يسارًا أو يمينًا', 'Rotate A one place left or right')],
+        ['CMA · STC · CMC', T('اقلب بتات A، أو اجعل CY = 1، أو اقلب CY', 'Flip the bits of A, set CY = 1, or flip CY')],
         ['HLT', T('أوقف المعالج', 'Halt the processor')],
         ['ORG addr · DB n', T('ضع بيانات في عنوان معيّن من الذاكرة', 'Place data at a memory address')]
     ];
@@ -2354,7 +2447,7 @@
                         <div data-slotsel></div>
                         <h4 class="lab-h ee-kh">${T('علبة المقاومات', 'Resistor box')} <span class="faint" data-kfor></span></h4>
                         <div class="ee-kit" data-kit></div>
-                        <p class="faint ee-note">${T('اضغط مقاومة في اللوحة ثم اختر من العلبة لتبديلها. وتصنع مقاومة جديدة من «ألوان المقاومة».', 'Tap a resistor on the board, then pick one from the box to swap it. Make new resistors in “Color code”.')}</p>
+                        <p class="faint ee-note">${T('اضغط مقاومة في اللوحة ثم اختر من العلبة لتبديلها. وتصنع مقاومة جديدة من «ألوان المقاومات».', 'Tap a resistor on the board, then pick one from the box to swap it. Make new resistors in “Color code”.')}</p>
                         <h4 class="lab-h ee-kh">${T('مصدر الجهد المستمر', 'DC power supply')}</h4>
                         ${slider('vs', T('جهد المصدر', 'Supply voltage') + ' V', PSV.min, PSV.max, PSV.step, st.vs)}
                         ${slider('il', T('حد التيار', 'Current limit') + ' A', PSI.min, PSI.max, PSI.step, st.il)}
@@ -2672,7 +2765,7 @@
     // ----- خطوات التجربة والمناقشة (من ورقة المختبر) -----
     function eeSteps(body) {
         const st = S.ee, L = x => `<span class="ltr">${x}</span>`;
-        const go = x => { const b = document.querySelector(`.lab-pick button[data-x="${x}"]`); if (b) { b.click(); window.scrollTo(0, 0); } };
+        const go = x => { const b = document.querySelector(`.lab-pick button[data-x="${x}"]`); if (b) { b.click(); window.scrollTo(0, 0); } else location.hash = '#/lab/' + x; };
         const s1 = [100, 1000, 10000, 102];
         const q = (n, text, ans, extra) => `<div class="card ee-q"><p><b class="ltr">${n}.</b> ${text}</p><details><summary>${T('اعرض الجواب', 'Show the answer')}</summary><div class="ee-a">${ans}</div></details>${extra || ''}</div>`;
         const ol = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
@@ -2705,7 +2798,7 @@
                 step(2, T('قِس قيمة المقاومة نفسها بالأوميتر.', 'Measure the same resistor with the ohmmeter.'),
                     `<p class="faint">${T('ركّب مقاومة الشكل 3 على اللوحة، وأطفئ المصدر، وأدر المفتاح إلى Ω، ثم ضع المجسّين على طرفيها واخفض المدى حتى تظهر أدق قراءة.', 'Put the Fig. 3 resistor on the board, turn the supply off, set the dial to Ω, put the probes on its ends, then lower the range for the most precise reading.')}</p>`, 'bench', T('افتح منضدة القياس', 'Open the bench')) +
                 step(3, T(`مقاومة بأربع حلقات قيمتها ${L('2.5 kΩ ±1%')}: ما ألوانها؟`, 'A four-band resistor is 2.5 kΩ ±1%: what are its colors?'),
-                    st.done[3] ? `<p class="lab-desc">${T('أحمر، أخضر، أحمر، بني:', 'Red, green, red, brown:')} ${L('25 × 100 = 2.5 kΩ ±1%')}</p>` : `<p class="faint">${T('اصنعها في «ألوان المقاومة» بأربع حلقات.', 'Build it in “Color code” with four bands.')}</p>`, 'colors', T('افتح ألوان المقاومة', 'Open the color code')) +
+                    st.done[3] ? `<p class="lab-desc">${T('أحمر، أخضر، أحمر، بني:', 'Red, green, red, brown:')} ${L('25 × 100 = 2.5 kΩ ±1%')}</p>` : `<p class="faint">${T('اصنعها في «ألوان المقاومات» بأربع حلقات.', 'Build it in “Color code” with four bands.')}</p>`, 'colors', T('افتح ألوان المقاومة', 'Open the color code')) +
                 step(4, T('سلّط جهدًا مستمرًا على المقاومة، ثم سجّل التيار المار فيها والجهد عليها.', 'Apply a DC voltage to the resistor, then record the current through it and the voltage across it.'),
                     `<p class="faint">${T('شغّل المصدر وقِس الجهد على المقاومة (فولتميتر على التوازي) وسجّله. ثم أطفئ المصدر، وافتح الوصلة J، وضع المجسّين على النقطتين A و B، وأدر المفتاح إلى A وانقل السلك الأحمر إلى مقبس A، وشغّل المصدر وسجّل التيار (أميتر على التوالي).', 'Turn the supply on, measure the voltage across the resistor (voltmeter in parallel) and record it. Then turn the supply off, remove link J, put the probes on points A and B, set the dial to A and move the red lead to the A jack, turn the supply on and record the current (ammeter in series).')}</p>`, 'bench', T('افتح منضدة القياس', 'Open the bench'));
             body.querySelector('[data-count]').textContent = [1, 2, 3, 4].filter(k => st.done[k]).length + ' / 4';
@@ -2721,11 +2814,6 @@
             }
         });
         draw();
-    }
-
-    function eePage(view) {
-        subPage(view, 'eex', [['bench', T('القياس بالأفوميتر', 'Measuring')], ['colors', T('ألوان المقاومة', 'Color code')], ['steps', T('خطوات التجربة', 'Procedure')]],
-            (body, x) => ({ colors: eeColors, steps: eeSteps }[x] || eeBench)(body));
     }
 
     // ===================================================================== مختبر الدوائر: ابنِ دائرتك
@@ -3229,7 +3317,7 @@
             <select class="inp" aria-label="${T('السماحية', 'Tolerance')}" data-mt>${TOL_ORDER.map(k => `<option value="${k}">${tolTxt(TOL[k])} · ${bandName(k)}</option>`).join('')}</select>
             <button class="btn sm" data-act="make">${I('plus')} ${T('اصنعها وضعها في العلبة', 'Make it and add it to the box')}</button>
         </div>
-        <p class="faint ee-note">${T('أو اصنعها بالألوان من', 'Or build it from its colors in')} <a href="#/lab/eelab" data-act="colors">${T('ألوان المقاومة', 'Color code')}</a>${T('، وستجدها في هذه العلبة.', ', and you will find it in this box.')}</p>`;
+        <p class="faint ee-note">${T('أو اصنعها بالألوان من', 'Or build it from its colors in')} <a href="#/lab/colors" data-act="colors">${T('ألوان المقاومات', 'Resistor colors')}</a>${T('، وستجدها في هذه العلبة.', ', and you will find it in this box.')}</p>`;
     const ckRealHTML = B => `<h4 class="lab-h ee-kh">${T('قيم المقاومات', 'Resistor values')}</h4>` +
         segBtns('mini ck-real', [[0, T('المكتوبة عليها', 'As marked')], [1, T('الحقيقية', 'Real')]], B.real ? 1 : 0) +
         `<p class="faint ee-note">${T('الحقيقية تختلف قليلًا عن المكتوبة ضمن سماحيتها، مثل مقاومات المختبر.', 'Real values differ slightly from the marked ones, within their tolerance, like lab resistors.')}</p>`;
@@ -3539,7 +3627,7 @@
                 lsSet(CK_MY, L);
             } else if (a) {
                 const act = a.getAttribute('data-act');
-                if (act === 'colors') { S.eex = 'colors'; return; }   // الرابط نفسه يفتح صفحة الألوان
+                if (act === 'colors') return;   // الرابط نفسه يفتح أداة الألوان
                 if (act === 'copy' || act === 'sys') { ckShare(panel, act); return; }
                 if (act === 'make') { if (!ckMake(B, panel, el)) return; }
                 else if (act === 'save') { if (!ckSaveMy(B, panel)) return; }
@@ -3608,26 +3696,146 @@
         if (msg) toast(msg, 4000);
     }
 
-    // ===================================================================== الدخول
-    const PAGES = {
-        '': [T('المختبر الافتراضي', 'Virtual Lab'), home],
-        eelab: [T('عملي مبادئ الكهرباء', 'Electrical practical'), eePage],
-        build: [T('مختبر الدوائر', 'Circuit lab'), ckPage],
-        circuits: [T('الدوائر الكهربائية', 'Electric circuits'), circuitsPage],
-        gates: [T('البوابات المنطقية', 'Logic gates'), gatesPage],
-        digital: [T('المحاكاة الرقمية', 'Digital simulation'), digitalPage],
-        cpu: [T('تجارب المعالج', 'Processor lab'), cpuPage]
-    };
-    // view: عنصر الصفحة، parts: ما بعد #/lab/ (وبعد الصفحة: رابط دائرة مشاركة)، ctx.setHead من app.js
-    function render(view, parts, ctx) {
-        const page = PAGES[parts[0]] ? parts[0] : '';
-        const [title, draw] = PAGES[page], extra = parts.slice(1).filter(Boolean);
-        ctx.setHead(title, page ? '#/lab' : '');
-        const first = view.firstElementChild;
-        if (first && first.getAttribute('data-lab') === page && !extra.length) return;   // نفس الصفحة (تحديث بيانات التطبيق): تبقى كما هي حتى ما تضيع القراءات
-        draw(view, extra);
-        if (view.firstElementChild) view.firstElementChild.setAttribute('data-lab', page);
+    // ===================================================================== أجزاء أدوات المختبرات الجديدة (يستعملها lab-el.js وأخواتها)
+    const ltr = s => `<span class="ltr">${s}</span>`;   // رقم أو معادلة داخل نص عربي
+    const eq = (s, cls) => `<div class="lab-eq ltr${cls ? ' ' + cls : ''}">${s}</div>`;
+    const okBadge = (ok = true) => `<span class="badge ${ok ? 'ok' : 'danger'}">${ok ? T('صحيح', 'checks') : T('خطأ', 'wrong')}</span>`;
+    const mini = n => PIC(n, 92).replace('width="92" height="92"', 'width="34" height="34"');   // مجسم صغير جنب عنوان
+    // بطاقة. o: pic مجسم العنوان، end شي بنهاية سطر العنوان، side أول بطاقة بعمود النتائج على الحاسبة، k اسم للوصول إلها (data-k)
+    const card = (title, html, o) => { o = o || {}; return `<div class="card lt-card${o.cls ? ' ' + o.cls : ''}"${o.side ? ' data-side' : ''}${o.k ? ` data-k="${o.k}"` : ''}>${title ? `<h4 class="lt-h">${o.pic ? mini(o.pic) : ''}<span>${title}</span>${o.end || ''}</h4>` : ''}${html}</div>`; };
+    const reads = (list, cls) => `<div class="lt-rd${cls ? ' ' + cls : ''}">${list.map(([v, t]) => `<div><b class="ltr">${v}</b><span>${t}</span></div>`).join('')}</div>`;
+    // خطوات الحل: [الشرح، المعادلة أو أكثر من وحدة (أو {h} لرسم أو جدول)، ملاحظة]
+    const steps = list => `<ol class="lt-st">${list.filter(Boolean).map(([t, f, n]) => `<li><p>${t}</p>${f ? [].concat(f).map(x => (x.h != null ? x.h : eq(x))).join('') : ''}${n ? `<p class="faint">${n}</p>` : ''}</li>`).join('')}</ol>`;
+    const preChips = (list, cur) => `<div class="lt-pre">${list.map(([id, t]) => `<button data-pre="${id}"${id === cur ? ' class="on"' : ''}>${t}</button>`).join('')}</div>`;   // أمثلة جاهزة
+    const bindPre = (root, pick) => root.addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (b && root.contains(b)) pick(b.getAttribute('data-pre')); });
+    // رقم يكتبه الطالب: يقبل الأرقام العربية (٠–٩) والفاصلة العربية، ويرجع NaN إذا مو رقم
+    const latin = s => String(s).replace(/[٠-٩۰-۹]/g, d => '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(d) % 10).replace(/[٫,،]/g, '.').replace(/[−–]/g, '-').replace(/[\s٬\u200e\u200f]/g, '');
+    const num = s => { const t = latin(s); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? +t : NaN; };
+    // خانات الأرقام بوحداتها. القيمة تنحفظ دائمًا بالوحدة الأساسية، والطالب يبدّل الوحدة من القائمة
+    const UNITS = { V: [['V', 1], ['mV', 1e-3], ['kV', 1e3]], A: [['A', 1], ['mA', 1e-3], ['µA', 1e-6]], Ω: [['Ω', 1], ['kΩ', 1e3], ['MΩ', 1e6]], W: [['W', 1], ['mW', 1e-3], ['kW', 1e3]], s: [[T('ثانية', 's'), 1], [T('دقيقة', 'min'), 60], [T('ساعة', 'h'), 3600], [T('يوم', 'days'), 86400]] };
+    const unitOf = (list, v) => { const a = Math.abs(v), o = list.map((u, i) => [u[1], i]).sort((x, y) => x[0] - y[0]); if (!a || (a >= 0.0999 && a < 1000) || list[0][0] === 'A' && a >= 1e-3) return 0; let k = o[0][1]; o.forEach(([m, i]) => { if (a >= m * 0.9999) k = i; }); return k; };
+    const num6 = x => String(+(+x).toPrecision(6));
+    function field(k, label, v, unit, o) {
+        const list = Array.isArray(unit) ? unit : UNITS[unit] || [[unit || '', 1]], u = o && o.u != null ? o.u : unitOf(list, v);
+        return `<label class="lt-f"><span class="lt-fl">${label}</span><span class="lt-in"><input class="inp ltr" type="text" inputmode="decimal" autocomplete="off" data-n="${k}" value="${v == null || !isFinite(v) ? '' : num6(v / list[u][1])}" aria-label="${esc(String(label).replace(/<[^>]+>/g, ''))}">` +
+            (list.length > 1 ? `<select class="lt-u" data-u="${k}" aria-label="${T('الوحدة', 'Unit')}">${list.map(([n, m], i) => `<option value="${m}"${i === u ? ' selected' : ''}>${n}</option>`).join('')}</select>` : list[0][0] ? `<i class="ltr">${list[0][0]}</i>` : '') + '</span></label>';
     }
-    window.Lab = { render };
+    // set(الاسم، القيمة) لكل رقم صحيح ينكتب. ok(الاسم، القيمة) ترجع false إذا القيمة ما تصير (مثل مقاومة سالبة)
+    function bindFields(root, set, ok) {
+        const read = k => {
+            const i = root.querySelector(`[data-n="${k}"]`), u = root.querySelector(`[data-u="${k}"]`), v = num(i.value) * (u ? +u.value : 1), good = isFinite(v) && (!ok || ok(k, v) !== false);
+            i.classList.toggle('bad', !good); i.setAttribute('aria-invalid', String(!good));
+            if (good) set(k, +v.toPrecision(12));
+        };
+        root.addEventListener('input', e => { const k = e.target.getAttribute('data-n'); if (k) read(k); });
+        root.addEventListener('change', e => { const k = e.target.getAttribute('data-u'); if (k) read(k); });
+        root.addEventListener('focusin', e => { if (e.target.matches('[data-n]')) setTimeout(() => { try { e.target.select(); } catch (_) { /* الخانة انشالت */ } }, 0); });
+    }
+    // واجهة جهاز: صورته من الأمام وفوكاها رسم حي بنفس مقاسها (الشاشة ومؤشرات الأزرار). إذا الصورة مو موجودة يطلع شكل الجهاز مرسوم (fb)
+    const front = (name, w, h, label, fb) => {
+        const p = PIC(name + '-front', 860).replace('width="860" height="860"', `width="${w}" height="${h}"`);
+        return `<div class="lt-dev${p ? ' with-pic' : ''}" data-dev><svg class="lt-fb" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="aspect-ratio:${w}/${h}"><rect width="${w}" height="${h}" rx="62" fill="#c9d3ee"/><rect x="26" y="26" width="${w - 52}" height="${h - 52}" rx="44" fill="#1c2545"/>${fb || ''}</svg>${p}<svg class="lsv lt-face" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(label)}"></svg></div>`;
+    };
+    const fbKn = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r * 1.18}" fill="${c || '#0f1528'}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2b3a5c"/>`;
+    // زر دوّار فوق صورته: k الاسم، n من max، والمؤشر من −135° إلى +135°
+    const knob = (k, x, y, r, n, max, label, text, dark) => `<g class="lt-kn" data-knob="${k}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${n}" aria-valuetext="${esc(text)}"><circle class="hit" cx="${x}" cy="${y}" r="${f1(r * 1.38)}"/>` +
+        `<rect class="p${dark ? ' dk' : ''}" x="${f1(x - r * 0.1)}" y="${f1(y - r * 0.84)}" width="${f1(r * 0.2)}" height="${f1(r * 0.56)}" rx="${f1(r * 0.1)}" transform="rotate(${f1(-135 + 270 * n / max)} ${x} ${y})"/></g>`;
+    // K: لكل زر {max، by خطوة الضغطة، get، set}. يدور بالسحب، وبالضغط (يمينه يزيد ويساره ينقص)، وبالعجلة، وبالأسهم
+    function bindKnobs(box, K, upd) {
+        const of = e => { const g = e.target.closest('[data-knob]'), id = g && g.getAttribute('data-knob'); return id && K[id] ? [g, id, K[id]] : []; };
+        const put = (k, v) => { const n = clamp(Math.round(v), 0, k.max); if (n === k.get()) return false; k.set(n); return true; };
+        const turn = (id, k, d, focus) => { if (put(k, k.get() + d)) { upd(); const n = focus && box.querySelector(`[data-knob="${id}"]`); if (n) n.focus({ preventScroll: true }); } };
+        dragBox(box, e => {
+            const [g, id, k] = of(e);
+            if (!k) return null;
+            const [cx, cy] = centerOf(g.querySelector('.hit')), v0 = k.get();
+            let prev = angOf(e, cx, cy), acc = 0;
+            return {
+                move: ev => { const a = angOf(ev, cx, cy); let d = a - prev; if (d > 180) d -= 360; else if (d < -180) d += 360; prev = a; acc += d; if (put(k, v0 + acc / 270 * k.max)) upd(); },
+                end: (ev, moved) => { if (!moved && ev.type !== 'pointercancel') turn(id, k, (ev.clientX >= cx ? 1 : -1) * (k.by || 1)); }
+            };
+        });
+        box.addEventListener('wheel', e => { const [, id, k] = of(e); if (!k) return; e.preventDefault(); turn(id, k, (e.deltaY < 0 ? 1 : -1) * (k.by || 1)); }, { passive: false });
+        box.addEventListener('keydown', e => {
+            const [, id, k] = of(e), by = k && (k.by || 1), d = k && { ArrowUp: by, ArrowRight: by, ArrowDown: -by, ArrowLeft: -by, PageUp: by * 4, PageDown: -by * 4, Home: -k.max, End: k.max }[e.key];
+            if (d) { e.preventDefault(); turn(id, k, d, true); }
+        });
+    }
+    // نفس الأزرار الدوّارة بأزرار + و − تحت الجهاز (أسهل بالإبهام): list = [الاسم، العنوان، لون]
+    const stepRow = list => `<div class="lt-sps">${list.map(([k, t, c]) => `<div class="lt-sp" data-sp="${k}"${c ? ` style="--c:${c}"` : ''}><button data-d="-1" aria-label="${esc(t)} −">−</button><span><b class="ltr" data-v="${k}"></b><i>${t}</i></span><button data-d="1" aria-label="${esc(t)} +">+</button></div>`).join('')}</div>`;
+    const bindSteps = (root, K, upd) => root.addEventListener('click', e => { const b = e.target.closest('[data-sp] button'); if (!b) return; const k = K[b.closest('[data-sp]').getAttribute('data-sp')], n = clamp(k.get() + +b.getAttribute('data-d') * (k.by || 1), 0, k.max); if (n !== k.get()) { k.set(n); upd(); } });
+    // سؤال باختيارات: make() ← {h السؤال، o الخيارات، ok رقم الصحيح، why الشرح}. النتيجة st = {q، n، r} تبقى طول ما التطبيق مفتوح
+    function quizBox(box, st, make) {
+        const draw = () => {
+            const fit = () => { const g = box.querySelector('.ee-qo.two'); if (g && [...g.children].some(o => { const a = o.getBoundingClientRect(), t = o.lastElementChild.getBoundingClientRect(); return t.left < a.left + 6 || t.right > a.right - 6; })) g.classList.remove('two'); };   // أرقام أطول من نص السطر: جواب بكل سطر
+            if (!st.q) st.q = Object.assign(make(), { a: -1 });
+            const q = st.q, done = q.a >= 0;
+            box.innerHTML = `<div class="lab-q">${q.h}<div class="ee-qo${q.o.every(x => x.length < 13) ? ' two' : ''}">${q.o.map((x, i) => `<button class="opt${done ? (i === q.ok ? ' right' : i === q.a ? ' wrong' : '') : ''}" data-ans="${i}"${done ? ' disabled' : ''}><span class="l">${T('أبجد', 'ABCD')[i]}</span><span class="${/[ء-ي]/.test(x) ? '' : 'ltr'}">${x}</span></button>`).join('')}</div>` +
+                (done ? `<p class="msg ${q.a === q.ok ? 'ok' : 'bad'}">${q.a === q.ok ? T('صحيح!', 'Correct!') : T('غير صحيح.', 'Not quite.')}</p><div class="lab-desc">${q.why}</div>` : '') +
+                `<div class="btns ee-qbtns"><span class="faint">${T('صح', 'Correct')} ${ltr(`${st.r || 0} / ${st.n || 0}`)}</span>${done ? `<button class="btn sm" data-act="next">${T('سؤال جديد', 'Next question')}</button>` : ''}</div></div>`;
+            fit();
+        };
+        box.addEventListener('click', e => {
+            const a = e.target.closest('[data-ans]');
+            if (a && st.q.a < 0) { st.q.a = +a.getAttribute('data-ans'); st.n = (st.n || 0) + 1; if (st.q.a === st.q.ok) st.r = (st.r || 0) + 1; draw(); const n = box.querySelector('[data-act="next"]'); if (n) n.focus({ preventScroll: true }); }
+            else if (e.target.closest('[data-act="next"]')) { st.q = null; draw(); const f = box.querySelector('[data-ans]'); if (f) f.focus({ preventScroll: true }); }
+        });
+        draw();
+    }
+    const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
+    // خيارات سؤال: الصحيح ويّه ثلاثة غيره مختلفة، مخلوطة
+    function mix(right, others) {
+        const o = [right];
+        others.forEach(x => { if (o.length < 4 && !o.includes(x)) o.push(x); });
+        for (let i = o.length - 1; i > 0; i--) { const j = rnd(i + 1); [o[i], o[j]] = [o[j], o[i]]; }
+        return { o, ok: o.indexOf(right) };
+    }
+    // رقم بثلاث خانات مثل شاشات الأجهزة (6.00 V و 1.00 kHz)
+    function dig(x, unit, n) {
+        const a = Math.abs(x);
+        if (!isFinite(x)) return '— ' + unit;
+        if (a < 1e-12) return '0.00 ' + unit;
+        const r = +a.toPrecision(n || 3), [m, p] = r >= 1e6 ? [1e-6, 'M'] : r >= 1e3 ? [1e-3, 'k'] : r >= 1 ? [1, ''] : r >= 1e-3 ? [1e3, 'm'] : [1e6, 'µ'];
+        return (x < 0 ? '−' : '') + (r * m).toPrecision(n || 3) + ' ' + p + unit;
+    }
+
+    // ===================================================================== الدخول
+    const one = f => (body => f(body));   // صفحة تجربة وحدة
+    const tabs = (key, list) => (body => subPage(body, key, list.map(([id, t]) => [id, t]), (b, x) => (list.find(q => q[0] === x) || list[0])[2](b)));
+    Object.assign(DRAW, {
+        meter: tabs('mt', [['bench', T('القياس بالأفوميتر', 'Measuring'), b => eeBench(b)], ['steps', T('خطوات التجربة', 'Procedure'), b => eeSteps(b)]]),
+        build: ckPage, colors: one(eeColors), ohm: one(ohm), kir: tabs('kx', [['kcl', T('للتيار (KCL)', 'Current (KCL)'), b => kcl(b)], ['kvl', T('للجهد (KVL)', 'Voltage (KVL)'), b => kvl(b)]]),
+        sp: one(seriesParallel), yd: one(starDelta), gates: gatesPage, cpu: cpuPage,
+        adder: tabs('ax', [['half', T('نصف الجامع', 'Half adder'), b => halfAdder(b)], ['full', T('الجامع الكامل', 'Full adder'), b => fullAdder(b)]]),
+        seg: one(sevenSeg), muxcnt: tabs('mx', [['mux', T('المختار 4×1', '4×1 multiplexer'), b => muxExp(b)], ['ff', T('القلابات', 'Flip-flops'), b => flipFlop(b)], ['cnt', T('العداد', 'Counter'), b => counter(b)]])
+    });
+    // روابط قبل v92 (محفوظة أو مُرسلة بالمحادثة): كل صفحة تروح لأداتها أو لمختبرها
+    const WAS = { eelab: 'meter', circuits: 'el', digital: 'dg' };
+    let last = null, came = '';   // came: آخر مختبر فتحه الطالب (فاحص 74xx ينفتح من طاولة الكهرباء، فالرجوع إلها)
+    // view: عنصر الصفحة، parts: ما بعد #/lab/ (وبعد الأداة: رابط دائرة مشاركة)، ctx.setHead من app.js
+    function render(view, parts, ctx) {
+        last = [view, parts, ctx];
+        const id = WAS[parts[0]] || parts[0] || '', extra = parts.slice(1).filter(Boolean);
+        const lab = LABS().find(l => l.id === id && ready(l).length), of = lab ? null : LABS().find(l => ready(l).some(t => t.id === id)), tool = of && of.tools.find(t => t.id === id);
+        const name = T('المختبر', 'Lab');
+        ctx.setHead(tool ? L10(tool, 'n') : lab && !wide.matches ? L10(lab, 'full') : name, tool ? '#/lab/' + (came === 'el' && onBench(tool.id) ? came : of.id) : lab && !wide.matches ? '#/lab' : '');
+        if (!tool) came = lab ? lab.id : wide.matches ? 'el' : '';
+        const first = view.firstElementChild;
+        if (tool) {
+            if (!first || first.getAttribute('data-lab') !== tool.id || extra.length) toolPage(view, tool, of, extra);   // نفس الأداة (تحديث بيانات التطبيق): تبقى كما هي حتى ما تضيع القراءات
+        } else if (!first || first.getAttribute('data-lab') !== 'lb:' + id) {
+            framePage(view, lab);
+            if (view.firstElementChild) view.firstElementChild.setAttribute('data-lab', 'lb:' + id);
+        }
+        keepLab();
+    }
+    // الشاشة صارت عريضة أو ضيقة: الواجهة تنرسم بالترتيب الثاني (والأداة المفتوحة تبقى)
+    const reflow = () => { if (!last) return; const f = last[0].firstElementChild, m = f && f.getAttribute('data-lab'); if (m && m.startsWith('lb:') && /^#\/?lab\b/.test(location.hash)) { f.removeAttribute('data-lab'); render(...last); } };
+    if (wide.addEventListener) wide.addEventListener('change', reflow);
+    // الأدوات المشتركة لملفات المختبرات (lab-el.js وأخواتها)
+    const kit = { EN, T, L10, esc, clamp, I, IC, motionOn, toast, ov, ic, S, sig, fmt, fmtS, hx, hx2, h2, h4, bin, RVALS, COLORS, GOLD, SILVER, bands, multColor, svgOpen, W, dot, txt, arrowDown, arrowAt, meter, battery, resistor, sw, led, gate, SEG7, digitSVG, timingSVG,
+        flow, flowP, poly, startFlow, slider, out, bindSliders, idea, results, segBtns, bindSeg, bindSwitches, bindRows, every, ttHTML, subPage, cols, PIC, PALETTE, dragBox, gauss, lsGet, lsSet, GATES, icName, dipSVG, rSpec, resC, f1, f2, angOf, centerOf, ltr, eq, okBadge, mini, card, reads, steps, preChips, bindPre, latin, num, UNITS, num6, field, bindFields, front, fbKn, knob, bindKnobs, stepRow, bindSteps, quizBox, rnd, pick, mix, dig,
+        cpu: { MEM, DATA, OPS, SIZE, DEC, assemble, cpuNew, cpuLoad, cpuStep, cpuTick, cpuReset, disasm, regsHTML, expHTML, listHTML, FLAGS, RN } };
+    window.Lab = { render, kit, add: o => Object.assign(DRAW, o) };
     window.Lab.forget = () => { S.bld = null; S.ee.kit = null; S.ee.nk = 0; };   // تسجيل الخروج: تنسى دوائر الطالب ومقاوماته من الذاكرة أيضًا
 })();

@@ -11,7 +11,7 @@ for f in sorted(glob.glob(src + '/*.png')):
     a = Image.new('L', (B, B), 0); a.paste(im.getchannel('A'), (x, y + round(side * .026)))
     sh = a.filter(ImageFilter.GaussianBlur(side * .018)).point(lambda v: int(v * .3)); base = Image.new('RGBA', (B, B), (6, 10, 24, 0)); base.putalpha(sh)
     c.paste(im, (x, y)); c = Image.alpha_composite(base, c)
-    small = n in ('electrical', 'digital', 'math', 'drawing', 'workshops', 'english', 'helmet', 'dict', 'trophy', 'bell')
+    small = n in ('electrical', 'digital', 'math', 'drawing', 'workshops', 'english', 'helmet', 'dict', 'trophy', 'bell', 'scope', 'ictest', 'cpu', 'views', 'stairs', 'plot')   # آخر ستة: المختبرات بالقائمة الجانبية
     for sfx, w, q in (('', 360, 66), ('-s', 150, 74)):
         if sfx and not small or n == 'helmet' and not sfx: continue
         o = c.resize((w, w), Image.LANCZOS); p = f'{dst}/{n}{sfx}.webp'; o.save(p, 'WEBP', quality=q, alpha_quality=72, method=6); tot += os.path.getsize(p); print(n + sfx, os.path.getsize(p) // 100 / 10, 'KB', end=' | ')

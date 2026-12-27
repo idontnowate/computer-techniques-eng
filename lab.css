@@ -1,0 +1,980 @@
+/* lab.css — تنسيق المختبر. يتحمّل أول مرة ينفتح المختبر بس (app.js ← lab)، حتى يبقى فتح التطبيق خفيف.
+   بالترتيب: التجارب الأساسية، ثم منضدة العملي المجسّمة ولوحة التوصيل، ثم واجهة المختبر وأدواته الجديدة (v92). */
+/* =====================================================================
+   المختبر الافتراضي (lab.js): رسوم SVG للدوائر والبوابات، منزلقات، جداول، ومحاكي المعالج.
+   الرسوم دائمًا من اليسار لليمين، وألوانها من المتغيرات --lab-* (تتبدل بالوضع الفاتح).
+   ===================================================================== */
+:root {
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --lab-wire: rgba(255, 255, 255, .3); --lab-on: rgb(var(--ac)); --lab-flow: #fde047; --lab-read: var(--ac-text);
+    --lab-gate: #d4d4d8; --lab-gate-bg: rgba(255, 255, 255, .05); --lab-solid: #141418; --lab-tint: rgba(255, 255, 255, .05);
+}
+html[data-theme="light"] {
+    --lab-wire: #a1a1aa; --lab-on: rgb(var(--acl)); --lab-flow: #d97706; --lab-read: var(--acl-text);
+    --lab-gate: #3f3f46; --lab-gate-bg: rgba(255, 255, 255, .9); --lab-solid: #fff; --lab-tint: rgba(0, 0, 0, .04);
+}
+.mono { font-family: var(--mono) }
+.ov { text-decoration: overline; text-decoration-thickness: 1.5px }
+.xo { font-size: .78em; line-height: 1 }
+
+/* الصفحة الرئيسية للمختبر */
+.lab-feats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px }
+.lab-feats li { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 14.5px; line-height: 1.7 }
+.lab-feats svg.i { margin-top: 4px; color: var(--ok) }
+.lab-idea { margin-top: 12px }
+.lab-idea h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 15px }
+.lab-idea p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.85 }
+
+/* أجزاء التجارب */
+.lab-pick { margin-bottom: 10px; flex-wrap: wrap }   /* كل التجارب تبين بدون سحب جانبي */
+.lab-bench { padding: 10px 6px; overflow: hidden }
+.lab-bench .lsv { max-width: 560px; margin: 0 auto }
+.lab-ctl .btns { margin-top: 4px }
+.lab-act { margin-top: 12px; justify-content: center }
+.lab-res > * + * { margin-top: 10px }
+.lab-h { margin: 0; font-size: 14.5px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px }
+.lab-h .faint { font-weight: 400 }
+.lab-desc { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.8 }
+.lab-hint { margin: 0; text-align: center }
+.lab-note { font-size: 14px; line-height: 1.75 } [data-st] > .lab-note { margin-bottom: 12px }
+.lab-eq { padding: 8px 12px; border-radius: 12px; background: var(--lab-tint); font-size: 14.5px; line-height: 1.7; text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.lab-eq b { color: var(--lab-read); white-space: nowrap }
+.lab-eq.big { font-size: 21px; font-weight: 700; text-align: center }
+.lab-eq.sm { font-size: 12.5px }
+.lab-eq .badge { margin-inline-start: 4px; vertical-align: 1px }
+.lab-2col { margin-top: 12px; display: grid; gap: 12px }
+.lab-2col > .card + .card { margin-top: 0 }
+.lab-2col + .card { margin-top: 12px }
+@media (min-width: 700px) { .lab-2col { grid-template-columns: 1fr 1fr; align-items: start } }
+
+/* المنزلقات */
+.lab-sl { display: block; margin: 2px 0 10px }
+.lab-sl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px }
+.lab-sl-h output { font-weight: 700; color: var(--lab-read); font-variant-numeric: tabular-nums }
+.lab-sl input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y }
+.lab-sl input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16) }
+.lab-sl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45) }
+.lab-sl input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16) }
+.lab-sl input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45) }
+.lab-sl input[type=range]:focus-visible { outline: 2px solid var(--lab-on); outline-offset: 2px; border-radius: 8px }
+
+/* ألوان الحلقات ومفتاح الرسم */
+.lab-bands { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; font-size: 13px }
+.lab-bands .band { display: inline-flex; align-items: center; gap: 5px }
+.lab-bands i, .lab-legend i { flex: none; display: inline-block; width: 13px; height: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) }
+.lab-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px }
+.lab-legend .lg { display: inline-flex; align-items: center; gap: 6px }
+
+/* الجداول */
+.lab-tbl { width: 100%; border-collapse: collapse; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums }
+.lab-tbl th, .lab-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--border) }
+.lab-tbl th { color: var(--muted); font-weight: 700; font-size: 12.5px }
+.lab-tbl tr.grp th { font-size: 11.5px; color: var(--faint); font-weight: 600; border-bottom: 0; padding-bottom: 0 }
+.lab-tbl .sep { border-left: 1px solid var(--border-strong) }
+.lab-tbl tr[data-row] { cursor: pointer }
+.lab-tbl tr.on td { background: rgba(var(--ac), .16); color: var(--text); font-weight: 700 }
+.lab-tbl tr.bad td { background: var(--danger-soft); color: var(--text); font-weight: 700 }
+.lab-tbl tr.tot th, .lab-tbl tr.tot td { font-weight: 700; color: var(--text); border-top: 1px solid var(--border-strong) }
+.lab-tbl.sm { font-size: 12.5px }
+.lab-tbl.sm th, .lab-tbl.sm td { padding: 4px 2px }
+
+/* تحدَّ نفسك */
+.lab-q-p { font-size: 18px; text-align: center; margin: 6px 0 12px; font-variant-numeric: tabular-nums }
+.lab-q .btns { justify-content: center; direction: ltr }
+.lab-q .btn[data-ans] { min-width: 72px; font-size: 18px }
+.lab-q .btn.ok { background: var(--ok); color: #03140c; opacity: 1 }
+.lab-q .btn.bad { background: var(--danger); color: #1c0505; opacity: 1 }
+.lab-q .msg { text-align: center; margin: 10px 0 0; font-weight: 700 }
+.lab-q .msg.ok { color: var(--ok) }
+.lab-q .msg.bad { color: var(--danger) }
+.lab-q .lab-hint { margin-top: 8px }
+
+/* ===== رسوم SVG ===== */
+.lsv { display: block; width: 100%; height: auto; direction: ltr; overflow: visible; user-select: none; -webkit-user-select: none }
+.lsv text { fill: var(--text); font-size: 12px; font-family: inherit }
+.lsv .lb { fill: var(--text-2); font-weight: 600 }
+.lsv .lb.sm { font-size: 10.5px; fill: var(--muted); font-weight: 400 }
+.lsv .lb.xs { font-size: 9.5px; fill: var(--muted); font-weight: 600; letter-spacing: .04em }
+.lsv .lb.big { font-size: 15px; font-weight: 700; fill: var(--text) }
+.lsv .rd { fill: var(--lab-read); font-weight: 700; font-size: 12.5px }
+.lsv .tk { fill: var(--faint); font-size: 9.5px }
+.lsv .tk.b { fill: var(--muted); font-size: 10.5px; font-weight: 700 }
+.lsv .pm { fill: var(--muted); font-size: 13px; font-weight: 700 }
+.lsv .w { fill: none; stroke: var(--lab-wire); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+.lsv .w.on { stroke: var(--lab-on); stroke-width: 2.6 }
+.lsv .jn { fill: var(--lab-wire) }
+.lsv .jn.on { fill: var(--lab-on) }
+.lsv .flow { fill: none; stroke: var(--lab-flow); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 0 12; pointer-events: none }
+.lsv .arr { fill: var(--lab-flow) }
+.lsv .arr2 { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.lsv .ovl { stroke: var(--text-2); stroke-width: 1.2 }
+.lsv .plate { stroke: var(--text); stroke-width: 2.4; stroke-linecap: round }
+.lsv .plate.thick { stroke-width: 5 }
+.lsv .meter circle, .lsv .term { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.6 }
+.lsv .ml { font-size: 13px; font-weight: 700 }
+.lsv .res-body { fill: #d8c29d; stroke: #8d7650; stroke-width: 1 }
+.lsv .res.hot .res-body { fill: #fca5a5; stroke: #ef4444; stroke-width: 1.8 }
+.lsv .res.plain .res-body { fill: #2e2648; stroke: #a78bfa; stroke-width: 1.4 }
+.lsv .dst .w { stroke-dasharray: 5 4 }
+.lsv .g { fill: var(--lab-gate-bg); stroke: var(--lab-gate); stroke-width: 1.8; stroke-linejoin: round }
+.lsv .g2 { fill: none; stroke: var(--lab-gate); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.lsv .g.blk { fill: var(--lab-tint) }
+/* المفاتيح وزر الساعة */
+.lsv .sw, .lsv .clkb { cursor: pointer; outline: none }
+.lsv .hit { fill: transparent }
+.lsv .sw-l { fill: var(--text); font-size: 13px; font-weight: 700 }
+.lsv .sw-l.sm { font-size: 10px }
+.lsv .sw-t, .lsv .clk-b { fill: rgba(255, 255, 255, .12); stroke: var(--border-strong); stroke-width: 1 }
+.lsv .sw-k { fill: #d4d4d8 }
+.lsv .sw-v { fill: #18181b; font-size: 9px; font-weight: 700 }
+.lsv .sw.on .sw-t, .lsv .clkb.on .clk-b { fill: var(--lab-on); stroke: transparent }
+.lsv .sw.on .sw-k { fill: #fff }
+.lsv .clk-w { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.lsv .clkb.on .clk-w { stroke: #fff }
+.lsv .sw:focus-visible .sw-t, .lsv .clkb:focus-visible .clk-b { stroke: var(--text); stroke-width: 2.2 }
+@media (hover: hover) { .lsv .sw:hover .sw-t, .lsv .clkb:hover .clk-b { stroke: var(--text) } }
+/* المصباح والعارض */
+.lsv .led-g { fill: transparent }
+.lsv .led-b { fill: #3a1515; stroke: rgba(255, 255, 255, .18); stroke-width: 1.2 }
+.lsv .led-h { fill: rgba(255, 255, 255, .16) }
+.lsv .led.on .led-g { fill: rgba(255, 69, 58, .24) }
+.lsv .led.on .led-b { fill: #ff453a; stroke: #ff8a80 }
+.lsv .led.on .led-h { fill: rgba(255, 255, 255, .8) }
+.lsv .seg7-box { fill: #0c0c0f; stroke: rgba(255, 255, 255, .14) }
+.lsv .sg { fill: rgba(255, 255, 255, .06) }
+.lsv .sg.on { fill: #ff453a }
+/* الرسم البياني ومخطط التوقيت */
+.lsv .gl { stroke: var(--border); stroke-width: 1 }
+.lsv .ax { fill: none; stroke: var(--muted); stroke-width: 1.4 }
+.lsv .ln { stroke-width: 2.2; stroke-linecap: round; opacity: .9 }
+.lsv .pt { stroke: var(--bg); stroke-width: 1.5 }
+.lsv .live { fill: none; stroke: var(--text); stroke-width: 2.4 }
+.lsv .cur { fill: rgba(var(--ac), .1) }
+.lsv .wave { fill: none; stroke: var(--lab-on); stroke-width: 1.8; stroke-linejoin: round }
+.lsv .wave.clk { stroke: var(--muted) }
+/* الدائرة المتكاملة */
+.lsv .dip-body { fill: #1c1c21; stroke: #3f3f46; stroke-width: 1 }
+.lsv .dip-notch { fill: #0d0d10 }
+.lsv .dip-dot { fill: #52525b }
+.lsv .dip-name { fill: #e4e4e7; font-size: 15px; font-weight: 700; letter-spacing: .08em }
+.lsv .dip-num { fill: #a1a1aa; font-size: 9px; font-weight: 700 }
+.lsv .dip-pin { fill: #a1a1aa }
+.lsv .dip-lab { fill: var(--muted); font-size: 9.5px; font-weight: 600 }
+.lsv .dip-pin.vcc, .lsv .dip-lab.vcc { fill: #f87171 }
+.lsv .dip-pin.gnd, .lsv .dip-lab.gnd { fill: #60a5fa }
+.lsv .dip-pin.use { fill: rgb(var(--ac)) }
+.lsv .dip-lab.use { fill: var(--lab-on); font-weight: 700 }
+/* قانونا كيرشوف: العقدة والحلقة، ورسم الجهد حول الحلقة، وميزان التيارات */
+.lsv .node-hl { fill: rgba(var(--ac), .14); stroke: var(--lab-on); stroke-width: 1.6 }
+.lsv .loop-hl { fill: rgba(var(--ac), .06); stroke: rgba(var(--ac), .26); stroke-width: 12; stroke-linejoin: round }
+.lsv .loop-arr { fill: var(--lab-on) }
+.lsv .step-hl { fill: rgba(52, 211, 153, .16); stroke: var(--ok); stroke-width: 1.6 }
+.lsv .walker { fill: none; stroke: var(--ok); stroke-width: 2.6 }
+.lsv .pot { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.lsv .pot.up { stroke: var(--ok) }
+.lsv .pot.dn { stroke: var(--danger) }
+.lsv .pot.dim { stroke: var(--lab-wire); stroke-width: 1.8; stroke-dasharray: 4 5 }
+.lsv text.up { fill: var(--ok); font-weight: 700 }
+.lsv text.dn { fill: var(--danger); font-weight: 700 }
+.lsv .pnode { fill: var(--lab-solid); stroke: var(--text-2); stroke-width: 1.4 }
+.lab-bench .lab-hint { margin: 6px 8px 2px; font-size: 12.5px; line-height: 1.7 }
+.kcl-bal { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; font-size: 13.5px }
+.kcl-bal .kb-h { color: var(--muted); font-weight: 600; white-space: nowrap }
+.kcl-bal .kb-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; background: var(--lab-tint) }
+.kcl-bal .kb-bar i { display: grid; place-items: center; min-width: 0; overflow: hidden; font-style: normal; font-size: 12px; font-weight: 700; color: #0b0b0c }
+.kcl-bal b { color: var(--lab-read); font-variant-numeric: tabular-nums; white-space: nowrap }
+.kvl-walk .lab-h { margin-bottom: 4px }
+.kvl-walk .lsv { max-width: 560px; margin: 0 auto }
+.kvl-walk [data-walk] > * + * { margin-top: 8px }
+.kvl-walk .btns { justify-content: center; margin-top: 10px }
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]) .lsv .live, html:not([data-motion="off"]) .lsv .walker { animation: lab-blink 1.4s ease-in-out infinite }
+}
+@keyframes lab-blink { 50% { stroke-opacity: .3 } }
+
+/* ===== المعالج ===== */
+.cpu-regs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+.cpu-reg { min-width: 0; padding: 7px 4px; border-radius: 14px; text-align: center; background: var(--lab-tint); box-shadow: inset 0 0 0 1px var(--border); transition: background .3s, box-shadow .3s }
+.cpu-reg b { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cpu-reg span { display: block; font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1.3 }
+.cpu-reg small { display: block; font-size: 11px; color: var(--faint); line-height: 1.3 }
+.cpu-reg.acc, .cpu-reg.wide { grid-column: span 2 }
+.cpu-reg.chg { background: rgba(var(--ac), .18); box-shadow: inset 0 0 0 1px rgba(var(--ac), .55) }
+.cpu-flags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px }
+.cpu-flag { padding: 6px 2px; border-radius: 12px; text-align: center; background: var(--lab-tint); box-shadow: inset 0 0 0 1px var(--border) }
+.cpu-flag b { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.3 }
+.cpu-flag span { display: block; font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1.25 }
+.cpu-flag small { display: block; font-size: 10.5px; color: var(--faint); line-height: 1.3 }
+.cpu-flag.on { background: rgba(52, 211, 153, .16); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, .5) }
+.cpu-st { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px }
+.cpu-ctl { display: flex; gap: 8px; margin-top: 12px }
+.cpu-ctl .btn { flex: 1; padding-inline: 8px; white-space: nowrap }
+.seg.cpu-speed { margin-top: 10px }
+.cpu-speed + .card { margin-top: 12px }
+.cpu-exp { display: grid; gap: 8px; margin-top: 10px }
+.cpu-ph { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 12px; background: var(--lab-tint) }
+.cpu-ph b { flex: none; min-width: 88px; font-size: 13px; color: var(--muted) }
+.cpu-ph > span { font-size: 14px; line-height: 1.7; min-width: 0; overflow-wrap: anywhere }
+.cpu-ph .mono { white-space: nowrap }
+.cpu-list { margin-top: 8px; max-height: 320px; overflow: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.55 }
+.cpu-pl { display: flex; gap: 10px; padding: 3px 8px; border-radius: 8px; white-space: pre }
+.cpu-pl .ad { color: var(--faint) }
+.cpu-pl .by { color: var(--muted); min-width: 66px }
+.cpu-pl .tx i { font-style: normal; color: var(--ac2-text) }
+.cpu-pl.pc { background: rgba(var(--ac), .18); box-shadow: inset 3px 0 0 var(--lab-on) }
+.cpu-pl.last { background: var(--lab-tint) }
+.cpu-pl.db .tx { color: #fcd34d }
+.cpu-mem { display: grid; grid-template-columns: auto repeat(8, 1fr); gap: 3px; margin-top: 8px; align-items: center; font-family: var(--mono); font-size: 12px }
+.cpu-mh { color: var(--faint); font-size: 10.5px; text-align: center; padding-inline-end: 2px }
+.cpu-mc { min-width: 0; padding: 5px 0; border: 0; border-radius: 6px; cursor: pointer; text-align: center; font: inherit; color: var(--muted); background: var(--lab-tint) }
+.cpu-mc.code { color: var(--text); background: rgba(var(--ac), .14) }
+.cpu-mc.data { color: var(--text); background: rgba(251, 191, 36, .13) }
+.cpu-mc.pc { box-shadow: inset 0 0 0 1.5px var(--lab-on) }
+.cpu-mc.chg { color: var(--text); background: rgba(52, 211, 153, .38) }
+.lab-legend i.code { background: rgba(var(--ac), .4) }
+.lab-legend i.data { background: rgba(251, 191, 36, .4) }
+.lab-legend i.pc { background: none; box-shadow: inset 0 0 0 1.5px var(--lab-on) }
+.cpu-src {
+    display: block; width: 100%; min-height: 230px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; resize: vertical;
+    border: 1px solid var(--border); background: rgba(0, 0, 0, .35); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 8; text-align: left
+}
+.cpu-src:focus { outline: none; border-color: rgba(255, 255, 255, .4) }
+@media (pointer: coarse) { .cpu-src { font-size: 16px } }
+.lab-err { padding: 10px 12px; margin-top: 10px; border-radius: 12px; background: var(--danger-soft); color: #fca5a5; font-size: 13.5px; line-height: 1.7 }
+.lab-ok { margin: 10px 0 0; color: var(--ok); font-size: 13.5px }
+.lab-ref summary { margin: -8px 0; padding: 8px 0; cursor: pointer; font-weight: 700 }
+.lab-ref .lab-tbl { margin-top: 10px }
+.lab-ref .lab-tbl td { text-align: start; font-size: 13.5px; padding: 6px 4px }
+.lab-ref .lab-tbl td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; color: var(--text) }
+.lab-ref p { margin: 10px 0 0 }
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]) .cpu-reg.chg, html:not([data-motion="off"]) .cpu-flag.chg, html:not([data-motion="off"]) .cpu-mc.chg { animation: lab-flash .7s ease-out }
+}
+@keyframes lab-flash { from { box-shadow: 0 0 0 4px rgba(52, 211, 153, .55) } }
+
+/* ===== العملي: منضدة القياس والأفوميتر وألوان المقاومة ===== */
+.ee-top + .lab-cols { margin-top: 12px }
+.lab-side > .card:first-child { margin-top: 12px }
+.ee-bcard { padding-bottom: 12px }
+.lab-bench .lsv.ee-board { max-width: 600px }
+/* مصدر الجهد */
+.lsv .ps-box { fill: #23272f; stroke: rgba(255, 255, 255, .16); stroke-width: 1.2 }
+.lsv .ps-t { fill: #aeb4bf; font-size: 8.5px; font-weight: 700; letter-spacing: .06em }
+.lsv .ps-lcd { fill: #0c130f; stroke: rgba(255, 255, 255, .1) }
+.lsv .ps-v { fill: #4ade80; font-family: var(--mono); font-size: 14px; font-weight: 700 }
+.lsv .ps-v.dim { fill: #3d6a4e }
+.lsv .ps-l { fill: #aeb4bf; font-size: 8.5px; font-weight: 700 }
+.lsv .ps-led { fill: #3a3f47 }
+.lsv .ps-led.on { fill: #4ade80 }
+.lsv .ps-led.cc.on { fill: #f87171 }
+.lsv .ps-btn, .lsv .ee-slot, .lsv .ee-jmp, .lsv .ee-pt, .lsv .dp, .lsv .ee-band { cursor: pointer; outline: none }
+.lsv .ps-key { fill: #3b414b; stroke: rgba(255, 255, 255, .22); stroke-width: 1.2 }
+.lsv .ps-btn.on .ps-key { fill: #16a34a; stroke: #4ade80 }
+.lsv .ps-k { fill: #fff; font-size: 12px; font-weight: 800; letter-spacing: .05em }
+.lsv .ps-btn:focus-visible .ps-key { stroke: #fff; stroke-width: 2.4 }
+.lsv .post { stroke-width: 1.6 }
+.lsv .post.r { fill: #ef4444; stroke: #7f1d1d }
+.lsv .post.b { fill: #27272a; stroke: #a1a1aa }
+.lsv .ps-pm { fill: #e5e7eb; font-size: 13px; font-weight: 800 }
+/* المقاومات والوصلة ونقاط القياس */
+.lsv .res.mf:not(.hot) .res-body { fill: #93bbe0; stroke: #3b6ea5 }
+.lsv .ee-ghost { fill: none; stroke: var(--faint); stroke-width: 1.4; stroke-dasharray: 4 3 }
+.lsv .ee-selbox { fill: rgba(var(--ac), .1); stroke: var(--lab-on); stroke-width: 1.6; stroke-dasharray: 5 3 }
+.lsv .ee-slot:focus-visible .hit, .lsv .ee-jmp:focus-visible .hit, .lsv .ee-band:focus-visible .hit { stroke: var(--text); stroke-width: 1.5 }
+.lsv .ee-jmp .jw { fill: none; stroke: var(--faint); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round }
+.lsv .ee-jmp.on .jw { stroke: var(--lab-wire); stroke-width: 2.6; stroke-dasharray: none }
+.lsv .ee-pt .pt { fill: var(--lab-solid); stroke: var(--text-2); stroke-width: 1.8 }
+.lsv .ee-pt.b .pt { stroke: #a1a1aa; stroke-width: 2.6 }
+.lsv .ee-pt.r .pt { stroke: #ef4444; stroke-width: 2.6 }
+.lsv .ee-pt:focus-visible .hit { stroke: var(--lab-on); stroke-width: 2 }
+.lsv .ee-pl { fill: var(--text); font-size: 12.5px; font-weight: 800 }
+@media (hover: hover) {
+    .lsv .ee-pt:hover .pt { stroke: var(--lab-on) }
+    .lsv .ee-slot:hover .hit, .lsv .ee-jmp:hover .hit, .lsv .ee-band:hover .hit { fill: rgba(255, 255, 255, .06) }
+    .lsv .dp:hover .dp-bg { stroke: #fbbf24 }
+}
+.lsv .probe { pointer-events: none }
+.lsv .pr-lead { fill: none; stroke-width: 3; stroke-linecap: round }
+.lsv .probe.r .pr-lead { stroke: #dc2626 }
+.lsv .probe.r .pr-body { fill: #ef4444; stroke: #7f1d1d; stroke-width: 1 }
+.lsv .probe.b .pr-lead { stroke: #52525b }
+.lsv .probe.b .pr-body { fill: #27272a; stroke: #a1a1aa; stroke-width: 1 }
+.lsv .pr-tip { fill: #d4d4d8 }
+.ee-probes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px }
+.ee-pr { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .05); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.ee-pr i { width: 12px; height: 12px; border-radius: 50%; flex: none }
+.ee-pr.r i { background: #ef4444 }
+.ee-pr.b i { background: #27272a; box-shadow: inset 0 0 0 1.5px #a1a1aa }
+.ee-pr b { min-width: 1em; color: var(--lab-read) }
+.ee-pr.on, .ee-ki.on, .ee-swb.on { border-color: var(--lab-on); background: rgba(var(--ac), .12); box-shadow: inset 0 0 0 1px var(--lab-on) }
+.ee-bcard .lab-hint { margin-top: 8px }
+/* الأفوميتر */
+.ee-meter { padding: 12px }
+.lsv.ee-dmm { max-width: calc(430px * var(--z, 1)); margin: 0 auto }
+.lsv .dmm-body { fill: #f59e0b; stroke: #b45309; stroke-width: 2 }
+.lsv .dmm-face { fill: #26282d }
+.lsv .lcd-bg { fill: #b7c5a2; stroke: #6f7d5c; stroke-width: 1.5 }
+.ee-dmm .lcd .sg, .lsv .lcd-dp, .lsv .lcd-m { fill: rgba(24, 33, 15, .08) }
+.ee-dmm .lcd .sg.on, .lsv .lcd-dp.on, .lsv .lcd-m.on { fill: #18210f }
+.lsv .lcd-a { fill: #18210f; font-size: 9px; font-weight: 800 }
+.lsv .lcd-a.bad { fill: #b91c1c }
+.lsv .lcd-u { fill: #18210f; font-size: 13px; font-weight: 800 }
+.lsv .dmm-brand { fill: #9ca3af; font-size: 9px; font-weight: 700; letter-spacing: .12em }
+.lsv .dmm-l { fill: #e5e7eb; font-size: 9.5px; font-weight: 700 }
+.lsv .jack { fill: #111; stroke: #6b7280; stroke-width: 2 }
+.lsv .jack.r { stroke: #ef4444 }
+.lsv .jack.b { stroke: #a1a1aa }
+.lsv .jack-h { fill: #000 }
+.lsv .cable { fill: none; stroke-width: 5; stroke-linecap: round }
+.lsv .cable.r { stroke: #dc2626 }
+.lsv .cable.b { stroke: #3f3f46 }
+.lsv .plug.r { fill: #ef4444 }
+.lsv .plug.b { fill: #27272a; stroke: #71717a }
+.lsv .dp-bg { fill: #33363d; stroke: rgba(255, 255, 255, .12); stroke-width: 1.2 }
+.lsv .dp-t { fill: #e5e7eb; font-size: 9px; font-weight: 700 }
+.lsv .dp.V .dp-t { fill: #fde68a }
+.lsv .dp.A .dp-t { fill: #bfdbfe }
+.lsv .dp.R .dp-t { fill: #bbf7d0 }
+.lsv .dp.on .dp-bg { fill: #f59e0b; stroke: #fde68a }
+.lsv .dp.on .dp-t { fill: #1c1917 }
+.lsv .dp:focus-visible .dp-bg { stroke: #fff; stroke-width: 2.2 }
+.lsv .dg { font-size: 8px; font-weight: 800; fill: #9ca3af }
+.lsv .dg.V { fill: #fbbf24 }
+.lsv .dg.A { fill: #60a5fa }
+.lsv .dg.R { fill: #4ade80 }
+.lsv .knob-ring { fill: #1c1d21; stroke: rgba(255, 255, 255, .1) }
+.lsv .knob { fill: #3a3d44 }
+.lsv .knob-bar { fill: #585b63 }
+.lsv .knob-ptr { fill: #f59e0b }
+.ee-meter .seg.ee-fn { margin-top: 10px }
+.ee-rng { justify-content: center; flex-wrap: wrap; padding-top: 8px }
+.ee-mbtns { margin-top: 10px; justify-content: center }
+/* لوحة التحكم وعلبة المقاومات */
+.ee-ctl .seg { margin: 10px 0 }
+.ee-ctl .seg.ee-slotsel { margin-top: 0 }
+.ee-kh { margin-top: 14px }
+.ee-kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; margin-top: 8px }
+.ee-ki { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 8px 4px 7px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; cursor: pointer }
+.ee-ki .lsv.ee-mini { width: 64px; margin-bottom: 3px }
+.ee-ki b { font-size: 13.5px }
+.ee-ki span { font-size: 11.5px; color: var(--muted) }
+.ee-ki em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--lab-read) }
+.ee-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7 }
+/* النتائج */
+.ee-now > * + * { margin-top: 8px }
+.ee-tip { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.75; color: var(--text-2) }
+.ee-tip svg.i { flex: none; margin-top: 4px; color: #fbbf24 }
+.ee-tbl td:nth-child(3) { white-space: nowrap }
+.ee-tbl .pd { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; vertical-align: 1px }
+.ee-tbl .pd.r { background: #ef4444 }
+.ee-tbl .pd.b { background: #3f3f46; box-shadow: inset 0 0 0 1px #a1a1aa }
+.ee-rbtns { justify-content: center }
+/* ألوان المقاومة */
+.lsv.ee-big { max-width: 440px; margin: 0 auto }
+.lsv .ee-leg { stroke: #a1a1aa; stroke-width: 3.5; stroke-linecap: round }
+.lsv .ee-bsel { fill: none; stroke: var(--lab-on); stroke-width: 2.4 }
+.lsv .ee-noband { fill: none; stroke: rgba(0, 0, 0, .35); stroke-width: 1.2; stroke-dasharray: 3 2 }
+.lsv .ee-bl { fill: var(--muted); font-size: 12px; font-weight: 700 }
+.lsv .ee-bl.on { fill: var(--lab-on) }
+.ee-bld .seg { margin: 0 0 10px }
+.ee-sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin-top: 8px }
+.ee-swb { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 6px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-size: 12.5px; text-align: center; cursor: pointer }
+.ee-swb i { height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) }
+.ee-swb i.none { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--faint) 3px 4px) }
+.ee-swb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ee-swb b { font-size: 11.5px; color: var(--muted) }
+.ee-val { margin: 12px 0 10px }
+.ee-val > * + * { margin-top: 8px }
+.ee-vb { font-size: 26px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums }
+.ee-vb span { font-size: 17px; color: var(--lab-read) }
+.ee-range { margin: 0; text-align: center }
+.ee-rev-f { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.ee-rev-f .inp { width: auto; flex: 1 1 90px; min-width: 0 }
+.ee-rev-f [data-ru] { flex: 0 0 82px }
+.ee-rev-f [data-rt] { flex: 1 1 150px }
+.ee-rev-f .btn { flex: 1 1 100% }
+.ee-rmsg { margin: 10px 0 0; line-height: 1.8 }
+.ee-rmsg:empty { display: none }
+.ee-quiz .lsv.ee-big { max-width: 380px }
+.ee-qo { margin-top: 4px }
+.lab-q .btns.ee-qbtns { justify-content: space-between; align-items: center; margin-top: 12px; direction: inherit }
+/* خطوات التجربة والمناقشة */
+.ee-obj ol, .ee-a ol { margin: 8px 0 0; padding-inline-start: 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.8 }
+.ee-step { display: flex; gap: 12px; align-items: flex-start }
+.ee-sn { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--lab-tint); box-shadow: inset 0 0 0 1px var(--border) }
+.ee-step.done .ee-sn { background: var(--ok); color: #052e1c; box-shadow: none }
+.ee-sb { flex: 1; min-width: 0 }
+.ee-sb > * + * { margin-top: 8px }
+.ee-sb > p { margin: 0 }
+.ee-sb > p:first-child { font-weight: 600; line-height: 1.7 }
+.ee-sb .lsv.ee-big { max-width: 320px }
+.ee-q p { margin: 0; line-height: 1.8 }
+.ee-q details { margin-top: 8px }
+.ee-q summary { cursor: pointer; color: var(--lab-read); font-weight: 700; font-size: 14px }
+.ee-a { margin-top: 8px; color: var(--text-2); font-size: 14.5px; line-height: 1.8 }
+.ee-a > * + * { margin-top: 8px }
+.ee-q .btns { margin-top: 10px }
+/* الكمبيوتر: التجربة عمودين، والمنضدة جنب الجهاز */
+@media (min-width: 1024px) {
+    .lab-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 18px; align-items: start }
+    .lab-cols > * > :first-child { margin-top: 0 }
+    .lab-cols > .lab-side > :first-child { margin-top: 0 }   /* مختبر الدوائر: الأفوميتر بمستوى اللوحة */
+    .lab-bench .lsv { max-width: 640px }
+    .ee-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: stretch }
+    .ee-top > .ee-meter { display: flex; flex-direction: column; justify-content: center }   /* بطاقتان بنفس الطول، والجهاز بالنص */
+    .ee-top > .card + .card { margin-top: 0 }
+    .ee-top + .lab-cols { margin-top: 18px }
+}
+
+/* ===== مختبر الدوائر: ابنِ دائرتك (لوحة نقاط وأدوات ولوحة جانبية) ===== */
+.ck-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 12px }
+.ck-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 7px 2px 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text-2); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer }
+.ck-tool svg.i { width: 24px; height: 24px; color: var(--text) }
+.ck-tool span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-width: 340px) { html[lang="en"] .ck-tool { font-size: 10px; letter-spacing: -.02em } }
+.ck-tool.on { color: var(--text); border-color: var(--lab-on); background: rgba(var(--ac), .12); box-shadow: inset 0 0 0 1px var(--lab-on) }
+.ck-tool:focus-visible { outline: 2px solid var(--lab-on); outline-offset: 2px }
+.ck-bcard { padding-bottom: 12px }
+.lab-bench .lsv.ck-board { max-width: 640px }
+.ck-acts { justify-content: center; gap: 6px; margin-top: 10px }
+.ck-acts .btn { gap: 4px }
+.ck-acts .btn svg.i { width: 16px; height: 16px }
+.ck-acts .btn.on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--lab-on) }
+.ck-acts .btn:disabled { opacity: .4; cursor: default }
+.lsv .ck-co { fill: var(--faint); font-size: 9.5px; font-weight: 700; pointer-events: none }
+.lsv .ck-dot { fill: var(--faint); pointer-events: none }
+.lsv .ck-guide { fill: none; stroke: var(--lab-on); stroke-width: 1; stroke-dasharray: 2 6; opacity: .6; pointer-events: none }
+.lsv .ck-pend { fill: rgba(var(--ac), .22); stroke: var(--lab-on); stroke-width: 2; pointer-events: none }
+.lsv .ck-sel { fill: rgba(var(--ac), .08); stroke: var(--lab-on); stroke-width: 1.6; stroke-dasharray: 5 3; pointer-events: none }
+.lsv .ck-n, .lsv .ck-e { cursor: pointer; outline: none }
+.lsv .ck-e.on:focus-visible .hit { stroke: var(--lab-on); stroke-width: 1.6 }
+.lsv.ck-board.wait .ck-n .hit { fill: rgba(var(--ac), .06) }
+@media (hover: hover) {
+    .lsv.ck-board .ck-n:hover .hit { fill: rgba(var(--ac), .16) }
+    .lsv.ck-board.placing .ck-e:hover .hit { fill: rgba(var(--ac), .12) }
+    .lsv.ck-board .ck-e.on:hover .hit { fill: rgba(255, 255, 255, .07) }
+}
+.lsv .ck-lb { fill: var(--text-2); font-size: 10.5px; font-weight: 700; pointer-events: none }
+.lsv .ck-val { fill: var(--muted); font-size: 9.5px; pointer-events: none }
+.lsv .ck-rd { fill: var(--lab-read); font-size: 10px; font-weight: 800; pointer-events: none }
+.lsv .ck-cc { fill: #f87171; font-size: 9.5px; font-weight: 800; pointer-events: none }
+.lsv .ck-pl { fill: var(--muted); font-size: 10px; font-weight: 800; pointer-events: none }
+.lsv .ck-bat { stroke: var(--text); stroke-width: 2.2; stroke-linecap: round }
+.lsv .ck-bat.thick { stroke-width: 4.4 }
+.lsv .ck-src.off .ck-bat { stroke: var(--faint) }
+.lsv .ck-ct { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.4 }
+.lsv .ck-lev { stroke: var(--text); stroke-width: 2.2; stroke-linecap: round }
+.lsv .ck-lamp { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.5 }
+.lsv .ck-x { stroke: var(--text-2); stroke-width: 1.3; stroke-linecap: round }
+.lsv .ck-glow { fill: #fde047; pointer-events: none }
+.lsv .ck-lampg.bad .ck-lamp { fill: #3f3f46; stroke: #71717a }
+.lsv .ck-lampg.bad .ck-x { stroke: #a1a1aa; stroke-dasharray: 2 2 }
+.lsv .ck-led-b { stroke-width: 1.4; stroke-linejoin: round }
+.lsv .ck-led-bar { stroke-width: 2.4; stroke-linecap: round }
+.lsv .ck-ray { fill: none; stroke-width: 1.3; stroke-linecap: round }
+.lsv .ck-m { fill: var(--lab-solid); stroke: var(--text); stroke-width: 1.5 }
+.lsv .ck-ml { fill: var(--text); font-size: 11.5px; font-weight: 800; pointer-events: none }
+.ck-p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; line-height: 1.8 }
+.ck-rd { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--lab-tint); font-variant-numeric: tabular-nums }
+.ck-rd i { font-style: normal; color: var(--muted); font-weight: 700 }
+.ck-rd b { color: var(--lab-read) }
+.ck-rinfo { margin-top: 10px }
+.lsv.ck-rbig { max-width: 220px; margin: 0 auto }
+.ck-rinfo .ck-p { text-align: center }
+.ck-panel .seg.mini { margin: 10px 0 0 }
+.ck-panel .lab-sl { margin-top: 12px }
+.ck-panel .ee-tip { margin-top: 10px }
+.ck-ebtns, .ck-close { justify-content: center; margin-top: 12px }
+.ck-make [data-mu] { flex: 0 0 82px }
+.ck-make [data-mt] { flex: 1 1 150px }
+.ck-exs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 10px }
+.ck-ex { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; text-align: start; cursor: pointer }
+.ck-ex b { font-size: 14px }
+.ck-ex span { font-size: 12.5px; color: var(--muted); line-height: 1.6 }
+.ck-save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.ck-save .inp { flex: 1 1 160px; width: auto; min-width: 0 }
+.ck-myl { display: grid; gap: 8px; margin-top: 12px }
+.ck-myr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, .03) }
+.ck-myt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.ck-myt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ck-myt small { color: var(--muted); font-size: 12px }
+.ck-link { margin-top: 10px; font-size: 12.5px }
+.ck-probes { margin-top: 10px }
+.ck-tbl td:first-child b { color: var(--text) }
+.ck-tbl + .ck-pw, .lab-res > .ck-pw { margin: 8px 0 0; text-align: center }
+.ee-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 4px; font-size: 13.5px; font-weight: 600 }
+.ee-go svg.i { flex: none; width: 18px; height: 18px }
+.ck-pw .ltr { white-space: nowrap }
+html[data-theme="light"] .ck-tool, html[data-theme="light"] .ck-ex, html[data-theme="light"] .ck-myr { background: rgba(0, 0, 0, .03) }
+html[data-theme="light"] .ck-tool.on { background: rgba(var(--acl), .1) }
+html[data-theme="light"] .lsv .ck-pend, html[data-theme="light"] .lsv .ck-sel { fill: rgba(var(--acl), .1) }
+html[data-theme="light"] .lsv .ck-glow { fill: #facc15 }
+html[data-theme="light"] .lsv .ck-lampg.bad .ck-lamp { fill: #d4d4d8 }
+@media (min-width: 1024px) { .ck-tools { grid-template-columns: repeat(10, minmax(0, 1fr)) } }
+
+/* المختبر بالوضع الفاتح */
+html[data-theme="light"] .lab-sl input[type=range]::-webkit-slider-runnable-track { background: rgba(0, 0, 0, .12) }
+html[data-theme="light"] .lab-sl input[type=range]::-moz-range-track { background: rgba(0, 0, 0, .12) }
+html[data-theme="light"] .lab-sl input[type=range]::-webkit-slider-thumb { background: #0B0B0C; box-shadow: 0 2px 6px rgba(0, 0, 0, .25) }
+html[data-theme="light"] .lab-sl input[type=range]::-moz-range-thumb { background: #0B0B0C; box-shadow: 0 2px 6px rgba(0, 0, 0, .25) }
+html[data-theme="light"] .lab-bands i, html[data-theme="light"] .lab-legend i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2) }
+html[data-theme="light"] .lab-tbl tr.on td { background: rgba(var(--acl), .13) }
+html[data-theme="light"] .lab-q .btn.ok, html[data-theme="light"] .lab-q .btn.bad { color: #fff }
+html[data-theme="light"] .lsv .sw-t, html[data-theme="light"] .lsv .clk-b { fill: rgba(0, 0, 0, .1) }
+html[data-theme="light"] .lsv .sw-k { fill: #fff; stroke: rgba(0, 0, 0, .2) }
+html[data-theme="light"] .lsv .led-b { fill: #ecd6d6; stroke: rgba(0, 0, 0, .18) }
+html[data-theme="light"] .lsv .led.on .led-b { fill: #ff3b30; stroke: #d92d20 }
+html[data-theme="light"] .lsv .res.plain .res-body { fill: #ede9fe; stroke: #7c3aed }
+html[data-theme="light"] .lsv .dip-lab.vcc { fill: #dc2626 }
+html[data-theme="light"] .lsv .dip-lab.gnd { fill: #2563eb }
+html[data-theme="light"] .lsv .dip-lab.use { fill: var(--acl-text) }
+html[data-theme="light"] .lsv .cur { fill: rgba(var(--acl), .1) }
+html[data-theme="light"] .lsv .node-hl { fill: rgba(var(--acl), .12) }
+html[data-theme="light"] .lsv .loop-hl { fill: rgba(var(--acl), .05); stroke: rgba(var(--acl), .22) }
+html[data-theme="light"] .lsv .step-hl { fill: rgba(5, 150, 105, .12) }
+html[data-theme="light"] .cpu-reg.chg { background: rgba(var(--acl), .14); box-shadow: inset 0 0 0 1px rgba(var(--acl), .45) }
+html[data-theme="light"] .cpu-flag.on { background: rgba(5, 150, 105, .12); box-shadow: inset 0 0 0 1px rgba(5, 150, 105, .4) }
+html[data-theme="light"] .cpu-pl.pc { background: rgba(var(--acl), .13) }
+html[data-theme="light"] .cpu-pl .tx i { color: #6d28d9 }
+html[data-theme="light"] .cpu-pl.db .tx { color: #b45309 }
+html[data-theme="light"] .cpu-mc.code { background: rgba(var(--acl), .12) }
+html[data-theme="light"] .cpu-mc.data { background: rgba(217, 119, 6, .12) }
+html[data-theme="light"] .cpu-mc.chg { background: rgba(5, 150, 105, .28) }
+html[data-theme="light"] .lab-legend i.code { background: rgba(var(--acl), .35) }
+html[data-theme="light"] .lab-legend i.data { background: rgba(217, 119, 6, .35) }
+html[data-theme="light"] .cpu-src { background: #fff }
+html[data-theme="light"] .cpu-src:focus { border-color: rgba(0, 0, 0, .35) }
+html[data-theme="light"] .lab-err { color: #b91c1c }
+html[data-theme="light"] .lsv .ee-ghost { stroke: rgba(0, 0, 0, .32) }
+html[data-theme="light"] .lsv .ee-selbox { fill: rgba(var(--acl), .08) }
+html[data-theme="light"] .ee-pr, html[data-theme="light"] .ee-ki, html[data-theme="light"] .ee-swb { background: rgba(0, 0, 0, .03) }
+html[data-theme="light"] .ee-pr.on, html[data-theme="light"] .ee-ki.on, html[data-theme="light"] .ee-swb.on { background: rgba(var(--acl), .1) }
+html[data-theme="light"] .ee-swb i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25) }
+html[data-theme="light"] .ee-step.done .ee-sn { color: #fff }
+html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
+
+/* ===== منضدة العملي المجسّمة (v69): المصدر واللوحة والأفوميتر بمشهد واحد، والتيار بالأمبير ===== */
+.ee-bcard { padding: 8px 6px 12px }
+.ee-bcard + .lab-cols { margin-top: 12px }
+/* الرسوم اللي تنسحب بالإصبع (المنضدة والأفوميتر): نلغي حجم العرض داخلها، ومقاسها على الشاشة يبقى نفسه. سفاري قبل نسخة 27 ينسى التكبير من يحسب مكان اللمسة داخل الرسم */
+.lsv.ee-scene, .lsv.ee-dmm { zoom: var(--iz, 1) }
+.lab-bench .lsv.ee-scene { max-width: calc(520px * var(--z, 1)); margin: 0 auto }
+.lab-bench .lsv.ee-scene.wide { max-width: calc(1200px * var(--z, 1)) }
+.ee-dock { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px }
+.ee-dock .ee-probes { margin-top: 0 }
+.ee-mctl { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100% }
+.ee-mctl .ee-rng { padding-top: 0 }
+.ee-dock .ee-mbtns { margin-top: 0 }
+@media (min-width: 760px) {
+    .ee-dock { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px 18px }
+    .ee-mctl { flex-direction: row; width: auto }
+    .ee-bcard + .lab-cols { margin-top: 18px }
+}
+.ck-meter .lsv.ee-dmm { max-width: calc(300px * var(--z, 1)) }
+/* السحب: المقابض والمجسّان ما يمرّرون الصفحة */
+.lsv .kn, .lsv .dmm-knob, .lsv .pr3 { touch-action: none; cursor: grab; outline: none }
+.lsv .kn:active, .lsv .dmm-knob:active, .lsv .pr3:active { cursor: grabbing }
+.lsv .jk, .lsv .dmm-b, .lsv .ps-out { cursor: pointer; outline: none }
+.lsv .kn:focus-visible .hit, .lsv .jk:focus-visible .hit, .lsv .dmm-b:focus-visible .hit, .lsv .ps-out:focus-visible .hit, .lsv .pr3:focus-visible .hit, .lsv .dp:focus-visible .hit { stroke: rgb(var(--ac)); stroke-width: 2 }
+.lsv .pr3-sh, .lsv .cb path { pointer-events: none }
+/* الأفوميتر */
+.lsv .lcd .sg, .lsv .lcd-dp, .lsv .lcd-m, .lsv .bgs { fill: rgba(20, 30, 10, .045) }
+.lsv .lcd .sg.on, .lsv .lcd-dp.on, .lsv .lcd-m.on, .lsv .bgs.on, .lsv .lcd-bat { fill: #141c0b }
+.lsv .lcd.lit .sg.on, .lsv .lcd.lit .lcd-dp.on, .lsv .lcd.lit .lcd-m.on, .lsv .lcd.lit .bgs.on, .lsv .lcd.lit .lcd-bat { fill: #03271d }
+.lsv .lcd-i { fill: #141c0b; font-size: 8.5px; font-weight: 800; letter-spacing: .04em }
+.lsv .lcd-i.bad { fill: #b91c1c }
+.lsv .lcd-u { fill: #141c0b; font-size: 15px; font-weight: 800 }
+.lsv .dmm-bt { fill: #facc15; font-size: 9px; font-weight: 800; letter-spacing: .08em }
+.lsv .dmm-ic { fill: #e5e7eb }
+.lsv .dmm-icl { stroke: #e5e7eb; stroke-width: 1.6; stroke-linecap: round }
+.lsv .dmm-b.on .dmm-ic { fill: #fde68a }
+.lsv .dmm-b.on .dmm-icl { stroke: #fde68a }
+.lsv .dmm-brand { fill: #f59e0b; font-size: 12.5px; font-weight: 900; letter-spacing: .14em }
+.lsv .dmm-model { fill: #9ca3af; font-size: 7px; font-weight: 700; letter-spacing: .12em }
+.lsv .dmm-fn { font-size: 9.5px; font-weight: 800; letter-spacing: .04em }
+.lsv .dmm-fn.V { fill: #facc15 }
+.lsv .dmm-fn.A { fill: #38bdf8 }
+.lsv .dmm-fn.R { fill: #4ade80; font-size: 12px }
+.lsv .dp-t { fill: #e5e7eb; font-size: 9.5px; font-weight: 800 }
+.lsv .dp.A .dp-t { fill: #bae6fd }
+.lsv .dp-on { fill: #fbbf24; stroke: #fff7d6; stroke-width: 1 }
+.lsv .dp.on .dp-t { fill: #1c1917 }
+.lsv .dmm-jl { fill: #f1f5f9; font-size: 10.5px; font-weight: 800 }
+.lsv .dmm-r { fill: #9ca3af; font-size: 6.4px; font-weight: 700; letter-spacing: .05em }
+.lsv .jk-ring { fill: none; stroke: rgb(var(--ac)); stroke-width: 2.4 }
+/* المصدر */
+.lsv .ps-t { fill: #e5e7eb; font-size: 9px; font-weight: 800; letter-spacing: .06em }
+.lsv .ps-s { fill: #9ca3af; font-size: 7.5px; font-weight: 600 }
+.lsv .ps-l { fill: #cbd5e1; font-size: 7.5px; font-weight: 800; letter-spacing: .08em }
+.lsv .ps-u { fill: #9ca3af; font-size: 11px; font-weight: 800 }
+.lsv .ps-d .sg, .lsv .ps-dp { fill: rgba(255, 255, 255, .045) }
+.lsv .ps-d.v .sg.on, .lsv .ps-d.v .ps-dp.on { fill: #4ade80 }
+.lsv .ps-d.a .sg.on, .lsv .ps-d.a .ps-dp.on { fill: #fb7185 }
+.lsv .ps-d.dim .sg.on, .lsv .ps-d.dim .ps-dp.on { fill-opacity: .4 }
+.lsv .kn-tk { stroke: #9aa1ad; stroke-width: 1.3; stroke-linecap: round }
+.lsv .ps-out .ps-key { fill: url(#eeBtn); stroke: none }
+.lsv .ps-out.on .ps-key { fill: url(#eeGreen); stroke: none }
+.lsv .ps-kl { fill: #3f454f }
+.lsv .ps-out.on .ps-kl { fill: #dcfce7 }
+.lsv .ps-k { fill: #f8fafc; font-size: 10px; font-weight: 800; letter-spacing: .1em }
+.lsv .ps-pm { fill: #e5e7eb; font-size: 15px; font-weight: 800 }
+/* لوحة الدائرة */
+.lsv .tr, .lsv .tr-s, .lsv .tr-h { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.lsv .tr { stroke: #2fa063; stroke-width: 5 }
+.lsv .tr-s { stroke: rgba(0, 0, 0, .38); stroke-width: 5.4 }
+.lsv .tr-h { stroke: rgba(200, 255, 220, .3); stroke-width: 1.3 }
+.lsv .pcb-l { fill: #f0fdf4; font-size: 11.5px; font-weight: 800 }
+.lsv .pcb-v { fill: #d1fae5; font-size: 9.5px; font-weight: 600 }
+.lsv .pcb-p { fill: #fff; font-size: 12.5px; font-weight: 900 }
+.lsv .pcb-n { fill: #bbf7d0; font-size: 7px; font-weight: 800; letter-spacing: .14em; opacity: .65 }
+.lsv .pcb-tb { fill: #fff; font-size: 8.5px; font-weight: 900 }
+.lsv .rb { fill: #dcc59c }
+.lsv .rb.mf { fill: #86b4e3 }
+.lsv .fp { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.1; stroke-dasharray: 3 3 }
+.lsv .jw-m, .lsv .jw-s, .lsv .jw-h, .lsv .jw-g { fill: none; stroke-linecap: round }
+.lsv .jw-m { stroke: #2563eb; stroke-width: 3.6 }
+.lsv .jw-s { stroke: rgba(0, 0, 0, .3); stroke-width: 4 }
+.lsv .jw-h { stroke: rgba(255, 255, 255, .5); stroke-width: 1.1 }
+.lsv .jw-g { stroke: rgba(255, 255, 255, .45); stroke-width: 1.6; stroke-dasharray: 4 4 }
+.lsv .ee-pt .tp { stroke: rgba(0, 0, 0, .25); stroke-width: .8 }
+.lsv .ee-pt.r .tp { stroke: #ef4444; stroke-width: 2.4 }
+.lsv .ee-pt.b .tp { stroke: #e4e4e7; stroke-width: 2.4 }
+.lsv .ee-pt.tgt .tp { stroke: rgb(var(--ac)); stroke-width: 3 }
+.lsv .ee-scene .ee-selbox, .ee-scene .ee-selbox { fill: rgba(var(--ac), .14); stroke: var(--ac-text) }
+@media (hover: hover) { .lsv .ee-pt:hover .tp { stroke: var(--ac-text); stroke-width: 2.4 } }
+/* الأسلاك: ظل ولون ولمعة */
+.lsv .cb path { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.lsv .cb-s { stroke: rgba(0, 0, 0, .28) }
+.lsv .cb.r .cb-m { stroke: #dc2626 }
+.lsv .cb.b .cb-m { stroke: #26262b }
+.lsv .cb-h { stroke: rgba(255, 255, 255, .35) }
+.lsv .cb.b .cb-h { stroke: rgba(255, 255, 255, .22) }
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]) .lsv .res-glow { animation: ee-hot 1.1s ease-in-out infinite alternate }
+    html:not([data-motion="off"]) .lsv .jk-ring { animation: ee-ring 1.2s ease-in-out infinite }
+}
+@keyframes ee-hot { from { opacity: .55 } to { opacity: 1 } }
+@keyframes ee-ring { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+.ee-mctl .seg.ee-fn { align-self: stretch; max-width: 440px; width: 100%; margin-inline: auto }
+@media (min-width: 760px) { .ee-mctl .seg.ee-fn { width: 400px; flex: none } }
+/* ===== مختبر الدوائر المجسّم (v70): لوحة تجارب خضراء وعناصر مجسّمة ===== */
+.lsv .ck-wire { fill: none; stroke-linecap: round; pointer-events: none }
+.lsv.ck-board .ck-co { fill: rgba(240, 253, 244, .72) }
+.lsv.ck-board .ck-lb { fill: #f0fdf4 }
+.lsv.ck-board .ck-val { fill: #bbf7d0 }
+.lsv.ck-board .ck-rd { fill: var(--ac-lite) }
+.lsv.ck-board .ck-cc { fill: #fecaca }
+.lsv.ck-board .ck-pl { fill: #fff }
+.lsv .ck-bp { fill: #3b2a05; font-size: 9px; font-weight: 900; pointer-events: none }
+.lsv .ck-bn { fill: #e5e7eb; font-size: 10px; font-weight: 900; pointer-events: none }
+.lsv .ck-src.off { opacity: .5 }
+.lsv .ck-fil { fill: none; stroke-width: 1.2; stroke-linejoin: round }
+.lsv .ck-ml { fill: #e5e7eb; font-size: 11px; font-weight: 900; pointer-events: none }
+.lsv .ck-ml.A { fill: #38bdf8 }
+.lsv .ck-ml.V { fill: #facc15 }
+.lsv .ck-halo { pointer-events: none }
+.lsv.ck-board .ck-sel { fill: rgba(var(--ac), .14); stroke: var(--ac-text) }
+.lsv.ck-board .ck-guide { stroke: var(--ac-lite) }
+.lsv.ck-board.wait .ck-n .hit { fill: rgba(165, 243, 252, .12) }
+
+/* =====================================================================
+   واجهة المختبر (v92): ستة مختبرات، وكل مختبر بطاولة أجهزته وتجاربه والحل بالخطوات.
+   --glow: لون المختبر (app.js ← LABS). الموبايل عمودين، والحاسبة المختبرات بالجنب.
+   ===================================================================== */
+.lb-lead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 2px 2px 12px; font-size: 13.5px; color: var(--muted) }
+.lb-lead b { color: var(--text) } .lb-lead span:last-child { flex: none }
+.lb-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.lb-lab {
+    position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 10px 13px; border-radius: 24px; color: var(--text); text-align: center;
+    background: radial-gradient(90% 64% at 50% 26%, rgba(var(--glow), .42), transparent 76%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+    box-shadow: inset 0 0 0 1px rgba(var(--glow), .3), inset 0 1px 0 rgba(255, 255, 255, .16); transition: transform .18s
+}
+.lb-lab > .pic { max-width: 100%; height: auto; aspect-ratio: 1 }
+.lb-lab > .pic-ic { height: 84px }
+.lb-lab b { margin-top: 6px; font-size: 17px; line-height: 1.35 }
+.lb-lab > span:not(.pic-ic) { font-size: 11.5px; line-height: 1.55; color: var(--text-2); opacity: .86 }
+.lb-lab em { display: inline-block; min-width: 24px; margin-inline-start: 7px; padding: 0 7px; border-radius: 99px; font-style: normal; font-size: 12.5px; font-weight: 700; line-height: 20px; vertical-align: 2px; color: #fff; background: rgba(var(--glow), .3); box-shadow: inset 0 0 0 1px rgba(var(--glow), .55) }
+em.soon { padding: 1px 8px; border-radius: 99px; font-style: normal; font-size: 11px !important; font-weight: 600; color: var(--muted) !important; background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 0 0 1px var(--border) !important }
+.lb-lab.off > .pic, .lb-side .off .pic { opacity: .45; filter: grayscale(.5) }
+.lb-lab.off { background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .02)); box-shadow: inset 0 0 0 1px var(--border) }
+.lb-lab.off b, .lb-side .off b { color: var(--muted) }
+a.lb-lab:active, a.lb-tl:active { transform: scale(.975) }
+
+/* الأداة: مجسم واسم ووصف */
+.lb-gh { display: flex; align-items: center; gap: 8px; margin: 18px 2px 10px; font-size: 15px; font-weight: 700; color: var(--accent-text) }
+.lb-gh i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted) }
+.lb-gh::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to left, rgba(255, 255, 255, .16), transparent) }
+html[dir="ltr"] .lb-gh::after { background: linear-gradient(to right, rgba(255, 255, 255, .16), transparent) }
+.lb-page > .lb-gr:first-child > .lb-gh { margin-top: 2px }
+.lb-tls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px }
+.lb-tl {
+    position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 8px; border-radius: 20px; color: var(--text); text-align: center;
+    background: radial-gradient(86% 58% at 50% 24%, rgba(var(--glow), .3), transparent 76%), linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .03));
+    box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, .13); transition: transform .18s
+}
+.lb-tl > .pic-ic { height: 66px }
+.lb-tl b { margin-top: 7px; font-size: 14px; line-height: 1.4 }
+.lb-tl > span:not(.pic-ic) { margin-top: 1px; font-size: 11.5px; line-height: 1.5; color: var(--muted) }
+.lb-new { position: absolute; top: -7px; inset-inline-end: 10px; z-index: 1; padding: 1px 8px; border-radius: 99px; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 1.6; color: #052e2b; background: linear-gradient(180deg, #5eead4, #2dd4bf) }
+@media (hover: hover) { a.lb-tl:hover, a.lb-lab:hover { transform: translateY(-2px) } a.lb-tl:active, a.lb-lab:active { transform: scale(.98) } }
+
+/* طاولة الأجهزة: كل جهاز رابط فوق مكانه بالصورة، واسمه تحته */
+.lb-scene { position: relative; margin: -2px 6px 0 }
+.lb-scene > .pic { width: 100%; height: auto; filter: drop-shadow(0 20px 22px rgba(0, 0, 0, .42)) }
+.lb-scene > a { position: absolute; border-radius: 16px; -webkit-tap-highlight-color: transparent }
+.lb-tag {
+    position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 9px; border-radius: 99px; white-space: nowrap; font-size: 11.5px; font-weight: 700; line-height: 1.6; color: #fff;
+    background: rgba(8, 11, 30, .84); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 6px 14px rgba(0, 0, 0, .4); transition: background .18s
+}
+.lb-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf; box-shadow: 0 0 8px #2dd4bf }
+.lb-scene > a:active .lb-tag { background: rgb(var(--ac2)) }
+.lb-scene > a:focus-visible { outline: 2px solid #fff; outline-offset: -2px }
+@media (hover: hover) { .lb-scene > a:hover { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35) } .lb-scene > a:hover .lb-tag { background: rgb(var(--ac2)) } }
+html[data-lite="on"] .lb-scene > .pic { filter: none }
+
+/* محاضرة الأداة، تحت كل أداة */
+.lb-lec { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 14px 4px 0; font-size: 12.5px; line-height: 1.7; color: var(--muted) }
+.lb-lec svg { width: 15px; height: 15px; opacity: .7 }
+.lb-lec a { padding: 5px 0 }
+.lb-lec a + a::before { content: '· '; color: var(--faint) }
+.lb-fail { text-align: center } .lb-fail p { margin: 4px 0 12px }
+
+@media (min-width: 600px) { .lb-labs, .lb-tls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px } .lb-scene { max-width: 560px; margin-inline: auto } }
+html[data-tight="on"] .lb-lab > span:not(.pic-ic) { font-size: 11px }
+html[data-tight="on"] .lb-tag { padding: 2px 7px; font-size: 10px }
+/* شاشة صغيرة ويّه خط مكبّر: القراءات أصغر شوية، وأزرار +/− تحت القيمة، وأزرار الراسم اثنين بالسطر */
+html[data-tight="on"] .lt-rd b { font-size: 12.5px; letter-spacing: -.2px }
+html[data-tight="on"] .lt-sp { flex-wrap: wrap } html[data-tight="on"] .lt-sp > span { flex: 1 0 100%; order: -1; padding: 6px 0 4px } html[data-tight="on"] .lt-sp button { flex: 1; width: auto; height: 32px }
+html[data-tight="on"] .lt-bar { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+
+/* الحاسبة: المختبرات بالجنب، والمختبر المفتوح يمّهن */
+@media (min-width: 1024px) {
+    .lb-desk { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start }
+    .lb-side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 8px }
+    .lb-side a, .lb-side .off { position: relative; display: flex; align-items: center; gap: 11px; min-height: 68px; padding: 8px 12px; border-radius: 18px; color: var(--text); background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px var(--border) }
+    .lb-side b { flex: 1; font-size: 15.5px } .lb-side i { font-style: normal; font-size: 12px; color: var(--muted) }
+    .lb-side a.on { background: linear-gradient(135deg, rgba(var(--glow), .34), rgba(var(--glow), .1)); box-shadow: inset 0 0 0 1px rgba(var(--glow), .6), inset 0 1px 0 rgba(255, 255, 255, .16) }
+    .lb-side a:hover:not(.on) { background: rgba(255, 255, 255, .08) }
+    .lb-side .pic { width: 50px; height: 50px }
+    .lb-main > .lb-gr:first-child > .lb-gh { margin-top: 0 }
+    .lb-main > .lb-gr .lb-tls { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+    .lb-scene { max-width: none; margin: -26px 0 0 }
+    .lb-tag { padding: 2px 9px 2px 8px; font-size: 11px }
+    .lb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px }
+    .lb-two.one { grid-template-columns: minmax(0, 1fr) }
+    .lb-two .lb-tls { grid-template-columns: repeat(auto-fill, minmax(max(94px, calc((100% - 31px) / 4)), 1fr)); gap: 12px 10px }
+    .lb-two.one .lb-tls { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+    .lb-two .lb-gh { margin-top: 14px }
+    .lb-two .lb-tl { padding: 11px 6px } .lb-two .lb-tl .pic { width: 86px; height: 86px } .lb-two .lb-tl b { font-size: 13.5px } .lb-two .lb-tl > span:not(.pic-ic) { font-size: 11px }
+}
+
+/* الوضع الفاتح */
+html[data-theme="light"] .lb-lab { background: radial-gradient(90% 64% at 50% 26%, rgba(var(--glow), .42), transparent 76%), rgba(255, 255, 255, .82); box-shadow: inset 0 0 0 1px rgba(var(--glow), .45), var(--shadow) }
+html[data-theme="light"] .lb-lab em { color: #1d1d22; background: rgba(var(--glow), .34) }
+html[data-theme="light"] .lb-lab.off { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
+html[data-theme="light"] em.soon { background: rgba(0, 0, 0, .05) !important }
+html[data-theme="light"] .lb-tl { background: radial-gradient(86% 58% at 50% 24%, rgba(var(--glow), .34), transparent 76%), rgba(255, 255, 255, .82); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), var(--shadow) }
+html[data-theme="light"] .lb-gh::after { background: linear-gradient(to left, rgba(0, 0, 0, .16), transparent) }
+html[data-theme="light"][dir="ltr"] .lb-gh::after { background: linear-gradient(to right, rgba(0, 0, 0, .16), transparent) }
+html[data-theme="light"] .lb-scene > .pic { filter: drop-shadow(0 16px 18px rgba(30, 27, 75, .28)) }
+html[data-theme="light"][data-lite="on"] .lb-scene > .pic { filter: none }
+html[data-theme="light"] .lb-side a, html[data-theme="light"] .lb-side .off { background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
+html[data-theme="light"] .lb-side a.on { background: linear-gradient(135deg, rgba(var(--glow), .5), rgba(var(--glow), .2)); box-shadow: inset 0 0 0 1px rgba(var(--glow), .8) }
+
+/* =====================================================================
+   أجزاء الأدوات الجديدة (lab-el.js وأخواتها): lt-
+   ===================================================================== */
+.lab-body > :not(.section-title) + .card, .lab-main > :not(.section-title) + .card, .lab-side > :not(.section-title) + .card { margin-top: 12px }
+.lt-h { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: 15px; line-height: 1.5 }
+.lt-h .pic { flex: none; margin: -5px 0 } .lt-h > :last-child:not(:first-child):not(span) { margin-inline-start: auto }
+.lt-card .seg.mini { margin: 0 0 12px }
+.lt-card .lab-desc .lab-eq { margin-top: 8px } .lt-card .lab-desc > .ltr:not(.lab-eq), .lt-st p .ltr, .lab-q .q .ltr, .lt-pre .ltr, .lab-idea .ltr { white-space: nowrap }
+.lt-card.lab-bench > .lt-h { padding: 4px 10px 0 }
+
+/* الجهاز: صورته من الأمام وفوكاها الرسم الحي */
+.lt-dev { position: relative; margin: 2px -5px 0; -webkit-tap-highlight-color: transparent }
+.lt-dev > .pic { width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .42)) }
+.lt-dev > .lt-fb { display: none; width: 100%; height: auto }
+.lt-dev:not(.with-pic) > .lt-fb { display: block }
+.lt-dev > .lt-face { position: absolute; inset: 0; width: 100%; height: 100% }
+.lt-dev.big { margin-inline: 0 } .lt-dev.big > .pic, .lt-dev.big > .lt-fb { display: none } .lt-dev.big > .lt-face { position: static; height: auto }
+html[data-lite="on"] .lt-dev > .pic { filter: none }
+html[data-theme="light"] .lt-dev > .pic { filter: drop-shadow(0 12px 14px rgba(30, 27, 75, .26)) }
+.lt-face text { pointer-events: none }
+.lt-kn { cursor: grab; outline: none } .lt-kn .p { fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)) } .lt-kn .p.dk { fill: #4a3fa0; filter: none }
+.lt-kn:focus-visible .hit { stroke: #fff; stroke-width: 4 }
+.lt-bt { cursor: pointer; outline: none } .lt-bt .b { fill: transparent } .lt-bt.on .b { fill: rgba(255, 255, 255, .34) } .lt-bt:active .b { fill: rgba(0, 0, 0, .28) } .lt-bt:focus-visible .hit { stroke: #fff; stroke-width: 4 }
+.lt-bt.fg { fill: none; stroke: rgba(255, 255, 255, .62); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round } .lt-bt.fg .hit { stroke: none } .lt-bt.fg.on { stroke: #fff } .lt-bt.fg.on .b { fill: #ff4f9d; stroke: rgba(255, 255, 255, .5) }
+.lt-bt.grn .b { fill: #22c55e } .lt-face .lt-ot { fill: #fff; font-size: 20px; font-weight: 700; text-anchor: middle; letter-spacing: .5px }
+.lt-face .lt-lb text { fill: rgba(222, 232, 255, .74); font-size: 15.5px; font-weight: 600; text-anchor: middle; letter-spacing: .4px }
+.lt-face .lt-cv { fill: #dbe6ff; font-size: 20px; font-weight: 700 }
+.lcd text { fill: #5dffa4; font-family: var(--mono); font-weight: 700 } .lcd .n { font-size: 74px } .lcd .n.b { font-size: 92px } .lcd .u { font-size: 34px } .lcd .s { font-size: 23px; font-weight: 600; opacity: .86 }
+.lcd .w { fill: none; stroke: #5dffa4; stroke-width: 24; stroke-linejoin: round }
+.lcd.r text { fill: #ff7b7b } .lcd.off { opacity: .42 }
+/* شاشة راسم الإشارة */
+.sc-gr path { fill: none; stroke: #2f8a80; stroke-width: 1.1 } .sc-gr path.ax { stroke-width: 2.2 }
+.sc-gl, .sc-tr { fill: none; stroke-linejoin: round; stroke-linecap: round } .sc-gl { stroke-width: 10; opacity: .2 } .sc-tr { stroke-width: 3.8 } .sc-bd { opacity: .45; stroke-width: 2 }
+.lsv .sc-t { font-size: 20px; font-weight: 700; letter-spacing: .2px }
+.lsv text.sc-t[fill="#ffe14d"] { fill: #ffe14d } .lsv text.sc-t[fill="#36e8ff"] { fill: #36e8ff } .lsv text.sc-t[fill="#d8fff8"] { fill: #d8fff8 } .lsv text.sc-t[fill="#ff7b8f"] { fill: #ff7b8f } .lsv text.sc-t[fill="#fff"] { fill: #fff }
+.sc-cu { cursor: ew-resize } .sc-cu.h { cursor: ns-resize } .sc-cu path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-dasharray: 9 7 } .sc-cu .hit2 { stroke: transparent; stroke-width: 46; stroke-dasharray: none }
+.lt-qs { max-width: 420px; margin: 0 auto }
+
+/* القراءات، وأزرار + و −، وأزرار الموجة */
+.lt-rd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px }
+.lt-rd div { padding: 7px 3px 6px; border-radius: 13px; text-align: center; background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px var(--border) }
+.lt-rd b { display: block; font-size: 14.5px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lab-read) } .lt-rd span { font-size: 11px; line-height: 1.5; color: var(--muted) }
+.lt-rd.c1 b { color: #ffe14d } .lt-rd.c2 b { color: #36e8ff }
+.lt-sps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 8px }
+.lt-sp { display: flex; align-items: stretch; min-height: 50px; border-radius: 14px; background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px var(--border); direction: ltr; overflow: hidden }
+.lt-sp button { flex: none; width: 30px; padding: 0; border: 0; background: rgba(255, 255, 255, .06); font-size: 19px; line-height: 1; cursor: pointer } .lt-sp button:active { background: rgba(255, 255, 255, .2) }
+.lt-sp > span { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center } .lt-sp b { font-size: 13.5px; line-height: 1.35; white-space: nowrap; color: var(--c, var(--text)) } .lt-sp i { font-style: normal; font-size: 10px; line-height: 1.4; color: var(--muted); white-space: nowrap }
+.lt-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 8px } .lt-bar .btn { min-height: 40px; padding: 6px 3px; font-size: 12.5px; white-space: nowrap } .lt-bar .on { box-shadow: inset 0 0 0 1.5px var(--lab-on) }
+.lt-wv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px }
+.lt-wv button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 4px; border: 0; border-radius: 13px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer }
+.lt-wv button.on { color: #fff; background: linear-gradient(135deg, rgba(244, 114, 182, .42), rgba(139, 92, 246, .42)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24) }
+.lt-wi { width: 25px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.lt-go { display: inline-block; padding: 8px 0; margin-bottom: -8px; font-size: 13.5px; font-weight: 600; color: var(--lab-read) }
+.lt-lk { padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer }
+
+/* الخانات والأمثلة والخطوات */
+.lt-fs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px } .lt-fs > :only-child { grid-column: 1 / -1 }
+.lt-f { display: block; min-width: 0 } .lt-fl { display: block; margin-bottom: 4px; font-size: 13px; color: var(--text-2) } .lt-in { display: flex; gap: 6px; align-items: center; direction: ltr }
+.lt-in .inp { flex: 1; min-width: 0; min-height: 44px; padding: 8px 11px; font-size: 16px; font-weight: 600; text-align: left } .lt-in .inp.bad { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(248, 113, 113, .18) }
+.lt-u { flex: none; width: 66px; min-height: 44px; padding: 0 8px; border-radius: 13px; border: 1px solid var(--border); background: rgba(255, 255, 255, .07); color: var(--text); font-size: 14.5px; cursor: pointer } .lt-u option { color: #111; background: #fff }
+.lt-in i { flex: none; min-width: 30px; font-style: normal; font-size: 14px; color: var(--muted) }
+.lt-pre { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 12px }
+.lt-pre button { padding: 7px 12px; border: 0; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--text-2); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer } .lt-pre button.on { color: var(--lab-read); box-shadow: inset 0 0 0 1px var(--lab-on) }
+.lt-st { list-style: none; margin: 0; padding: 0; counter-reset: s } .lt-st li { position: relative; counter-increment: s; padding-inline-start: 34px } .lt-st li + li { margin-top: 13px }
+.lt-st li::before { content: counter(s); position: absolute; top: 1px; inset-inline-start: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--lab-read); background: var(--lab-tint); box-shadow: inset 0 0 0 1px var(--border-strong) }
+.lt-st p { margin: 0 0 6px; font-size: 14px; line-height: 1.75; color: var(--text-2) } .lt-st .lab-eq + .lab-eq { margin-top: 6px } .lt-st p.faint { margin: 6px 0 0; font-size: 12.5px }
+.ee-qo.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px } .ee-qo.two .opt { margin-top: 0; padding: 10px 12px } .ee-qo.two .opt > :last-child { white-space: nowrap }
+.lab-q .q { margin: 12px 0 4px; font-size: 15.5px }
+
+/* رسوم الأدوات */
+.lsv .gl2 { fill: none; stroke: var(--border); stroke-width: 1 } .lsv .gl2.ax { stroke: var(--border-strong); stroke-width: 1.4 } .lsv .gl2.dash { stroke-dasharray: 4 4 }
+.lt-wl { fill: none; stroke: #ff6fb0; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+.lt-tm { fill: var(--lab-solid); stroke: var(--border-strong); stroke-width: 1.2 }
+.lt-load .lsv { max-width: 420px }
+.lt-lim { fill: none; stroke: var(--lab-on); stroke-width: 2.4; stroke-linejoin: round } .lt-lim.a { fill: rgba(var(--ac), .12); stroke: none } .lt-ll { fill: none; stroke: #fbbf24; stroke-width: 2; stroke-dasharray: 6 4 } .lt-op { fill: #fff; stroke: #e11d48; stroke-width: 3 }
+.lt-key { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 7px; margin: 6px 0 2px; font-size: 12.5px; color: var(--muted) } .lt-key i { width: 16px; height: 3px; margin-inline-start: 8px; border-radius: 3px; background: var(--c) } .lt-key i.o { width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #e11d48 }
+
+@media (min-width: 1024px) {
+    .lt-dev { margin: 0 0 4px } .lt-dev.big { max-width: 640px; margin-inline: auto }
+    .lt-rd b { font-size: 18px } .lt-rd span { font-size: 12px } .lt-sp button { width: 40px } .lt-sp b { font-size: 15px } .lt-sp i { font-size: 11px }
+}
+html[data-theme="light"] .lt-rd div, html[data-theme="light"] .lt-sp { background: rgba(255, 255, 255, .82) } html[data-theme="light"] .lt-sp button { background: rgba(0, 0, 0, .05) }
+html[data-theme="light"] .lt-rd.c1 b { color: #a16207 } html[data-theme="light"] .lt-rd.c2 b { color: #0e7490 } html[data-theme="light"] .lt-sp b { color: var(--text) }
+html[data-theme="light"] .lt-wv button { background: rgba(0, 0, 0, .04) } html[data-theme="light"] .lt-wv button.on { color: #3b0764; background: linear-gradient(135deg, rgba(244, 114, 182, .4), rgba(139, 92, 246, .36)); box-shadow: inset 0 0 0 1px rgba(139, 92, 246, .4) }
+html[data-theme="light"] .lt-pre button, html[data-theme="light"] .lt-u { background: rgba(0, 0, 0, .04) }
+
+/* مقسم الجهد والتيار، التراكب، المصادر، القدرة */
+.lt-cs circle { fill: var(--lab-solid); stroke: var(--lab-wire, #8ea2c6); stroke-width: 2 } .lt-cs path { fill: none; stroke: #fbbf24; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.lt-off { fill: none; stroke: #f472b6; stroke-width: 5; stroke-linecap: round } .lsv .lt-ofl { fill: #f472b6; font-size: 11.5px; font-weight: 700 } .lt-ofd { fill: var(--lab-solid); stroke: #f472b6; stroke-width: 2.4 }
+.lt-eqv { display: flex; align-items: center; gap: 10px; margin: 4px 14px; font-size: 13px; font-weight: 600; color: var(--muted) } .lt-eqv::before, .lt-eqv::after { content: ""; flex: 1; height: 1px; background: var(--border-strong) }
+.lt-br { padding: 10px 0 2px } .lt-br + .lt-br { border-top: 1px solid var(--border) } .lt-brh { display: flex; align-items: center; gap: 8px; margin-bottom: 8px } .lt-brh b { flex: 1; font-size: 14px } .lt-brh .lt-u { width: auto; min-height: 38px }
+.lt-pk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 12px }
+.lt-pk button { min-height: 54px; padding: 6px 2px; border: 0; border-radius: 13px; color: var(--muted); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer } .lt-pk b { display: block; font-size: 17px; line-height: 1.3 } .lt-pk span { font-size: 11.5px }
+.lt-pk button.on { color: #fff; background: linear-gradient(135deg, rgba(34, 211, 238, .34), rgba(99, 102, 241, .4)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24) }
+.lt-heat { fill: #ff6b3d; opacity: .24 }
+.lt-en { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 6px } .lt-en .lsv { flex: none; width: 122px; margin: 0 } .lt-en b { display: block; font-size: 23px; line-height: 1.35; color: var(--lab-read) } .lt-en span { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--muted) }
+.lt-ck { fill: rgba(255, 255, 255, .05); stroke: var(--border-strong); stroke-width: 2 } .lt-ckf { fill: rgba(251, 191, 36, .3); stroke: #fbbf24; stroke-width: 2; stroke-linejoin: round }
+.lt-wr { fill: rgba(224, 135, 74, .22); stroke: #e0874a; stroke-width: 2 } .lt-sec { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4 }
+html[data-theme="light"] .lt-pk button { background: rgba(0, 0, 0, .04) } html[data-theme="light"] .lt-pk button.on { color: #0c4a6e; background: linear-gradient(135deg, rgba(34, 211, 238, .32), rgba(99, 102, 241, .26)); box-shadow: inset 0 0 0 1px rgba(14, 116, 144, .4) }
+html[data-theme="light"] .lt-sec { stroke: #334155 } html[data-theme="light"] .lt-off { stroke: #be185d } html[data-theme="light"] .lsv .lt-ofl { fill: #be185d } html[data-theme="light"] .lt-cs path { stroke: #b45309 }
+
+/* ===== أدوات المختبر الرقمي (lab-dg.js) ===== */
+.lcd .ic1 { font-size: 43px } .lcd .s + .s { opacity: 1 } .lcd.ic0 .s { font-size: 28px }
+.lt-face .ic2 { fill: rgba(235, 240, 255, .8); font-size: 32px; font-weight: 700; text-anchor: middle; letter-spacing: 1.5px; font-family: var(--mono) }
+.lt-face .ic3 { fill: rgba(235, 240, 255, .62); font-size: 19px; font-weight: 600 }
+.lt-face .ic4 { fill: rgba(222, 232, 255, .82); font-size: 26px; font-weight: 700 } .lt-face .ic4.on { fill: #ffe14d } .lt-face .ic4.pw { fill: rgba(222, 232, 255, .62); font-size: 22px }
+.lt-face .ic5 { font-size: 29px; font-weight: 800; fill: #0b1020 } .lt-face .ic5.lt { fill: #fff }
+.lt-face .ic6 { fill: #06281a; font-size: 27px; font-weight: 800; text-anchor: middle; letter-spacing: .5px } .lt-face .ic6.q { fill: #3b0a24; font-size: 48px }
+.ic-p { cursor: pointer; outline: none } .ic-p .b { fill: #a9b6d8; stroke: #fff; stroke-opacity: .55; stroke-width: 2 } .ic-p.on .b { fill: #3df08a; stroke-opacity: .9; filter: drop-shadow(0 0 7px rgba(61, 240, 138, .9)) }
+.ic-p.o { cursor: default } .ic-p.o .b { fill: #64748b } .ic-p.o.on .b { fill: #ffd43b; filter: drop-shadow(0 0 7px rgba(255, 212, 59, .9)) } .ic-p:focus-visible .b { stroke: #fff; stroke-opacity: 1; stroke-width: 5 }
+html[data-lite="on"] .ic-p .b { filter: none }
+.ic-l { margin-bottom: 0 } .ic-l button { min-height: 50px } .ic-l b { font-size: 14px } .ic-l span { display: block; font-size: 11px; line-height: 1.5 }
+.ic-r { display: flex; flex-wrap: wrap; gap: 7px } .ic-r + .lab-desc { margin: 9px 0 0 } .ic-q { margin: 0 0 10px; font-size: 15px; font-weight: 600 }
+[data-msg] > .lab-desc:only-child { margin: 0 }
+.lsv.ic-7s { max-width: 96px; margin: 0 auto 8px }
+.lt-dev { scroll-margin-top: 86px } .lab-bench { scroll-margin-top: 86px }
+.lt-card > .lab-sl:last-child, .lt-card > .faint:last-child, .lt-card > .lab-desc:last-child, .lt-card > .lt-pre:last-child, .lt-card > .lt-fs:last-child { margin-bottom: 0 } .lt-card > .lab-desc + .btns, .lt-card > .lab-desc + .btn { margin-top: 11px }
+[data-msg] .ee-qbtns, [data-f] .ee-qbtns { display: flex; align-items: center; justify-content: space-between; margin-top: 11px } [data-f] > .btn { margin-top: 11px }
+.lab-tbl.tight td, .lab-tbl.tight th { padding-block: 3px }
+.pb-r { --c: var(--lab-on); display: flex; align-items: center; gap: 13px } .pb-r > b { flex: none; min-width: 78px; padding: 9px 10px; border-radius: 13px; text-align: center; font-family: var(--mono); font-size: 17px; color: var(--c); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1.5px var(--c) }
+.pb-r > span { font-size: 14px; line-height: 1.6 } .pb-r i { display: block; font-style: normal; font-size: 12.5px; color: var(--muted) } .pb-r + .lab-eq, .pb-r + .lab-desc { margin-top: 11px }
+.pb-w { fill: none; stroke: #ffd43b; stroke-width: 2.2; stroke-linecap: round; opacity: .75 } .pb-m { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4 } html[data-theme="light"] .pb-m { stroke: #1e1b4b }
+.pb-t { cursor: pointer; outline: none } .pb-t .hit, .bt-c .hit { fill: transparent } .pb-t .b { fill: var(--lab-solid); stroke: #ffd43b; stroke-width: 1.8 } .pb-t.on .b { fill: #ffd43b } .lsv .pb-n { fill: var(--text); font-size: 11.5px; font-weight: 800; text-anchor: middle; pointer-events: none } .pb-t.on .pb-n { fill: #1c1503 } .pb-t:focus-visible .b { stroke: #fff; stroke-width: 3 }
+.clk-b { fill: var(--lab-solid); stroke: var(--border-strong); stroke-width: 1.4 } .clk-w { fill: none; stroke: #ffd43b; stroke-width: 1.8; stroke-linejoin: round }
+.lt-wl.pu { stroke: #22d3ee } .pu-h { fill: none; stroke: #ffd43b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round } .lsv .pu-l { fill: #ffd43b; font-size: 13px; font-weight: 700 } html[data-theme="light"] .lsv .pu-l { fill: #92400e } html[data-theme="light"] .pu-h { stroke: #d97706 }
+.pu-d { margin: 0; min-height: 3.4em }
+.lt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .lt-two > div { text-align: center; font-size: 13px; color: var(--muted) } .lt-two .lsv { display: block; width: 100%; margin: 0 0 4px }
+.bt-c { cursor: pointer; outline: none } .lsv .bt-c text { fill: var(--text); font-size: 12px; font-weight: 600 } .bt-c:focus-visible .hit { stroke: #fff; stroke-width: 1.5 }
+/* مسافات بين أجزاء البطاقة */
+.lt-card .lab-eq + .lab-eq, .lt-card .lab-tbl + .lab-eq, .lt-card .lab-desc + .lab-eq { margin-top: 7px } .lt-card .lab-eq + .lab-desc { margin-top: 9px } .lab-eq + .badge { display: inline-block; margin-top: 9px } .lg-n { margin: 6px 0 0; font-size: 12.5px } .lg-n + .lab-desc { margin-top: 10px }
+.lt-card .lt-f + .lt-pre, .lt-card .lt-f + .seg, .lt-card [data-f] + .seg, .lt-card .lt-fs + .lt-pre, .lt-card [data-pr] .lt-pre { margin-top: 11px } .lt-card [data-pr] .lt-pre { margin-bottom: 0 }
+.xo { font-size: .74em } .nw { white-space: nowrap }
+/* منشئ الدوائر المنطقية. nt: خط المتمم فوق المتغير أو فوق القوس كله (تتراكب إذا تكررت) */
+.nt { display: inline-block; margin: 0 1.5px; padding-top: 1px; line-height: 1.12; border-top: 1.6px solid currentColor }
+.lg-sc { overflow-x: auto; overscroll-behavior-x: contain } .lg-sc .lsv { width: 100%; margin-inline: auto } .lg-f .lab-eq { margin: 0 0 6px; text-align: center }
+.dg-in { font-family: var(--mono); letter-spacing: .6px }
+.lg-er { margin: 8px 0 10px; font-size: 12.5px; line-height: 1.7 } .lg-er.bad { color: #fca5a5 } html[data-theme="light"] .lg-er.bad { color: #b91c1c }
+.lg-kb { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 14px }
+.lg-kb button { min-height: 44px; border: 0; border-radius: 12px; font-size: 17px; font-weight: 600; color: var(--text); background: rgba(255, 255, 255, .085); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer; touch-action: manipulation } .lg-kb button:active { background: rgba(255, 255, 255, .24) } .lg-kb [data-key="clr"] { font-size: 13.5px }
+.lg-p button { font-size: 14px }
+.lg-ch { display: grid; gap: 8px } .lg-ch div { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; align-items: baseline; padding: 9px 12px; border-radius: 13px; background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px var(--border) } .lg-ch b { grid-row: span 2; align-self: center; font-size: 15px; color: var(--lab-read) } .lg-ch span { font-size: 13.5px } .lg-ch i { font-style: normal; font-size: 12px; color: var(--muted) } .lg-ch + .faint { margin: 9px 0 0 }
+.lg-o { min-width: 46px; min-height: 30px; border: 0; border-radius: 9px; font-size: 15px; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer } .lg-o.on { color: #06281a; background: #3df08a }
+.lab-tbl tr[data-r] { cursor: pointer }
+/* محوّل أنظمة العد */
+.cv-h { margin: 0 0 10px; font-size: 12.5px }
+.cv-rs { display: grid; gap: 7px } .cv-rs > * { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; color: var(--text); background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px var(--border); text-align: start } .cv-rs > button { cursor: pointer }
+.cv-rs span { flex: none; font-size: 13px; color: var(--muted) } .cv-rs b { min-width: 0; font-family: var(--mono); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; text-align: right } .cv-rs > .on { background: rgba(var(--ac), .16); box-shadow: inset 0 0 0 1.5px var(--lab-on) } .cv-rs > .on b { color: var(--lab-read) } .cv-rs sub, .lt-pre sub { font-size: .66em; font-weight: 500; opacity: .75 }
+.cv-bt { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px } .cv-bt button { min-width: 0; min-height: 62px; padding: 6px 0; border: 0; border-radius: 12px; color: var(--muted); background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer } .cv-bt i { display: block; font-style: normal; font-size: 11px; line-height: 1.5 } .cv-bt b { font-size: 20px; line-height: 1.3; color: var(--text) } .cv-bt .on { color: #06281a; background: linear-gradient(180deg, #6ff7ab, #2fd67a) } .cv-bt .on b { color: #06281a } .cv-bt.w button { min-height: 54px } .cv-bt.w i { font-size: 9.5px }
+.lt-pre sub { font-size: 10px } .cv-p { margin-bottom: 0 } .cv-p button { font-family: var(--mono); font-size: 12.5px }
+.cv-gs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 10px 0 8px } .lt-st .cv-gs { margin-top: 2px } .cv-gs em { font-style: normal; font-size: 22px; font-weight: 700; line-height: 1 } .cv-g { padding: 6px 10px; border-radius: 12px; text-align: center; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--border) } .cv-g b { display: block; font-family: var(--mono); font-size: 15px; line-height: 1.5 } .cv-g i { display: block; font-style: normal; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--lab-read) } .cv-g.r i { font-family: var(--mono); font-size: 14.5px } .cv-g.bad { box-shadow: inset 0 0 0 1.5px var(--danger) } .cv-g.bad i { color: #fca5a5 }
+.cv-t td:first-child { white-space: nowrap } .cv-t.up td:last-child b, .cv-t.dn td:last-child b { color: var(--lab-read) } .lt-st .cv-t { margin-bottom: 4px }
+.ee-qo .opt sub { font-size: .7em }
+/* الحساب بالأعمدة */
+.ba-sg { display: grid; gap: 9px; margin-bottom: 12px } .ba-sg .seg.mini { margin: 0 } .ba-o button { font-size: 17px; line-height: inherit }
+.ba-w { overflow-x: auto; margin: 2px 0 10px } .ba { margin: 0 auto; border-collapse: collapse; font-family: var(--mono); font-size: 18px; font-weight: 600; line-height: 1.5 } .ba td { width: 24px; padding: 1px 0; text-align: center } .ba td.p { width: 9px } .ba th { padding: 0 9px 0 0; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; font-size: 15px; font-family: inherit }
+.ba .c td { font-size: 12.5px; line-height: 1.3; color: #fbbf24 } html[data-theme="light"] .ba .c td { color: #b45309 } .ba .r td, .ba .l td { border-top: 1.6px solid var(--border-strong) } .ba .r td { color: var(--lab-read) } .ba tr:first-child td { border-top: 0 }
+.lab-eq .ba-cy { color: #fbbf24 } html[data-theme="light"] .lab-eq .ba-cy { color: #b45309 }
+/* الترميز */
+.lab-tbl .hot { color: var(--lab-read); font-weight: 700; background: rgba(var(--ac), .09) } .cd-iv { margin: 10px 0 0 } .cd-iv .ltr { white-space: normal }
+.gy-l { fill: none; stroke: var(--lab-wire, #8ea2c6); stroke-width: 1.6 } .gy-x { fill: var(--lab-solid); stroke: #fbbf24; stroke-width: 1.8 } .gy-p { fill: none; stroke: #fbbf24; stroke-width: 1.8; stroke-linecap: round }
+.gy-b { cursor: pointer; outline: none } .gy-b.r { cursor: default } .gy-b rect { fill: var(--lab-solid); stroke: var(--border-strong); stroke-width: 1.4 } .gy-b.on rect { fill: #3df08a; stroke: #3df08a } .gy-b.r.on rect { fill: #22d3ee; stroke: #22d3ee } .lsv .gy-t { fill: var(--text); font-size: 15px; font-weight: 700; pointer-events: none } .gy-b.on .gy-t { fill: #04121c } .gy-b:focus-visible rect { stroke: #fff; stroke-width: 3 }
+.cv-rs.sg { margin-top: 12px } .cv-rs.sg > div { flex-wrap: wrap; gap: 4px 12px } .cv-rs.sg b { display: flex; gap: 4px } .cv-rs.sg button { width: 27px; height: 34px; padding: 0; border: 0; border-radius: 8px; font: inherit; font-size: 15px; color: var(--muted); background: rgba(255, 255, 255, .08); cursor: pointer } .cv-rs.sg button.on { color: #06281a; background: #3df08a } .cv-rs.sg .sg-s { margin-right: 5px; box-shadow: 0 0 0 1.5px #fbbf24 } .cv-rs.sg i { font-family: inherit }
+/* ================= أدوات المعالج (lab-cp.js) ================= */
+/* لوحة الإدخال والإخراج: المصابيح والمفاتيح فوق صورة اللوحة */
+.lt-face .io-c { fill: #cfe0ee; font-family: var(--mono); font-size: 34px; font-weight: 700; letter-spacing: 3px; text-anchor: middle }
+.io-r { fill: #0d3b26 } .lt-face.run .io-r { fill: #7dffb4; filter: drop-shadow(0 0 9px #3df08a) }
+.lt-face [data-dsp] .sg { fill: rgba(255, 255, 255, .055) } .lt-face [data-dsp] .sg.on { fill: #ff4b3e }
+.io-l .g { fill: transparent } .io-l .b { fill: #3c1717 } .io-l .h { fill: rgba(255, 255, 255, .14) } .io-l text, .io-s text { fill: rgba(255, 255, 255, .7); font-size: 25px; font-weight: 700; text-anchor: middle; pointer-events: none }
+.io-l.on .g { fill: rgba(255, 75, 62, .34) } .io-l.on .b { fill: #ff4b3e } .io-l.on .h { fill: rgba(255, 255, 255, .7) } .io-l.on text { fill: #fff }
+.io-s { cursor: pointer; outline: none } .io-s .hit { fill: transparent } .io-s .k { fill: #8fa3b8; stroke: #d6e2ee; stroke-width: 1.5; transform: translateY(43px) } .io-s .n { fill: none; stroke: rgba(0, 0, 0, .34); stroke-width: 3; stroke-linecap: round; transform: translateY(43px) } .io-s.on .k { fill: #f5f9ff; transform: none } .io-s.on .n { transform: none }
+.io-s .v { font-size: 28px; font-weight: 800; fill: rgba(222, 255, 236, .6) } .io-s.on .v { fill: #ffe14d } .io-s:focus-visible .k { stroke: #ffe14d; stroke-width: 5 }
+.io-b text { fill: rgba(232, 255, 242, .82); font-size: 24px; font-weight: 700; text-anchor: middle } .io-b .i { fill: #fff; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none } .io-b .i.r { fill: none; stroke: #3b2203 }
+html:not([data-motion="off"]):not([data-lite="on"]) .io-s .k, html:not([data-motion="off"]):not([data-lite="on"]) .io-s .n { transition: transform .12s ease-out }
+.io-t td { white-space: nowrap } .io-t td:first-child { font-family: var(--mono); font-size: 13px; color: var(--muted); direction: ltr; text-align: start } .io-t .mono { font-family: var(--mono); direction: ltr } .io-t .n { white-space: normal } .io-t b { color: var(--lab-read) }
+.io-n { margin: 0 } .io-g { margin-top: 10px } .io-g .lt-rd { margin: 0 } .io-e { margin-inline-start: auto } [data-ed] .btns { margin-top: 10px } .io-k button { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; justify-content: center } .io-h { display: flex; gap: 8px; align-items: flex-start } .io-h svg { flex: none; margin-top: 3px; color: #fbbf24 }
+[data-ch] .btns { margin-top: 12px } [data-ch] .lab-err, [data-ch] .msg { margin: 10px 0 0 } [data-k="prog"] .cpu-list { margin-top: 10px; max-height: 400px } [data-k="prog"] .lab-desc .lab-eq { margin-top: 6px }
+.lt-card [hidden], .lt-h [hidden] { display: none !important }
+/* جدول أوامر 8085 والألوان الستة للأقسام */
+.c-mv { --rc: 34, 211, 238 } .c-ar { --rc: 251, 191, 36 } .c-lg { --rc: 167, 139, 250 } .c-br { --rc: 244, 114, 182 } .c-st { --rc: 52, 211, 153 } .c-io { --rc: 251, 146, 60 }
+.rf-s .lt-h span { display: flex; align-items: center; gap: 8px } .rf-s .lt-h span::before { content: ''; width: 10px; height: 10px; border-radius: 4px; background: rgb(var(--rc)) } .rf-s .lt-h small { margin-inline-start: auto; font-size: 12px; color: var(--faint) }
+.rf-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px } .rf-g > button { min-height: 42px; padding: 0 2px; border: 0; border-radius: 12px; font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--text); background: rgba(var(--rc), .13); box-shadow: inset 0 0 0 1px rgba(var(--rc), .34); cursor: pointer } .rf-g > button.on { color: #071018; background: rgb(var(--rc)) }
+.rf-c button[class*="c-"]:not(.on) { box-shadow: inset 0 0 0 1px rgba(var(--rc), .42) }
+.rf-d { grid-column: 1 / -1; min-width: 0; padding: 14px 12px; border-radius: 16px; direction: rtl; background: rgba(var(--rc), .07); box-shadow: inset 0 0 0 1px rgba(var(--rc), .34) } html[lang="en"] .rf-d { direction: ltr }
+html:not([lang="en"]) .lt-in .rf-q { direction: rtl; text-align: right } .rf-w { padding: 0; background: none; box-shadow: none; border: 0 } .rf-w .rf-d { padding: 16px }
+.rf-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px } .rf-h b { font-family: var(--mono); font-size: 19px } .rf-h span:not(.ltr) { font-size: 12.5px; color: var(--muted) }
+.rf-d h5 { margin: 14px 0 7px; font-size: 13px; font-weight: 600; color: var(--muted) } .rf-d .lab-eq { margin-top: 8px } .rf-d .lt-rd { margin: 10px 0 0; grid-template-columns: repeat(3, 1fr) } .rf-d .btns { margin-top: 11px } .rf-d .faint { margin: 8px 0 0; font-size: 12.5px }
+.rf-o { margin-top: 11px } .rf-o > span { display: block; margin-bottom: 5px; font-size: 12.5px; color: var(--muted) } .rf-o > div { display: flex; gap: 5px } .rf-o button { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; border-radius: 10px; font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer } .rf-o button.on { color: #071018; background: rgb(var(--rc)) } .rf-o button:disabled { opacity: .3; cursor: default }
+.rf-bits { display: flex; align-items: flex-start; gap: 4px; padding-bottom: 22px } .rf-bits i { position: relative; flex: 1; max-width: 34px; padding: 5px 0; border-radius: 8px; font-family: var(--mono); font-style: normal; font-size: 16px; font-weight: 700; text-align: center; background: rgba(255, 255, 255, .07) } .rf-bits i.d, .rf-bits i.c, .rf-bits i.p, .rf-bits i.n { color: #071018; background: #fbbf24 } .rf-bits i.s { color: #071018; background: #4ade80 }
+.rf-bits u { position: absolute; top: 100%; left: 0; width: calc(var(--w) * 100% + (var(--w) - 1) * 4px); margin-top: 3px; padding-top: 1px; border-top: 2px solid currentColor; font-size: 12px; line-height: 1.4; text-decoration: none; color: var(--text) } .rf-bits b { align-self: center; padding-inline-start: 8px; font-family: var(--mono); font-size: 16px; color: var(--lab-read); white-space: nowrap }
+.rf-fl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px } .rf-fl div { min-width: 0; padding: 6px 2px; border-radius: 11px; text-align: center; background: rgba(255, 255, 255, .045); color: var(--faint) } .rf-fl b { display: block; font-family: var(--mono); font-size: 12px } .rf-fl span { display: block; font-family: var(--mono); font-size: 14px; font-weight: 700; white-space: nowrap } .rf-fl small { display: block; font-size: 11px } .rf-fl .ch { color: var(--text); background: rgba(52, 211, 153, .16); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, .5) } .rf-fl .rd { color: var(--text); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .55) }
+.rf-t { margin-top: 8px } .rf-t td { font-family: var(--mono); font-size: 13.5px } .rf-t td:first-child { color: var(--muted) } .rf-t .on b { color: var(--lab-read) } .rf-k td:first-child { font-family: var(--mono); font-weight: 700; white-space: nowrap }
+.rf-m { display: grid; grid-template-columns: 13px repeat(16, 1fr); gap: 2px } .rf-m i { font-family: var(--mono); font-style: normal; font-size: 10px; color: var(--faint); text-align: center; align-self: center } .rf-m button { min-width: 0; height: 25px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .05); cursor: pointer; overflow: hidden } .rf-m button[class] { background: rgba(var(--rc), .6) } .rf-m button.on { box-shadow: 0 0 0 2px #fff; position: relative; z-index: 1 } .rf-m button.on:not([class*="c-"]) { background: rgba(255, 255, 255, .16) } .rf-m span { display: none }
+.rf-lg { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 12px; font-size: 12.5px; color: var(--muted) } .rf-lg span { display: inline-flex; align-items: center; gap: 6px } .rf-lg span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: rgb(var(--rc)) } .rf-l em { font-style: normal; color: #fca5a5 } .rf-l { max-height: none }
+@media (min-width: 1024px) { .rf-w { position: sticky; top: 84px; z-index: 1 } .rf-m { grid-template-columns: 16px repeat(16, 1fr); gap: 3px } .rf-m button { height: 32px } .rf-m span { display: block; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #071018 } }
+html[data-theme="light"] .c-mv { --rc: 14, 165, 196 } html[data-theme="light"] .c-ar { --rc: 217, 142, 8 } html[data-theme="light"] .c-lg { --rc: 139, 104, 240 } html[data-theme="light"] .c-br { --rc: 219, 72, 145 } html[data-theme="light"] .c-st { --rc: 16, 163, 112 } html[data-theme="light"] .c-io { --rc: 224, 108, 20 }
+html[data-theme="light"] .rf-o button:not(.on), html[data-theme="light"] .rf-bits i:not([class]), html[data-theme="light"] .rf-fl div:not([class]), html[data-theme="light"] .rf-fl div[class=""], html[data-theme="light"] .rf-m button:not([class*="c-"]) { background: rgba(30, 41, 80, .07) } html[data-theme="light"] .rf-m button.on { box-shadow: 0 0 0 2px #111827 } html[data-theme="light"] .rf-l em { color: #b91c1c }

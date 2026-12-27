@@ -9,9 +9,9 @@
         theme: 'dark', lang: 'ar', motion: 'on', sound: 'on',
         accent: 'cyan', zoom: '100', perf: 'auto', solid: 'off', glass: 'on', splash: 'on', pics: 'on',
         tabs: [], tabsOff: [], tabLabels: 'on',          // ترتيب الشريط السفلي (فارغ = الافتراضي)، والأقسام المخفية منه، وأسماؤها تحت الأيقونات
-        homeOff: [], subjOff: [], labOff: [],            // أقسام الرئيسية والمواد وتجارب المختبر المخفية
+        homeOff: [], subjOff: [], labOff: [],            // أقسام الرئيسية والمواد والمختبرات وأدواتها المخفية
         quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on', mapLife: 'on',
-        flow: 'on', newsBadge: 'on', dict: 'on',
+        flow: 'on', labBench: 'on', newsBadge: 'on', dict: 'on',
         // المحادثة: حجم الكتابة والخلفية، وشنو ينفتح أول، والعدّاد والإشعارات والصور والحركات والأصوات، وإخفاء النشاط
         chatText: 'm', chatWall: 'circuit', chatStart: 'list', chatAll: 'on', chatBadge: 'on', chatPush: 'all', chatPhotos: 'on', chatFaces: 'on',
         chatSwipe: 'on', chatTap: 'on', chatSound: 'off', chatHide: 'off', enterSend: 'on'
@@ -29,6 +29,9 @@
     if (!['circuit', 'dots', 'grid', 'plain'].includes(p.chatWall)) p.chatWall = 'circuit';
     if (['group', 'all'].includes(p.chatRoom)) p.chatStart = p.chatRoom;   // الاسم القديم قبل v81
     delete p.chatRoom;
+    // تجارب المختبر قبل v92 كانت ستة، وصارت كل وحدة أدوات منفصلة: المخفية تبقى مخفية
+    const LAB_WAS = { eelab: ['meter', 'psu', 'colors'], circuits: ['ohm', 'kir', 'sp', 'yd'], digital: ['adder', 'seg', 'muxcnt'] };
+    if (p.labOff.some(x => LAB_WAS[x])) p.labOff = [...new Set(p.labOff.flatMap(x => LAB_WAS[x] || [x]))];
     const sysLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : { matches: false };
     const sysReduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     // الوضع الخفيف: بلا زجاج مضبب ولا حركة صفحات. باختيار الطالب، أو وحده إذا الجهاز ضعيف: ذاكرته قليلة، أو تأخر أثناء التمرير (app.js يقيسه)
@@ -90,13 +93,14 @@
     if (!play) root.classList.add('no-splash');
 
     // ===== ملفات تنطلب وقت الحاجة =====
-    // loadJs('chat.js') يحمّل الملف برقم نسخته (index.html ← cte-files)، مرة وحدة، ويرجع وعد. الطالب المسجّل تنطلب إله المحادثة والخارطة
+    // loadJs('chat.js') يحمّل الملف برقم نسخته (index.html ← cte-files)، مرة وحدة، ويرجع وعد (و loadCss للتنسيق). الطالب المسجّل تنطلب إله المحادثة والخارطة
     // من هسه حتى تكون جاهزة ويا أول رسمة (من الجهاز)، والطالب الجديد ما ينتظرها. والترجمة تنطلب للواجهة الإنكليزية بس
     const jobs = {}, vers = Object.fromEntries(((document.querySelector('meta[name="cte-files"]') || {}).content || '').split(' ').map(x => x.split('=')));
     window.fileUrl = f => (vers[f] ? `${f}?v=${vers[f]}` : f);
-    window.loadJs = f => jobs[f] || (jobs[f] = new Promise((ok, no) => {
-        const s = document.createElement('script');
-        s.src = window.fileUrl(f); s.onload = () => ok();
+    window.loadJs = window.loadCss = f => jobs[f] || (jobs[f] = new Promise((ok, no) => {
+        const css = /\.css$/.test(f), s = document.createElement(css ? 'link' : 'script');
+        if (css) s.rel = 'stylesheet';
+        s[css ? 'href' : 'src'] = window.fileUrl(f); s.onload = () => ok();
         s.onerror = () => { delete jobs[f]; s.remove(); no(new Error('ما تحمّل ' + f)); };
         document.head.appendChild(s);
     }));

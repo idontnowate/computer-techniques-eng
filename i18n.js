@@ -145,6 +145,8 @@
         'الإرسال بزر Enter': 'Send with Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد': 'On computers: Enter sends, Shift+Enter adds a new line',
         'العملي: مبادئ الهندسة الكهربائية': 'Electrical principles: practical', 'مختبر الدوائر: ابنِ دائرتك': 'Circuit lab: build your own',
         'تجارب الدوائر الكهربائية': 'Electric circuit experiments', 'البوابات المنطقية': 'Logic gates', 'المحاكاة الرقمية': 'Digital simulation', 'تجارب المعالجات': 'Processor experiments',
+        'المختبرات وأدواتها': 'Labs and their tools', 'داخل المختبر': 'Inside the lab', 'طاولة الأجهزة': 'Instrument bench',
+        'صورة الطاولة بمختبر الكهرباء. أطفئها إذا تريد الأجهزة قائمة مثل باقي الأدوات': 'The bench picture in the electrical lab. Turn it off to list the instruments like the other tools',
         'حركة التيار بالدوائر': 'Current flow in circuits', 'النقاط اللي تمشي على الأسلاك باتجاه التيار': 'The dots moving along the wires in the direction of the current',
         'إشعارات المحاضرات والإعلانات': 'Lecture and announcement notifications', 'لغة التطبيق': 'App language',
         'المساحة المستخدمة على هذا الجهاز': 'Space used on this device', 'ملفات المحاضرات المحفوظة': 'Saved lecture files', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها': 'Removed from this device and downloaded again when you open them',

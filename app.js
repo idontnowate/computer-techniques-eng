@@ -247,19 +247,17 @@
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.'); };
         document.head.appendChild(s);
     }
-    // المختبر الافتراضي: ملفه يتحمّل أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت
-    let labLoading = false;
+    // المختبر: ملفه وتنسيقه يتحمّلون أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت. وأدوات كل مختبر بملف وحده، تنطلب لمن تنفتح (lab.js)
+    let labJob = 0, labUp = false;
     function lab(parts) {
         setTab('lab');
-        if (window.Lab) return window.Lab.render($view, parts, { setHead });
-        setHead('المختبر الافتراضي', parts[0] ? '#/lab' : '');
+        if (labUp) return window.Lab.render($view, parts, { setHead });
+        setHead('المختبر', parts[0] ? '#/lab' : '');
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        if (labLoading) return;
-        labLoading = true;
-        const s = document.createElement('script'); s.src = window.fileUrl('lab.js');
-        s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
-        s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); };
-        document.head.appendChild(s);
+        if (labJob) return;
+        const on = () => /^#\/?(lab|basics)\b/.test(location.hash);
+        labJob = Promise.all([window.loadCss('lab.css'), window.loadJs('lab.js')]).then(() => { labUp = true; lastAnimated = null; if (on()) route(); },
+            () => { labJob = 0; if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); });
     }
 
     // ===== أجزاء مشتركة =====
@@ -1186,7 +1184,7 @@
             const lecs = DB.lectures.filter(l => { const sj = subjectOf(l); return hit(l.title, l.title_en, l.summary, sj.name, sj.name_en, l.num != null ? 'المحاضرة ' + l.num : '', notes[l.id]); });
             const halls = DB.halls.filter(h => hit(h.name, h.building, h.floor));
             const anns = DB.announcements.filter(a => hit(a.title, a.body));
-            const labs = LAB_PARTS.filter(([, n]) => hit(n));
+            const labs = LABS.flatMap(l => (labTools(l).length && hit(l.n, l.en, l.full, l.fullEn, 'المختبر') ? [[l.id, l.full, l.fullEn, l.hint, l.hintEn]] : []).concat(labTools(l).filter(t => hit(t.n, t.en, t.d, t.w, l.full)).map(t => [t.id, t.n, t.en, l.full, l.fullEn])));
             const sets = SET_SECS.filter(([, , n, w]) => hit(n, w, 'الإعدادات'));
             const exWords = norm('اختبار شامل امتحان مراجعة quiz exam test'), exams = toks.some(k => k.length > 2 && exWords.includes(k)) ? DB.subjects.filter(x => examReady(x.id) && hit(exWords, x.name, x.name_en)) : [];
             const dts = pOn('dict') && window.GLOSSARY ? DICT_SUBS.filter(id => byId(DB.subjects, id)).flatMap(id => dictOf(id).filter(t => hit(t.en, t.ar, t.sym.replace('_', ''))).map(t => ({ t, sj: byId(DB.subjects, id) }))) : [];
@@ -1203,7 +1201,7 @@
                 (exams.length ? sec(I('trophy'), 'الاختبارات الشاملة', exams.length, `<div class="list">${exams.map(x => `<a class="row" href="#/exam/${esc(x.id)}"><span class="num s-ic">${I('trophy')}</span><span class="body"><span class="title">${esc(x.name)}</span><span class="sub">${qN(examLecs(x.id).reduce((a, l) => a + l.quiz.length, 0))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (halls.length ? sec(I('pin'), 'القاعات', halls.length, `<div class="list">${halls.map(hallRow).join('')}</div>`) : '') +
                 (anns.length ? sec(I('mega'), 'الإعلانات', anns.length, `<div class="list">${anns.map(a => `<a class="row" href="#/news"><span class="num s-ic">${I('mega')}</span><span class="body"><span class="title">${esc(a.title || 'إعلان')}</span><span class="sub">${esc(String(a.body || '').replace(/\s+/g, ' ').slice(0, 80))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
-                (labs.length ? sec(I('flask'), 'المختبر', labs.length, `<div class="list">${labs.map(([id, n]) => `<a class="row" href="#/lab/${id}"><span class="num s-ic">${I('flask')}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
+                (labs.length ? sec(I('flask'), 'المختبر', labs.length, `<div class="list">${labs.map(([id, n, en, s, sEn]) => `<a class="row" href="#/lab/${id}"><span class="num s-ic">${I('flask')}</span><span class="body no-i18n"><span class="title">${esc(labName({ n, en }))}</span><span class="sub">${esc(labName({ n: s, en: sEn }))}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (sets.length ? sec(I('gear'), 'الإعدادات', sets.length, `<div class="list">${sets.map(([id, ic, n]) => `<a class="row" href="#/settings/${id}"><span class="num s-ic">${I(ic)}</span><span class="body"><span class="title">${esc(n)}</span></span>${ICON.chev}</a>`).join('')}</div>`) : '');
         };
         let t = 0;
@@ -1234,7 +1232,73 @@
     const TABS = ['home', 'subjects', 'lab', 'timetable', 'halls', 'chat', 'news', 'me'], TAB_FIXED = ['home', 'me'];   // الرئيسية وحسابي ما ينخفون (الإعدادات من حسابي)
     const TAB_NAMES = { home: 'الرئيسية', subjects: 'المواد', lab: 'المختبر', timetable: 'الجدول', halls: 'القاعات', chat: 'المحادثة', news: 'التنبيهات', me: 'حسابي' };
     const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['exams', 'عدّاد الامتحان الجاي'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['new', 'المحاضرات الجديدة'], ['fav', 'المحاضرات المفضلة'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
-    const LAB_PARTS = [['eelab', 'العملي: مبادئ الهندسة الكهربائية'], ['build', 'مختبر الدوائر: ابنِ دائرتك'], ['circuits', 'تجارب الدوائر الكهربائية'], ['gates', 'البوابات المنطقية'], ['digital', 'المحاكاة الرقمية'], ['cpu', 'تجارب المعالجات']];
+    const LAB_NEW = new Set('scope fgen divider super source power ictest probe pulse logic convert binary codes io ref'.split(' '));   // عليها «جديد» لحد ما يفتحها الطالب
+    const LAB_SOON = new Set('views iso cad keys scale dims light stairs bell2 fluor wires vernier safety plot tan unit deriv limit slope expo cool'.split(' '));   // بعدها ما جاهزة
+    // ===== المختبر: ستة مختبرات وأدواتها. القائمة نفسها للمختبر (lab.js) وللبحث وللإعدادات =====
+    // الأداة: [المعرّف، الاسم، بالإنكليزي، الوصف، بالإنكليزي، النوع، المجسم، محاضراتها، كلمات للبحث]. النوع: d جهاز، x تجربة، c حل بالخطوات
+    const LABS = [
+        ['el', 'الكهرباء', 'Electrical', 'مختبر الكهرباء', 'Electrical lab', '251, 191, 36', 'scope', 'zap', 'أفوميتر، راسم إشارة، كيرشوف، تراكب', 'Multimeter, oscilloscope, Kirchhoff, superposition', [
+            ['meter', 'الأفوميتر', 'Multimeter', 'جهد وتيار ومقاومة', 'Voltage, current, resistance', 'd', 'meter', 'electrical-lab-1', 'ملتي ميتر الملتيميتر قياس avo dmm العملي مبادئ الهندسة الكهربائية'],
+            ['psu', 'مجهّز القدرة', 'Power supply', 'جهد وتيار تتحكم بيهم', 'Voltage and current you control', 'd', 'psu', 'electrical-lab-1', 'باور سبلاي مصدر الجهد dc supply'],
+            ['scope', 'راسم الإشارة', 'Oscilloscope', 'شوف الموجة وقِس ترددها', 'See the wave and measure it', 'd', 'scope', '', 'اوسيلوسكوب راسم الذبذبات موجة تردد'],
+            ['fgen', 'مولّد الإشارة', 'Function generator', 'جيبية ومربعة ومثلثة', 'Sine, square, triangle', 'd', 'fgen', '', 'فنكشن جنريتر موجة تردد signal'],
+            ['build', 'لوحة التوصيل', 'Circuit board', 'ابنِ دائرتك واحفظها', 'Build and save your circuit', 'd', 'board', 'electrical-1', 'بريد بورد مختبر الدوائر ابن دائرتك breadboard'],
+            ['colors', 'ألوان المقاومات', 'Resistor colors', 'أربع وخمس حلقات', 'Four and five bands', 'd', 'colors', 'electrical-lab-1', 'شفرة الالوان color code'],
+            ['ohm', 'قانون أوم', "Ohm's law", 'V و I و R', 'V, I and R', 'x', 'bulb', 'electrical-1', 'الجهد التيار المقاومة'],
+            ['kir', 'كيرشوف', 'Kirchhoff', 'للتيار وللجهد', 'Current and voltage laws', 'x', 'kirch', 'electrical-1', 'kcl kvl كرشوف كيرشهوف'],
+            ['sp', 'التوالي والتوازي', 'Series & parallel', 'المقاومة المكافئة', 'Equivalent resistance', 'x', 'serpar', 'electrical-2', ''],
+            ['yd', 'النجمة والمثلث', 'Star–delta', 'التحويل بالاتجاهين', 'Convert both ways', 'x', 'delta', 'electrical-3', 'دلتا ستار delta star'],
+            ['divider', 'مقسم الجهد والتيار', 'Voltage & current dividers', 'الحل بالخطوات', 'Solved step by step', 'c', 'divider', 'electrical-2', 'مجزئ voltage divider rule current divider'],
+            ['super', 'التراكب', 'Superposition', 'كل مصدر لوحده', 'One source at a time', 'c', 'super', 'electrical-3', 'superposition'],
+            ['source', 'تحويل المصادر', 'Source conversion', 'من جهد إلى تيار', 'Voltage source to current source', 'c', 'source', 'electrical-2', 'source transformation مصدر التيار مصدر الجهد'],
+            ['power', 'القدرة والطاقة', 'Power & energy', 'واط وكيلوواط ساعة', 'Watts and kilowatt-hours', 'c', 'power', 'electrical-1', 'واط شحنة كولوم المقاومية مقاومة السلك kwh']]],
+        ['dg', 'الرقمي', 'Digital', 'المختبر الرقمي', 'Digital lab', '34, 211, 238', 'ictest', 'cpu', 'بوابات، أنظمة عد، فاحص 74xx', 'Gates, number systems, 74xx tester', [
+            ['ictest', 'فاحص الدوائر المتكاملة', 'IC tester', 'عائلة 74xx', '74xx family', 'd', 'ictest', 'digital-7', 'اي سي 7400 7408 7432 7404 chip'],
+            ['probe', 'قلم الفحص المنطقي', 'Logic probe', '0 لو 1 لو نبضة', '0, 1 or a pulse', 'd', 'probe', 'digital-1 digital-7', 'مستويات المنطق ttl cmos'],
+            ['pulse', 'محلّل النبضة', 'Pulse analyser', 'العرض وزمن الصعود', 'Width and rise time', 'd', 'pulse', 'digital-1', 'rise time fall time duty cycle clock الساعة'],
+            ['logic', 'منشئ الدوائر المنطقية', 'Logic builder', 'من التعبير للدائرة', 'From expression to circuit', 'd', 'logic', 'digital-7', 'بوليان boolean جدول الحقيقة تبسيط كارنوف'],
+            ['gates', 'البوابات المنطقية', 'Logic gates', 'سبع بوابات', 'Seven gates', 'x', 'gate', 'digital-7', 'and or not nand nor xor xnor'],
+            ['adder', 'الجامع', 'Adder', 'نصفي وكامل', 'Half and full', 'x', 'adder', 'digital-6', 'half adder full adder'],
+            ['seg', 'عارض الأرقام', '7-segment display', 'سبع قطع', 'Seven segments', 'x', 'seg', 'digital-5', 'bcd decoder 7447'],
+            ['muxcnt', 'المختار والعدّاد', 'Multiplexer & counter', 'والقلابات', 'And flip-flops', 'x', 'digital', '', 'المحاكاة الرقمية mux flip flop jk'],
+            ['convert', 'محوّل أنظمة العد', 'Base converter', 'ثنائي وثماني وسداسي عشر', 'Binary, octal, hexadecimal', 'c', 'convert', 'digital-2 digital-3 digital-4', 'تحويل عشري hex binary octal decimal'],
+            ['binary', 'الحساب الثنائي', 'Binary arithmetic', 'والمتممات', 'And complements', 'c', 'binary', 'digital-6', 'جمع طرح ضرب قسمة المتمم complement'],
+            ['codes', 'أنظمة الترميز', 'Codes', 'BCD و Gray و Excess-3', 'BCD, Gray, Excess-3', 'c', 'gray', 'digital-5', '2421 الاعداد السالبة signed']]],
+        ['cp', 'المعالجات', 'Processors', 'مختبر المعالجات', 'Processor lab', '52, 211, 153', 'cpu', 'cpu', 'معالج 8085 وأوامره وأطرافه', '8085, its instructions and ports', [
+            ['cpu', 'معالج 8085', '8085 processor', 'اكتب ونفّذ', 'Write and run', 'd', 'cpu', '', 'تجارب المعالجات assembly اسمبلي'],
+            ['io', 'لوحة الإدخال والإخراج', 'I/O board', 'مفاتيح ومصابيح', 'Switches and LEDs', 'd', 'io', '', 'in out port منافذ'],
+            ['ref', 'جدول الأوامر', 'Instruction table', 'الرمز والشرح والمثال', 'Code, meaning, example', 'c', 'ref', '', 'opcode تعليمات']]],
+        ['dr', 'الرسم', 'Drawing', 'مختبر الرسم', 'Drawing lab', '96, 165, 250', 'views', 'ruler', 'مساقط، أيزومتري، أوتوكاد', 'Views, isometric, AutoCAD', [
+            ['views', 'المساقط الثلاثة', 'Three views', 'دوّر المجسم وشوفهن', 'Turn the solid and see them', 'd', 'views', 'drawing-ch4', 'المسقط الامامي الافقي الجانبي projection'],
+            ['iso', 'ورقة الأيزومتري', 'Isometric paper', 'ارسم على النقاط', 'Draw on the dots', 'd', 'iso', 'drawing-ch3 drawing-1', 'المنظور isometric'],
+            ['cad', 'مدرّب الإحداثيات', 'Coordinate trainer', 'مطلقة ونسبية وقطبية', 'Absolute, relative, polar', 'd', 'cad', 'drawing-cad-3', 'اوتوكاد autocad line'],
+            ['keys', 'أوامر الأوتوكاد', 'AutoCAD commands', 'الأمر واختصاره', 'Command and shortcut', 'c', 'keys', 'drawing-cad-2', 'اختصارات shortcuts'],
+            ['scale', 'مقياس الرسم', 'Drawing scale', '1:50 و 1:100 وغيرها', '1:50, 1:100 and more', 'c', 'scale', 'drawing-ch1', ''],
+            ['dims', 'قواعد الأبعاد', 'Dimension rules', 'الصح والغلط', 'Right and wrong', 'x', 'dims', 'drawing-ch1', 'dimension']]],
+        ['ws', 'الورش', 'Workshops', 'مختبر الورش', 'Workshop lab', '251, 146, 60', 'stairs', 'gear', 'إنارة، سلم، جرس، أسلاك، سلامة', 'Lighting, stairs, bell, wires, safety', [
+            ['light', 'دائرة الإنارة', 'Lighting circuit', 'مفتاح ومصابيح', 'Switch and lamps', 'x', 'light', 'workshops-2', ''],
+            ['stairs', 'دائرة السلم', 'Staircase circuit', 'مفتاحين ومصباح', 'Two switches, one lamp', 'x', 'stairs', 'workshops-2', 'طرف سلم وسط سلم'],
+            ['bell2', 'دائرة الجرس', 'Bell circuit', 'ضاغط ومحوّل', 'Push button and transformer', 'x', 'bell2', 'workshops-2', ''],
+            ['fluor', 'مصباح الفلورسنت', 'Fluorescent lamp', 'البادئ والملف الخانق', 'Starter and choke', 'x', 'fluor', 'workshops-2', 'النيون ستارتر جوك'],
+            ['wires', 'مقاسات الأسلاك', 'Wire sizes', 'المقطع والحمولة', 'Section and load', 'c', 'wires', 'workshops-2', 'القاطع'],
+            ['vernier', 'القدمة ذات الورنية', 'Vernier caliper', 'تمرّن على القراءة', 'Practise reading it', 'd', 'vernier', '', 'فيرنير الورنية'],
+            ['safety', 'السلامة والمطافئ', 'Safety & extinguishers', 'شنو تستعمل ووين', 'What to use and where', 'x', 'safety', 'workshops-1', 'مطفأة حريق']]],
+        ['mt', 'الرياضيات', 'Mathematics', 'مختبر الرياضيات', 'Maths lab', '244, 114, 182', 'plot', 'sigma', 'راسم دوال، مشتقات، مثلثات', 'Plotter, derivatives, trigonometry', [
+            ['plot', 'راسم الدوال', 'Function plotter', 'أي دالة تكتبها', 'Any function you type', 'd', 'plot', 'math-2', 'رسم بياني graph'],
+            ['tan', 'المماس وميل المنحني', 'Tangent & slope', 'حرّك النقطة', 'Move the point', 'd', 'math', 'math-4', 'tangent'],
+            ['unit', 'دائرة الوحدة', 'Unit circle', 'sin و cos و tan', 'sin, cos and tan', 'd', 'unit', 'math-2', 'مثلثات الزاوية راديان'],
+            ['deriv', 'المشتقة بالخطوات', 'Derivative steps', 'القاعدة المستعملة', 'Which rule is used', 'c', 'deriv', 'math-3', 'مشتقات derivative'],
+            ['limit', 'النهايات ولوبيتال', "Limits & L'Hôpital", 'حالة 0/0', 'The 0/0 case', 'c', 'limit', 'math-4', 'نهاية limit'],
+            ['slope', 'الميل والمستقيم', 'Slope & lines', 'والبعد عن نقطة', 'And distance from a point', 'c', 'slope', 'math-1', 'معادلة المستقيم'],
+            ['expo', 'الأسية واللوغاريتم', 'Exponentials & logs', 'القوانين والحل', 'Rules and solutions', 'c', 'expo', 'math-2', 'لوغاريتم ln log'],
+            ['cool', 'قانون نيوتن للتبريد', "Newton's cooling", 'شوكت يبرد الچاي', 'When does the tea cool?', 'x', 'tea', 'math-2', 'تبريد']]]
+    ].map(([id, n, en, full, fullEn, glow, pic, ic, hint, hintEn, tools]) => ({
+        id, n, en, full, fullEn, glow, pic, ic, hint, hintEn,
+        tools: tools.map(([id, n, en, d, dEn, k, pic, lec, w]) => ({ id, n, en, d, dEn, k, pic, lec: lec ? lec.split(' ') : [], w, fresh: LAB_NEW.has(id), soon: LAB_SOON.has(id) }))
+    }));
+    // المختبر والأداة الظاهرين (اللي ما مخفيهم الطالب، والجاهزين). والاسم حسب لغة التطبيق
+    const labName = x => (window.Prefs.get('lang') === 'en' ? x.en : x.n);
+    const labTools = l => l.tools.filter(t => !t.soon);
     const ACCENTS = [['cyan', 'فيروزي', '#22d3ee', '#8b5cf6'], ['blue', 'أزرق', '#60a5fa', '#818cf8'], ['violet', 'بنفسجي', '#a78bfa', '#ec4899'], ['pink', 'وردي', '#f472b6', '#a78bfa'], ['orange', 'برتقالي', '#fb923c', '#f43f5e'], ['green', 'أخضر', '#34d399', '#06b6d4']];
     const pOn = k => window.Prefs.get(k) !== 'off';      // الافتراضي شغّال
     const pYes = k => window.Prefs.get(k) === 'on';      // الافتراضي مطفّى
@@ -1267,7 +1331,7 @@
         ['bar', 'dock', 'الشريط السفلي', 'ترتيب الأقسام إخفاء الأيقونات'],
         ['home', 'home', 'الرئيسية', 'الصفحة الرئيسية الترحيب المفضلة'],
         ['subj', 'book', 'المواد والمحاضرات', 'إخفاء مادة تبويب الاختبار القاموس'],
-        ['lab', 'flask', 'المختبر', 'إخفاء تجربة حركة التيار'],
+        ['lab', 'flask', 'المختبر', 'إخفاء أداة تجربة طاولة الأجهزة حركة التيار'],
         ['tt', 'cal', 'الجدول', 'صيغة الوقت الساعة 24 الأسبوع كله'],
         ['halls', 'map', 'القاعات', 'الخريطة ثلاثية الأبعاد حركة الطلاب والسيارات'],
         ['chat', 'chat', 'المحادثة', 'حجم الكتابة الخلفية صور البروفايل السحب للرد إخفاء نشاطي'],
@@ -1276,12 +1340,14 @@
     const SET_GROUPS = [['شكل التطبيق', ['look', 'fx', 'open', 'lang']], ['أقسام التطبيق', ['bar', 'home', 'subj', 'lab', 'tt', 'halls', 'chat']], ['التنبيهات والتخزين', ['push', 'data']]];
     const SET_QUICK = ['look', 'fx', 'bar', 'home', 'subj', 'lab', 'chat', 'push', 'data'];   // خانات «حسابي»
     const setSec = id => SET_SECS.find(x => x[0] === id);
+    const labsOpen = new Set();   // قوائم الأدوات المفتوحة بقسم المختبر، تبقى مفتوحة بعد إعادة الرسم
     let setTop = 0;   // وين كان الفهرس لمن انفتح القسم، حتى الرجوع يرجع لنفس المكان
     function settings(sec) {
         setTab('me');
         const P = window.Prefs, en = P.get('lang') === 'en', wide = matchMedia('(min-width: 1024px)'), touch = matchMedia('(pointer: coarse)').matches;
         if (!setSec(sec)) sec = '';
         let open = sec || 'look', ps = pushState();
+        const labHid = (n, all) => (n ? (en ? `${all - n} of ${all} shown` : `${all - n} من ${all} ظاهرة`) : String(all));
         const tg = (on, attrs) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" ${attrs}><i></i></button>`;
         const row = (title, sub, ctrl) => `<div class="set-row${/^<div class="seg/.test(ctrl) ? ' has-seg' : ''}"><div><b>${title}</b>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${ctrl}</div>`;
         const seg = (k, opts, cls) => `<div class="seg mini${cls ? ' ' + cls : ''}" data-pref="${k}">${opts.map(([v, n]) => `<button data-v="${v}"${P.get(k) === v ? ' class="on"' : ''} aria-pressed="${P.get(k) === v}">${n}</button>`).join('')}</div>`;
@@ -1322,8 +1388,11 @@
             home: () => part('الظاهر بالصفحة الرئيسية', HOME_PARTS.map(([k, n]) => shown('homeOff', k, n)).join('')),
             subj: () => (DB.subjects.length ? part('المواد الظاهرة', DB.subjects.map(s => shown('subjOff', s.id, s.name)).join('')) : '') +
                 part('داخل المادة والمحاضرة', onoff('quiz', 'تبويب الاختبار بالمحاضرات', 'أطفئه إذا ما تريد اختبارات المراجعة') + onoff('dict', 'قاموس المصطلحات', 'زره بصفحة المادة والمحاضرة، ونتائجه بالبحث')),
-            lab: () => part('التجارب الظاهرة', LAB_PARTS.map(([k, n]) => shown('labOff', k, n)).join('')) +
-                part('داخل التجارب', onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')),
+            lab: () => part('المختبرات وأدواتها', LABS.filter(l => labTools(l).length).map(l => {
+                    const on = !P.hidden('labOff', l.id), ts = labTools(l), n = ts.filter(t => P.hidden('labOff', t.id)).length;
+                    return `<div class="set-lab no-i18n">${shown('labOff', l.id, labName(l))}${on ? `<details data-lab="${l.id}"${labsOpen.has(l.id) ? ' open' : ''}><summary>${en ? 'Tools' : 'الأدوات'} <small data-n>${labHid(n, ts.length)}</small></summary>${ts.map(t => shown('labOff', t.id, labName(t))).join('')}</details>` : ''}</div>`;
+                }).join('')) +
+                part('داخل المختبر', onoff('labBench', 'طاولة الأجهزة', 'صورة الطاولة بمختبر الكهرباء. أطفئها إذا تريد الأجهزة قائمة مثل باقي الأدوات') + onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')),
             tt: () => card(row('صيغة الوقت', '', seg('clock', [['12', '2:30'], ['12p', en ? '2:30 PM' : '2:30 م'], ['24', '14:30']], 'no-i18n')) +
                 (wide.matches ? '' : yes('ttWeek', 'الأسبوع كله بالموبايل', 'بدل يوم واحد بأزرار الأيام'))),
             halls: () => card(onoff('map3d', 'خريطة الجامعة ثلاثية الأبعاد', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات') +
@@ -1353,7 +1422,7 @@
         const NOW = {
             look: () => [nm(THEMES, P.get('theme')), nm(ACCENTS, P.get('accent'))], fx: () => [nm(PERF, P.lite() ? 'light' : P.get('perf')), P.motionOn() ? '' : 'بلا حركة'],
             open: () => [P.get('splash') === 'off' ? 'مطفية' : nm(SPL, P.get('splash'))], lang: () => [en ? 'English' : 'عربي'], bar: () => [off('tabsOff', TABS)], home: () => [off('homeOff', HOME_PARTS.map(x => x[0]))],
-            subj: () => [off('subjOff', DB.subjects.map(s => s.id))], lab: () => [off('labOff', LAB_PARTS.map(x => x[0]))], tt: () => [P.get('clock') === '24' ? '24 ساعة' : '12 ساعة'], halls: () => [pOn('map3d') ? 'خريطة ثلاثية الأبعاد' : 'قائمة بلا خريطة'],
+            subj: () => [off('subjOff', DB.subjects.map(s => s.id))], lab: () => { const l = LABS.filter(x => labTools(x).length && !P.hidden('labOff', x.id)); return [en ? `${l.length} labs` : l.length === 1 ? 'مختبر واحد' : l.length === 2 ? 'مختبرين' : `${l.length} مختبرات`, hid(l.flatMap(labTools).filter(t => P.hidden('labOff', t.id)).length).replace('كلها ظاهرة', '')]; }, tt: () => [P.get('clock') === '24' ? '24 ساعة' : '12 ساعة'], halls: () => [pOn('map3d') ? 'خريطة ثلاثية الأبعاد' : 'قائمة بلا خريطة'],
             chat: () => [nm(WALL, P.get('chatWall')), pYes('chatHide') ? 'نشاطك مخفي' : ''], push: () => [{ on: 'شغّالة', off: 'مطفية', ios: 'تحتاج تثبيت التطبيق', denied: 'مقفولة من المتصفح' }[ps] || 'ما مدعومة'], data: () => [pYes('saver') ? 'توفير البيانات شغّال' : '', '<span class="ltr" data-usage>…</span>']
         };
         const now = id => NOW[id]().filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
@@ -1376,13 +1445,17 @@
         // draw: القسم المفتوح. والزر اللي عليه لوحة المفاتيح يبقى عليها بعد إعادة الرسم
         const draw = () => {
             const f = $pane.contains(document.activeElement) ? document.activeElement : null, d = f ? f.dataset : {}, g = f && f.closest('[data-pref]');
-            const at = !f ? '' : g ? `[data-pref="${g.dataset.pref}"] [data-v="${d.v}"]` : d.onoff ? `[data-onoff="${d.onoff}"]` : d.yes ? `[data-yes="${d.yes}"]` : d.act ? `[data-act="${d.act}"]` : '';
+            const at = !f ? '' : g ? `[data-pref="${g.dataset.pref}"] [data-v="${d.v}"]` : d.onoff ? `[data-onoff="${d.onoff}"]` : d.yes ? `[data-yes="${d.yes}"]` : d.act ? `[data-act="${d.act}"]` : d.list ? `[data-list="${d.list}"][data-id="${d.id}"]` : '';
             const [, ic, n] = setSec(open); ps = pushState();
             $pane.innerHTML = `<h2 class="dk-only set-title"><span class="tab-ic">${I(ic)}</span>${n}</h2>${BODY[open]()}`;
             refresh();
             const b = at && $pane.querySelector(at); if (b) b.focus({ preventScroll: true });
         };
-        const after = k => {
+        const after = (k, id) => {
+            if (k === 'labOff') {   // المختبر نفسه يطلّع أو يخفي قائمة أدواته، والأداة تغيّر عددها بس
+                const l = LABS.find(x => x.id === id), of = LABS.find(x => x.tools.some(t => t.id === id));
+                if (l) draw(); else if (of) { const ts = labTools(of), n = $pane.querySelector(`[data-lab="${of.id}"] [data-n]`); if (n) n.textContent = labHid(ts.filter(t => P.hidden('labOff', t.id)).length, ts.length); }
+            }
             if (window.Glass && ['glass', 'solid', 'perf', 'motion'].includes(k)) window.Glass.sync();
             if (k === 'sound' && pOn('sound')) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + 0.05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } }
             if (k === 'newsBadge') newsBadge();
@@ -1397,7 +1470,7 @@
             if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
             else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
             else if (k === 'study') [STUDIED, FAVS, NOTES].forEach(x => localStorage.removeItem(x));
-            else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
+            else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', 'lab:seen:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
             else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
             toast('انمسحت'); usage();
         };
@@ -1415,6 +1488,7 @@
             const f = $tabs.querySelector(`[data-tab-row="${id}"] ${mv ? `[data-move="${mv.dataset.move}"]` : '[data-tabtg]'}`);
             if (f && !f.disabled) f.focus({ preventScroll: true });
         };
+        $wrap.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.lab; if (id) labsOpen[e.target.open ? 'add' : 'delete'](id); }, true);
         $wrap.addEventListener('click', async e => {   // مو على $view نفسه: يبقى بين الصفحات، فكل زيارة تضيف مستمع والضغطة تشتغل مرتين
             const on = s => e.target.closest(s); let b;
             if ((b = on('[data-sec]'))) {
@@ -1429,7 +1503,7 @@
                 after(k);
             } else if ((b = on('[data-onoff]'))) { const k = b.dataset.onoff, v = !pOn(k); P.set(k, v ? 'on' : 'off'); flip(b, v); after(k);
             } else if ((b = on('[data-yes]'))) { const k = b.dataset.yes, v = !pYes(k); P.set(k, v ? 'on' : 'off'); flip(b, v); after(k);
-            } else if ((b = on('[data-list]'))) { const k = b.dataset.list, v = P.hidden(k, b.dataset.id); P.hide(k, b.dataset.id, !v); flip(b, v); after(k);
+            } else if ((b = on('[data-list]'))) { const k = b.dataset.list, v = P.hidden(k, b.dataset.id); P.hide(k, b.dataset.id, !v); flip(b, v); after(k, b.dataset.id);
             } else if ((b = on('[data-move], [data-tabtg]'))) tabMove(b.closest('[data-tab-row]'), 'move' in b.dataset ? b : null);
             else if ((b = on('[data-clear]'))) wipe(b.dataset.clear);
             else if ((b = on('[data-act="tabs-reset"]'))) { P.set('tabs', []); P.set('tabsOff', []); applyTabs(); draw(); toast('رجع الشريط مثل ما كان'); }
@@ -1503,7 +1577,7 @@
             const mine = [STUDIED, FAVS, NOTES, QUIZ_KEY, 'lab:my:v1', 'lab:kit:v1'].some(k => !/^(|null|\[\]|\{\})$/.test(localStorage.getItem(k) || ''));
             if (!confirm(mine ? 'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائر المختبر.' : 'تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
-            ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته، والمذاكرة ونتائج الاختبارات
+            ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', 'lab:seen:v1', STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته، والمذاكرة ونتائج الاختبارات
             if (window.Lab && window.Lab.forget) window.Lab.forget();
             try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
@@ -2450,7 +2524,7 @@
         const add = el => {
             if (el.matches('.ph-only, .dk-only')) { if (el.matches(big ? '.dk-only' : '.ph-only')) [...el.children].forEach(add); }   // أغلفة تبين بحجم شاشة واحد: بس الظاهرة
             else if (el.matches('.cols, .col')) [...el.children].forEach(add);
-            else if (el.matches('.list, .grid, .sj-grid, .lab-grid, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
+            else if (el.matches('.list, .grid, .sj-grid, .lb-labs, .lb-tls, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
             else items.push(el);
         };
         [...$view.children].forEach(add);
@@ -2611,7 +2685,7 @@
     const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 6);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
     window.addEventListener('hashchange', route);
-    window.App = { esc, rich, toast, reload, get db() { return DB; } };
+    window.App = { esc, rich, toast, reload, labs: LABS, get db() { return DB; } };
     (async () => {
         const old = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
         if (old) keepApp();
@@ -2632,11 +2706,13 @@
         if (!picOn() || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller || c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on') return;
         for (const u of window.Icons.picAll()) if (!(await caches.match(u))) { try { await fetch(u, { priority: 'low' }); } catch (e) { return; } }
     }, 6000);
-    // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
+    // ملف المختبر وتنسيقه ينحفظون بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = window.fileUrl('lab.js');
+        const c = navigator.connection || {};
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
-        caches.match(u).then(hit => hit || fetch(u)).catch(() => {});
+        // اللي فتح أدوات المختبر قبل: ملفات الأدوات هم تنحفظ، حتى تبقى تشتغل بدون إنترنت بعد كل تحديث
+        const tools = localStorage.getItem('lab:seen:v1') ? (document.querySelector('meta[name="cte-files"]') || { content: '' }).content.match(/lab-\w+\.js/g) || [] : [];
+        ['lab.css', 'lab.js'].concat(tools).map(window.fileUrl).forEach(u => caches.match(u).then(hit => hit || fetch(u)).catch(() => {}));
     }, 9000);
 })();
