@@ -25,6 +25,12 @@
     // ===== أدوات =====
     const I = (n, size) => window.Icons.svg(n, size);
     const subIcon = (s, size) => I(window.Icons.has(s.icon) ? s.icon : 'book', size);
+    // المجسمات (icons.js ← img/): صورة المادة حسب أيقونتها، وإذا ما إلها مجسم (أو الطالب مطفّيهن) تطلع أيقونتها
+    const { pic, picOn } = window.Icons;
+    const subPic = (s, size) => pic(window.Icons.picFor(s.icon), size, subIcon(s));
+    const withPic = () => (picOn() ? ' with-pic' : '');
+    // صفحة أو قسم فارغ: مجسم وتحته الكلام، و more أزرار أو روابط
+    const blank = (name, text, more, cls) => `<div class="card empty blank${cls ? ' ' + cls : ''}">${pic(name, 124)}<p>${text}</p>${more || ''}</div>`;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // نص الملاحظات: **غامق** وأسطر جديدة
     // روابط آمنة فقط: https/http أو مسار داخلي (يمنع javascript: وغيرها)
@@ -236,9 +242,9 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=88';
+        const s = document.createElement('script'); s.src = 'admin.js?v=89';
         const on = () => /^#\/?admin\b/.test(location.hash);
-        s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
+        s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.'); };
         document.head.appendChild(s);
     }
     // المختبر الافتراضي: ملفه يتحمّل أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت
@@ -250,9 +256,9 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=88';
+        const s = document.createElement('script'); s.src = 'lab.js?v=89';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
-        s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
+        s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); };
         document.head.appendChild(s);
     }
 
@@ -270,16 +276,18 @@
     const setNote = (id, t) => { const n = notesAll(); if (String(t).trim()) n[id] = String(t).slice(0, 5000); else delete n[id]; lsPut(NOTES, n); };
     const absUrl = u => { try { return new URL(safeUrl(u), location.href).href; } catch (e) { return ''; } };
     const STAR_IC = '<svg class="i star" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
-    const subjectCard = (s, kind) => {
-        const ls = lecturesOf(s.id, kind), n = ls.length, d = ls.filter(l => isStudied(l.id)).length;
-        return `<a class="subject" href="#/s/${esc(s.id)}${kind ? '/' + kind : ''}" style="--glow:${glow(s)}">
-            <span class="count">${!n ? 'قريبًا' : `${n} ${n === 1 ? 'محاضرة' : n === 2 ? 'محاضرتان' : n <= 10 ? 'محاضرات' : 'محاضرة'}`}</span>
-            <div class="emoji">${subIcon(s, 30)}</div>
-            <h4>${esc(s.name)}</h4>
-            ${kind ? `<span class="badge kind ${kind === 'lab' ? 'warn' : ''}">${KINDS[kind]}</span>` : ''}
-            ${s.name_en && !(window.I18n && I18n.on) ? `<span class="faint" dir="ltr">${esc(s.name_en)}</span>` : ''}
-            ${d ? `<span class="sprog" aria-hidden="true"><i style="width:${Math.round(d / n * 100)}%"></i></span><span class="sprog-t">درست ${d} من ${n}</span>` : ''}
-        </a>`;
+    const lecCount = n => (!n ? 'قريبًا' : n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : `${n} ${n <= 10 ? 'محاضرات' : 'محاضرة'}`);
+    // بطاقة المادة: مجسمها واسمها وأستاذها وشكد درست منها، وتحتها زر النظري وزر العملي (الضغط على البطاقة نفسها يفتح القسمين سوة)
+    const subjectCard = s => {
+        const all = lecturesOf(s.id), dn = all.filter(l => isStudied(l.id)).length, url = `#/s/${esc(s.id)}`;
+        const go = (tag, name, n) => `<${tag} class="sj-go${n ? '' : ' soon'}"><b>${name}</b><span>${lecCount(n)}</span></${tag.split(' ')[0]}>`;
+        return `<article class="sj${withPic()}" style="--glow:${glow(s)}">${subPic(s, 116)}
+            <div class="sj-tx"><h3><a href="${url}">${esc(s.name)}</a></h3>
+                ${s.name_en && !(window.I18n && I18n.on) ? `<p class="en" dir="ltr">${esc(s.name_en)}</p>` : ''}
+                ${s.teacher ? `<p class="tch">${esc(s.teacher)}</p>` : ''}
+                ${dn ? `<div class="sj-pr"><span class="sprog" aria-hidden="true"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span class="sprog-t">درست ${dn} من ${all.length}</span></div>` : ''}</div>
+            <div class="sj-goes">${hasKinds(s) ? Object.entries(KINDS).map(([k, t]) => go(`a href="${url}/${k}"`, t, lecturesOf(s.id, k).length)).join('') : go('div', 'المحاضرات', all.length)}</div>
+        </article>`;
     };
     const lectureRow = (l, inSub) => {
         const s = subjectOf(l), best = quizBest(l.id), done = isStudied(l.id), fav = isFav(l.id);
@@ -295,11 +303,11 @@
     const classRow = c => {
         const s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), g = byId(DB.groups, c.group_id);
         const tag = h ? `a href="#/hall/${esc(h.id)}"` : 'div';
-        return `<${tag} class="row">
+        return `<${tag} class="row cls">
             <span class="date-box time"><div class="dd">${esc(fmtTime(c.start_time))}</div><div class="mm">${esc(fmtTime(c.end_time))}</div></span>
-            <span class="body"><span class="title">${esc(s.name || c.title || 'محاضرة')}</span>
+            <span class="body"><span class="title">${esc(s.name || c.title || 'محاضرة')}${c.kind && s.id && picOn() ? ` <span class="badge">${esc(c.kind)}</span>` : ''}</span>
             <span class="sub">${[h ? `${I('pin')} ${esc(h.name)}` : c.note ? esc(c.note) : 'القاعة غير محددة', g && esc(g.name), c.teacher && esc(c.teacher), h && c.note && esc(c.note)].filter(Boolean).join(' · ')}</span></span>
-            ${c.kind ? `<span class="badge ${c.kind === 'عملي' ? 'warn' : ''}">${esc(c.kind)}</span>` : ''}
+            ${s.id && picOn() ? subPic(s, 44) : c.kind ? `<span class="badge">${esc(c.kind)}</span>` : ''}
             ${h ? ICON.chev : ''}</${h ? 'a' : 'div'}>`;
     };
     // تاريخ الإعلان: «اليوم» و«أمس» و«قبل 3 أيام» للأسبوع الأخير، وبعدها التاريخ الكامل
@@ -310,7 +318,7 @@
     const annTitle = a => { const d = remOf(a), n = d ? annAge(d) : -1; return n < 0 ? a.title : a.title.replace(/^باجر /, n ? '' : 'اليوم '); };
     const annCard = a => {
         const fresh = (annAge(a.created_at) ?? 99) < 3;
-        return `<div class="card ann${a.pinned ? ' pinned' : ''}">
+        return `<div class="card ann${a.pinned ? ' pinned' : remOf(a) ? ' exam' : ''}">
         <div class="ann-h"><span class="ann-ic">${I(a.pinned ? 'tack' : remOf(a) ? 'cal' : 'mega', 18)}</span>
             <div class="ann-hd"><div class="t">${esc(annTitle(a))}</div>
             <div class="d">${esc(annWhen(a.created_at))}${a.pinned ? '<span class="ann-tag pin">مثبّت</span>' : ''}${fresh ? '<span class="ann-tag new">جديد</span>' : ''}</div></div></div>
@@ -329,6 +337,8 @@
         <path d="M16 30c0-8 4-14 9-17" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
         <rect x="3" y="31" width="58" height="8" rx="4" fill="#d97706"/>
         <rect x="3" y="31" width="58" height="3" rx="1.5" fill="#fbbf24"/></svg>`;
+
+    const helmet = () => pic('helmet', 40, HELMET);
 
     // ===== الصفحات =====
     // ===== الرئيسية: محاضرتك هسه/الجاية ← محاضرات اليوم ← الإعلانات (الأقسام كلها بالشريط السفلي) =====
@@ -360,10 +370,10 @@
         const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), st = mins(c.start_time), en = mins(c.end_time);
         const soon = !n.now && c && +c.day === now.getDay() && st - m <= 60;
         const pct = n.now ? (m - st) / Math.max(en - st, 1) : soon ? 1 - (st - m) / 60 : null;
-        return `<div class="next${n.now ? ' live' : ''}" id="nextCard">
+        return `<div class="next${n.now ? ' live' : ''}${s.id ? withPic() : ''}" id="nextCard"${s.id ? ` style="--glow:${glow(s)}"` : ''}>
             <div class="next-top"><span class="lbl">${n.now ? '<i class="dot"></i>' : I('cal')} ${esc(n.label)}</span>
                 <span class="ltr time">${fmtTime(c.start_time)} — ${fmtTime(c.end_time)}</span></div>
-            <h3>${esc(s.name || c.title || 'محاضرة')}</h3>
+            ${s.id && picOn() ? subPic(s, 96) : ''}<h3>${esc(s.name || c.title || 'محاضرة')}</h3>
             <p>${[c.kind, h ? h.name : c.note || 'القاعة غير محددة', L.b ? `البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
             ${pct != null ? `<div class="bar"><i style="width:${Math.round(Math.min(Math.max(pct, .03), 1) * 100)}%"></i></div>` : ''}
             <div class="next-btns">${h ? `<a class="go" href="#/hall/${esc(h.id)}">${I('map')} وين القاعة</a>` : ''}
@@ -380,7 +390,7 @@
             <div class="today">${cs.map(c => {
                 const s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
                 const cls = c === cur ? ' on' : mins(c.end_time) <= m ? ' done' : '';
-                return `<a class="tcard${cls}" href="${h ? `#/hall/${esc(h.id)}` : '#/timetable'}"><span class="ltr t">${fmtTime(c.start_time)}</span>
+                return `<a class="tcard${cls}" href="${h ? `#/hall/${esc(h.id)}` : '#/timetable'}"><span class="tc-h"><span class="ltr t">${fmtTime(c.start_time)}</span>${s.id && picOn() ? subPic(s, 38) : ''}</span>
                     <b>${esc(s.name || c.title || 'محاضرة')}</b><span class="h">${esc(L.b ? `البناية ${L.b}` : h ? h.name : c.kind || '')}</span></a>`;
             }).join('')}</div>`;
     }
@@ -400,7 +410,7 @@
         if (!by.size) return '';
         const card = ls => {
             const s = subjectOf(ls[0]), n = ls.length, kind = hasKinds(s) && ls.every(l => lecKind(l) === lecKind(ls[0])) ? '/' + lecKind(ls[0]) : '';
-            return `<a class="ncard" href="${n === 1 ? `#/l/${esc(ls[0].id)}` : `#/s/${esc(s.id)}${kind}`}" style="--glow:${glow(s)}"><span class="nic">${subIcon(s, 22)}</span>
+            return `<a class="ncard" href="${n === 1 ? `#/l/${esc(ls[0].id)}` : `#/s/${esc(s.id)}${kind}`}" style="--glow:${glow(s)}">${picOn() ? subPic(s, 46) : `<span class="nic">${subIcon(s, 22)}</span>`}
                 <span><b>${esc(n === 1 ? ls[0].title : s.name)}</b><small>${n === 1 ? esc(s.name) : n === 2 ? 'محاضرتان جديدتان' : `${n} ${n <= 10 ? 'محاضرات' : 'محاضرة'} جديدة`}</small></span></a>`;
         };
         return `<section class="new-sec" id="newSec"><div class="section-title"><h3>${I('spark')} نزل جديد</h3><button class="new-ok" type="button">إخفاء</button></div>
@@ -419,7 +429,7 @@
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
    // بالموبايل 3 وبالكمبيوتر 6
         // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم، وجنبها الإعلانات. وبالموبايل نفس الترتيب
-        const greet = !homeOn('greet') ? '' : `<div class="greet${st ? ' with-av' : ''}">${st ? `<a class="greet-av no-i18n" href="#/me" aria-label="حسابي">${Chat.myAv()}</a>` : ''}<h2>${st ? `أهلًا ب${engTitle(st.name)} <span class="nm"><b>${esc(firstName(st.name))}</b>${HELMET}</span>` : `أهلًا بالمهندسين ${HELMET}`}</h2>
+        const greet = !homeOn('greet') ? '' : `<div class="greet${st ? ' with-av' : ''}">${st ? `<a class="greet-av no-i18n" href="#/me" aria-label="حسابي">${Chat.myAv()}</a>` : ''}<h2>${st ? `أهلًا ب${engTitle(st.name)} <span class="nm"><b>${esc(firstName(st.name))}</b>${helmet()}</span>` : `أهلًا بالمهندسين ${helmet()}`}</h2>
                 <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
         const xm = homeOn('exams') ? examHome() : '', xmTop = xm && examLeft(nextExams()[0]).d <= 7, nx = homeOn('next') ? nextCard() : '';
         const left = greet + (xmTop ? xm + nx : nx + xm) +
@@ -427,7 +437,7 @@
             (homeOn('today') ? todayStrip() : '') + (homeOn('new') ? newStrip() : '') + (homeOn('fav') ? favStrip() : '') + (homeOn('tips') ? installBanner() || pushBanner() : '');
         const plain = xm ? anns.filter(a => !remOf(a)) : anns, latest = plain.length ? plain : anns;
         const right = !homeOn('anns') ? '' : `<div class="section-title"><h3>${I('mega')} <span class="ph-only">آخر إعلان</span><span class="dk-only">آخر الإعلانات</span></h3>${anns.length > 1 ? `<a class="more" href="#/news">الكل (${anns.length})</a>` : ''}</div>
-            ${anns.length ? `<div class="stack home-anns">${latest.slice(0, 4).map(annCard).join('')}</div>` : '<div class="card empty">لا توجد إعلانات بعد</div>'}`;
+            ${anns.length ? `<div class="stack home-anns">${latest.slice(0, 4).map(annCard).join('')}</div>` : blank('bell', 'لا توجد إعلانات بعد')}`;
         // الأقسام المخفية من الإعدادات ما تنرسم، وإذا انخفت كلها تطلع رسالة ترجعها
         $view.innerHTML = !left.trim() && !right ? `<div class="card empty home-none">كل أقسام الرئيسية مخفية.<br><a href="#/settings/home">رجّعها من الإعدادات</a></div>`
             : left.trim() && right ? `<div class="cols home-cols"><div class="col">${left}</div><div class="col">${right}</div></div>` : `<div class="home-one">${left || right}</div>`;
@@ -500,7 +510,7 @@
         const ps = pushState(), bell = ps === 'none' ? '' : ps === 'on' ? `<div class="xm-bell on">${I('check')}<span>يوصلك إشعار تذكير قبل كل امتحان بيوم</span></div>`
             : `<div class="xm-bell">${I('bell')}<span>${ps === 'off' ? 'فعّل التنبيهات حتى يوصلك تذكير قبل كل امتحان بيوم' : ps === 'denied' ? 'التنبيهات مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا' : pushRowText(ps)}</span>${ps === 'off' ? '<button class="btn sm" data-push-on>تفعيل</button>' : ''}</div>`;
         $view.innerHTML = `${next.length ? `${bell}<div class="btns xm-top"><button class="btn sm ghost" id="xmCal">${I('cal')} أضف المواعيد لتقويم موبايلك</button></div>
-                <div class="xm-list">${next.map(x => examRow(x)).join('')}</div>` : '<div class="card empty">بعدها ما نزلت مواعيد امتحانات جاية. أول ما تنزل تلكاها هنا.</div>'}
+                <div class="xm-list">${next.map(x => examRow(x)).join('')}</div>` : blank('exams', 'بعدها ما نزلت مواعيد امتحانات جاية. أول ما تنزل تلكاها هنا.')}
             ${isAdmin() ? `<a class="btn ghost block" style="margin-top:12px" href="#/admin/exams/new">${I('plus')} إضافة امتحان</a>` : ''}
             ${done.length ? `<details class="xm-done"><summary><span>امتحانات خلصت</span> <span class="faint">${done.length}</span></summary><div class="xm-list">${done.map(x => examRow(x, true)).join('')}</div></details>` : ''}`;
         bindPush($view);
@@ -533,7 +543,7 @@
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
         // بالموبايل عمود واحد، وعلى الكمبيوتر عمودان كل واحد يتراكم لوحده (بلا فراغات بين البطاقات): الأحدث يمين ثم يسار وهكذا
         const half = r => `<div class="col"><div class="stack">${anns.filter((a, i) => i % 2 === r).map(annCard).join('')}</div></div>`;
-        $view.innerHTML = (pushBanner() ? `<div style="margin-bottom:12px">${pushBanner()}</div>` : '') + (!anns.length ? '<div class="card empty">لا توجد إعلانات بعد</div>'
+        $view.innerHTML = (pushBanner() ? `<div style="margin-bottom:12px">${pushBanner()}</div>` : '') + (!anns.length ? blank('bell', 'لا توجد إعلانات بعد')
             : `<div class="stack${anns.length > 1 ? ' ph-only' : ''}">${anns.map(annCard).join('')}</div>${anns.length > 1 ? `<div class="dk-only"><div class="cols">${half(0)}${half(1)}</div></div>` : ''}`);
         bindPush($view);
     }
@@ -561,7 +571,7 @@
             setTab('chat'); setHead('المحادثة'); $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
             chatUp().then(() => { if (here()) route(); }, () => {
                 if (!here()) return;
-                $view.innerHTML = '<div class="card empty"><p>هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.</p><button class="btn" id="again" style="margin-top:12px">إعادة المحاولة</button></div>';
+                $view.innerHTML = blank('cloud', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.', '<button class="btn" id="again">إعادة المحاولة</button>');
                 document.getElementById('again').onclick = () => route();
             });
         },
@@ -582,33 +592,32 @@
         const all = DB.subjects, subs = all.filter(x => !window.Prefs.hidden('subjOff', x.id)), off = all.length - subs.length;
         const more = off ? `<p class="faint hid-note">${off === 1 ? 'مادة وحدة مخفية' : `${off} مواد مخفية`} · <a href="#/settings/subj">الإعدادات</a></p>` : '';
         if (all.length && !subs.length) { $view.innerHTML = `<div class="card empty">كل المواد مخفية.<br><a href="#/settings/subj">رجّعها من الإعدادات</a></div>`; return; }
-        $view.innerHTML = more + (subs.length ? `<div class="grid">${[...subs.filter(hasKinds), ...subs.filter(s => !hasKinds(s))].map(s => hasKinds(s) ? subjectCard(s, 'th') + subjectCard(s, 'lab') : subjectCard(s)).join('')}</div>` : '<div class="card empty">لا توجد مواد بعد</div>');
+        $view.innerHTML = more + (subs.length ? `<div class="sj-grid">${subs.map(subjectCard).join('')}</div>` : blank('soon', 'لا توجد مواد بعد'));
     }
 
     function subject(id, kind) {
         const s = byId(DB.subjects, id);
         setTab('subjects');
-        if (!s) { setHead('المادة', '#/subjects'); $view.innerHTML = '<div class="card empty">المادة غير موجودة</div>'; return; }
+        if (!s) { setHead('المادة', '#/subjects'); $view.innerHTML = blank('search', 'المادة غير موجودة'); return; }
         const split = hasKinds(s);
         if (!split || !KINDS[kind]) kind = null;
         setHead(kind ? `${s.name} · ${KINDS[kind]}` : s.name, '#/subjects');
-        const list = l => l.length ? `<div class="list">${l.map(x => lectureRow(x, true)).join('')}</div>` : '<div class="card empty">لا توجد محاضرات بعد</div>';
+        const list = l => l.length ? `<div class="list">${l.map(x => lectureRow(x, true)).join('')}</div>` : blank('soon', 'لا توجد محاضرات بعد');
         const all = lecturesOf(id), dn = all.filter(x => isStudied(x.id)).length;
         // المادة اللي إلها نظري وعملي: زرين للتبديل، وبدون نوع بالرابط يطلع القسمين
         const body = !split ? `<div class="section-title"><h3>المحاضرات</h3></div>${list(lecturesOf(id))}`
             : kind ? `<div class="seg">${Object.entries(KINDS).map(([k, t]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t} (${lecturesOf(id, k).length})</button>`).join('')}</div>${list(lecturesOf(id, kind))}`
             : `<div class="cols">${Object.entries(KINDS).map(([k, t]) => `<div class="col"><div class="section-title"><h3>${t}</h3></div>${list(lecturesOf(id, k))}</div>`).join('')}</div>`;
         $view.innerHTML = `
-            <section class="hero" style="background:radial-gradient(90% 90% at 100% 0%, rgba(${glow(s)}, .32), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(139, 92, 246, .25), transparent 65%), rgba(255,255,255,.07)">
-                <div class="hero-ic">${subIcon(s, 34)}</div>
-                <h2 style="margin-top:8px">${esc(s.name)}</h2>
-                ${s.name_en && !(window.I18n && I18n.on) ? `<p dir="ltr" style="text-align:right">${esc(s.name_en)}</p>` : ''}
-                ${s.teacher ? `<p class="muted" style="margin-top:4px">${esc(s.teacher)}</p>` : ''}
+            <section class="hero sj-hero${withPic()}" style="--glow:${glow(s)}">${subPic(s, 132)}
+                <h2>${esc(s.name)}</h2>
+                ${s.name_en && !(window.I18n && I18n.on) ? `<p class="en" dir="ltr">${esc(s.name_en)}</p>` : ''}
+                ${s.teacher ? `<p class="muted">${esc(s.teacher)}</p>` : ''}
                 ${dn ? `<div class="hero-prog"><span class="sprog"><i style="width:${Math.round(dn / all.length * 100)}%"></i></span><span>درست ${dn} من ${all.length}</span></div>` : ''}
             </section>
             ${examLine(s, kind)}
             ${subTools(s, kind)}
-            ${body}`;
+            <div style="--glow:${glow(s)}">${body}</div>`;
         markNew([...$view.querySelectorAll('.lec-row')].map(a => decodeURIComponent(a.getAttribute('href').split('/')[2])), 1);   // شاف القائمة: تنشال من شريط الرئيسية
         // التبديل بين نظري وعملي ما يضيف خطوة للرجوع
         $view.querySelectorAll('.seg [data-k]').forEach(b => b.onclick = () => location.replace(`#/s/${s.id}/${b.dataset.k}`));
@@ -631,10 +640,16 @@
                 <a class="btn sm ghost" href="${src}" download>تنزيل</a>
             </div></div>`;
     }
+    // غلاف الملف: صورة أول صفحة منه (tools/covers.py)، وإذا ما إله غلاف أو توفير البيانات مفعّل يبقى مربع «PDF»
+    function cover(f, t) {
+        const tile = `<span class="ic ${t}">${t === 'other' ? 'ملف' : t.toUpperCase()}</span>`, m = /^content\/([\w-]+)\.pdf(?:\?|$)/i.exec(String(f.url || ''));
+        return !m || pYes('saver') || !picOn() ? tile : `<span class="cov"><img src="img/covers/${m[1]}.webp?a=${window.Icons.ART}" alt="" width="58" decoding="async" loading="lazy"><i>PDF</i>${tile}</span>`;
+    }
+    document.addEventListener('error', e => { const b = e.target && e.target.tagName === 'IMG' && e.target.parentElement; if (b && b.classList.contains('cov')) b.outerHTML = b.querySelector('.ic').outerHTML; }, true);
     function fileRow(f) {
         const t = fileType(f);
         return `<div class="row file" data-url="${esc(absUrl(f.url))}">
-            <span class="ic ${t}">${t === 'other' ? 'ملف' : t.toUpperCase()}</span>
+            ${cover(f, t)}
             <span class="body"><span class="title">${esc(f.label || 'ملف')}</span>${f.note ? `<span class="sub">${esc(f.note)}</span>` : ''}<span class="saved-tag">${I('check')} محفوظ على جهازك</span></span>
             <span class="btns">
                 ${t === 'pdf' ? `<a class="btn sm" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">فتح</a>` : ''}
@@ -645,7 +660,7 @@
     function lecture(id, tab) {
         const l = byId(DB.lectures, id);
         setTab('subjects');
-        if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = '<div class="card empty">المحاضرة غير موجودة</div>'; return; }
+        if (!l) { setHead('المحاضرة', '#/subjects'); $view.innerHTML = blank('search', 'المحاضرة غير موجودة'); return; }
         const s = subjectOf(l);
         markNew([String(l.id)], 2);
         setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
@@ -653,9 +668,9 @@
         tab = quizOn && tab === 'quiz' ? 'quiz' : 'files';
         const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]].filter(([k]) => quizOn || k !== 'quiz');
         $view.innerHTML = `
-            <div class="card">
+            <div class="card lec-head" style="--glow:${glow(s)}">${s.id && picOn() ? subPic(s, 84) : ''}
                 <span class="badge">${esc(s.name || '')}</span>
-                <h2 style="margin:8px 0 0;font-size:20px">${l.num != null ? `المحاضرة ${esc(l.num)}: ` : ''}${esc(l.title)}</h2>
+                <h2>${l.num != null ? `المحاضرة ${esc(l.num)}: ` : ''}${esc(l.title)}</h2>
                 ${l.title_en && !(window.I18n && I18n.on) ? `<div class="muted" dir="ltr" style="text-align:right">${esc(l.title_en)}</div>` : ''}
                 ${l.summary ? `<p style="margin:10px 0 0;color:var(--text-2)">${rich(l.summary)}</p>` : ''}
                 <div class="lec-acts">
@@ -685,7 +700,7 @@
             <textarea class="inp" rows="3" maxlength="5000" dir="auto" data-note placeholder="اكتب ملاحظاتك عن هاي المحاضرة… تنحفظ على جهازك بس" aria-label="ملاحظاتي"></textarea><span class="faint note-st" data-note-st></span></div>`;
         $t.innerHTML = vids.some(f => f.tall)   // فيديو عمودي: على الكمبيوتر الملفات والملاحظات جنبه بدل ما تنزل جوّه
             ? `<div class="cols tall"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}${notes}</div></div>`
-            : (!l.files.length ? '<div class="card empty">لم تُرفع ملفات لهذه المحاضرة بعد</div>'
+            : (!l.files.length ? blank('soon', 'لم تُرفع ملفات لهذه المحاضرة بعد')
             : vids.length && docs.length ? `<div class="cols"><div class="col">${vids.map(videoCard).join('')}</div><div class="col lec-docs">${docsHtml}</div></div>`
                 : vids.map(videoCard).join('') + docsHtml) + notes;
         markSaved($t);
@@ -754,7 +769,7 @@
 
     function quiz($t, l) {
         const qs = l.quiz;
-        if (!qs.length) { $t.innerHTML = '<div class="card empty">لا يوجد اختبار لهذه المحاضرة بعد</div>'; return; }
+        if (!qs.length) { $t.innerHTML = blank('soon', 'لا يوجد اختبار لهذه المحاضرة بعد'); return; }
         let lang = localStorage.getItem('quizLang') || (window.I18n && I18n.on ? 'en' : 'ar');
         const hasEn = qs.some(q => q.q_en);
         let i = 0, right = 0;
@@ -807,7 +822,7 @@
             if (ex) miss.forEach(k => { const f = qs[k].from; if (f) (from[f.id] = from[f.id] || { f, n: 0 }).n++; });
             const weak = Object.values(from).sort((a, b) => b.n - a.n);
             const msg = pct === 100 ? 'ممتاز! كل الإجابات صحيحة' : pct >= 80 ? 'أداء رائع' : pct >= 50 ? 'جيد، راجع الأسئلة التي أخطأت فيها' : ex && ex.dict ? 'راجع المصطلحات ثم أعد المحاولة' : ex ? 'راجع شرح المحاضرات ثم أعد المحاولة' : 'راجع شرح المحاضرة ثم أعد المحاولة';
-            $t.innerHTML = `<div class="card score">
+            $t.innerHTML = `<div class="card score">${pct >= 80 ? pic('trophy', 128) : ''}
                 <div class="big">${pct}%</div>
                 <div>${right} من ${n} إجابات صحيحة</div>
                 ${review ? `<p class="faint" style="margin:4px 0 0">نتيجة مراجعة الأخطاء${best != null ? ` · أفضل نتيجة إلك بالاختبار ${best}%` : ''}</p>` : ''}
@@ -834,7 +849,7 @@
     const CK_IC = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const examCard = (s, kind) => {
         const n = examLecs(s.id, kind).reduce((a, l) => a + l.quiz.length, 0), best = quizBest(examKey(s.id, kind));
-        return `<a class="card set-link exam-link" href="#/exam/${esc(s.id)}${kind ? '/' + kind : ''}"><i>${I('trophy')}</i>
+        return `<a class="card set-link exam-link" href="#/exam/${esc(s.id)}${kind ? '/' + kind : ''}">${picOn() ? pic('trophy', 52, I('trophy')) : `<i>${I('trophy')}</i>`}
             <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} من كل المحاضرات</span></span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}${ICON.chev}</a>`;
     };
@@ -852,14 +867,14 @@
         setTab('subjects');
         if (s && !pOn('quiz')) { location.replace(back); return; }   // الاختبارات مخفية من الإعدادات
         setHead('اختبار شامل', back);
-        if (!s || !examReady(sid, kind)) { $view.innerHTML = '<div class="card empty">لا يوجد اختبار شامل لهذه المادة بعد</div>'; return; }
+        if (!s || !examReady(sid, kind)) { $view.innerHTML = blank('trophy', 'لا يوجد اختبار شامل لهذه المادة بعد'); return; }
         const ls = examLecs(sid, kind), off = new Set(), key = examKey(sid, kind);
         let want = 20;
         const plan = () => { const on = ls.filter(l => !off.has(l.id)), pool = on.reduce((a, l) => a + l.quiz.length, 0); return { on, pool, n: want && want < pool ? want : pool }; };
         const intro = () => {
             const best = quizBest(key);
             $view.innerHTML = `<div class="narrow"><div class="card exam">
-                <div class="exam-top"><i>${I('trophy', 24)}</i><div><b>${esc(s.name)}</b>${kind ? `<span class="badge">${KINDS[kind]}</span>` : ''}
+                <div class="exam-top">${pic('trophy', 72, I('trophy'))}<div><b>${esc(s.name)}</b>${kind ? `<span class="badge">${KINDS[kind]}</span>` : ''}
                     <p class="faint">أسئلة عشوائية من محاضرات المادة حتى تراجع قبل الامتحان. كل مرة تطلع أسئلة مختلفة.</p></div></div>
                 <h4 id="exLh">المحاضرات</h4>
                 <div class="ex-ls" role="group" aria-labelledby="exLh">${ls.map(l => `<button class="ex-l" data-l="${esc(l.id)}"><span class="ck">${CK_IC}</span>${l.num != null ? `<span class="n">${esc(l.num)}</span>` : ''}<span class="t">${esc(l.title)}</span><span class="faint">${qN(l.quiz.length)}</span></button>`).join('')}</div>
@@ -895,13 +910,13 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=88';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=89';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
     const dictOf = sid => ((window.GLOSSARY || {})[sid] || []).map(([en, ar, d, l, sym, say]) => ({ en, ar, d: d || '', l, sym: sym || '', say: say || en.replace(/\s*\(.*?\)/g, '') }));
     const tN = n => n === 1 ? 'مصطلح واحد' : n === 2 ? 'مصطلحان' : n <= 10 ? `${n} مصطلحات` : `${n} مصطلح`;
-    const dictCard = s => `<a class="card set-link dict-link" href="#/dict/${esc(s.id)}"><i>${I('dict')}</i>
+    const dictCard = s => `<a class="card set-link dict-link" href="#/dict/${esc(s.id)}">${picOn() ? pic('dict', 52, I('dict')) : `<i>${I('dict')}</i>`}
             <span class="body"><b>قاموس المصطلحات</b><span class="faint">المعنى والتعريف واللفظ</span></span>${ICON.chev}</a>`;
     const subTools = (s, kind) => {
         const a = [examReady(s.id, kind) ? examCard(s, kind) : '', dictOn(s.id) ? dictCard(s) : ''].filter(Boolean);
@@ -932,7 +947,7 @@
         if (window.GLOSSARY) return false;
         const here = location.hash;
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        loadDict().then(() => { if (location.hash === here) again(); }).catch(() => { if (location.hash === here) $view.innerHTML = '<div class="card empty">تعذر تحميل القاموس. تأكد من الإنترنت وارجع افتحه</div>'; });
+        loadDict().then(() => { if (location.hash === here) again(); }).catch(() => { if (location.hash === here) $view.innerHTML = blank('cloud', 'تعذر تحميل القاموس. تأكد من الإنترنت وارجع افتحه'); });
         return true;
     }
     function dict(sid, arg) {
@@ -941,12 +956,12 @@
         if (s && !pOn('dict')) { location.replace(`#/s/${s.id}`); return; }   // مخفي من الإعدادات
         const fromLec = s && arg && byId(DB.lectures, arg);
         setHead('قاموس المصطلحات', fromLec ? `#/l/${arg}` : s ? `#/s/${s.id}` : '#/subjects');
-        if (!s || !dictOn(sid)) { $view.innerHTML = '<div class="card empty">لا يوجد قاموس لهذه المادة بعد</div>'; return; }
+        if (!s || !dictOn(sid)) { $view.innerHTML = blank('dict', 'لا يوجد قاموس لهذه المادة بعد'); return; }
         if (dictWait(sid, () => dict(sid, arg))) return;
         const all = dictOf(sid), has = (t, id) => t.l !== 'q' && t.l.includes(String(id));
         const lecs = dictLecs(s).filter(l => all.some(t => has(t, l.id))), qs = all.some(t => t.l === 'q');
         let f = arg === 'q' && qs ? 'q' : lecs.some(l => String(l.id) === arg) ? arg : '', az = false;
-        $view.innerHTML = `<div class="card dict-top"><i>${subIcon(s, 24)}</i><div class="body"><b>${esc(s.name)}</b>
+        $view.innerHTML = `<div class="card dict-top">${picOn() ? pic('dict', 60, subIcon(s)) : `<i>${subIcon(s, 24)}</i>`}<div class="body"><b>${esc(s.name)}</b>
                 <p class="faint">${tN(all.length)} من محاضراتك</p></div>
                 <a class="btn sm" id="dTest">${I('quiz')} اختبر نفسك</a></div>
             <div class="search big-search">${ICON.search}<input id="dq" type="search" placeholder="ابحث بالإنكليزي أو بالعربي…" autocomplete="off" enterkeyhint="search" aria-label="البحث بالقاموس"></div>
@@ -969,7 +984,7 @@
             $az.textContent = az ? 'ترتيب حسب المحاضرات' : 'ترتيب أبجدي'; $az.hidden = !!toks.length || !!f;
             document.getElementById('dTest').href = `#/dicttest/${s.id}${f ? '/' + f : ''}`;
             document.querySelectorAll('#dChips button').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-            if (!ts.length) $l.innerHTML = `<div class="card empty">ما لكيت شي يطابق «${esc($q.value.trim())}»</div>`;
+            if (!ts.length) $l.innerHTML = blank('search', `ما لكيت شي يطابق «${esc($q.value.trim())}»`, '', 'plain');
             else if (toks.length || az || f) $l.innerHTML = termList(ts);
             else {   // كل مصطلح يطلع مرة وحدة: بأول محاضرة ورد بيها
                 const left = new Set(ts), grp = (title, sub, list) => { list.forEach(t => left.delete(t)); return list.length ? `<div class="section-title dict-h"><h3>${title}</h3>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${termList(list)}` : ''; };
@@ -1155,7 +1170,12 @@
         const draw = () => {
             const q = $q.value.trim(), toks = toksOf(q);
             try { history.replaceState(null, '', q ? '#/search/' + encodeURIComponent(q) : '#/search'); } catch (e) { /* */ }
-            if (!toks.length) { $r.innerHTML = `<p class="faint s-hint">اكتب اسم مادة أو محاضرة أو موضوع (مثل «البوابات» أو «Octal»)، أو مصطلح إنكليزي حتى يطلع معناه، أو اسم قاعة، أو كلمة من إعلان أو من ملاحظاتك.</p>`; return; }
+            if (!toks.length) {   // قبل الكتابة: كلمات جاهزة للتجربة، من المحاضرات والقاعات الموجودة بس
+                const has = [...DB.lectures.map(l => [l.title, l.title_en, l.summary].join(' ')), ...DB.halls.map(h => h.name)].map(norm);
+                const tries = ['البوابات', 'المشتقات', 'كيرشوف', 'Octal', 'AutoCAD', 'D502', 'السلامة المهنية'].filter(w => has.some(t => t.includes(norm(w))));
+                $r.innerHTML = blank('search', 'اكتب اسم مادة أو محاضرة أو قاعة، أو مصطلح إنكليزي حتى يطلع معناه، أو كلمة من إعلان أو من ملاحظاتك.', tries.length ? `<div class="s-try no-i18n" dir="auto">${tries.map(w => `<button type="button" data-try="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : '', 'plain');
+                return;
+            }
             const hit = (...parts) => { const t = norm(parts.filter(Boolean).join(' ')); return toks.every(k => t.includes(k)); };
             const notes = notesAll();
             const subs = DB.subjects.filter(x => hit(x.name, x.name_en, x.teacher));
@@ -1171,7 +1191,7 @@
             const dWords = norm('مواعيد امتحان امتحانات موعد exam exams date'), dates = toks.some(k => k.length > 2 && dWords.includes(k)) ? nextExams().filter(x => { const sj = byId(DB.subjects, x.subject_id) || {}; return hit(dWords, sj.name, sj.name_en, x.type); }) : [];
             const total = dates.length + subs.length + lecs.length + halls.length + anns.length + labs.length + sets.length + exams.length + dts.length;
             const noteHit = l => notes[l.id] && hit(notes[l.id]) && !hit(l.title, l.title_en, l.summary) ? `<p class="faint s-note">${I('pen')} بملاحظاتك: ${esc(String(notes[l.id]).slice(0, 90))}</p>` : '';
-            $r.innerHTML = !total ? `<div class="card empty">ما لكيت شي يطابق «${esc(q)}»</div>` :
+            $r.innerHTML = !total ? blank('search', `ما لكيت شي يطابق «${esc(q)}»`, '', 'plain') :
                 (subs.length ? sec(I('book'), 'المواد', subs.length, `<div class="list">${subs.map(x => `<a class="row" href="#/s/${esc(x.id)}"><span class="num s-ic">${subIcon(x, 22)}</span><span class="body"><span class="title">${esc(x.name)}</span>${x.teacher ? `<span class="sub">${esc(x.teacher)}</span>` : ''}</span>${ICON.chev}</a>`).join('')}</div>`) : '') +
                 (dts.length ? sec(I('dict'), 'المصطلحات', dts.length, `<div class="list">${dts.slice(0, allTerms ? 200 : 6).map(({ t, sj }) => `<a class="row dict-row" href="#/dict/${esc(sj.id)}/~${encodeURIComponent(t.en)}"><span class="num s-ic">${I('dict')}</span><span class="body"><span class="title no-i18n"><b dir="ltr">${esc(t.en)}</b> · ${bidiRich(t.ar)}</span><span class="sub">${esc(sj.name)}</span></span>${ICON.chev}</a>`).join('')}</div>${dts.length > 6 && !allTerms ? '<button class="lnk s-more" id="sMore">اعرض كل المصطلحات</button>' : ''}`) : '') +
                 (lecs.length ? sec(I('file'), 'المحاضرات', lecs.length, `<div class="list">${lecs.slice(0, 30).map(l => lectureRow(l) + noteHit(l)).join('')}</div>`) : '') +
@@ -1184,7 +1204,7 @@
         };
         let t = 0;
         $q.oninput = () => { allTerms = false; clearTimeout(t); t = setTimeout(draw, 120); };
-        $r.onclick = e => { if (e.target.id === 'sMore') { allTerms = true; draw(); } };
+        $r.onclick = e => { const w = e.target.closest('[data-try]'); if (e.target.id === 'sMore') { allTerms = true; draw(); } else if (w) { $q.value = w.dataset.try; draw(); } };
         draw();
         if (pOn('dict') && !window.GLOSSARY) loadDict().then(() => { if ($r.isConnected && $q.value.trim()) draw(); }).catch(() => {});
         setTimeout(() => $q.focus(), 60);
@@ -1263,7 +1283,8 @@
             yes('solid', 'تقليل الشفافية', 'خلفيات ثابتة بدل الزجاج المضبب: أوضح وأخف على الموبايل') +
             onoff('glass', 'تأثير الزجاج السائل', 'انكسار الضوء على حواف الشريط والبطاقات (بأندرويد والحاسبة)') +
             row('شاشة الفتح', 'انميشن الشعار لما تفتح التطبيق', seg('splash', [['on', 'مرة باليوم'], ['all', 'كل مرة'], ['off', 'إيقاف']])) +
-            onoff('sound', 'صوت الفتح', 'صوت خفيف ويا انميشن الفتح')) +
+            onoff('sound', 'صوت الفتح', 'صوت خفيف ويا انميشن الفتح') +
+            onoff('pics', 'المجسمات والصور', 'مجسمات المواد والصفحات وأغلفة الملفات. أطفئها إذا تريد أيقونات بسيطة بدالها')) +
             box('bar', `<div class="tab-rows" id="setTabs">${tabRows()}</div>` + onoff('tabLabels', 'أسماء الأقسام تحت الأيقونات', 'أطفئها حتى يبقى الشريط أيقونات بس') +
                 `<div class="btns set-btns"><button class="btn sm ghost" data-act="tabs-reset">الترتيب الافتراضي</button></div>`,
                 'الرئيسية وحسابي يبقون دائمًا بالشريط، لأن الإعدادات من حسابي. القسم المخفي ينفتح من الروابط داخل التطبيق.') +
@@ -1552,7 +1573,7 @@
             const add = () => /^#\/?groups\/add\b/.test(location.hash);
             if (!window.AdminPanel) {
                 $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-                try { await window.loadJs('admin.js'); } catch (e) { if (add()) $view.innerHTML = '<div class="card empty">هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.</div>'; return; }
+                try { await window.loadJs('admin.js'); } catch (e) { if (add()) $view.innerHTML = blank('cloud', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.'); return; }
                 if (!add() || !namesKey) return;
             }
             return window.AdminPanel.students($view, {
@@ -1839,7 +1860,7 @@
             <div id="week"${wk ? ' class="wk-all"' : ' class="dk-only"'}></div>`;
         // بالموبايل يوم واحد تختاره من الأزرار، وعلى الكمبيوتر الأسبوع كله بثلاث أعمدة (ph-only / dk-only بالـ CSS)
         const lecN = n => n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : n <= 10 ? `${n} محاضرات` : `${n} محاضرة`;
-        const weekHtml = () => !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
+        const weekHtml = () => !DB.timetable.length ? blank('exams', 'لم يُضف الجدول بعد')
             : `<div class="week">${DAYS.map(([d, n]) => {
                 const l = classesOf(d, gid);
                 return `<section class="wk-day${d === today ? ' on' : ''}">
@@ -1868,8 +1889,8 @@
             $d.querySelectorAll('button').forEach(b => b.onclick = () => { day = +b.dataset.d; draw(); });
             mid($d);
             const list = classesOf(day, gid);
-            document.getElementById('classes').innerHTML = !DB.timetable.length ? '<div class="card empty">لم يُضف الجدول بعد</div>'
-                : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : `<div class="card empty"><span>لا توجد محاضرات يوم ${dayName(day)}</span>${nearDay()}</div>`;
+            document.getElementById('classes').innerHTML = !DB.timetable.length ? blank('exams', 'لم يُضف الجدول بعد')
+                : list.length ? `<div class="list">${list.map(classRow).join('')}</div>` : blank('tea', `لا توجد محاضرات يوم ${dayName(day)}`, nearDay());
             const nb = document.querySelector('#classes [data-near]');
             if (nb) nb.onclick = () => { day = +nb.dataset.near; draw(); };
             }
@@ -2070,8 +2091,10 @@
         setTimeout(() => { sheetComing = false; if (map && !map.isConnected) return; showSheet(bg); lift(); }, map && map.classList.contains('zoomed') ? 160 : 0);
     }
 
+    // مربع القاعة: حرف بنايتها بلونها بالخريطة، ورقم الطابق بزاويته
+    const hallIc = h => { const L = hallLoc(h); return L.b ? `<span class="hall-ic bl" data-b="${L.b}" aria-hidden="true"><b>${L.b}</b>${L.f ? `<i>${L.f}</i>` : ''}</span>` : `<span class="hall-ic">${ICON.pin}</span>`; };
     const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
-        <span class="hall-ic">${ICON.pin}</span>
+        ${hallIc(h)}
         <span class="body"><span class="title">${esc(h.name)}</span><span class="sub">${esc(h.floor || h.location || 'الموقع غير محدد بعد')}</span></span>
         ${ICON.chev}</a>`;
     function halls(openB, openF) {
@@ -2099,7 +2122,7 @@
             const hit = h => !q || norm([h.name, h.building, h.floor].filter(Boolean).join(' ')).replace(/ /g, '').includes(q);
             const html = groups.map(([b, hs]) => [b, hs.filter(hit)]).filter(x => x[1].length)
                 .map(([b, hs]) => `<div class="section-title"><h3>${I('pin')} ${esc(b || 'قاعات أخرى')}</h3></div><div class="list">${hs.map(hallRow).join('')}</div>`).join('');
-            $l.innerHTML = html || '<div class="card empty">لا توجد نتائج</div>';
+            $l.innerHTML = html || blank('search', 'لا توجد نتائج');
         };
         $q.oninput = draw; draw();
     }
@@ -2107,14 +2130,14 @@
     function hall(id) {
         const h = byId(DB.halls, id);
         setTab('halls');
-        if (!h) { setHead('القاعة', '#/halls'); $view.innerHTML = '<div class="card empty">القاعة غير موجودة</div>'; return; }
+        if (!h) { setHead('القاعة', '#/halls'); $view.innerHTML = blank('search', 'القاعة غير موجودة'); return; }
         setHead(h.name, '#/halls');
         const here = DB.timetable.filter(c => String(c.hall_id) === String(h.id))
             .sort((a, b) => DAYS.findIndex(d => d[0] === +a.day) - DAYS.findIndex(d => d[0] === +b.day) || String(a.start_time).localeCompare(String(b.start_time)));
         const byDay = DAYS.map(([d, n]) => [n, here.filter(c => +c.day === d)]).filter(x => x[1].length);
         const c1 = `
-            <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
-                <h2 style="margin-top:8px">${esc(h.name)}</h2>
+            <section class="hero sj-hero${withPic()}" style="--glow:${{ A: '251, 191, 36', B: '34, 211, 238', C: '52, 211, 153' }[hallLoc(h).b] || '167, 139, 250'}">${pic('hall', 124, I('pin'))}
+                <h2>${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
             ${(() => { const L = hallLoc(h); return L.b && pOn('map3d') ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b, L.f)}
                 <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>`
@@ -2282,7 +2305,7 @@
     function pushBanner() {
         if (!student() || pushState() !== 'off' || Notification.permission !== 'default') return '';
         if (Date.now() < Number(localStorage.getItem(PUSH_HIDE) || 0)) return '';
-        return `<div class="card install banner push" style="margin-top:12px"><div class="ic">${I('bell', 22)}</div><div class="body"><b>فعّل التنبيهات</b>
+        return `<div class="card install banner push" style="margin-top:12px">${picOn() ? pic('bell', 52, I('bell')) : `<div class="ic">${I('bell', 22)}</div>`}<div class="body"><b>فعّل التنبيهات</b>
             <p class="faint">يوصلك إشعار أول ما تنزل محاضرة جديدة أو إعلان، وتذكير قبل كل امتحان بيوم.</p><button class="btn sm" data-push-on>تفعيل</button></div>
             <button class="x" data-push-hide aria-label="ليس الآن">×</button></div>`;
     }
@@ -2404,7 +2427,7 @@
         const add = el => {
             if (el.matches('.ph-only, .dk-only')) { if (el.getClientRects().length) [...el.children].forEach(add); }   // أغلفة تبين بحجم شاشة واحد: بس الظاهرة
             else if (el.matches('.cols, .col')) [...el.children].forEach(add);
-            else if (el.matches('.list, .grid, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
+            else if (el.matches('.list, .grid, .sj-grid, .lab-grid, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
             else items.push(el);
         };
         [...$view.children].forEach(add);
@@ -2436,7 +2459,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         const here = () => (location.hash.replace(/^#\/?/, '') || '').split('/')[0] === page;
         try { const d = await window.AppData.full(); if (!DB.part) return; DB = d; window.I18n && I18n.data(DB); checkStudent(); if (here()) route(); }
-        catch (e) { if (here() && DB.part) { $view.innerHTML = '<div class="card empty"><p>هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.</p><button class="btn" id="again" style="margin-top:12px">إعادة المحاولة</button></div>'; document.getElementById('again').onclick = () => route(); } }
+        catch (e) { if (here() && DB.part) { $view.innerHTML = blank('cloud', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.', '<button class="btn" id="again">إعادة المحاولة</button>'); document.getElementById('again').onclick = () => route(); } }
     }
     async function reload() {
         const me = () => (student() || {}).name;
@@ -2541,9 +2564,15 @@
         window.loadJs('campus3d.js').catch(() => {});
         if (!old) keepApp();
     })();
+    // المجسمات كلها (مرة وحدة، وتبقى على الجهاز بين التحديثات) تنحفظ بهدوء حتى تبين كل الصفحات بيها حتى بدون إنترنت
+    setTimeout(async () => {
+        const c = navigator.connection || {};
+        if (!picOn() || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller || c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on') return;
+        for (const u of window.Icons.picAll()) if (!(await caches.match(u))) { try { await fetch(u, { priority: 'low' }); } catch (e) { return; } }
+    }, 6000);
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=88';
+        const c = navigator.connection || {}, u = 'lab.js?v=89';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});

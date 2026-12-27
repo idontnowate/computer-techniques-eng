@@ -67,5 +67,26 @@
         const s = size ? `style="width:${size}px;height:${size}px"` : '';
         return `<svg class="i" ${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     }
-    window.Icons = { svg, SUBJECT, has: n => !!P[n] };
+    // ===== المجسمات (مجلد img): رسومات ثلاثية الأبعاد مسوّيها للتطبيق، نسختين من كل وحدة: <اسم>.webp للصفحات و <اسم>-s.webp للقوائم =====
+    // ART نفسه بـ sw.js: يتغير إذا تغيّرت الرسومات نفسها بس، فتحديثات التطبيق العادية ما تنزّلها من جديد
+    const ART = 1, FOR = { zap: 'electrical', cpu: 'digital', sigma: 'math', calc: 'math', ruler: 'drawing', pen: 'drawing', gear: 'workshops', globe: 'english' };
+    const PAGES = ['meter', 'board', 'bulb', 'gate', 'seg', 'cpu', 'flask', 'exams', 'bell', 'search', 'tea', 'trophy', 'soon', 'cloud', 'hall', 'dict'];
+    const picOn = () => !window.Prefs || window.Prefs.get('pics') !== 'off';   // من الإعدادات ← المظهر
+    const picUrl = (name, small) => `img/${name}${small ? '-s' : ''}.webp?a=${ART}`;
+    const plain = (html, size) => (html ? `<span class="pic-ic" style="--ps:${size}px">${html}</span>` : '');
+    const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const bad = new Set();   // مجسم ما تحمّل (بدون إنترنت): ما نعيد نطلبه بكل تحديث للصفحة، إلا إذا رجع الإنترنت
+    window.addEventListener('online', () => bad.clear());
+    // html: الأيقونة اللي تطلع بدل المجسم إذا الطالب طفّى المجسمات أو ما تحمّل، وبدونها ينشال المجسم وتكمل الصفحة بدونه
+    const pic = (name, size, html) => !name || !picOn() || bad.has(picUrl(name, size <= 56)) ? plain(html, size)
+        : `<img class="pic" src="${picUrl(name, size <= 56)}" width="${size}" height="${size}" alt="" decoding="async" draggable="false"${html ? ` data-ic="${attr(html)}"` : ''}>`;
+    document.addEventListener('error', e => {
+        const i = e.target;
+        if (!i || i.tagName !== 'IMG' || !i.classList.contains('pic')) return;
+        bad.add(i.getAttribute('src'));
+        const box = i.closest('.with-pic');
+        if (i.dataset.ic) i.outerHTML = plain(i.dataset.ic, i.width); else { i.remove(); if (box) box.classList.remove('with-pic'); }
+    }, true);
+    const picAll = () => [...new Set(Object.values(FOR))].flatMap(n => [picUrl(n), picUrl(n, true)]).concat(PAGES.map(n => picUrl(n)), ['helmet', 'dict', 'trophy', 'bell'].map(n => picUrl(n, true)));
+    window.Icons = { svg, SUBJECT, has: n => !!P[n], pic, picOn, picAll, picFor: n => FOR[n] || '', ART };
 })();

@@ -2,13 +2,15 @@
  * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
  * - ملفات التطبيق المرقّمة (?v=…) والخطوط: من الجهاز مباشرة (لا تتغير إلا برقم جديد).
  * - seed.json والملفات الثانية: من الجهاز فورًا، وتتحدث بالخلفية.
+ * - المجسمات وأغلفة الملفات (img/): من الجهاز، وما تنزل من جديد ويا كل تحديث.
  * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح، إلا الفيديو: من الشبكة مباشرة (حجمه كبير ويتحمّل قطع).
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '88';
+const V = '89';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
+const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة
 const CORE = [
     './', 'index.html', 'manifest.webmanifest', 'data/seed.json',
     ...['prefs.js', 'i18n.js', 'style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'campus3d.js', 'chat.js', 'app.js', 'glass.js', 'glossary.js'].map(f => `${f}?v=${V}`),
@@ -21,7 +23,7 @@ self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== ART_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
         .then(() => self.clients.claim()));
 });
 
@@ -111,6 +113,11 @@ self.addEventListener('fetch', e => {
     // ملفات المحاضرات: المحفوظة أولًا
     if (isStorage || url.pathname.includes('/content/')) {
         e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(FILES_CACHE, req, res))));
+        return;
+    }
+    // المجسمات وأغلفة الملفات: من الجهاز مباشرة، وتنحفظ أول مرة
+    if (url.pathname.includes('/img/')) {
+        e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(ART_CACHE, req, res))));
         return;
     }
     // الصفحة: الشبكة أولًا مع مهلة

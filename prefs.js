@@ -7,7 +7,7 @@
     const KEY = 'prefs:v1';
     const DEFAULTS = {
         theme: 'dark', lang: 'ar', motion: 'on', sound: 'on',
-        accent: 'cyan', zoom: '100', solid: 'off', glass: 'on', splash: 'on',
+        accent: 'cyan', zoom: '100', solid: 'off', glass: 'on', splash: 'on', pics: 'on',
         tabs: [], tabsOff: [], tabLabels: 'on',          // ترتيب الشريط السفلي (فارغ = الافتراضي)، والأقسام المخفية منه، وأسماؤها تحت الأيقونات
         homeOff: [], subjOff: [], labOff: [],            // أقسام الرئيسية والمواد وتجارب المختبر المخفية
         quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on',

@@ -40,7 +40,6 @@
         undo: ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
         redo: ic('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>')
     };
-    const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>';
 
     // ===== الحالة: تبقى طول ما التطبيق مفتوح =====
     const S = {
@@ -314,14 +313,15 @@
     }
 
     // ===================================================================== الصفحة الرئيسية للمختبر
+    const PIC = (name, size, html) => (window.Icons.pic ? window.Icons.pic(name, size, html) : html || '');   // المجسم، أو الأيقونة إذا الطالب مطفّي المجسمات
     function home(view) {
         const items = [
-            ['eelab', IC.meter, '251, 113, 133', T('العملي: مبادئ الهندسة الكهربائية', 'Electrical principles: practical'), T('التجربة الأولى: اصنع المقاومات وبدّلها، وقِس المقاومة والجهد والتيار بالأفوميتر بنفسك', 'Experiment 1: make and swap resistors, and measure resistance, voltage and current with the multimeter yourself')],
-            ['build', IC.build, '96, 165, 250', T('مختبر الدوائر: ابنِ دائرتك', 'Circuit lab: build your own'), T('لوحة مفتوحة: صِل مصادر ومقاومات تصنعها بنفسك ومفاتيح ومصابيح وLED، وقِسها بالأفوميتر واحفظها وشاركها', 'An open board: wire up sources, resistors you make, switches, lamps and LEDs, then measure, save and share')],
-            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('قانون أوم وألوان المقاومة، قانونا كيرشوف للتيار والجهد، التوالي والتوازي، تحويل النجمة والمثلث', "Ohm's law and the color code, Kirchhoff's current and voltage laws, series and parallel, star–delta")],
-            ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات: جدول الحقيقة وأرجل الدائرة المتكاملة واختبار سريع', 'Seven gates: truth tables, chip pinouts and a quick quiz')],
-            ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع، المختار، عارض الأرقام، القلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter')],
-            ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step')]
+            ['eelab', IC.meter, '251, 113, 133', T('العملي: مبادئ الهندسة الكهربائية', 'Electrical principles: practical'), T('اصنع المقاومات، وقِس الجهد والتيار بالأفوميتر', 'Make resistors, and measure voltage and current with the multimeter'), 'meter'],
+            ['build', IC.build, '96, 165, 250', T('مختبر الدوائر: ابنِ دائرتك', 'Circuit lab: build your own'), T('لوحة مفتوحة: صِل القطع وقِسها واحفظها', 'An open board: wire up parts, measure and save'), 'board'],
+            ['circuits', I('zap', 24), '251, 191, 36', T('تجارب الدوائر الكهربائية', 'Electric circuit experiments'), T('أوم وكيرشوف، والتوالي والتوازي، والنجمة والمثلث', "Ohm, Kirchhoff, series and parallel, star–delta"), 'bulb'],
+            ['gates', IC.gate, '34, 211, 238', T('البوابات المنطقية', 'Logic gates'), T('سبع بوابات بجداول الحقيقة، واختبار سريع', 'Seven gates with truth tables and a quick quiz'), 'gate'],
+            ['digital', I('wave', 24), '167, 139, 250', T('المحاكاة الرقمية', 'Digital simulation'), T('الجامع والمختار وعارض الأرقام والقلابات والعداد', 'Adders, multiplexer, 7-segment, flip-flops and counter'), 'seg'],
+            ['cpu', I('cpu', 24), '52, 211, 153', T('تجارب المعالجات', 'Processor experiments'), T('معالج 8085 مبسّط: اكتب برنامجًا ونفّذه خطوة بخطوة', 'A simplified 8085: write a program and run it step by step'), 'cpu']
         ];
         const feats = [
             T('مختبر دوائر مفتوح: ابنِ أي دائرة وقِسها، واحفظها في جهازك أو شاركها مع زملائك برابط', 'An open circuit lab: build and measure any circuit, then save it on your device or share it with classmates by link'),
@@ -333,15 +333,13 @@
             T('سجلات المعالج وذاكرته تتغير أمامك خطوة بخطوة', 'Processor registers and memory change in front of you, step by step')
         ];
         view.innerHTML = `
-            <section class="hero lab-hero">
-                <div class="hero-ic">${I('flask', 34)}</div>
-                <h2 style="margin-top:8px">${T('المختبر الافتراضي', 'Virtual Lab')}</h2>
+            <section class="hero lab-hero sj-hero${PIC('flask', 1) ? ' with-pic' : ''}" style="--glow:45, 212, 191">${PIC('flask', 128, I('flask'))}
+                <h2>${T('المختبر الافتراضي', 'Virtual Lab')}</h2>
                 <p>${T('جرّب تجارب المختبر بنفسك من الموبايل: غيّر القيم وشغّل المفاتيح، والنتائج تظهر وتتغير مباشرة.', 'Try the lab experiments yourself on your phone: change values and flip switches, and the results update instantly.')}</p>
             </section>
             ${(() => { const off = items.filter(([id]) => window.Prefs && window.Prefs.hidden('labOff', id)).length; return off ? `<p class="faint hid-note">${off === 1 ? T('تجربة وحدة مخفية', 'One experiment is hidden') : T(`${off} تجارب مخفية`, `${off} experiments are hidden`)} · <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></p>` : ''; })()}
-            <div class="list lab-list">${items.filter(([id]) => !(window.Prefs && window.Prefs.hidden('labOff', id))).map(([id, icon, glow, t, sub]) => `
-                <a class="row" href="#/lab/${id}"><span class="lab-ic" style="--glow:${glow}">${icon}</span>
-                    <span class="body"><span class="title">${t}</span><span class="sub">${sub}</span></span>${CHEV}</a>`).join('')}</div>
+            <div class="lab-grid">${items.filter(([id]) => !(window.Prefs && window.Prefs.hidden('labOff', id))).map(([id, icon, glow, t, sub, p]) => `
+                <a class="lab-card" href="#/lab/${id}" style="--glow:${glow}">${PIC(p, 104, icon)}<b>${t}</b><span>${sub}</span></a>`).join('')}</div>
             <div class="card lab-idea">
                 <h4>${I('chart')} ${T('توضيح النتائج بشكل تفاعلي', 'Interactive results')}</h4>
                 <ul class="lab-feats">${feats.map(f => `<li>${I('check')}<span>${f}</span></li>`).join('')}</ul>

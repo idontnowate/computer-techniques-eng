@@ -125,19 +125,6 @@ button, input, select, textarea { font: inherit; color: inherit }
 .faint { color: var(--faint); font-size: 13px }
 .empty { text-align: center; color: var(--faint); padding: 22px 10px }
 
-/* شبكة المواد */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px }
-.subject {
-    position: relative; display: block; padding: 16px; border-radius: var(--radius); color: var(--text); overflow: hidden;
-    --glow: 34, 211, 238;
-    background: radial-gradient(90% 80% at 100% 0%, rgba(var(--glow), .24), transparent 65%), var(--glass-bg);
-    border: 1px solid var(--border); box-shadow: var(--glass-shine), var(--shadow);
-}
-.subject .emoji { line-height: 1; color: #fff }
-.subject h4 { margin: 10px 0 2px; font-size: 16px; line-height: 1.4 }
-.subject .faint { display: block }
-.subject .badge.kind { display: inline-block; margin: 2px 0 4px; font-size: 11px; padding: 2px 9px }
-.subject .count { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 700; color: rgb(var(--glow)); text-shadow: 0 0 16px rgba(var(--glow), .6) }
 
 /* قوائم */
 .list { display: flex; flex-direction: column; gap: 10px }
@@ -373,11 +360,9 @@ html[data-theme="light"] .topbar { background: linear-gradient(180deg, rgba(243,
 html[data-theme="light"] .tabbar { box-shadow: var(--glass-shine), 0 14px 34px rgba(15, 23, 42, .14) }
 html[data-theme="light"] .tabbar a.on, html[data-theme="light"] .seg button.on, html[data-theme="light"] .chips button.on,
 html[data-theme="light"] .icon-pick input:checked + span { color: #0f172a; background: linear-gradient(135deg, rgba(var(--ac), .22), rgba(var(--ac2), .2)); box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .08) }
-html[data-theme="light"] .subject .emoji, html[data-theme="light"] .section-title h3 svg.i, html[data-theme="light"] .hero-ic,
+html[data-theme="light"] .section-title h3 svg.i, html[data-theme="light"] .hero-ic,
 html[data-theme="light"] .ann .t svg.i, html[data-theme="light"] .row .sub svg.i { color: var(--acl-text) }
 html[data-theme="light"] .hall-ic { color: #fff; background: linear-gradient(135deg, var(--ac-deep), rgb(var(--ac2))) }
-html[data-theme="light"] .subject { background: radial-gradient(90% 80% at 100% 0%, rgba(var(--glow), .2), transparent 65%), var(--glass-bg) }
-html[data-theme="light"] .subject .count { color: #0f172a; text-shadow: none; opacity: .7 }
 html[data-theme="light"] .hero { background: radial-gradient(90% 90% at 100% 0%, rgba(var(--ac), .18), transparent 65%), radial-gradient(80% 80% at 0% 100%, rgba(var(--ac2), .16), transparent 65%), var(--glass-bg) }
 html[data-theme="light"] .note b { color: #78350f }
 html[data-theme="light"] .note { color: #92400e; background: linear-gradient(180deg, rgba(251, 191, 36, .18), rgba(251, 191, 36, .08)); border-color: rgba(217, 119, 6, .3) }
@@ -434,7 +419,6 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 /* ===== الواجهة الإنكليزية (من اليسار لليمين) ===== */
 html[dir="ltr"] #back svg, html[dir="ltr"] svg.chev { transform: scaleX(-1) }
 html[dir="ltr"] .code-eye { left: auto; right: 6px }
-html[dir="ltr"] .subject .count { left: auto; right: 12px }
 html[dir="ltr"] .names button.code { float: right }
 html[lang="en"] .ann .b, html[lang="en"] .ann .t, html[lang="en"] .hero p, html[lang="en"] .row .sub, html[lang="en"] .card p { unicode-bidi: plaintext; text-align: start }
 .report .phone { display: block; margin-top: 4px; font-weight: 700; letter-spacing: .04em; color: var(--accent-text); text-align: start }
@@ -654,8 +638,6 @@ a { color: var(--text) }
     backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
 }
 .hero.welcome h2 b { background-image: linear-gradient(90deg, #F5F5F7, #F5F5F7) }
-.subject { background: rgba(255, 255, 255, .045); border: 1px solid var(--border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow) }
-.subject .count { color: var(--muted); text-shadow: none }
 .mini .ic, .hall-ic { background: rgba(255, 255, 255, .08); color: var(--text); border: 1px solid var(--border) }
 .row .num { background: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); color: var(--text) }
 .badge { background: rgba(255, 255, 255, .1); color: var(--text) }
@@ -717,11 +699,11 @@ html[data-theme="light"] body::before {
         var(--bg);
 }
 html[data-theme="light"] .topbar { background: linear-gradient(180deg, rgba(242, 242, 244, .9), rgba(242, 242, 244, .55)) }
-html[data-theme="light"] .card, html[data-theme="light"] .row, html[data-theme="light"] .mini, html[data-theme="light"] .admin-item, html[data-theme="light"] .subject { background: rgba(255, 255, 255, .78); box-shadow: 0 1px 2px rgba(0, 0, 0, .04) }
-html[data-theme="light"] .card, html[data-theme="light"] .subject { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), var(--shadow) }
+html[data-theme="light"] .card, html[data-theme="light"] .row, html[data-theme="light"] .mini, html[data-theme="light"] .admin-item { background: rgba(255, 255, 255, .78); box-shadow: 0 1px 2px rgba(0, 0, 0, .04) }
+html[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), var(--shadow) }
 html[data-theme="light"] .hero, html[data-theme="light"] .hero.welcome { background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .45)) !important; box-shadow: var(--rim), 0 16px 36px rgba(0, 0, 0, .1) }
 html[data-theme="light"] .hero.welcome h2 b { background-image: linear-gradient(90deg, #0B0B0C, #0B0B0C) }
-html[data-theme="light"] .subject .emoji, html[data-theme="light"] .section-title h3 svg.i, html[data-theme="light"] .hero-ic,
+html[data-theme="light"] .section-title h3 svg.i, html[data-theme="light"] .hero-ic,
 html[data-theme="light"] .ann .t svg.i, html[data-theme="light"] .row .sub svg.i, html[data-theme="light"] .step-i .si { color: #0B0B0C }
 html[data-theme="light"] .mini .ic, html[data-theme="light"] .hall-ic, html[data-theme="light"] .row .num { color: #0B0B0C; background: rgba(0, 0, 0, .05) }
 html[data-theme="light"] .btn { color: #fff; background: linear-gradient(180deg, #2a2a2e, #0B0B0C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 20px rgba(0, 0, 0, .18) }
@@ -848,7 +830,7 @@ html[data-theme="light"] .tgl.on i { background: #fff }
 .next-top .time { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums }
 .next .bar { height: 4px; margin-top: 14px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden }
 .next .bar i { display: block; height: 100%; border-radius: 4px; background: var(--brand) }
-.next-btns { display: flex; gap: 8px; margin-top: 14px }
+.next-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
 .next-btns .go { flex: 1; justify-content: center; margin-top: 0; white-space: nowrap }
 .next .go.ghost { color: var(--text); background: rgba(255, 255, 255, .07); box-shadow: var(--rim) }
 .today { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px }
@@ -901,20 +883,12 @@ html[data-theme="light"] {
 .xo { font-size: .78em; line-height: 1 }
 
 /* الصفحة الرئيسية للمختبر */
-.lab-ic {
-    flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #fff;
-    background: radial-gradient(120% 120% at 30% 15%, rgba(var(--glow), .6), rgba(var(--glow), .16));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(var(--glow), .22);
-}
-.lab-ic svg.i { width: 24px; height: 24px }
-.lab-list .row { padding: 14px }
 .lab-feats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px }
 .lab-feats li { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 14.5px; line-height: 1.7 }
 .lab-feats svg.i { margin-top: 4px; color: var(--ok) }
 .lab-idea { margin-top: 12px }
 .lab-idea h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 15px }
 .lab-idea p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.85 }
-.lab-list + .lab-idea { margin-top: 16px }
 
 /* أجزاء التجارب */
 .lab-pick { margin-bottom: 2px; flex-wrap: wrap }   /* كل التجارب تبين بدون سحب جانبي */
@@ -1405,7 +1379,6 @@ html[data-theme="light"] .lsv .ck-lampg.bad .ck-lamp { fill: #d4d4d8 }
 @media (min-width: 1024px) { .ck-tools { grid-template-columns: repeat(10, minmax(0, 1fr)) } }
 
 /* المختبر بالوضع الفاتح */
-html[data-theme="light"] .lab-ic { color: #fff; background: linear-gradient(135deg, rgba(var(--glow), 1), rgba(var(--glow), .72)); box-shadow: 0 6px 16px rgba(var(--glow), .3) }
 html[data-theme="light"] .lab-sl input[type=range]::-webkit-slider-runnable-track { background: rgba(0, 0, 0, .12) }
 html[data-theme="light"] .lab-sl input[type=range]::-moz-range-track { background: rgba(0, 0, 0, .12) }
 html[data-theme="light"] .lab-sl input[type=range]::-webkit-slider-thumb { background: #0B0B0C; box-shadow: 0 2px 6px rgba(0, 0, 0, .25) }
@@ -1466,7 +1439,6 @@ html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
     .view .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px }
     .view .cols .list, .view .lab-cols .list, body.gated .view .list { display: flex }
     /* المواد: عدد أعمدة زوجي حتى النظري والعملي لنفس المادة يبقون جنب بعض */
-    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px }
     /* الجدول: الأسبوع كله بثلاث أعمدة */
     .week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; align-items: start }
     .week .section-title { margin: 10px 2px 10px }
@@ -1475,7 +1447,6 @@ html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
     .narrow, .view[data-page="admin"], .view[data-page="privacy"], .view[data-page="groups"], body.gated .view { max-width: 860px; margin-inline: auto }
 }
 @media (min-width: 1200px) {
-    .grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
 }
 
 /* ===== خريطة الجامعة: مجسّم يرسمه كارت الشاشة (campus3d.js). هنا الإطار والأسماء والأزرار بس، وألوان المجسّم بملفه =====
@@ -2158,9 +2129,7 @@ html[lang="en"] .score p, html[lang="en"] .card.empty p, html[lang="en"] .hero.p
 html[dir="rtl"] textarea[dir="auto"]:placeholder-shown { direction: rtl; text-align: right }
 html[dir="ltr"] textarea[dir="auto"]:placeholder-shown { direction: ltr; text-align: left }
 /* المختبر: مسافة بين العنوان وأول تجربة */
-.lab-hero + .lab-list, .lab-hero + .hid-note { margin-top: 12px }
 /* بطاقة المادة: الاسم الإنكليزي تحت العربي بنفس الجهة */
-html[dir="rtl"] .subject .faint[dir="ltr"] { text-align: right }
 /* محاضرات اليوم: الاسم الطويل ينزل سطر ثاني بدل ما ينقص */
 .tcard b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .tcard .h { margin-top: auto }
@@ -2184,7 +2153,7 @@ html[dir="rtl"] .subject .faint[dir="ltr"] { text-align: right }
 .dict-top b { font-size: 17px }
 .dict-top p { margin: 2px 0 0; line-height: 1.6 }
 .dict-top .btn { flex: none }
-@media (max-width: 379px) { .dict-top { flex-wrap: wrap } .dict-top .body { flex: 1 1 60% } .dict-top .btn { flex: 1 1 100% } }   /* الشاشة الصغيرة: الزر ينزل تحت بدل ما يعصر النص */
+@media (max-width: 519px) { .dict-top { flex-wrap: wrap } .dict-top .body { flex: 1 1 60% } .dict-top .btn { flex: 1 1 100% } }   /* الموبايل: الزر ينزل تحت بدل ما يعصر النص */
 .dict-top + .big-search { margin-top: 12px }
 .dict-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 8px 4px }
 .lnk { padding: 4px 0; border: 0; background: none; color: var(--ac-text); font-size: 13.5px; font-weight: 600; cursor: pointer }
@@ -2213,7 +2182,7 @@ html[data-theme="light"] .say { background: rgba(0, 0, 0, .03); color: var(--tex
 html[data-theme="light"] .say.on { color: #fff; background: linear-gradient(135deg, #059669, #0284c7) }
 .dict-row .title b { unicode-bidi: isolate }
 .s-more { display: block; margin: 8px 4px 0 }
-html[lang="en"] .hero p.muted { text-align: left }
+html[lang="en"] .hero p.muted { unicode-bidi: normal; text-align: left }
 a.lac { text-decoration: none }
 @media (min-width: 900px) { .terms { grid-template-columns: 1fr 1fr } .sub-tools.n2 { max-width: 620px } }
 
@@ -2379,3 +2348,147 @@ html[data-theme="light"] #blkGo.prog { background-color: #64707d }
 .blk-row.ok > span { color: var(--muted) }
 .blk-row.ok > span::before { content: "✓ "; color: #34d399 }
 html[data-theme="light"] .blk-st .ok b, html[data-theme="light"] .blk-done h3 svg, html[data-theme="light"] .blk-wa, html[data-theme="light"] .blk-row.ok > span::before { color: #047857 }
+
+/* =====================================================================
+   المجسمات والترتيب الجديد (v89): رسومات ثلاثية الأبعاد (img/) للمواد والمختبر والصفحات الفارغة.
+   .pic: المجسم. .pic-ic: الأيقونة اللي تطلع مكانه إذا الطالب مطفّي المجسمات أو ما تحمّل.
+   --px: مكان الضوء الملون خلف المجسم (يسار بالعربي، يمين بالإنكليزي)
+   ===================================================================== */
+:root { --px: 9% } html[dir="ltr"] { --px: 91% }
+.pic { display: block; flex: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; object-fit: contain }
+.pic-ic { flex: none; display: grid; place-items: center; width: var(--ps); height: var(--ps); color: var(--text) }
+.pic-ic svg { width: 52% !important; height: 52% !important }
+html[data-theme="light"] .pic-ic { color: #0B0B0C }
+
+/* المواد: بطاقة لكل مادة، ومجسمها طالع من فوقها */
+.sj-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px 14px; padding-top: 14px }
+.sj {
+    position: relative; display: flex; flex-direction: column; border-radius: 24px; padding: 16px 16px 12px; color: var(--text);
+    background: radial-gradient(70% 120% at var(--px) 0%, rgba(var(--glow), .34), transparent 72%), linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .03));
+    box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, .12), var(--shadow)
+}
+.sj > .pic, .sj > .pic-ic { position: absolute; top: -18px; inset-inline-end: 8px }
+.sj > .pic-ic { top: 4px; width: 84px; height: 84px }
+.sj-tx { flex: 1; min-height: 84px; padding-inline-end: 118px }
+.sj-tx h3 { margin: 0; font-size: 17.5px; line-height: 1.45 }
+.sj-tx h3 a { color: inherit }
+.sj-tx h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit }   /* البطاقة كلها تنضغط */
+.sj-tx p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted) }
+.sj-tx .en { font-size: 12px; color: var(--faint) }
+html[dir="rtl"] .sj-tx .en, html[dir="rtl"] .sj-hero .en { text-align: right }
+.sj-pr { display: flex; align-items: center; gap: 8px; margin-top: 7px }
+.sj-pr .sprog { flex: 1; max-width: 110px; margin: 0 }
+.sj-pr .sprog-t { margin: 0; white-space: nowrap }
+.sj-goes { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 12px }
+.sj-goes:has(> div) { pointer-events: none }
+.sj-go {
+    flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; gap: 0 6px; min-height: 42px; padding: 6px 13px; border-radius: 14px; color: var(--text);
+    background: rgba(255, 255, 255, .075); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .1); transition: background .2s
+}
+.sj-go b { font-size: 14px } .sj-go span { font-size: 12px; color: var(--muted); white-space: nowrap }
+.sj-go.soon b { color: var(--muted) } .sj-go.soon span { color: var(--faint) }
+a.sj-go:active { background: rgba(var(--glow), .24) }
+@media (hover: hover) { a.sj-go:hover { background: rgba(var(--glow), .2) } }
+html[data-theme="light"] .sj { background: radial-gradient(70% 120% at var(--px) 0%, rgba(var(--glow), .36), transparent 72%), rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), var(--shadow) }
+html[data-theme="light"] .sj-go { background: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
+html[data-theme="light"] a.sj-go:active { background: rgba(var(--glow), .3) }
+@media (min-width: 640px) { .sj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (min-width: 1100px) { .sj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 18px } }
+
+/* رأس صفحة المادة والمختبر والقاعة */
+.hero.sj-hero, html[data-theme="light"] .hero.sj-hero {
+    position: relative; min-height: 124px; margin-top: 14px; padding: 18px;
+    background: radial-gradient(56% 130% at var(--px) 20%, rgba(var(--glow), .42), transparent 74%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)), rgba(40, 40, 48, .22) !important
+}
+html[data-theme="light"] .hero.sj-hero { background: radial-gradient(56% 130% at var(--px) 20%, rgba(var(--glow), .42), transparent 74%), linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .55)) !important }
+html[dir="rtl"] .sj-hero > .pic, html[dir="rtl"] .sj-hero > .pic-ic { float: left; margin: -34px 8px 4px -12px }
+html[dir="ltr"] .sj-hero > .pic, html[dir="ltr"] .sj-hero > .pic-ic { float: right; margin: -34px -12px 4px 8px }
+.sj-hero > .pic-ic { width: 84px; height: 84px; margin-top: 0 !important }
+.sj-hero > .pic { max-width: 40%; height: auto }   /* الشاشات الصغيرة: يصغر حتى يبقى الاسم جنبه */
+.sj-hero::after { content: ""; display: block; clear: both }
+.sj-hero h2 { font-size: 21px; line-height: 1.4 }
+.sj-hero .en { font-size: 13px }
+.sj-hero .hero-prog { max-width: 260px; margin-inline: 0; margin-top: 10px }
+/* أرقام المحاضرات بلون المادة */
+.lec-row .num { background: rgba(var(--glow, 255, 255, 255), .17); box-shadow: inset 0 0 0 1px rgba(var(--glow, 255, 255, 255), .22) }
+html[data-theme="light"] .lec-row:not(.done) .num { background: rgba(var(--glow, 0, 0, 0), .2); box-shadow: inset 0 0 0 1px rgba(var(--glow, 0, 0, 0), .3) }
+
+/* الرئيسية: المحاضرة الجاية ويا مجسم مادتها */
+.next.with-pic { background: radial-gradient(52% 78% at var(--px) 42%, rgba(var(--glow), .34), transparent 74%), linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)), rgba(40, 40, 48, .24) }
+html[data-theme="light"] .next.with-pic { background: radial-gradient(52% 78% at var(--px) 42%, rgba(var(--glow), .36), transparent 74%), linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)) }
+.next > .pic, .next > .pic-ic { float: inline-end; margin: 4px 0 -4px; margin-inline-start: 6px }
+html[dir="rtl"] .next > .pic, html[dir="rtl"] .next > .pic-ic { float: left } html[dir="ltr"] .next > .pic, html[dir="ltr"] .next > .pic-ic { float: right }
+.next.with-pic .bar, .next.with-pic .next-btns { clear: both }
+.next.with-pic h3 { padding-top: 6px }
+.tc-h { display: flex; align-items: center; justify-content: space-between; min-height: 38px; margin: -4px 0 2px; margin-inline-end: -4px }
+.tc-h:not(:has(.pic, .pic-ic)) { min-height: 0; margin: 0 }
+.tcard:has(.pic) { width: 128px }
+.ncard > .pic { margin: -3px 0; margin-inline-start: -3px }
+.greet .pic { display: inline-block; vertical-align: -9px; margin-inline-start: 2px } .greet .pic-ic { display: inline-grid; vertical-align: -9px } .greet .pic-ic svg { width: 100% !important; height: 100% !important }
+
+/* المحاضرة: مجسم المادة، وأغلفة الملفات */
+.lec-head { background: radial-gradient(46% 120px at var(--px) 0%, rgba(var(--glow), .3), transparent 80%), var(--glass-bg) }
+html[data-theme="light"] .lec-head { background: radial-gradient(46% 120px at var(--px) 0%, rgba(var(--glow), .34), transparent 80%), rgba(255, 255, 255, .78) }
+.lec-head h2 { margin: 8px 0 0; font-size: 20px; line-height: 1.5 }
+html[dir="rtl"] .lec-head > .pic, html[dir="rtl"] .lec-head > .pic-ic { float: left; margin: -6px 10px 4px -4px }
+html[dir="ltr"] .lec-head > .pic, html[dir="ltr"] .lec-head > .pic-ic { float: right; margin: -6px -4px 4px 10px }
+.cov { position: relative; flex: none; width: 58px; max-height: 76px; overflow: hidden; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 6px 16px rgba(0, 0, 0, .4) }
+.cov img { display: block; width: 58px; height: auto; min-height: 42px }
+.cov i { position: absolute; bottom: 3px; inset-inline-start: 3px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; color: #fff; background: #dc2626 }
+.cov .ic { display: none }
+html[data-theme="light"] .cov { box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 5px 14px rgba(0, 0, 0, .14) }
+
+/* الجدول */
+.cls .title .badge { margin-inline: 2px 0; font-size: 11px; padding: 0 8px; vertical-align: 1px }
+.cls > .pic { margin: -4px 0; width: clamp(34px, 11.3vw, 44px); height: auto }
+
+/* الصفحات والأقسام الفارغة */
+.blank { padding: 20px 18px 22px }
+.blank .pic, .blank .pic-ic { margin: 0 auto 6px }
+.blank p { margin: 0 auto; max-width: 34ch; line-height: 1.8; color: var(--muted) }
+.blank .btn { margin-top: 14px }
+.blank.plain, html[data-theme="light"] .blank.plain { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+.s-try { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px }
+.s-try button { padding: 9px 15px; border: 0; border-radius: 999px; font: 600 13.5px/1.4 inherit; font-family: inherit; color: var(--text); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer }
+html[data-theme="light"] .s-try button { background: rgba(255, 255, 255, .75) }
+
+/* المختبر: التجارب بطاقات بمجسماتها */
+.lab-hero + .lab-grid, .lab-hero + .hid-note { margin-top: 16px }
+.lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.lab-card {
+    display: flex; flex-direction: column; align-items: center; padding: 14px 12px 15px; border-radius: 22px; text-align: center; color: var(--text);
+    background: radial-gradient(90% 62% at 50% 20%, rgba(var(--glow), .3), transparent 74%), linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .03));
+    box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, .12)
+}
+.lab-card > .pic { margin-bottom: 8px } .lab-card > .pic-ic { height: 74px; margin-bottom: 6px } .lab-card > .pic-ic svg { width: 40px !important; height: 40px !important }
+.lab-card b { font-size: 14.5px; line-height: 1.5 }
+.lab-card span:not(.pic-ic) { margin-top: 3px; font-size: 12px; line-height: 1.65; color: var(--muted) }
+html[data-theme="light"] .lab-card { background: radial-gradient(90% 62% at 50% 20%, rgba(var(--glow), .3), transparent 74%), rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05), var(--shadow) }
+.lab-grid + .lab-idea { margin-top: 16px }
+@media (min-width: 760px) { .lab-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px } .lab-card { padding: 18px 16px } .lab-card b { font-size: 15.5px } .lab-card span:not(.pic-ic) { font-size: 13px } }
+
+/* الاختبار والقاموس */
+.score > .pic { margin: 4px auto 0 }
+.exam-top > .pic, .exam-top > .pic-ic { margin: -6px 0 }
+.set-link > .pic { margin: -6px 0 }
+.sub-tools.n2 > .card > .pic { margin: -8px 0 -6px; margin-inline-start: -4px }
+.dict-top > .pic { margin: -6px 0 }
+.install.push > .pic { margin: -4px 0; margin-inline-start: -4px }
+
+/* أيقونة الإعلان: المثبّت كهرماني، وتذكير الامتحان وردي، والباقي بلون التطبيق */
+.ann-ic, html[data-theme="light"] .ann-ic { color: rgb(var(--ac)); background: rgba(var(--ac), .14); border-color: rgba(var(--ac), .3) }
+html[data-theme="light"] .ann-ic { color: rgb(var(--acl)) }
+.ann.pinned .ann-ic, html[data-theme="light"] .ann.pinned .ann-ic { color: #fbbf24; background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .32) }
+.ann.exam .ann-ic, html[data-theme="light"] .ann.exam .ann-ic { color: #f472b6; background: rgba(244, 114, 182, .15); border-color: rgba(244, 114, 182, .32) }
+html[data-theme="light"] .ann.pinned .ann-ic { color: #b45309 } html[data-theme="light"] .ann.exam .ann-ic { color: #be185d }
+
+/* مربع القاعة بلون بنايتها */
+.hall-ic.bl, html[data-theme="light"] .hall-ic.bl { position: relative; color: var(--bt); background: rgba(var(--b), .15); border: 0; box-shadow: inset 0 0 0 1px rgba(var(--b), .4) }
+.hall-ic.bl b { font-size: 19px; line-height: 1 }
+.hall-ic.bl i { position: absolute; bottom: -5px; inset-inline-end: -5px; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; font-size: 11px; font-weight: 800; font-style: normal; line-height: 1; color: #07101a; background: rgb(var(--b)); box-shadow: 0 0 0 2px var(--bg) }
+
+html:not([data-motion="off"]) :is(.sj-hero, .blank) > .pic { animation: pic-in .5s cubic-bezier(.2, 1.2, .4, 1) both }
+@keyframes pic-in { from { opacity: 0; transform: translateY(10px) scale(.92) } }
+
+/* الإعدادات بالإنكليزي: السطر اللي بيه شرح وخيارات كثيرة، خياراته تنزل تحته بدل ما تعصر الكلام */
+@media (max-width: 480px) { html[lang="en"] .settings .set-row:has(> .seg):has(> div .faint) { flex-wrap: wrap } html[lang="en"] .settings .set-row:has(> .seg):has(> div .faint) > div:first-child { flex: 1 1 100% } }
