@@ -1,11 +1,11 @@
 """build_glossary.py — يبني glossary.js (قاموس المصطلحات) من tools/glossary/*.txt
 السطر: المصطلح | المعنى | الرمز | المحاضرات | التعريف | كلمة الفحص (اختياري) | اللفظ (اختياري)
-المحاضرات: أرقام محاضرات المادة، و lab1 للعملي، و q تعني «كلمات الأسئلة» (والأرقام بعدها مكان ورودها بس).
+المحاضرات: أرقام محاضرات المادة، و lab1 للعملي، وبالرسم الهندسي ch1 و cad-1 مثل معرفات الفصول، و q تعني «كلمات الأسئلة» (والأرقام بعدها مكان ورودها بس).
 الاستخدام: python3 tools/build_glossary.py   (وبعدها tools/bump.py حتى توصل للطلاب)"""
 import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'tools' / 'glossary'
-ORDER = ['digital', 'electrical', 'math', 'workshops', 'english']
+ORDER = ['digital', 'electrical', 'math', 'drawing', 'workshops', 'english']
 
 
 def parse(sub):

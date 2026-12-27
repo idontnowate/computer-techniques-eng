@@ -232,7 +232,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=84';
+        const s = document.createElement('script'); s.src = 'admin.js?v=85';
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
         document.head.appendChild(s);
@@ -246,7 +246,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=84';
+        const s = document.createElement('script'); s.src = 'lab.js?v=85';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -834,12 +834,12 @@
 
     // ===== قاموس المصطلحات: كل مصطلح من نص المحاضرات نفسها، ومعناه وتعريفه ولفظه =====
     // البيانات بملف glossary.js (مولّد من tools/glossary)، يتحمّل أول ما نحتاجه وبعدها يشتغل بدون إنترنت
-    const DICT_SUBS = ['digital', 'electrical', 'math', 'workshops', 'english'];
+    const DICT_SUBS = ['digital', 'electrical', 'math', 'drawing', 'workshops', 'english'];
     const dictOn = sid => pOn('dict') && DICT_SUBS.includes(String(sid));
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=84';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=85';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -935,7 +935,10 @@
         ['Loop', 'Closed path'], ['Hazard', 'Risk'], ['End', 'Terminate'], ['Start', 'Launch'], ['Code', 'Coding system'], ['Network', 'Electric circuit'], ['Store', 'Save'], ['Exercise', 'Example'], ['Answer', 'Short answer'],
         ['This', 'These'], ['That', 'Those'], ['Instructor', 'Technician'], ['Work', 'Energy'], ['Element', 'Branch'], ['Resistance', 'Resistivity'], ['Conductor', 'Strand', 'Wire'], ['Lamp', 'Fluorescent lamp', 'Indicator lamp'],
         ['Negative-OR', 'NAND gate'], ['Negative-AND', 'NOR gate'], ['Transformer', 'Step-down transformer'], ['Parallel circuit', 'Series-parallel circuit'], ['Equivalent circuit', 'Circuit transformation'],
-        ['Digital electronics', 'Digital hardware'], ['Safety', 'Occupational safety and health', 'Health, Safety and Environment'], ['Domain', 'Function'], ['Result', 'Solution'], ['Hence', 'Therefore', 'Since']];
+        ['Digital electronics', 'Digital hardware'], ['Safety', 'Occupational safety and health', 'Health, Safety and Environment'], ['Domain', 'Function'], ['Result', 'Solution'], ['Hence', 'Therefore', 'Since'],
+        ['Engineering perspective', 'Isometric projection', 'Dimetric projection', 'Oblique projection'], ['Projection', 'View', 'Orthographic projection'], ['Cutting plane', 'Section', 'Section line', 'Hatching'], ['Axis', 'Centerline'],
+        ['Rectangle', 'Parallelogram', 'Rhombus', 'Polygon', 'Hexagon'], ['Cube', 'Prism'], ['Coordinate', 'Cartesian coordinates', 'Polar coordinates', 'Relative coordinates'], ['Model', 'Drawing area', 'Workspace', 'Interface'],
+        ['Block', 'Region', 'Boundary', 'Polyline'], ['Line', 'Line segment'], ['Toolbar', 'Panel', 'Ribbon', 'Tab'], ['Parallel', 'Offset'], ['Perpendicular', 'Ortho'], ['Zoom', 'Scale']];
     // كلمات عامة تجي ببداية مصطلحات مختلفة: وجودها بالاثنين ما يعني إن المعنى واحد
     const HEADS = ['بوابه', 'دائره', 'مفتاح', 'قانون', 'قاعده', 'مخاطر', 'محور', 'ضمير', 'ترميز', 'نظام', 'شبكه', 'داله', 'معادله', 'مصدر'];
     function dictQuiz(pool, all, n) {
@@ -2444,7 +2447,7 @@
     reload();
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=84';
+        const c = navigator.connection || {}, u = 'lab.js?v=85';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});

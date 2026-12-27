@@ -124,7 +124,8 @@
     // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
     const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
     // محاضرات جديدة تنعرض للكل حتى قبل ما ينضاف سجلها بالقاعدة. أول ما ينحفظ سجل بنفس المعرف
-    // (من لوحة المشرف أو supabase/electrical_ch1_ch2.sql أو supabase/digital_l3_l7.sql أو supabase/workshops_l2.sql أو supabase/english_l1.sql أو supabase/math_l3_l4.sql أو supabase/electrical_l3.sql أو supabase/drawing_l1.sql) القاعدة تغلب وهذا ما يسوي شي.
+    // (من لوحة المشرف أو supabase/electrical_ch1_ch2.sql أو supabase/digital_l3_l7.sql أو supabase/workshops_l2.sql أو supabase/english_l1.sql أو supabase/math_l3_l4.sql أو supabase/electrical_l3.sql أو supabase/drawing_l1.sql أو supabase/drawing_chapters.sql) القاعدة تغلب وهذا ما يسوي شي.
+    // فصول الرسم الهندسي هنا بدون أسئلتها حتى فتح التطبيق يبقى خفيف: اختباراتها تجي من القاعدة بعد تشغيل drawing_chapters.sql.
     const EXTRA_LECTURES = [{
         id: "electrical-2",
         subject_id: "electrical",
@@ -367,6 +368,149 @@
         summary: "شرح بالفيديو لرسم مجسّم أيزومتري بالقياسات والزوايا في 12 خطوة: المحاور الثلاثة بزاوية 30°، وصندوق الأبعاد الكلية، وتفاصيل الشكل، والثقب بطريقة المراكز الأربعة، ثم مسح الخطوط المساعدة وتغميق الشكل وكتابة الأبعاد.",
         created_at: "2026-12-22T21:00:00+00:00",
         files: [],
+        quiz: []
+    }, {
+        id: "drawing-ch1",
+        subject_id: "drawing",
+        num: 1,
+        kind: null,
+        title: "الفصل الأول: أدوات الرسم الهندسي والخطوط والأبعاد",
+        title_en: "Chapter 1: Drawing Tools, Lines and Dimensions",
+        summary: "أدوات الرسم الهندسي واستعمالاتها، وأنواع الورق وأقلام الرصاص، والخطوط المستمرة والمخفية والمساعدة وسماكاتها، ومقياس الرسم، وقواعد كتابة الأبعاد للأطوال والدوائر وأنصاف الأقطار.",
+        created_at: "2026-12-27T12:00:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-ch1-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-ch1-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-ch3",
+        subject_id: "drawing",
+        num: 3,
+        kind: null,
+        title: "الفصل الثالث: المنظور الهندسي",
+        title_en: "Chapter 3: Engineering Perspective",
+        summary: "معنى المنظور وأغراضه، والإسقاط المتساوي (Isometric) والمضاعف (Dimetric)، ورسم الدوائر على أوجه المنظور خطوة بخطوة، مع لوحات تمارين بأبعادها، ويكمله فيديو الرسم الأيزومتري. ولا يوجد فصل ثانٍ في ملف الأستاذ.",
+        created_at: "2026-12-27T12:01:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-ch3-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-ch3-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-ch4",
+        subject_id: "drawing",
+        num: 4,
+        kind: null,
+        title: "الفصل الرابع: مساقط الأجسام",
+        title_en: "Chapter 4: Object Projections (Orthographic Views)",
+        summary: "إسقاط الزاوية الأولى وترتيب المساقط الثلاثة على الورقة، ومساقط النقطة والمستقيم والسطوح، ومساقط الأسطوانة والمخروط والهرم والموشور والكرة، ثم 12 مثالاً محلولاً لمساقط الأجسام.",
+        created_at: "2026-12-27T12:02:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-ch4-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-ch4-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-1",
+        subject_id: "drawing",
+        num: 1,
+        kind: "عملي",
+        title: "الأوتوكاد: واجهة البرنامج وإعداد الرسم",
+        title_en: "AutoCAD: Interface and Drawing Setup",
+        summary: "واجهة AutoCAD وأجزاؤها، والشريط (Ribbon)، وضبط وحدات الرسم وحدوده على ورقة A4، والشبكة (Grid)، ومساحة الرسم ونظام الإحداثيات.",
+        created_at: "2026-12-27T12:03:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad1-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad1-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-2",
+        subject_id: "drawing",
+        num: 2,
+        kind: "عملي",
+        title: "الأوتوكاد: نوافذ البرنامج والتقاط النقاط",
+        title_en: "AutoCAD: Program Windows and Object Snap",
+        summary: "النافذتان Model و Layout، وبيئة العمل ونافذة الأوامر، ووظائف الفأرة ولوحة المفاتيح، وأشكال المؤشر، وحفظ الملف، وأشرطة الرسم والتعديل، والتقاط النقاط (Object Snap).",
+        created_at: "2026-12-27T12:04:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad2-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad2-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-3",
+        subject_id: "drawing",
+        num: 3,
+        kind: "عملي",
+        title: "الأوتوكاد: رسم الخطوط بالإحداثيات",
+        title_en: "AutoCAD: Drawing Lines with Coordinates",
+        summary: "تفعيل الأوامر بالفأرة ولوحة المفاتيح، والأمر Line، والإحداثيات الديكارتية والقطبية والنسبية، مع ثلاثة أمثلة محلولة خطوة بخطوة.",
+        created_at: "2026-12-27T12:05:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad3-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad3-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-4",
+        subject_id: "drawing",
+        num: 4,
+        kind: "عملي",
+        title: "الأوتوكاد: الدائرة والقوس",
+        title_en: "AutoCAD: Circle and Arc",
+        summary: "رسم الدائرة بطرائقها الست، والتقاط المركز والمنتصف والنهاية، والقوس بطرائقه الإحدى عشرة، وخط الإنشاء (XL) والشعاع (Ray)، مع تمارين.",
+        created_at: "2026-12-27T12:06:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad4-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad4-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-5",
+        subject_id: "drawing",
+        num: 5,
+        kind: "عملي",
+        title: "الأوتوكاد: رسم الأشكال الهندسية",
+        title_en: "AutoCAD: Drawing Geometric Shapes",
+        summary: "المستطيل، والخط المركب (Polyline) وسمكه، والمضلع، والحلقة، والقطع الناقص، والخط المنحني، والخط المتعدد، والنقطة، وتقسيم العناصر بالأمرين Divide و Measure.",
+        created_at: "2026-12-27T12:07:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad5-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad5-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-6",
+        subject_id: "drawing",
+        num: 6,
+        kind: "عملي",
+        title: "الأوتوكاد: الاختيار والمحو والنقل والنسخ",
+        title_en: "AutoCAD: Select, Erase, Move and Copy",
+        summary: "اختيار العناصر منفردة وبنافذتي التقاطع والاحتواء، واختيارها قبل الأمر، ثم أوامر المحو (Erase) والنقل (Move) والنسخ (Copy) خطوة بخطوة.",
+        created_at: "2026-12-27T12:08:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad6-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad6-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-7",
+        subject_id: "drawing",
+        num: 7,
+        kind: "عملي",
+        title: "الأوتوكاد: التدوير والتشذيب والمد والانعكاس",
+        title_en: "AutoCAD: Rotate, Trim, Extend and Mirror",
+        summary: "أوامر التدوير (Rotate) والتشذيب (Trim) والإزاحة الموازية (Offset) والمد (Extend) وتدوير الأركان (Fillet) وشطبها (Chamfer) والانعكاس (Mirror): خطوات كل أمر واختصاره مع تمارين.",
+        created_at: "2026-12-27T12:09:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad7-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad7-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-8",
+        subject_id: "drawing",
+        num: 8,
+        kind: "عملي",
+        title: "الأوتوكاد: المصفوفة والمقياس والكتل",
+        title_en: "AutoCAD: Array, Scale and Blocks",
+        summary: "المصفوفة المستطيلة والدائرية وعلى مسار (Array)، والمط (Stretch)، والمقياس (Scale)، والتفكيك (Explode)، والمنطقة والحد، وإنشاء الكتل (Block) وإدراجها وحفظها في ملف مستقل.",
+        created_at: "2026-12-27T12:10:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad8-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad8-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-9",
+        subject_id: "drawing",
+        num: 9,
+        kind: "عملي",
+        title: "الأوتوكاد: التهشير والكتابة والطبقات",
+        title_en: "AutoCAD: Hatching, Text and Layers",
+        summary: "التهشير (Hatch) والتظليل المتدرج، وكتابة النصوص والجداول، والمحاذاة، وخصائص العناصر وأنواع الخطوط وسماكاتها، والطبقات (Layers) وتنظيم الرسم بها.",
+        created_at: "2026-12-27T12:11:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad9-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad9-translated.pdf?v=1", "type": "pdf"}],
+        quiz: []
+    }, {
+        id: "drawing-cad-10",
+        subject_id: "drawing",
+        num: 10,
+        kind: "عملي",
+        title: "الأوتوكاد: المساحات والأبعاد والطباعة",
+        title_en: "AutoCAD: Areas, Dimensions and Plotting",
+        summary: "حساب المساحات وجمعها وطرحها، ونقل العناصر بين الملفات، والأبعاد ونمطها، والسهم الإرشادي، وتجهيز Layout والطباعة بمقياس 1:100، ومعها التمارين العامة للفصل الحادي عشر.",
+        created_at: "2026-12-27T12:12:00+00:00",
+        files: [{"label": "الفصل الأصلي", "url": "content/drawing-cad10-original.pdf", "type": "pdf"}, {"label": "الفصل المترجم", "url": "content/drawing-cad10-translated.pdf?v=1", "type": "pdf"}],
         quiz: []
     }];
     const noQuery = u => String(u || '').split('?')[0];
