@@ -61,7 +61,7 @@
         'فتح': 'Open', 'تنزيل': 'Download', 'ملف': 'file',
         'فيديو': 'Video', 'فيديو الشرح': 'Explanation video', 'صوت إنكليزي مع ترجمة عربية': 'English voice with Arabic subtitles',
         'فيديو الشرح بالإنكليزي': 'Explanation video (English)', 'صوت عربي': 'Arabic voice',
-        'ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PowerPoint files download and open in a slides app.', 'البوابة': 'Gate',
+        'ملفات PowerPoint تُنزَّل وتُفتح ببرنامج العروض.': 'PowerPoint files download and open in a slides app.', 'البوابة': 'Gate', 'الوضع الأصلي': 'Reset view', 'تدوير لليسار': 'Turn left', 'تدوير لليمين': 'Turn right',
         'المحاضرة مع الشرح': 'Lecture with explanation', 'المحاضرة الأصلية': 'Original lecture', 'الفصل مع الشرح': 'Chapter with explanation', 'الفصل الأصلي': 'Original chapter',
         'المحاضرة المترجمة': 'Translated lecture', 'الفصل المترجم': 'Translated chapter',
         'السؤال': 'Question', 'من': 'of', 'التالي': 'Next', 'النتيجة': 'Result', 'إعادة الاختبار': 'Retake quiz', 'إجابات صحيحة': 'correct answers',

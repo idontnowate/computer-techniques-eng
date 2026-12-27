@@ -236,7 +236,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=86';
+        const s = document.createElement('script'); s.src = 'admin.js?v=87';
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
         document.head.appendChild(s);
@@ -250,7 +250,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=86';
+        const s = document.createElement('script'); s.src = 'lab.js?v=87';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -895,7 +895,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=86';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=87';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -1955,7 +1955,7 @@
 
     // ===== القاعات =====
     // ===== خريطة الجامعة: اضغط البناية ← اختار الطابق ← القاعة =====
-    // الخريطة مجسّم ثلاثي الأبعاد مرسوم بالكود (campus3d.js)، والطوابق 5 بكل بناية
+    // الخريطة مجسّم ثلاثي الأبعاد يرسمه كارت الشاشة (campus3d.js)، والطوابق 5 بكل بناية
     const BLDS = [
         { id: 'A', role: 'العمادة' },
         { id: 'B', role: 'مختبرات', note: 'خلف البناية A ومتصلة بيها' },
@@ -1977,8 +1977,8 @@
     // أزرار «إضافة قاعة» و«تعديل القاعة» للمشرف فقط: تفتح نموذج القاعة بلوحة المشرف (#/admin/halls/new/B/4 أو #/admin/halls/edit/<id>)
     const isAdmin = () => !!(student() || {}).admin;
     const cnt = n => `${n} ${n === 1 ? 'قاعة' : n === 2 ? 'قاعتان' : n <= 10 ? 'قاعات' : 'قاعة'}`;
-    function campusMap(active) {
-        return `<div class="campus c3d"${active ? ` data-zoom="${active}"` : ''} role="group" aria-label="خريطة الجامعة"></div>`;
+    function campusMap(active, floor) {
+        return `<div class="campus c3d"${active ? ` data-zoom="${active}" data-floor="${floor || 0}"` : ''} role="group" aria-label="خريطة الجامعة"></div>`;
     }
     // يرسم المجسّم بكل خريطة بالصفحة (مرة وحدة لكل خريطة)
     function mountCampus(root, onPick) {
@@ -1990,7 +1990,9 @@
         maps.forEach(el => {
             if (el.__c3d || !el.isConnected) return;
             const roles = Object.fromEntries(BLDS.map(b => [b.id, b.role]));
-            window.Campus3D.mount(el, { roles, onPick, interactive: !el.closest('.hall-map') });
+            window.Campus3D.mount(el, { roles, onPick, tag: floorName, interactive: !el.closest('.hall-map') });
+            if (el.dataset.zoom) setTimeout(() => zoomTo(el, el.dataset.zoom, +el.dataset.floor), 250);   // بصفحة القاعة: تقرّب على بنايتها وتضوي طابقها
+            else { const bg = document.querySelector('.bld-bg'); if (bg && bg.sync) bg.sync(el); }          // النافذة انفتحت قبل ما يوصل ملف الخريطة
         });
     }
     // البناية المختارة: تضوي بالمجسّم وبأزرار البنايات
@@ -1998,26 +2000,28 @@
         document.querySelectorAll('.campus.c3d').forEach(el => el.__c3d && el.__c3d.select(id));
         document.querySelectorAll('.bld-pills button').forEach(el => el.classList.toggle('on', el.dataset.b === id));
     }
-    // تقريب ناعم على البناية (والمجسّم يلف معه)، وبدون بناية يرجع للمنظر الكامل
-    function zoomTo(campus, id) {
-        if (campus && campus.__c3d) campus.__c3d.focus(id || null);
+    // تقريب ناعم على البناية والطابق يضوي بلونها، وبدون بناية يرجع للمنظر الكامل
+    function zoomTo(campus, id, f) {
+        if (!campus || !campus.__c3d) return;
+        campus.__c3d.focus(id || null); if (id) campus.__c3d.floor(f);
     }
     function bindCampus(root) {
         mountCampus(root, id => buildingSheet(id));
         root.querySelectorAll('.bld-pills [data-b]').forEach(el => el.addEventListener('click', () => buildingSheet(el.dataset.b)));
     }
+    let sheetComing = false;   // نافذة بالطريق (تنتظر الخريطة تقرّب): ضغطتين ورا بعض يفتحن نافذة وحدة
     function buildingSheet(id, floor) {
-        const b = BLDS.find(x => x.id === id); if (!b || document.querySelector('.bld-bg')) return;
+        const b = BLDS.find(x => x.id === id); if (!b || sheetComing || document.querySelector('.bld-bg')) return;
         const hs = hallsIn(id);
         const per = f => hs.filter(h => hallLoc(h).f === f);
         const unknown = hs.filter(h => !hallLoc(h).f);
         let cur = floor && floor >= 1 && floor <= FLOORS ? floor : ([1, 2, 3, 4, 5].find(f => per(f).length) || (unknown.length ? 0 : 1));
         markBld(id);
-        const map = document.querySelector('#view .campus:not([data-zoom])');
-        if (map) zoomTo(map, id);
+        let map = document.querySelector('#view .campus:not([data-zoom])');
+        if (map) zoomTo(map, id, cur);
         const bg = document.createElement('div'); bg.className = 'sheet-bg bld-bg';
-        bg.innerHTML = `<div class="sheet bld-sheet" role="dialog" aria-label="البناية ${id}">
-            <div class="bs-head"><span class="bs-letter">${id}</span><div><h3>البناية ${id}</h3>
+        bg.innerHTML = `<div class="sheet bld-sheet" data-b="${id}" role="dialog" aria-label="البناية ${id}">
+            <div class="bs-head"><span class="bs-letter" data-b="${id}">${id}</span><div><h3>البناية ${id}</h3>
                 <p class="faint">${esc(b.role)}${b.note ? ` · ${esc(b.note)}` : ''} · ${FLOORS} طوابق</p></div>
                 <button class="x" aria-label="إغلاق">×</button></div>
             <div class="bs-body">
@@ -2026,8 +2030,17 @@
                 <div class="bs-halls"></div>
             </div></div>`;
         const remember = () => { if (/^#\/halls/.test(location.hash)) history.replaceState(null, '', `#/halls/${id}${cur ? '/' + cur : ''}`); };
+        // النافذة تغطي أسفل الخريطة بالموبايل: المجسّم يرتفع حتى تبقى البناية ظاهرة فوقها (بالكمبيوتر النافذة بصف الخريطة)
+        const lift = () => {
+            if (!map || !map.__c3d || !bg.isConnected) return;
+            const m = map.__c3d.box(), h = bg.firstElementChild.offsetHeight, W = window.innerWidth, H = window.innerHeight, up = m.top < 56 ? window.scrollY : 0;
+            if (up) window.scrollTo({ top: 0, behavior: (window.Prefs ? window.Prefs.motionOn() : true) ? 'smooth' : 'auto' });
+            map.__c3d.cover(W >= 1000 ? 0 : m.bottom + up - (W < 700 ? H - h : (H - h) / 2));
+        };
+        bg.sync = el => { map = el; markBld(id); zoomTo(map, id, cur); lift(); };
         const draw = () => {
             remember();
+            if (map && map.__c3d) map.__c3d.floor(cur);
             bg.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', +x.dataset.f === cur));
             const list = cur ? per(cur) : unknown;
             const $h = bg.querySelector('.bs-halls'); $h.classList.remove('swap'); void $h.offsetWidth; $h.classList.add('swap');
@@ -2048,12 +2061,13 @@
         };
         bg.addEventListener('click', e => {
             const f = e.target.closest('[data-f]');
-            if (f) { cur = +f.dataset.f; draw(); return; }
+            if (f) { cur = +f.dataset.f; draw(); lift(); return; }
             if (e.target === bg || e.target.closest('.x')) close();
             if (e.target.closest('a.row')) bg.remove();
         });
         draw();
-        setTimeout(() => { if (map && !map.isConnected) return; showSheet(bg); }, map && map.classList.contains('zoomed') ? 160 : 0);
+        sheetComing = true;
+        setTimeout(() => { sheetComing = false; if (map && !map.isConnected) return; showSheet(bg); lift(); }, map && map.classList.contains('zoomed') ? 160 : 0);
     }
 
     const hallRow = h => `<a class="row" href="#/hall/${esc(h.id)}">
@@ -2102,7 +2116,7 @@
             <section class="hero"><div class="hero-ic">${I('pin', 34)}</div>
                 <h2 style="margin-top:8px">${esc(h.name)}</h2>
                 ${h.building || h.floor ? `<p>${esc([h.building, h.floor].filter(Boolean).join(' · '))}</p>` : ''}</section>
-            ${(() => { const L = hallLoc(h); return L.b && pOn('map3d') ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b)}
+            ${(() => { const L = hallLoc(h); return L.b && pOn('map3d') ? `<a class="hall-map" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${campusMap(L.b, L.f)}
                 <span class="hall-map-cap">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</span></a>`
                 : L.b ? `<a class="card hall-loc" href="#/halls/${L.b}${L.f ? '/' + L.f : ''}">${I('pin')} البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''} · اضغط حتى تشوف الطابق</a>` : ''; })()}
             ${h.photo_url ? `<img class="hall-photo" src="${esc(safeUrl(h.photo_url))}" alt="صورة ${esc(h.name)}" loading="lazy">` : ''}`;
@@ -2115,8 +2129,6 @@
         // على الكمبيوتر عمودان (إذا القاعة إلها وصف أو محاضرات)، وبالموبايل نفس الترتيب
         $view.innerHTML = c2.trim() ? `<div class="cols"><div class="col">${c1}</div><div class="col">${c2}</div></div>` : c1;
         mountCampus($view);
-        const hm = $view.querySelector('.campus[data-zoom]');
-        if (hm) setTimeout(() => zoomTo(hm, hm.dataset.zoom), 250);   // الخريطة تقرّب على بناية القاعة
     }
 
     // ===== تثبيت التطبيق (مثل Market OS) =====
@@ -2531,7 +2543,7 @@
     })();
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=86';
+        const c = navigator.connection || {}, u = 'lab.js?v=87';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});

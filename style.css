@@ -453,24 +453,7 @@ html[data-theme="light"] .btn.ghost svg { color: var(--accent-text) }
 .privacy-link .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.08) }
 html[data-theme="light"] .privacy-link .ic { background: rgba(0,0,0,.06) }
 
-/* ===== خريطة الجامعة ===== */
-.campus { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--border); background: #120c24; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); line-height: 0 }
-.campus .bld-chip {
-    position: absolute; transform: translate(-50%, -50%); line-height: 1.2; white-space: nowrap; cursor: pointer;
-    padding: 3px 9px; border-radius: 999px; font: 700 11.5px/1.3 inherit; color: #fff;
-    background: rgba(15, 10, 35, .72); border: 1px solid rgba(103, 232, 249, .55); box-shadow: 0 0 12px rgba(var(--ac), .35);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .2s, background .2s
-}
-.campus .bld-chip.on { background: linear-gradient(135deg, var(--ac-deep), rgb(var(--ac2))); border-color: transparent; transform: translate(-50%, -50%) scale(1.08) }
-@media (max-width: 420px) { .campus .bld-chip { font-size: 10.5px; padding: 2px 7px } }
-@media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion="off"]) .campus:not(.focus) .bld-chip { animation: chip-pulse 2.6s ease-in-out infinite }
-    html:not([data-motion="off"]) .campus .bld-chip:nth-of-type(2) { animation-delay: .4s }
-    html:not([data-motion="off"]) .campus .bld-chip:nth-of-type(3) { animation-delay: .8s }
-    html:not([data-motion="off"]) .campus .bld-chip:nth-of-type(4) { animation-delay: 1.2s }
-}
-@keyframes chip-pulse { 50% { box-shadow: 0 0 20px rgba(var(--ac), .7) } }
-
+/* ===== القاعة على الخريطة، ونافذة البناية (المجسّم نفسه تحت، عند campus3d.js) ===== */
 .hall-map { display: block; margin-top: 12px; color: inherit }
 .hall-map .campus * { pointer-events: none }
 .hall-map-cap { display: flex; align-items: center; gap: 6px; margin: 8px 4px 0; font-size: 13.5px; color: var(--accent-text) }
@@ -493,9 +476,7 @@ html[data-theme="light"] .floors, html[data-theme="light"] .floors button { back
 html[data-theme="light"] .floors button.on { background: linear-gradient(135deg, var(--ac-deep), rgb(var(--ac2))) }
 html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
 
-/* ===== حركة الخريطة: تقريب ناعم على البناية، والنافذة تطلع من جوه، والطوابق تصعد مثل المصعد ===== */
-.campus .bld-chip { transition: transform .3s, background .3s, opacity .3s }
-.campus.zoomed .bld-chip:not(.on) { opacity: 0 }
+/* ===== حركة النافذة: تطلع من جوه، والطوابق تصعد مثل المصعد ===== */
 @media (prefers-reduced-motion: no-preference) {
     html:not([data-motion="off"]) .sheet-bg { animation: bg-in .28s ease-out both }
     html:not([data-motion="off"]) .sheet-bg .sheet { animation: sheet-up .42s cubic-bezier(.2, .85, .25, 1) both }
@@ -506,8 +487,6 @@ html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
     html:not([data-motion="off"]) .bs-halls.swap > * { animation: list-in .3s ease-out both }
     html:not([data-motion="off"]) .bs-halls.swap > *:nth-child(2) { animation-delay: .05s }
 }
-html[data-motion="off"] .campus .bld-chip { transition: none }
-@media (prefers-reduced-motion: reduce) { .campus .bld-chip { transition: none } }
 @keyframes bg-in { from { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
 @keyframes bg-out { to { background: rgba(0, 0, 0, 0); backdrop-filter: blur(0) } }
 @keyframes sheet-up { from { transform: translateY(100%); opacity: .6 } }
@@ -520,10 +499,9 @@ html[data-motion="off"] .campus .bld-chip { transition: none }
     @keyframes sheet-down { to { transform: translateY(30px) scale(.97); opacity: 0 } }
 }
 /* نافذة البناية: خلفية أخف بدون ضباب حتى تبين الخريطة وهي تقرّب، والنافذة ما تغطي الخريطة */
-.sheet-bg.bld-bg { background: rgba(0, 0, 0, .3); backdrop-filter: none; -webkit-backdrop-filter: none }
+.sheet-bg.bld-bg { background: rgba(0, 0, 0, .12); backdrop-filter: none; -webkit-backdrop-filter: none }
 .bld-sheet { max-height: min(62vh, 560px) }
-.bld-bg .bld-sheet { background: rgba(16, 13, 34, .985) }
-html[data-theme="light"] .bld-bg .bld-sheet { background: rgba(255, 255, 255, .97) }
+@media (max-height: 640px) { .bld-sheet { padding-top: 12px } .bld-sheet .bs-head { margin-bottom: 8px } .bld-sheet .bs-letter { width: 40px; height: 40px; font-size: 20px } .bld-sheet .floors button { height: 35px } }   /* الشاشات القصيرة: مكان أكبر للخريطة */
 
 /* ===== الرئيسية ===== */
 .greet { margin: 4px 2px 14px }
@@ -785,8 +763,8 @@ html[data-theme="light"] button.code { color: #0B0B0C; background: rgba(0, 0, 0,
 button.code { color: var(--text); background: rgba(255, 255, 255, .06); border-color: var(--border-strong) }
 .install .ic, .step-i .n, .bs-letter { background: rgba(255, 255, 255, .1); color: var(--text); box-shadow: var(--rim) }
 .step-i .si { color: var(--text) }
-.floors button.on, .campus .bld-chip.on { color: #050608; background: linear-gradient(180deg, #fff, #E8E9EE); box-shadow: 0 4px 14px rgba(0, 0, 0, .35) }
-.bld-bg .bld-sheet { background: rgba(14, 15, 19, .97) }
+.floors button.on { color: #050608; background: linear-gradient(180deg, #fff, #E8E9EE); box-shadow: 0 4px 14px rgba(0, 0, 0, .35) }
+.bld-bg .bld-sheet { background: #0e0f13 }
 .tabbar { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)), rgba(16, 16, 20, .72) }
 html[data-theme="light"] .next { color: var(--text); background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, .5)); box-shadow: var(--rim), 0 16px 36px rgba(0, 0, 0, .1) }
 html[data-theme="light"] .next .go { color: #fff; background: linear-gradient(180deg, #2a2a2e, #0B0B0C); box-shadow: 0 6px 16px rgba(0, 0, 0, .18) }
@@ -795,33 +773,24 @@ html[data-theme="light"] .qa i { background: rgba(255, 255, 255, .8) }
 html[data-theme="light"] .ann::before { background: rgba(0, 0, 0, .2) }
 html[data-theme="light"] .ann-ic, html[data-theme="light"] .ann.pinned .ann-ic, html[data-theme="light"] .install .ic, html[data-theme="light"] .step-i .n, html[data-theme="light"] .bs-letter { color: #0B0B0C; background: rgba(0, 0, 0, .05) }
 html[data-theme="light"] .ann-tag.pin, html[data-theme="light"] .ann-tag.new, html[data-theme="light"] .badge.warn { color: #2C2C30; background: rgba(0, 0, 0, .06) }
-html[data-theme="light"] .floors button.on, html[data-theme="light"] .campus .bld-chip.on { color: #fff; background: #0B0B0C }
-html[data-theme="light"] .bld-bg .bld-sheet { background: rgba(255, 255, 255, .97) }
+html[data-theme="light"] .floors button.on { color: #fff; background: #0B0B0C }
+html[data-theme="light"] .bld-bg .bld-sheet { background: #fff }
 html[data-theme="light"] .tabbar { background: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .76)) }
 html[data-theme="light"] .seg.days .dot { background: #0B0B0C }
 .ann .t, .ann.pinned .t { color: var(--text) }
 html[data-theme="light"] .ann .t, html[data-theme="light"] .ann.pinned .t { color: var(--text) }
 html[data-theme="light"] .greet h2 b, html[data-theme="light"] .credit b { background: none; color: var(--text) }
 
-/* ===== الخريطة بالغرافيت: الخريطة رمادية، والبناية المختارة تطلع بألوانها، والأزرار زجاجية ===== */
-.campus { border: 0; border-radius: 24px; background: #0B0C10; box-shadow: var(--rim), 0 18px 40px rgba(0, 0, 0, .45) }
-.campus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--rim) }
-.campus .bld-chip {
-    color: #fff; border: 0; padding: 4px 10px; font-weight: 600;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(14, 15, 19, .55);
-    box-shadow: var(--rim), 0 6px 16px rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%)
-}
-.campus:not(.focus) .bld-chip { animation: none !important }
-
+/* ===== أزرار البنايات تحت الخريطة، والطوابق ===== */
 .bld-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px }
 .bld-pills button {
     display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 4px; border: 0; border-radius: 16px; cursor: pointer;
     color: var(--text); background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--border); transition: background .2s, color .2s
 }
-.bld-pills b { font-size: 17px; line-height: 1.2 }
+.bld-pills b { font-size: 17px; line-height: 1.2; color: var(--bt) }
 .bld-pills span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
-.bld-pills button.on { color: #050608; background: linear-gradient(180deg, #fff, #E8E9EE) }
-.bld-pills button.on span { color: #3a3b42 }
+.bld-pills button.on, html[data-theme="light"] .bld-pills button.on { background: rgba(var(--b), .16); box-shadow: inset 0 0 0 1.5px rgb(var(--b)) }
+.bld-pills button.on span { color: var(--text) }
 
 .floors { border: 0; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--border) }
 .floors button { border: 0; box-shadow: inset 0 0 0 1px var(--border) }
@@ -829,11 +798,7 @@ html[data-theme="light"] .greet h2 b, html[data-theme="light"] .credit b { backg
 .bld-sheet .bs-head .x { border: 0; background: rgba(255, 255, 255, .06); box-shadow: var(--rim) }
 .bs-floor { color: var(--text) }
 
-html[data-theme="light"] .campus { background: #E9EAEE; box-shadow: var(--rim), 0 16px 34px rgba(0, 0, 0, .12) }
-html[data-theme="light"] .campus .bld-chip { color: #0B0B0C; background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .6)); box-shadow: var(--rim), 0 6px 14px rgba(0, 0, 0, .12) }
-html[data-theme="light"] .campus .bld-chip.on, html[data-theme="light"] .bld-pills button.on { color: #fff; background: #0B0B0C }
 html[data-theme="light"] .bld-pills button { background: rgba(255, 255, 255, .6) }
-html[data-theme="light"] .bld-pills button.on span { color: #c9cad0 }
 html[data-theme="light"] .floors button i { color: #fff; background: #0B0B0C }
 html[data-theme="light"] .bld-sheet .bs-head .x { background: rgba(0, 0, 0, .05) }
 .floors button.on i { color: #fff; background: #050608; box-shadow: 0 0 0 1.5px #fff }
@@ -1513,92 +1478,48 @@ html[data-theme="light"] .lsv .ee-leg { stroke: #71717a }
     .grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
 }
 
-/* ===== خريطة الجامعة ثلاثية الأبعاد (campus3d.js): مجسّم مرسوم بالكود. الغامق ليلي بشبابيك مضوية، والفاتح نهاري ===== */
-.campus.c3d {
-    aspect-ratio: 1.3; line-height: normal; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    background: radial-gradient(120% 90% at 50% 38%, #151821, #08090c 72%);
-    --land: #13161d; --slab-s: #0d0f14; --slab-e: #0a0b0f; --slab-w: #101218; --slab-n: #0b0c10;
-    --grnd: #181b23; --lawn: #15241c; --lawn2: #192a20; --path: #2a2e39; --plaza: #20232c; --ring: #343a48; --water: #173447;
-    --road: #1e2027; --curb: #343844; --dash: rgba(255, 255, 255, .42); --street: #17191e; --walk: #242731; --zebra: rgba(255, 255, 255, .22); --shadow: rgba(0, 0, 0, .5);
-    --b-t: #3b404c; --b-s: #2c313b; --b-w: #262a33; --b-e: #1e2129; --b-n: #1b1e25; --para: #525a6b; --sill: rgba(255, 255, 255, .07); --letter: rgba(255, 255, 255, .78);
-    --win: rgba(148, 163, 184, .2); --win-lit: rgba(186, 230, 253, .72); --door: rgba(186, 230, 253, .45); --atrium: rgba(125, 211, 252, .26); --mull: rgba(15, 23, 42, .6);
-    --on-t: #586072; --on-s: #424a5a; --on-w: #3a4150; --on-e: #313744; --on-n: #2c313d; --on-win: rgba(224, 242, 254, .92); --on-edge: #fff;
-    --wl-t: #4a505e; --wl-s: #30343e; --wl-w: #2a2e37; --wl-e: #23262e; --wl-n: #202329; --fence: rgba(255, 255, 255, .12);
-    --gt-t: #50586a; --gt-s: #363c48; --gt-w: #2f3440; --gt-e: #282c36; --gt-n: #24272f;
-    --un-t: #4d5361; --un-s: #343944; --un-w: #2e323c; --un-e: #272a33; --un-n: #23262e;
-    --car: #3b4252; --car2: #2c3240; --glass: rgba(186, 230, 253, .5);
-    --t1: #3f6a54; --t2: #284636; --t3: #1b3126; --trunk: #3a2f26; --palm: #2f5a42; --palm-c: #4a3b2c;
-    --gz-post: #9aa3b5; --gz-n: #6b4f5e; --gz-e: #5a4350; --gz-w: #7a5a6b; --gz-s: #8a6879;
-    --cmp: rgba(14, 15, 19, .6); --cmp-r: rgba(255, 255, 255, .2); --cmp-a: #fff; --cmp-s: rgba(255, 255, 255, .3); --cmp-t: rgba(255, 255, 255, .85); --lead: rgba(255, 255, 255, .55)
+/* ===== خريطة الجامعة: مجسّم يرسمه كارت الشاشة (campus3d.js). هنا الإطار والأسماء والأزرار بس، وألوان المجسّم بملفه =====
+   لكل بناية لون: --b للتعبئة و --bt للكتابة. نفسه بالخريطة وبالزر وبنافذة الطوابق */
+[data-b="A"] { --b: 251, 191, 36; --bt: #fbbf24 } [data-b="B"] { --b: 34, 211, 238; --bt: #22d3ee } [data-b="C"] { --b: 52, 211, 153; --bt: #34d399 } [data-b="D"] { --b: 167, 139, 250; --bt: #a78bfa }
+html[data-theme="light"] [data-b="A"] { --b: 245, 158, 11; --bt: #b45309 } html[data-theme="light"] [data-b="B"] { --b: 6, 182, 212; --bt: #0e7490 }
+html[data-theme="light"] [data-b="C"] { --b: 16, 185, 129; --bt: #047857 } html[data-theme="light"] [data-b="D"] { --b: 139, 92, 246; --bt: #6d28d9 }
+.campus {
+    position: relative; overflow: hidden; aspect-ratio: 1.15; border-radius: 24px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    background: radial-gradient(100% 80% at 50% 42%, #151e30, #0a0d14 88%); box-shadow: var(--rim), 0 18px 40px rgba(0, 0, 0, .45)
 }
-html[data-theme="light"] .campus.c3d {
-    background: radial-gradient(120% 90% at 50% 38%, #fbfcfd, #e6e9ef 75%);
-    --land: #e3e7ed; --slab-s: #ccd2db; --slab-e: #bcc3ce; --slab-w: #d4d9e1; --slab-n: #c3c9d3;
-    --grnd: #eef0f3; --lawn: #d3e5d1; --lawn2: #dcebd9; --path: #f6f7f9; --plaza: #e7e9ee; --ring: #c9ced8; --water: #a9d3ea;
-    --road: #c9cdd5; --curb: #dfe2e8; --dash: rgba(255, 255, 255, .95); --street: #c3c8d0; --walk: #e9ecf0; --zebra: rgba(255, 255, 255, .8); --shadow: rgba(30, 41, 59, .17);
-    --b-t: #fdfdfe; --b-s: #f1f3f6; --b-w: #e3e7ed; --b-e: #d4d9e1; --b-n: #cdd3dc; --para: #c9cfd9; --sill: rgba(15, 23, 42, .06); --letter: rgba(15, 23, 42, .5);
-    --win: rgba(71, 85, 105, .42); --win-lit: rgba(186, 225, 248, .9); --door: rgba(51, 65, 85, .55); --atrium: rgba(125, 180, 220, .45); --mull: rgba(255, 255, 255, .7);
-    --on-t: #ffffff; --on-s: #ffffff; --on-w: #f1f4f8; --on-e: #e6ebf1; --on-n: #e0e6ee; --on-win: rgba(14, 116, 144, .75); --on-edge: #0b0b0c;
-    --wl-t: #ffffff; --wl-s: #eceff3; --wl-w: #e0e4ea; --wl-e: #d3d8e0; --wl-n: #ccd2db; --fence: rgba(15, 23, 42, .08);
-    --gt-t: #ffffff; --gt-s: #e8ebf0; --gt-w: #dde1e8; --gt-e: #d0d5dd; --gt-n: #c8ced7;
-    --un-t: #f3f5f8; --un-s: #e1e5eb; --un-w: #d7dce3; --un-e: #cbd1da; --un-n: #c4cad4;
-    --car: #f8fafc; --car2: #dfe4ea; --glass: rgba(71, 85, 105, .55);
-    --t1: #b7d9b0; --t2: #8fc188; --t3: #6fa968; --trunk: #9c8b78; --palm: #86b97f; --palm-c: #a08a72;
-    --gz-post: #8a93a3; --gz-n: #c9a3b5; --gz-e: #bb94a6; --gz-w: #d8b6c5; --gz-s: #e3c4d2;
-    --cmp: rgba(255, 255, 255, .8); --cmp-r: rgba(15, 23, 42, .14); --cmp-a: #0b0b0c; --cmp-s: rgba(15, 23, 42, .25); --cmp-t: rgba(15, 23, 42, .8); --lead: rgba(15, 23, 42, .45)
+.campus::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--rim) }
+html[data-theme="light"] .campus { background: radial-gradient(100% 80% at 50% 42%, #f4f8fd, #dfe7f1 90%); box-shadow: var(--rim), 0 16px 34px rgba(0, 0, 0, .12) }
+.campus[hidden] { display: none }
+@media (min-width: 560px) { .campus { aspect-ratio: 1.3 } }
+.hall-map .campus { aspect-ratio: 1.55 }
+.c3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab }
+.campus.dragging .c3-cv { cursor: grabbing !important }
+.c3-pin, .c3-gate, .c3-ctl { opacity: 0; transition: opacity .3s }
+.campus.ready .c3-pin, .campus.ready .c3-gate, .campus.ready .c3-ctl { opacity: 1 }
+.c3-pin {
+    position: absolute; left: 0; top: -9px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 3px; border: 0; border-radius: 99px; cursor: pointer; font: inherit; color: #fff;
+    background: rgba(9, 13, 22, .82); box-shadow: 0 0 0 1px rgba(var(--b), .5), 0 4px 14px rgba(0, 0, 0, .45); will-change: transform
 }
-.c3d .c3-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible }
-.c3d .g-land { fill: var(--land) } .c3d .g-base { fill: var(--grnd) } .c3d .g-lawn { fill: var(--lawn) } .c3d .g-lawn2 { fill: var(--lawn2) }
-.c3d .g-plaza { fill: var(--plaza) } .c3d .g-ring { fill: var(--ring) } .c3d .g-water { fill: var(--water) } .c3d .g-walk { fill: var(--walk) } .c3d .g-street { fill: var(--street) }
-.c3d .g-path { fill: none; stroke: var(--path); stroke-width: 12; stroke-linecap: round }
-.c3d .g-curb { fill: none; stroke: var(--curb); stroke-width: 100; stroke-linecap: round; stroke-linejoin: round }
-.c3d .g-road { fill: none; stroke: var(--road); stroke-width: 88; stroke-linecap: round; stroke-linejoin: round }
-.c3d .g-dash { fill: none; stroke: var(--dash); stroke-width: 2.4; stroke-dasharray: 14 12 }
-.c3d .g-zebra { stroke: var(--zebra); stroke-width: 6 }
-.c3d .g-shadow { fill: var(--shadow) } .c3d .g-shadow.t { opacity: .75 }
-.c3d .c3-slab-s { fill: var(--slab-s) } .c3d .c3-slab-e { fill: var(--slab-e) } .c3d .c3-slab-w { fill: var(--slab-w) } .c3d .c3-slab-n { fill: var(--slab-n) }
-.c3d .o-bld .f-t { fill: var(--b-t) } .c3d .o-bld .f-s { fill: var(--b-s) } .c3d .o-bld .f-w { fill: var(--b-w) } .c3d .o-bld .f-e { fill: var(--b-e) } .c3d .o-bld .f-n { fill: var(--b-n) }
-.c3d .o-wall .f-t { fill: var(--wl-t) } .c3d .o-wall .f-s { fill: var(--wl-s) } .c3d .o-wall .f-w { fill: var(--wl-w) } .c3d .o-wall .f-e { fill: var(--wl-e) } .c3d .o-wall .f-n { fill: var(--wl-n) }
-.c3d .o-gate .f-t, .c3d .o-gate2 .f-t { fill: var(--gt-t) } .c3d .o-gate .f-s, .c3d .o-gate2 .f-s { fill: var(--gt-s) } .c3d .o-gate .f-w, .c3d .o-gate2 .f-w { fill: var(--gt-w) }
-.c3d .o-gate .f-e, .c3d .o-gate2 .f-e { fill: var(--gt-e) } .c3d .o-gate .f-n, .c3d .o-gate2 .f-n { fill: var(--gt-n) }
-.c3d .o-unit .f-t, .c3d .o-canopy .f-t { fill: var(--un-t) } .c3d .o-unit .f-s, .c3d .o-canopy .f-s { fill: var(--un-s) } .c3d .o-unit .f-w, .c3d .o-canopy .f-w { fill: var(--un-w) }
-.c3d .o-unit .f-e, .c3d .o-canopy .f-e { fill: var(--un-e) } .c3d .o-unit .f-n, .c3d .o-canopy .f-n { fill: var(--un-n) }
-.c3d .o-car .f { fill: var(--car2) } .c3d .o-car .f-t { fill: var(--car) } .c3d .o-cab .f { fill: var(--car2) } .c3d .o-cab .f-t { fill: var(--car) } .c3d .glass { fill: var(--glass) }
-.c3d .win { fill: var(--win) } .c3d .win-lit { fill: var(--win-lit) } .c3d .door { fill: var(--door) } .c3d .atrium { fill: var(--atrium) }
-.c3d .mull { stroke: var(--mull); stroke-width: 1.4 } .c3d .sill { stroke: var(--sill); stroke-width: 1.2 } .c3d .fence { fill: var(--fence) }
-.c3d .para { fill: none; stroke: var(--para); stroke-width: 2.2 }
-.c3d .rl { fill: var(--letter); font: 800 62px/1 system-ui, sans-serif; text-anchor: middle; pointer-events: none }
-.c3d .tg1 { stop-color: var(--t1) } .c3d .tg2 { stop-color: var(--t2) } .c3d .tg3 { stop-color: var(--t3) }
-.c3d .trunk { fill: none; stroke: var(--trunk); stroke-linecap: round } .c3d .trunk-r { fill: var(--trunk) }
-.c3d .palm { fill: var(--palm) } .c3d .palm-c { fill: var(--palm-c) }
-.c3d .gz-post { stroke: var(--gz-post); stroke-width: 1.6 } .c3d .gz-roof.f-n { fill: var(--gz-n) } .c3d .gz-roof.f-e { fill: var(--gz-e) } .c3d .gz-roof.f-w { fill: var(--gz-w) } .c3d .gz-roof.f-s { fill: var(--gz-s) }
-.c3d .c3-compass circle { fill: var(--cmp); stroke: var(--cmp-r) } .c3d .c3-compass .cn { fill: var(--cmp-a) } .c3d .c3-compass .cs { fill: var(--cmp-s) }
-.c3d .c3-compass text { fill: var(--cmp-t); font: 700 10px/1 system-ui, sans-serif; text-anchor: middle }
-.c3d .c3-lead line { stroke: var(--lead); stroke-width: 1.2 } .c3d .c3-lead circle { fill: var(--lead) }
-.c3d .c3-lead.on line { stroke: var(--on-edge); stroke-width: 1.6 } .c3d .c3-lead.on circle { fill: var(--on-edge) }
-.c3d.zoomed .c3-lead:not(.on) { opacity: 0 } .c3d .c3-lead { transition: opacity .3s }
-.c3d .obj[data-b] { cursor: pointer }
-.c3d .c3-leads, .c3d .c3-compass, .c3d .c3-ground, .c3d .c3-slab { pointer-events: none }
-.c3d .obj.c3b:hover .f-t { fill: var(--on-t) }
-.c3d .obj.on .f { stroke: var(--on-edge); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round }
-.c3d .obj.on.o-bld .f-t { fill: var(--on-t) } .c3d .obj.on.o-bld .f-s { fill: var(--on-s) } .c3d .obj.on.o-bld .f-w { fill: var(--on-w) }
-.c3d .obj.on.o-bld .f-e { fill: var(--on-e) } .c3d .obj.on.o-bld .f-n { fill: var(--on-n) } .c3d .obj.on .win, .c3d .obj.on .win-lit { fill: var(--on-win) }
-.c3d .obj.on.o-bld .para { stroke: var(--on-edge) }
-.c3d.focus .obj[data-b]:not(.on) { opacity: .42 }
-.c3d.focus .obj.tree, .c3d.focus .obj.gz { opacity: .7 }
-.c3d .bld-chip { z-index: 2 }
-.c3d .c3-gate { cursor: default; opacity: .8; font-size: 10.5px; padding: 2px 8px; pointer-events: none }
-.c3d.zoomed .c3-gate { opacity: 0 }
-.c3d .c3-ctl { position: absolute; inset-inline-end: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 3; direction: ltr }
-.c3d .c3-ctl button { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: #fff;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(14, 15, 19, .55); box-shadow: var(--rim), 0 6px 16px rgba(0, 0, 0, .35);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
-.c3d .c3-ctl svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-.c3d .c3-ctl button:active { transform: scale(.92) }
-html[data-theme="light"] .c3d .c3-ctl button { color: #0B0B0C; background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .7)); box-shadow: var(--rim), 0 6px 14px rgba(0, 0, 0, .12) }
-.c3d.dragging { cursor: grabbing }
-.c3d.dragging .bld-chip { transition: none }
-.hall-map .c3d .c3-ctl { display: none }
+.c3-pin b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 800; line-height: 1; color: #07101a; background: rgb(var(--b)) }
+.c3-pin span { display: none; padding-inline-end: 9px; font-size: 11.5px; font-weight: 600; line-height: 1.3; white-space: nowrap }
+.campus.wide .c3-pin span, .c3-pin.on span { display: block }
+.c3-pin::before { content: ""; position: absolute; inset: -9px }   /* مساحة لمس أكبر من الشكل */
+.c3-pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 9px; margin-left: -1px; background: linear-gradient(rgb(var(--b)), rgba(var(--b), .15)) }
+.c3-gate { position: absolute; left: 0; top: 0; z-index: 1; padding: 1px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 600; line-height: 1.6; white-space: nowrap; pointer-events: none; color: rgba(255, 255, 255, .85); background: rgba(9, 13, 22, .6) }
+.campus.ready.zoomed .c3-pin:not(.on), .campus.ready.zoomed .c3-gate, .campus.ready.zoomed .c3-ctl { opacity: 0; pointer-events: none }
+.c3-ctl { position: absolute; right: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; direction: ltr }
+.c3-ctl button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(9, 13, 22, .72); box-shadow: var(--rim), 0 4px 14px rgba(0, 0, 0, .35) }
+.c3-ctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.c3-ctl .c3-n { width: 20px; height: 20px } .c3-ctl .n { fill: #fb7185; stroke: none } .c3-ctl .z { fill: currentColor; stroke: none; opacity: .55 }
+.c3-ctl button:active { transform: scale(.92) }
+html[data-theme="light"] .c3-pin { color: #0b1220; background: rgba(255, 255, 255, .95); box-shadow: 0 0 0 1px rgba(var(--b), .55), 0 4px 12px rgba(30, 41, 59, .2) }
+html[data-theme="light"] .c3-gate { color: #334155; background: rgba(255, 255, 255, .85) }
+html[data-theme="light"] .c3-ctl button { color: #0B0B0C; background: rgba(255, 255, 255, .92); box-shadow: var(--rim), 0 4px 12px rgba(30, 41, 59, .16) }
+.hall-map .c3-ctl { display: none }
+/* نافذة البناية بلون البناية، والطابق المختار يضوي بالمجسّم بنفس اللون */
+.bs-letter[data-b], html[data-theme="light"] .bs-letter[data-b] { color: var(--bt); background: rgba(var(--b), .15); box-shadow: inset 0 0 0 1px rgba(var(--b), .4) }
+.bld-sheet[data-b] .floors button.on, html[data-theme="light"] .bld-sheet[data-b] .floors button.on { color: #07101a; background: rgb(var(--b)); box-shadow: 0 4px 14px rgba(var(--b), .35) }
+@media (min-width: 1000px) { .sheet-bg.bld-bg { justify-content: flex-end; padding-inline: max(24px, calc(50vw - 590px)) } .bld-bg .bld-sheet { width: min(578px, calc(50% - 12px)) } }   /* بالكمبيوتر النافذة بصف الخريطة مو فوقها */
 
 /* ===== الشريط السفلي بثمانية أقسام (المحادثة والتنبيهات): أيقونات وخط أصغر حتى يكفي حتى بالموبايلات الصغيرة ===== */
 .tabbar { width: min(620px, calc(100% - 16px)); gap: 2px; padding: 5px }

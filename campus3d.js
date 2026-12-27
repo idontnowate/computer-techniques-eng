@@ -1,514 +1,401 @@
-/* campus3d.js — خريطة الجامعة: مجسّم ثلاثي الأبعاد مرسوم بالكود (مو صورة)
- * أرض وشوارع وحديقة، والبنايات A B C D بطوابقها الخمسة وشبابيكها، وأشجار وسور وبوابة بدون اسم.
- * الإسقاط متعامد: كل وجه مستوٍ ينرسم بمصفوفة SVG وحدة، فالرسم يبقى حاد بأي حجم شاشة.
- * يدور بالسحب يمين ويسار أو بالأزرار، والضغط على البناية يفتح طوابقها (onPick).
- * الاستخدام: const m = Campus3D.mount(el, { roles, onPick, interactive }); m.focus('B'); m.select('B'); m.focus(null)
- * الإحداثيات: x للشرق، y للجنوب (البوابة جنوب)، z للأعلى. الألوان كلها من style.css (الوضع الفاتح والغامق).
+/* campus3d.js — خريطة الجامعة: مجسّم ثلاثي الأبعاد يرسمه كارت الشاشة (WebGL)، مو صورة ومو عناصر بالصفحة
+ * كل المجسّم كتلة وحدة بالذاكرة وثلاث رسمات بس، وما يشتغل شي وهو واقف: ينرسم لمن يدور أو يتقرّب فقط.
+ * الغامق: ليل بشبابيك مضوية وحواف منوّرة. الفاتح: نهار بأبيض وأخضر. ولكل بناية لونها (نفس لون زرّها تحت الخارطة).
+ * الاستخدام: const m = Campus3D.mount(el, { roles, onPick, interactive, tag }); m.focus('B'); m.select('B'); m.floor(3); m.focus(null)
+ * الإحداثيات: x للشرق، y للجنوب (البوابة جنوب)، z للأعلى. إذا الجهاز ما بيه WebGL تختفي الخارطة وتبقى أزرار البنايات.
  */
 (function () {
     'use strict';
-    const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
-    const FLOOR = 15, PARA = 4, HB = PARA + 5 * FLOOR;              // 5 طوابق
-    const ELEV = 46 * RAD, SE = Math.sin(ELEV), CE = Math.cos(ELEV);  // ميلان الكاميرا
-    const YAW0 = -22;                                               // الزاوية الافتراضية
-    const SH = { x: 0.62, y: -0.72 };                               // إزاحة الظل لكل وحدة ارتفاع (الشمس من الجنوب الغربي)
-    const SLAB = { x0: -40, y0: -40, x1: 1040, y1: 940, h: 18 };    // قاعدة المجسّم
-    const MID = { x: 500, y: 450 };
-    const RH = Math.hypot((SLAB.x1 - SLAB.x0) / 2, (SLAB.y1 - SLAB.y0) / 2);
-    const ZOOM = 1.75;
-    let uid = 0;
+    const RAD = Math.PI / 180, FL = 22, HB = 5 * FL + 2, PARA = 5;      // ارتفاع الطابق، والبناية (5 طوابق)، والسياج فوق السطح
+    const FOV = 1 / Math.tan(13 * RAD), YAW0 = -26, EL0 = 41, EL1 = 27; // عدسة طويلة (26 درجة)، والزاوية الأصلية، وميلان المنظر الكامل والتقريب
+    const SUN = [-.5, .6, .92], SH = [.5 / .92, -.6 / .92];             // الشمس من الجنوب الغربي، وإزاحة الظل لكل وحدة ارتفاع
+    const MAP = { x: 500, y: 430, r: 640 };                             // دائرة المنظر: بعدها الأرض تذوب بالخلفية
+    const IDS = ['A', 'B', 'C', 'D'];
+    // القواعد (مع عقرب الساعة من فوق). share = رقم الضلع المشترك ويا بناية ثانية، pin = مكان الاسم، yaw = الجهة اللي تبين واجهتها
+    const BLD = {
+        A: { poly: [[560, 400], [920, 400], [920, 560], [560, 560]], share: 0, rects: [[560, 400, 920, 560]], pin: [690, 498], yaw: -30 },
+        B: { poly: [[560, 275], [700, 275], [700, 335], [780, 335], [780, 275], [920, 275], [920, 400], [560, 400]], share: 6, rects: [[560, 335, 920, 400], [560, 275, 700, 335], [780, 275, 920, 335]], pin: [856, 322], yaw: -118 },
+        C: { poly: [[90, 70], [400, 70], [400, 160], [90, 160]], share: -1, rects: [[90, 70, 400, 160]], pin: [245, 115], yaw: -26 },
+        D: { poly: [[500, 60], [810, 60], [810, 160], [500, 160]], share: -1, rects: [[500, 60, 810, 160]], pin: [655, 110], yaw: -56 }
+    };
+    const NIGHT = {
+        land: '#0e1522', grid: '#1a263b', plate: '#17443a', plate2: '#1f5a4a', curb: '#4a5a7c', road: '#2a3650', street: '#1e2942', dash: '#a9b8d6', zebra: '#90a1c4', plaza: '#3a4866', path: '#4b5a7a', ring: '#7f90b4', water: '#38c6f0',
+        wall: '#4b5876', slab: '#7a8ab0', deck: '#414e70', unit: '#66759b', win: ['#ffd08a', '#ffdca4', '#ffc46e'], cool: '#8fdcff', off: '#28344f', door: '#ffe2ae', glass: '#79dcff', mull: '#33405e',
+        tree: '#2f8a62', tree2: '#46a878', trunk: '#6a5442', palm: '#3fa877', hedge: '#256b51', gaz: '#e08d6c', post: '#9fb0d2', gate: '#5f6d90', hi: '#ffffff', tail: '#ff5a5f', car: ['#c9d4ea', '#4f7fd6', '#d8615f'],
+        amb: [.54, .59, .7], sun: [.42, .44, .5], id: { A: '#fbbf24', B: '#22d3ee', C: '#34d399', D: '#a78bfa' }, shadow: .62, warm: [.62, .44, .2], cold: [.12, .5, .66], fog: [.035, .05, .085, .62]
+    };
+    const DAY = {
+        land: '#e4ebf4', grid: '#d3dcea', plate: '#c3e6b2', plate2: '#b0dc9d', curb: '#ffffff', road: '#cbd3e0', street: '#c6cfdd', dash: '#ffffff', zebra: '#ffffff', plaza: '#f3eee3', path: '#fffaf0', ring: '#ffffff', water: '#6ecbf3',
+        wall: '#ffffff', slab: '#ffffff', deck: '#dde5f0', unit: '#f3f6fa', win: ['#7db0e6', '#8dbbec', '#6fa3dc'], cool: '#9cc8f2', off: '#86b3e2', door: '#4d7db0', glass: '#8fcdf6', mull: '#ffffff',
+        tree: '#5fb85c', tree2: '#86d074', trunk: '#a98b6d', palm: '#57b364', hedge: '#79c56b', gaz: '#f39a78', post: '#c3ccd8', gate: '#ffffff', hi: '#ffffff', tail: '#ef4444', car: ['#ffffff', '#5b8def', '#f0736f'],
+        amb: [.66, .7, .78], sun: [.42, .39, .32], id: { A: '#f59e0b', B: '#06b6d4', C: '#10b981', D: '#8b5cf6' }, shadow: .34, warm: [0, 0, 0], cold: [0, 0, 0], fog: [.89, .92, .96, .66]
+    };
+    const hex = h => [1, 3, 5].map(k => parseInt(h.substr(k, 2), 16)), clamp = t => Math.min(1, Math.max(0, t)), lerp = (a, b, t) => a + (b - a) * t;
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+    const LEN = Math.hypot(...SUN), L = SUN.map(v => v / LEN);
 
-    // ===== المشهد =====
-    // صندوق: القاعدة x0 y0 x1 y1، والارتفاع z0 → z1. m = المادة (لونها من CSS). skip = أوجه داخلية ما تنرسم (n s e w)
-    const box = (x0, y0, x1, y1, z1, m, o) => Object.assign({ t: 'box', x0, y0, x1, y1, z0: 0, z1, m, skip: '' }, o || {});
+    // ===== المشهد: كل شي يتحوّل لمثلثات بكتلة وحدة. الترتيب: الأرض، ثم الأجسام، ثم التوهج =====
+    function build(night) {
+        const src = night ? NIGHT : DAY, T = {};
+        for (const k in src) T[k] = typeof src[k] === 'string' ? hex(src[k]) : k === 'win' || k === 'car' ? src[k].map(hex) : src[k];
+        T.id = {}; IDS.forEach(b => { T.id[b] = hex(src.id[b]); });
+        const buf = new ArrayBuffer(20000 * 20), F = new Float32Array(buf), U = new Uint8ClampedArray(buf), I = new Uint16Array(48000), ON = night ? 255 : 0;   // كل نقطة 20 بايت: المكان (3 أرقام)، اللون، ورقم البناية والطابق والضوء والأرض
+        let nv = 0, ni = 0, id = 0, fl = 0, em = 0, gd = 0, seed = 7;                    // رقم البناية، الطابق، ضوء ذاتي، أرض
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const v = (x, y, z, c) => { const f = nv * 5, u = nv * 20 + 12; F[f] = x; F[f + 1] = y; F[f + 2] = z; U[u] = c[0]; U[u + 1] = c[1]; U[u + 2] = c[2]; U[u + 3] = 255; U[u + 4] = id; U[u + 5] = fl; U[u + 6] = em; U[u + 7] = gd; return nv++; };
+        const tri = (a, b, c) => { I[ni++] = a; I[ni++] = b; I[ni++] = c; };
+        const quad = (a, b, c, d, ca, cb, cc, cd) => { const i = v(a[0], a[1], a[2], ca), j = v(b[0], b[1], b[2], cb || ca), k = v(c[0], c[1], c[2], cc || ca), l = v(d[0], d[1], d[2], cd || ca); tri(i, j, k); tri(i, k, l); };
+        const lit = (c, nx, ny, nz) => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]); const a = T.amb, s = T.sun, e = d * 1.15; return [c[0] * (a[0] + s[0] * e), c[1] * (a[1] + s[1] * e), c[2] * (a[2] + s[2] * e)]; };
+        const fan = (pts, z, c, cc) => { let x = 0, y = 0; pts.forEach(p => { x += p[0]; y += p[1]; }); const o = v(x / pts.length, y / pts.length, z, cc || c), f = pts.map(p => v(p[0], p[1], z, c)); f.forEach((a, i) => tri(o, a, f[(i + 1) % f.length])); };
+        const rr = (x, y, w, h, r) => { const o = []; [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]].forEach(([cx, cy, a]) => { for (let k = 0; k <= 6; k++) o.push([cx + r * Math.cos((a + k * 15) * RAD), cy + r * Math.sin((a + k * 15) * RAD)]); }); return o; };
+        const disc = (x, y, r, n) => Array.from({ length: n }, (_, k) => [x + r * Math.cos(k / n * 2 * Math.PI), y + r * Math.sin(k / n * 2 * Math.PI)]);
+        const rect = (x, y, w, h, c, z) => quad([x, y, z || 0], [x + w, y, z || 0], [x + w, y + h, z || 0], [x, y + h, z || 0], c);
+        const bez = (a, b, c, d) => Array.from({ length: 15 }, (_, k) => { const t = k / 14, u = 1 - t; return [0, 1].map(q => u * u * u * a[q] + 3 * u * u * t * b[q] + 3 * u * t * t * c[q] + t * t * t * d[q]); });
+        const ribbon = (pts, w, c) => { const s = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, ny = (b[0] - a[0]) / l * w / 2; return [v(p[0] + nx, p[1] + ny, 0, c), v(p[0] - nx, p[1] - ny, 0, c)]; }); for (let i = 1; i < s.length; i++) { tri(s[i - 1][0], s[i - 1][1], s[i][1]); tri(s[i - 1][0], s[i][1], s[i][0]); } };
+        // زاوية مدوّرة بين شارعين
+        const fillet = (x, y, sx, sy, r, c) => { const o = v(x, y, 0, c); let p = -1; for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI / 2, q = v(x + sx * r * (1 - Math.sin(a)), y + sy * r * (1 - Math.cos(a)), 0, c); if (p >= 0) tri(o, p, q); p = q; } };
+        const box = (x0, y0, x1, y1, z0, z1, c, top) => {
+            [[x0, y1, x1, y1, 0, 1], [x1, y1, x1, y0, 1, 0], [x1, y0, x0, y0, 0, -1], [x0, y0, x0, y1, -1, 0]].forEach(([ax, ay, bx, by, nx, ny]) => { const k = lit(c, nx, ny, 0), d = mul(k, .84); quad([ax, ay, z0], [bx, by, z0], [bx, by, z1], [ax, ay, z1], d, d, k, k); });
+            rect(x0, y0, x1 - x0, y1 - y0, lit(top || c, 0, 0, 1), z1);
+        };
 
-    function buildScene() {
-        const O = [];
-        const add = o => (O.push(o), o);
-        // البنايات (A قدّام B ومتصلة بيها، والجهة المفتوحة من B على الشمال)
-        const A = add(box(560, 400, 920, 560, HB, 'bld', { id: 'A', skip: 'n', door: 'atrium', letter: [740, 512] }));
-        add(box(560, 275, 700, 335, HB, 'bld', { id: 'B', skip: 's', letter: [630, 307] }));
-        add(box(780, 275, 920, 335, HB, 'bld', { id: 'B', skip: 's' }));
-        add(box(560, 335, 700, 400, HB, 'bld', { id: 'B', skip: 'nes' }));
-        const Bm = add(box(700, 335, 780, 400, HB, 'bld', { id: 'B', skip: 'ews' }));
-        add(box(780, 335, 920, 400, HB, 'bld', { id: 'B', skip: 'nws' }));
-        const C = add(box(90, 70, 400, 160, HB, 'bld', { id: 'C', door: 'door', letter: [215, 128] }));
-        const D = add(box(500, 60, 810, 160, HB, 'bld', { id: 'D', door: 'door', letter: [625, 122] }));
-        // على السطوح: غرف الدرج والمكيفات
-        [[A, 590, 418, 628, 446, 11], [A, 872, 500, 900, 528, 8], [Bm, 716, 350, 744, 372, 9], [C, 112, 84, 144, 108, 11], [C, 360, 120, 384, 144, 7],
-         [D, 768, 76, 796, 100, 11], [D, 520, 120, 544, 144, 7]].forEach(([p, x0, y0, x1, y1, h]) =>
-            add(box(x0, y0, x1, y1, HB + h, 'unit', { z0: HB, id: p.id, after: p })));
-        // مظلة مدخل العمادة
-        add(box(712, 560, 768, 586, 31, 'canopy', { z0: 26, id: 'A', after: A }));
-        // السور: قطع قصيرة حتى يصير الترتيب صحيح من كل الجهات
-        const wall = (x0, y0, x1, y1) => {
-            const horiz = x1 - x0 > y1 - y0, len = horiz ? x1 - x0 : y1 - y0, n = Math.max(1, Math.round(len / 92));
-            for (let k = 0; k < n; k++) {
-                const a = k / n, b = (k + 1) / n;
-                add(horiz ? box(x0 + len * a, y0, x0 + len * b, y1, 16, 'wall', { skip: (k ? 'w' : '') + (k < n - 1 ? 'e' : '') })
-                    : box(x0, y0 + len * a, x1, y0 + len * b, 16, 'wall', { skip: (k ? 'n' : '') + (k < n - 1 ? 's' : '') }));
+        // ---- الأرض ----
+        gd = 255;
+        rect(-900, -900, 2800, 2800, T.land);
+        for (let k = -640; k <= 1640; k += 60) { rect(k - .7, -900, 1.4, 2800, T.grid); rect(-900, k - .7, 2800, 1.4, T.grid); }
+        rect(-900, 786, 2800, 84, T.curb); rect(-900, 792, 2800, 72, T.street);
+        fan(rr(30, 28, 940, 732, 46), 0, T.plate, mix(T.plate, T.plate2, .7));
+        // الشارع الداخلي: من البوابة للشمال، وبعدين يمين ويسار قدّام C و D
+        const road = (g, c) => { fan(rr(70 - g, 190 - g, 782 + 2 * g, 72 + 2 * g, 36 + g), 0, c); rect(434 - g, 226, 72 + 2 * g, 570, c); fillet(434 - g, 262 + g, -1, 1, 34, c); fillet(506 + g, 262 + g, 1, 1, 34, c); };
+        road(6, T.curb); fillet(428, 786, -1, -1, 40, T.curb); fillet(512, 786, 1, -1, 40, T.curb);
+        road(0, T.road); fillet(434, 792, -1, -1, 40, T.street); fillet(506, 792, 1, -1, 40, T.street); rect(434, 760, 72, 40, T.street);
+        // الأرصفة قدّام البنايات والساحة
+        rect(90, 160, 310, 24, T.path); rect(500, 160, 310, 24, T.path); fan(rr(548, 562, 384, 170, 26), 0, T.plaza); rect(512, 632, 60, 30, T.plaza); rect(700, 268, 80, 68, T.plaza);
+        fan(rr(580, 594, 112, 112, 24), 0, T.plate, T.plate2); fan(rr(800, 594, 112, 112, 24), 0, T.plate, T.plate2);
+        // الحديقة: ممرات ونافورة
+        fan(rr(58, 282, 354, 446, 44), 0, T.plate2, mix(T.plate2, T.tree2, .22));
+        ribbon([...bez([430, 330], [300, 326], [168, 352], [172, 440]), ...bez([172, 440], [176, 520], [236, 520], [232, 548]).slice(1), ...bez([232, 548], [226, 600], [300, 650], [430, 652]).slice(1)], 13, T.path);
+        ribbon(bez([222, 500], [180, 476], [110, 420], [86, 300]), 11, T.path);
+        [[222, 494, 44], [292, 612, 24], [450, 118, 26], [636, 650, 25], [856, 650, 25]].forEach(([x, y, r]) => fan(disc(x, y, r, 28), 0, T.path));
+        // الخطوط
+        for (let y = 288; y < 700; y += 38) rect(468.4, y, 3.2, 19, T.dash);
+        for (let x = 104; x < 830; x += 38) if (x < 402 || x > 520) rect(x, 224.4, 19, 3.2, T.dash);
+        for (let x = -520; x < 1500; x += 46) if (x < 410 || x > 512) rect(x, 826.4, 24, 3.2, T.dash);
+        for (let x = 441; x < 500; x += 11.4) rect(x, 762, 5.6, 26, T.zebra);
+        const nGround = ni;
+
+        // ---- الأجسام ----
+        gd = 0;
+        const top = c => lit(c, 0, 0, 1);
+        // النافورة
+        const cyl = (x, y, r, z0, z1, c, n) => { const q = disc(x, y, r, n); q.forEach((a, i) => { const b = q[(i + 1) % n], nx = (a[0] + b[0]) / 2 - x, ny = (a[1] + b[1]) / 2 - y, l = Math.hypot(nx, ny), k = lit(c, nx / l, ny / l, 0), d = mul(k, .86); quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], d, d, k, k); }); fan(q, z1, top(c)); };
+        const pool = (r, z, k) => { em = ON; fan(disc(222, 494, r, 24), z, T.water, mix(T.water, T.hi, k)); em = 0; };
+        cyl(222, 494, 25, 0, 6, T.ring, 24); pool(20, 6.4, .45); cyl(222, 494, 4, 6, 17, T.ring, 10); pool(8.5, 17.4, .7);
+        // الأشجار: كرة ناعمة على ساق، ونخيل على جانبي الشارع
+        const ball = (x, y, z, r, c) => {
+            const n = 9, m = 5, g = []; for (let j = 0; j <= m; j++) { const a = (-80 + j / m * 170) * RAD, row = []; for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI, nx = Math.cos(a) * Math.cos(t), ny = Math.cos(a) * Math.sin(t), nz = Math.sin(a); row.push(v(x + r * nx, y + r * ny, z + r * 1.06 * nz, mul(lit(c, nx, ny, nz), .95 + .15 * nz))); } g.push(row); }
+            for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; tri(g[j][i], g[j][k], g[j + 1][k]); tri(g[j][i], g[j + 1][k], g[j + 1][i]); }
+        };
+        const trees = [], tree = (x, y, r) => { trees.push([x, y, r * .95, r * 1.7]); const h = r * .62, k = .9 + rnd() * .2, c = mix(T.tree, T.tree2, rnd()); box(x - 1.5, y - 1.5, x + 1.5, y + 1.5, 0, h + 3, T.trunk); ball(x, y, h + r * .9, r, mul(c, k)); };
+        const palm = (x, y) => {
+            const h = 33 + rnd() * 7, a0 = rnd() * 40, n = 9; trees.push([x, y, 10, h]);
+            [[1.9, 0], [1.5, h * .5], [1.3, h]].reduce((a, b) => { const q = disc(x, y, a[0], 5), w = disc(x, y, b[0], 5); q.forEach((s, i) => { const j = (i + 1) % 5; quad([s[0], s[1], a[1]], [q[j][0], q[j][1], a[1]], [w[j][0], w[j][1], b[1]], [w[i][0], w[i][1], b[1]], lit(T.trunk, (s[0] - x) / a[0], (s[1] - y) / a[0], 0)); }); return b; });
+            for (let i = 0; i < n; i++) {
+                const t = (a0 + i * 360 / n) * RAD, dx = Math.cos(t), dy = Math.sin(t), at = (d, z, s) => [[x + dx * d - dy * s, y + dy * d + dx * s, z], [x + dx * d + dy * s, y + dy * d - dx * s, z]], c = lit(T.palm, dx * .35, dy * .35, .9), lo = mul(c, .82), hi = mul(c, 1.08), en = mul(c, .9);
+                const a = at(.5, h, 1), b = at(6, h + 4.6, 2.9), d = at(12, h + 1.6, 2.3), e = at(16.5, h - 5, .3);
+                quad(a[0], a[1], b[1], b[0], lo, lo, c, c); quad(b[0], b[1], d[1], d[0], c, c, hi, hi); quad(d[0], d[1], e[1], e[0], hi, hi, en, en);
             }
         };
-        wall(40, 40, 960, 46); wall(40, 46, 46, 740); wall(954, 46, 960, 740);
-        wall(40, 740, 352, 746); wall(588, 740, 960, 746);
-        // البوابة الرئيسية (بدون اسم): غرفتا حراسة وعمودان وفوقهن سقف
-        add(box(352, 722, 404, 754, 24, 'gate', { door: 'door' }));
-        add(box(536, 722, 588, 754, 24, 'gate', { door: 'door' }));
-        const p1 = add(box(398, 728, 410, 750, 38, 'gate2'));
-        const p2 = add(box(530, 728, 542, 750, 38, 'gate2'));
-        add(box(392, 726, 548, 752, 44, 'gate2', { z0: 38, after: [p1, p2] }));
-        // استراحات (مظلات)
-        [[450, 118], [292, 612], [640, 655], [880, 655]].forEach(([x, y]) => add({ t: 'gz', x, y, r: 15 }));
-        // سيارات بالشارع
-        [[120, 800, 1], [700, 838, -1], [905, 800, 1]].forEach(([x, y, dir]) => {
-            const body = add(box(x - 17, y - 7, x + 17, y + 7, 8, 'car', { z0: 1.5 }));
-            const cx = x - dir * 2;
-            add(box(cx - 9, y - 6, cx + 9, y + 6, 13, 'cab', { z0: 8, after: body }));
+        for (let y = 306; y <= 706; y += 57) { palm(417, y); palm(523, y); }
+        [[98, 330, 13], [150, 308, 11], [206, 322, 13], [268, 306, 11], [334, 306, 12], [92, 412, 13], [130, 462, 15], [92, 540, 13], [128, 604, 15], [94, 680, 13], [152, 700, 11], [214, 690, 14], [272, 702, 11], [342, 698, 13], [368, 574, 13], [350, 470, 14], [296, 412, 15], [372, 392, 11], [228, 392, 12], [172, 566, 13], [300, 520, 12],
+            [600, 612, 9], [672, 612, 9], [600, 690, 9], [672, 690, 9], [820, 612, 9], [892, 612, 9], [820, 690, 9], [892, 690, 9], [424, 82, 10], [474, 150, 9], [860, 84, 14], [902, 122, 12], [868, 158, 10], [936, 70, 10], [62, 104, 10], [62, 158, 11], [60, 212, 10]].forEach(t => tree(...t));
+        for (let y = 250; y <= 716; y += 58) tree(946, y, 10);
+        for (let x = 44; x <= 980; x += 104) tree(x, 892, 9);
+        // سياج أخضر واطي حوالي الجامعة، وفتحته عند البوابة
+        const ring = g => { const p = rr(34 + g, 32 + g, 932 - 2 * g, 724 - 2 * g, 42 - g), k = 13; return [[584, 756 - g], ...p.slice(7, 14).reverse(), ...p.slice(0, 7).reverse(), ...p.slice(21).reverse(), ...p.slice(k + 1, 21).reverse(), [356, 756 - g]]; }, ho = ring(0), hi = ring(7), ht = mix(T.hedge, T.tree2, .5);
+        for (let i = 1; i < ho.length; i++) [[ho[i], ho[i - 1], hi[i - 1], hi[i]], [hi[i - 1], hi[i], ho[i], ho[i - 1]]].forEach(([a, b, c, d], k) => {
+            const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = lit(T.hedge, (b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0); quad([a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 8], [a[0], a[1], 8], q); if (!k) quad([a[0], a[1], 8], [b[0], b[1], 8], [c[0], c[1], 8], [d[0], d[1], 8], top(ht));
         });
-        // الأشجار: n = مدورة، p = نخلة
-        const T = (x, y, r, k) => add({ t: 'tree', x, y, r: r || 11, k: k || 'n' });
-        for (let x = -20; x <= 1020; x += 64) if (x < 320 || x > 620) T(x, 771, 10, 'p');
-        for (let x = 10; x <= 1000; x += 90) T(x, 872, 9);
-        for (let y = 300; y <= 700; y += 56) { T(405, y, 9, 'p'); T(538, y, 9, 'p'); }
-        for (let y = 192; y <= 730; y += 48) T(938, y, 10);
-        for (let x = 116; x <= 392; x += 55) { T(x, 179, 9); T(x, 270, 10); }
-        for (let x = 520; x <= 800; x += 56) T(x, 179, 9);
-        [[62, 72, 9], [62, 128, 9], [62, 186, 10], [62, 238, 10], [425, 62, 9], [482, 172, 8], [842, 74, 11], [900, 118, 11], [934, 66, 9], [884, 178, 10],
-         [96, 318], [146, 302], [204, 326], [262, 304], [328, 318], [372, 352], [86, 402, 12], [132, 448, 13], [84, 532, 12], [124, 600, 13], [88, 676, 12],
-         [148, 706], [214, 690, 12], [262, 708], [340, 706, 12], [370, 566, 12], [352, 460, 12], [302, 404, 13], [184, 404, 12], [176, 566, 13], [206, 636, 10],
-         [560, 592, 10], [748, 700, 10], [560, 712, 10], [690, 712, 9], [820, 712, 9], [920, 596, 10]].forEach(([x, y, r]) => T(x, y, r || 11));
-        return O;
+        // البوابة: غرفتا حراسة وعمودان وسقف بخط ضوء
+        [[356, 734, 404, 768], [536, 734, 584, 768]].forEach(([a, b, c, d]) => { box(a, b, c, d, 0, 24, T.gate); em = ON; quad([a + 10, d + .5, 7], [c - 10, d + .5, 7], [c - 10, d + .5, 17], [a + 10, d + .5, 17], T.win[0]); em = 0; });
+        box(406, 742, 418, 760, 0, 44, T.gate); box(522, 742, 534, 760, 0, 44, T.gate); box(402, 740, 538, 762, 44, 51, T.gate); em = ON; quad([402, 762.5, 45.6], [538, 762.5, 45.6], [538, 762.5, 48.6], [402, 762.5, 48.6], T.water); em = 0;
+        // سيارات: هيكل وزجاج، والأضوية تشتغل بالليل
+        [[250, 808, 1, T.car[0]], [700, 846, -1, T.car[1]], [905, 808, 1, T.car[2]], [300, 208, -1, T.car[1]], [452, 560, 0, T.car[0]]].forEach(([x, y, d, c]) => {
+            const L2 = 15, w = 6.5, bx = (l0, w0, l1, w1, z0, z1, k, t) => (d ? box(x + l0, y + w0, x + l1, y + w1, z0, z1, k, t) : box(x + w0, y + l0, x + w1, y + l1, z0, z1, k, t));
+            bx(-L2, -w, L2, w, 2, 7.5, c); bx(-9, -w + 1, 8, w - 1, 7.5, 12.5, T.mull, c); em = ON; const s = d || -1; bx(s > 0 ? L2 : -L2 - .8, -w + 1, s > 0 ? L2 + .8 : -L2, w - 1, 4, 6, T.hi); bx(s > 0 ? -L2 - .8 : L2, -w + 1, s > 0 ? -L2 : L2 + .8, w - 1, 4, 6, T.tail); em = 0;
+        });
+        // الاستراحات: مظلات هرمية
+        [[450, 118], [292, 612], [636, 650], [856, 650]].forEach(([x, y]) => {
+            const r = 17; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => box(x + a * 12 - .8, y + b * 12 - .8, x + a * 12 + .8, y + b * 12 + .8, 0, 15, T.post));
+            [[-1, 1, 1, 1, 0, 1], [1, 1, 1, -1, 1, 0], [1, -1, -1, -1, 0, -1], [-1, -1, -1, 1, -1, 0]].forEach(([a, b, c, d, nx, ny]) => { const k = lit(T.gaz, nx * .6, ny * .6, .8), e = mul(k, .88), i = v(x + a * r, y + b * r, 15, e), j = v(x + c * r, y + d * r, 15, e), o = v(x, y, 29, k); tri(i, j, o); });
+        });
+        // أعمدة الإنارة
+        const lamps = []; for (let y = 334; y <= 700; y += 114) lamps.push([428, y], [512, y]); for (let x = 130; x <= 400; x += 130) lamps.push([x, 268]); for (let x = 570; x <= 830; x += 130) lamps.push([x, 268]);
+        lamps.forEach(([x, y]) => { box(x - .8, y - .8, x + .8, y + .8, 0, 22, T.post); em = ON; box(x - 2.4, y - 2.4, x + 2.4, y + 2.4, 22, 25, night ? mul(T.win[1], 1.3) : T.hi); em = 0; });
+
+        // البنايات
+        const glow = [];
+        IDS.forEach((b, bi) => {
+            const o = BLD[b], n = o.poly.length, C = T.id[b], out = i => { const a = o.poly[i], c = o.poly[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l, l]; };
+            const rim = o.poly.map((p, i) => { const e = out(i), q = out((i + n - 1) % n); return [p[0] - 6 * (e[0] + q[0]), p[1] - 6 * (e[1] + q[1])]; });
+            id = bi + 1;
+            for (let i = 0; i < n; i++) {
+                const a = o.poly[i], c = o.poly[(i + 1) % n], [nx, ny, len] = out(i), ux = (c[0] - a[0]) / len, uy = (c[1] - a[1]) / len, k = lit(T.wall, nx, ny, 0), sunny = nx * L[0] + ny * L[1] > 0;
+                const at = (s, z, d) => [a[0] + ux * s + nx * d, a[1] + uy * s + ny * d, z];
+                const face = (s0, s1, z0, z1, d, c0, c1) => quad(at(s0, z0, d), at(s1, z0, d), at(s1, z1, d), at(s0, z1, d), c0, c0, c1 || c0, c1 || c0);
+                const main = b === 'A' && i === 2, door = (b === 'C' || b === 'D') && i === 2, mid = len / 2;
+                if (i !== o.share) {
+                    const cnt = Math.max(1, Math.round((len - 14) / 19)), st = (len - 14) / cnt;
+                    for (let f = 1; f <= 5; f++) {
+                        fl = f; const z = (f - 1) * FL, g = .74 + f * .052;
+                        face(0, len, f === 1 ? 0 : z + 2, z + FL + 2, 0, mul(k, g), mul(k, g + .052));
+                        for (let q = 0; q < cnt; q++) {
+                            const s = 7 + st * (q + .5), r = rnd(); if (main && Math.abs(s - mid) < 42 || door && f === 1 && Math.abs(s - mid) < 24) continue;
+                            const on = night && r < .66, w = on ? (r < .07 ? T.cool : T.win[Math.floor(r * 40) % 3]) : night ? T.off : mul(T.win[Math.floor(r * 9) % 3], sunny ? 1.04 : .9);
+                            em = on ? 255 : 5; face(s - st * .33, s + st * .33, z + 7.5, z + 19, .5, mul(w, .88), on ? w : mul(w, 1.12)); em = 0;
+                        }
+                        if (f < 5) face(0, len, z + FL + .6, z + FL + 2.6, .7, lit(T.slab, nx, ny, .2));
+                    }
+                    fl = 0; face(0, len, HB, HB + PARA, 0, mul(k, 1.02));
+                    if (main) {   // مدخل العمادة: واجهة زجاج بطول أربع طوابق
+                        const h = 4 * FL + 15; em = night ? 200 : 0; face(mid - 36, mid + 36, 3, h, 1, mul(T.glass, .92), mul(T.glass, night ? .55 : 1.1)); em = 0;
+                        for (let q = -36; q <= 36; q += 14.4) face(mid + q - .8, mid + q + .8, 3, h, 1.6, T.mull); for (let f = 1; f < 5; f++) face(mid - 36, mid + 36, f * FL - .6, f * FL + 1.2, 1.7, T.mull);
+                    }
+                    if (main || door) { const w = main ? 46 : 26, p = at(mid - w, 0, 0), q = at(mid + w, 0, main ? 30 : 20); em = night ? 230 : 0; face(mid - w * .5, mid + w * .5, 0, 16, 2, T.door); em = 0; box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), 19, 23, T.gate, T.hi); }
+                    const pv = out((i + n - 1) % n), nt = out((i + 1) % n), m = (j, e) => (j === o.share ? [nx * .72, ny * .72] : [(nx + e[0]) * .72, (ny + e[1]) * .72]); glow.push([a, c, m((i + n - 1) % n, pv), m((i + 1) % n, nt), nx, ny, C, id]);
+                }
+                // حافة السطح بلون البناية
+                const r0 = rim[i], r1 = rim[(i + 1) % n]; em = ON; quad([a[0], a[1], HB + PARA], [c[0], c[1], HB + PARA], [r1[0], r1[1], HB + PARA], [r0[0], r0[1], HB + PARA], C); em = 0;
+                quad([r0[0], r0[1], HB + PARA], [r1[0], r1[1], HB + PARA], [r1[0], r1[1], HB], [r0[0], r0[1], HB], mul(lit(T.wall, -nx, -ny, 0), .9));
+            }
+            o.rects.forEach(([x0, y0, x1, y1]) => rect(x0, y0, x1 - x0, y1 - y0, top(T.deck), HB));
+            ({ A: [[592, 420, 640, 452, 15], [856, 508, 878, 530, 8], [826, 508, 848, 530, 8], [796, 508, 818, 530, 8]], B: [[712, 350, 756, 380, 13], [584, 292, 606, 314, 8], [614, 292, 636, 314, 8]], C: [[116, 86, 156, 112, 14], [340, 118, 362, 140, 8], [310, 118, 332, 140, 8]], D: [[750, 78, 788, 106, 14], [522, 116, 544, 138, 8], [552, 116, 574, 138, 8]] })[b]
+                .forEach(q => box(q[0], q[1], q[2], q[3], HB, HB + q[4], T.unit));
+        });
+        const nObj = ni - nGround;
+
+        // ---- التوهج (الغامق فقط): ضوء ناعم حوالي حواف السطوح ----
+        if (night) glow.forEach(([a, b, ma, mb, nx, ny, C, g]) => {
+            id = g; em = 255; const z = HB + PARA, c = mul(C, .5), h = mul(C, .3), e = mul(C, .32), o = [0, 0, 0], w = 24;
+            quad([a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], z + 15], [a[0], a[1], z + 15], c, c, o, o);
+            quad([a[0], a[1], z], [b[0], b[1], z], [b[0] + mb[0] * w, b[1] + mb[1] * w, z - 5], [a[0] + ma[0] * w, a[1] + ma[1] * w, z - 5], h, h, o, o);
+            quad([a[0] + nx, a[1] + ny, z], [b[0] + nx, b[1] + ny, z], [b[0] + nx, b[1] + ny, z - 34], [a[0] + nx, a[1] + ny, z - 34], e, e, o, o);
+        });
+        return { buf: buf.slice(0, nv * 20), ix: I.slice(0, ni), n: [nGround, nObj, ni - nGround - nObj], nv, T, trees, lamps, night };
     }
 
-    // الأرض: كلها بمستوى z = 0، وتنرسم بمصفوفة وحدة
-    function groundSVG(id) {
-        const g = [];
-        const W = SLAB.x1 - SLAB.x0;
-        g.push(`<rect class="g-land" x="${SLAB.x0}" y="${SLAB.y0}" width="${W}" height="${SLAB.y1 - SLAB.y0}"/>`);
-        g.push(`<rect class="g-walk" x="${SLAB.x0}" y="752" width="${W}" height="38"/><rect class="g-street" x="${SLAB.x0}" y="790" width="${W}" height="70"/>`);
-        g.push(`<path class="g-dash" d="M${SLAB.x0 + 10} 825H${SLAB.x1 - 10}"/><rect class="g-walk" x="${SLAB.x0}" y="860" width="${W}" height="22"/>`);
-        g.push(`<path class="g-zebra" d="M440 793V857M452 793V857M464 793V857M476 793V857M488 793V857M500 793V857"/>`);
-        g.push(`<rect class="g-base" x="40" y="40" width="920" height="706"/>`);
-        // المساحات الخضراء
-        g.push(`<rect class="g-lawn" x="60" y="276" width="348" height="452" rx="20"/>`);
-        g.push(`<rect class="g-lawn2" x="48" y="48" width="904" height="16" rx="6"/><rect class="g-lawn2" x="48" y="64" width="38" height="200" rx="8"/>`);
-        g.push(`<rect class="g-lawn2" x="90" y="164" width="310" height="28" rx="6"/><rect class="g-lawn2" x="500" y="164" width="310" height="28" rx="6"/>`);
-        g.push(`<rect class="g-lawn2" x="520" y="272" width="32" height="456" rx="8"/><rect class="g-lawn2" x="924" y="170" width="28" height="560" rx="8"/>`);
-        g.push(`<rect class="g-lawn2" x="820" y="64" width="132" height="120" rx="12"/><rect class="g-lawn2" x="404" y="64" width="92" height="96" rx="10"/>`);
-        // الساحة قدّام العمادة
-        g.push(`<rect class="g-plaza" x="560" y="586" width="360" height="142" rx="12"/><rect class="g-plaza" x="514" y="640" width="50" height="30"/>`);
-        g.push(`<rect class="g-lawn" x="582" y="604" width="96" height="98" rx="14"/><rect class="g-lawn" x="822" y="604" width="78" height="98" rx="14"/>`);
-        g.push(`<path class="g-path" d="M740 560V728"/><rect class="g-plaza" x="700" y="276" width="80" height="58"/>`);
-        // الطريق: من البوابة للشمال، وبعدين يمين ويسار قدّام C و D
-        g.push(`<path class="g-curb" d="M470 760V226M104 226H818"/><path class="g-road" d="M470 760V226M104 226H818"/>`);
-        g.push(`<path class="g-dash" d="M470 740V240M120 226H804"/>`);
-        // ممرات الحديقة والنافورة
-        g.push(`<path class="g-path" d="M408 330C300 326 168 352 172 440C176 520 236 520 232 548C226 600 300 650 408 652"/>`);
-        g.push(`<path class="g-path" d="M232 500C190 470 120 420 84 300M232 500C260 560 230 640 292 612"/>`);
-        g.push(`<circle class="g-plaza" cx="232" cy="500" r="38"/><circle class="g-ring" cx="232" cy="500" r="20"/><circle class="g-water" cx="232" cy="500" r="15"/>`);
-        // أرضيات الاستراحات
-        [[450, 118], [292, 612], [640, 655], [880, 655]].forEach(([x, y]) => g.push(`<circle class="g-plaza" cx="${x}" cy="${y}" r="24"/>`));
-        return `<g class="c3-ground">${g.join('')}<g class="c3-shadows"></g></g>`;
+    // ===== خارطة الضوء: صورة صغيرة ناعمة تنولد مرة وحدة. أحمر = ظل، أخضر = ضوء دافي، أزرق = ضوء بارد =====
+    function lightmap(S) {
+        const N = 320, OFF = 1.5 * N, c = document.createElement('canvas'), g = c.getContext('2d', { alpha: false }), k = N / (2 * MAP.r), X = x => (x - MAP.x) * k + N / 2, Y = y => (y - MAP.y) * k + N / 2;
+        c.width = c.height = N; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighten';
+        const soft = (pts, blur, col) => { g.save(); g.shadowColor = col; g.shadowBlur = blur * k * 2; g.shadowOffsetX = OFF; g.fillStyle = '#fff'; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]) - OFF, Y(p[1]))); g.closePath(); g.fill(); g.restore(); };
+        const blob = (x, y, r, col) => { const q = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * k); q.addColorStop(0, col); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(X(x) - r * k, Y(y) - r * k, 2 * r * k, 2 * r * k); };
+        IDS.forEach(b => BLD[b].rects.forEach(([x0, y0, x1, y1]) => {
+            const f = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+            soft(hull([...f, ...f.map(([x, y]) => [x + SH[0] * HB, y + SH[1] * HB])]), 5, 'rgb(205,0,0)');
+            soft(f, 17, S.night ? 'rgb(60,190,0)' : 'rgb(120,0,0)');
+        }));
+        S.trees.forEach(([x, y, r, h]) => blob(x + SH[0] * h * .7, y + SH[1] * h * .7, r * 1.75, 'rgb(150,0,0)'));
+        [380, 560].forEach(x => soft([[x - 24, 737], [x + 24, 737], [x + 36, 721], [x + 36, 757], [x + 24, 768], [x - 24, 768]], 5, 'rgb(150,0,0)'));
+        [[450, 118], [292, 612], [636, 650], [856, 650]].forEach(([x, y]) => blob(x + 9, y - 10, 27, 'rgb(150,0,0)'));
+        if (S.night) { S.lamps.forEach(([x, y]) => blob(x, y, 52, 'rgb(0,150,0)')); blob(222, 494, 78, 'rgb(0,0,190)'); blob(470, 762, 100, 'rgb(0,60,120)'); blob(740, 590, 90, 'rgb(0,60,120)'); }
+        return c;
+    }
+    // غلاف محدّب (للظلال)
+    function hull(P) {
+        const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const half = q => { const h = []; q.forEach(s => { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], s) <= 0) h.pop(); h.push(s); }); h.pop(); return h; };
+        return half(p).concat(half(p.reverse()));
     }
 
-    // ===== الرسم =====
-    const el = (tag, attrs, html) => {
-        const e = document.createElementNS(NS, tag);
-        for (const k in attrs) e.setAttribute(k, attrs[k]);
-        if (html) e.innerHTML = html;
-        return e;
-    };
-    const f2 = v => Math.round(v * 100) / 100;
+    const VS = `attribute vec3 p; attribute vec4 c, k; uniform mat4 m; uniform float g[5]; uniform vec4 s, fo; uniform vec3 tc, o; varying vec3 v, w;
+        void main() {
+            int id = int(k.x * 255. + .5); float f = k.y * 255., e = k.z, on = abs(k.x * 255. - s.x) < .5 ? 1. : 0.;
+            vec3 q = p, r = c.rgb * mix(1., .16 + .84 * s.w, e); q.z *= g[id];
+            float fl = on * (f > .5 && abs(f - s.y) < .5 ? 1. : 0.);
+            r = mix(r, mix(tc, vec3(1.), step(.01, e) * .66 + .1), fl * .9);
+            v = mix(r * (1. + .08 * s.z * on), fo.rgb, fo.a * s.z * (1. - on));
+            w = vec3(id > 0 ? vec2(0.) : (p.xy - o.xy) / o.z, k.w); gl_Position = m * vec4(q, 1.);
+        }`;
+    const FS = `precision mediump float; uniform sampler2D t; uniform vec4 h; uniform vec3 a, b; varying vec3 v, w;
+        void main() {
+            vec3 l = texture2D(t, w.xy * .5 + .5).rgb, c = mix(v, v * (1. - l.r * h.x * vec3(1., .93, .8)) + (a * l.g + b * l.b) * h.z, w.z);
+            float f = 1. - smoothstep(.8, 1.14, length(w.xy)); gl_FragColor = vec4(c * f, f * h.y);
+        }`;
+
+    // ===== الرسّام: لوحة وحدة لكل التطبيق تنتقل بين الصفحات، فما تنبني من جديد كل مرة =====
+    let G = null;
+    const cache = {};
+    function painter() {
+        if (G) return G;
+        const cv = document.createElement('canvas'), at = { alpha: true, antialias: true, premultipliedAlpha: true, stencil: false, powerPreference: 'low-power' };
+        let gl = null; try { gl = cv.getContext('webgl', at) || cv.getContext('experimental-webgl', at); } catch (e) { /* ما مدعوم */ }
+        if (!gl) return null;
+        cv.className = 'c3-cv'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'خريطة الجامعة ثلاثية الأبعاد');
+        const R = { cv, lost: false, night: null, U: null, S: null, redraw: null };
+        R.setup = () => {
+            const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, pr = gl.createProgram();
+            gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+            ['p', 'c', 'k'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr);
+            if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+            gl.useProgram(pr); R.U = {}; ['m', 'g', 's', 'fo', 'tc', 'o', 't', 'h', 'a', 'b'].forEach(n => { R.U[n] = gl.getUniformLocation(pr, n); });
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+            [[3, gl.FLOAT, false, 0], [4, gl.UNSIGNED_BYTE, true, 12], [4, gl.UNSIGNED_BYTE, true, 16]].forEach(([n, t, z, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, z, 20, o); });
+            gl.clearColor(0, 0, 0, 0); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1i(R.U.t, 0); gl.uniform3f(R.U.o, MAP.x, MAP.y, MAP.r); R.night = null; return true;
+        };
+        // المشهد حسب الوضع (غامق أو فاتح)
+        R.theme = night => {
+            if (R.night === night) return; R.night = night;
+            const S = R.S = cache[night] || (cache[night] = build(night)); if (!S.lm) S.lm = lightmap(S);
+            gl.bufferData(gl.ARRAY_BUFFER, S.buf, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, S.ix, gl.STATIC_DRAW);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.lm);
+            [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(q => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]));
+            gl.uniform3fv(R.U.a, S.T.warm); gl.uniform3fv(R.U.b, S.T.cold);
+        };
+        R.draw = (M, q) => {
+            const U = R.U, S = R.S, [a, b, c] = S.n, tri = (n, o) => gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, o * 2);
+            gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.uniformMatrix4fv(U.m, false, M); gl.uniform1fv(U.g, q.grow); gl.uniform4f(U.s, q.sel, q.floor, q.dim, q.lights); gl.uniform3fv(U.tc, q.tint); gl.uniform4f(U.h, S.T.shadow, 1, q.lights, 0); gl.uniform4fv(U.fo, S.T.fog);
+            gl.disable(gl.DEPTH_TEST); tri(a, 0); gl.enable(gl.DEPTH_TEST); tri(b, a);
+            if (c) { gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform4f(U.h, 0, 0, 0, 0); gl.uniform4f(U.fo, 0, 0, 0, S.T.fog[3]); tri(c, a + b); gl.depthMask(true); gl.disable(gl.BLEND); }
+        };
+        if (!R.setup()) return null;
+        // النظام يسحب الذاكرة من التطبيق وهو بالخلفية أحياناً: نبني من جديد لمن يرجع
+        cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R.lost = true; });
+        cv.addEventListener('webglcontextrestored', () => { R.lost = !R.setup(); if (R.redraw) R.redraw(); });
+        return (G = R);
+    }
 
     function mount(host, opts) {
         opts = opts || {};
-        const id = 'c3' + (++uid);
-        const roles = opts.roles || {};
-        const interactive = opts.interactive !== false;
-        host.classList.add('c3d');
-        host.innerHTML = '';
-        const svg = el('svg', { class: 'c3-svg', role: 'img', 'aria-label': 'خريطة الجامعة ثلاثية الأبعاد' });
-        svg.innerHTML = `<defs>
-            <pattern id="${id}w" patternUnits="userSpaceOnUse" x="0" y="${PARA}" width="18" height="${FLOOR}"><rect class="win" x="4" y="3.5" width="10" height="8.5" rx="1"/></pattern>
-            <pattern id="${id}l" patternUnits="userSpaceOnUse" x="0" y="${PARA}" width="54" height="${FLOOR * 2}"><rect class="win-lit" x="4" y="3.5" width="10" height="8.5" rx="1"/><rect class="win-lit" x="40" y="${FLOOR + 3.5}" width="10" height="8.5" rx="1"/></pattern>
-            <pattern id="${id}f" patternUnits="userSpaceOnUse" width="23" height="16"><rect class="fence" x="0" y="0" width="3" height="16"/></pattern>
-            <radialGradient id="${id}t" cx=".38" cy=".34" r=".75"><stop offset="0" class="tg1"/><stop offset=".7" class="tg2"/><stop offset="1" class="tg3"/></radialGradient>
-        </defs>`;
-        const slabG = el('g', { class: 'c3-slab' });
-        const gnd = el('g', {}, groundSVG(id));
-        const objG = el('g', { class: 'c3-objs' });
-        const comp = el('g', { class: 'c3-compass' }, '<circle r="13"/><path class="cn" d="M0 -10L3.6 0H-3.6Z"/><path class="cs" d="M0 10L3.6 0H-3.6Z"/><text dy=".35em">' + (window.I18n && window.I18n.on ? 'N' : 'ش') + '</text>');
-        const lead = el('g', { class: 'c3-leads' });
-        svg.append(slabG, gnd, objG, lead, comp);
-        host.appendChild(svg);
-        const ground = gnd.firstChild, shadowsG = ground.querySelector('.c3-shadows');
+        const R = painter(), roles = opts.roles || {}, interactive = opts.interactive !== false;
+        if (!R) { host.hidden = true; return null; }
+        const { cv } = R, root = document.documentElement, motion = () => (window.Prefs ? window.Prefs.motionOn() : true);
+        host.classList.add('c3d'); host.innerHTML = ''; host.appendChild(cv);
 
-        // القاعدة: أوجه جانبية بس (السطح هو الأرض)
-        const slabFaces = ['s', 'e', 'w', 'n'].map(k => { const p = el('polygon', { class: 'c3-slab-' + k }); slabG.appendChild(p); return { k, p }; });
-
-        const objs = buildScene();
-        const shadow = [];
-        objs.forEach((o, i) => {
-            o.i = i;
-            if (o.t === 'box') makeBox(o);
-            else if (o.t === 'tree') makeTree(o);
-            else if (o.t === 'gz') makeGazebo(o);
-            if (o.after) o.after = [].concat(o.after);
-            objG.appendChild(o.g);
+        // ===== أسماء البنايات وأزرار التدوير: عناصر عادية فوق الرسم =====
+        const pins = {}, near = (cur, t) => t + 360 * Math.round((cur - t) / 360);
+        IDS.forEach(b => {
+            const c = document.createElement(interactive ? 'button' : 'span'); c.className = 'c3-pin'; c.dataset.b = b; c.innerHTML = `<b>${b}</b><span></span>`; host.appendChild(c); pins[b] = c;
+            if (interactive) { c.type = 'button'; c.setAttribute('aria-label', `البناية ${b}`); c.addEventListener('click', e => { e.stopPropagation(); if (opts.onPick) opts.onPick(b); }); }
         });
-        shadowsG.innerHTML = shadow.join('');
-
-        function makeBox(o) {
-            const g = el('g', { class: `obj o-${o.m}${o.id && o.m === 'bld' ? ' c3b' : ''}` });
-            if (o.id && (o.m === 'bld' || o.m === 'unit' || o.m === 'canopy')) g.setAttribute('data-b', o.id);
-            const w = o.x1 - o.x0, d = o.y1 - o.y0, h = o.z1 - o.z0;
-            o.faces = {};
-            const side = (k, W) => {
-                if (o.skip.includes(k)) return;
-                const fg = el('g', { class: 'fc' });
-                let s = `<rect class="f f-${k}" width="${f2(W)}" height="${f2(h)}"/>`;
-                if (o.m === 'bld') {
-                    s += `<rect fill="url(#${id}w)" x="4" y="${PARA}" width="${f2(W - 8)}" height="${f2(h - PARA - 2)}"/>`;
-                    s += `<rect fill="url(#${id}l)" x="4" y="${PARA}" width="${f2(W - 8)}" height="${f2(h - PARA - 2)}"/>`;
-                    s += `<path class="sill" d="M0 ${PARA}H${f2(W)}M0 ${h - 1}H${f2(W)}"/>`;
-                    if (k === 's' && o.door === 'atrium') s += `<rect class="atrium" x="${f2(W / 2 - 30)}" y="${PARA + FLOOR}" width="60" height="${f2(h - PARA - FLOOR)}"/><path class="mull" d="M${f2(W / 2 - 10)} ${PARA + FLOOR}V${h}M${f2(W / 2 + 10)} ${PARA + FLOOR}V${h}M${f2(W / 2 - 30)} ${PARA + 3 * FLOOR}H${f2(W / 2 + 30)}"/>`;
-                    if (k === 's' && o.door === 'door') s += `<rect class="door" x="${f2(W / 2 - 13)}" y="${f2(h - 13)}" width="26" height="13"/>`;
-                } else if (o.m === 'wall') {
-                    s += `<rect fill="url(#${id}f)" width="${f2(W)}" height="${f2(h)}"/><path class="sill" d="M0 1.5H${f2(W)}"/>`;
-                } else if (o.m === 'gate' && k === 's') {
-                    s += `<rect class="door" x="${f2(W / 2 - 8)}" y="${f2(h - 14)}" width="16" height="14"/><rect class="win-lit" x="6" y="5" width="10" height="7"/>`;
-                } else if (o.m === 'cab') {
-                    s += `<rect class="glass" x="1.5" y="1" width="${f2(W - 3)}" height="${f2(h - 1.5)}" rx="1"/>`;
-                }
-                fg.innerHTML = s;
-                g.appendChild(fg);
-                o.faces[k] = { g: fg, on: true };
-            };
-            side('n', w); side('e', d); side('w', d); side('s', w);
-            // السطح
-            const tg = el('g', { class: 'fc' });
-            let t = `<rect class="f f-t" width="${f2(w)}" height="${f2(d)}"${o.m === 'car' ? ' rx="4"' : ''}/>`;
-            if (o.m === 'bld') {
-                const e = [];
-                if (!o.skip.includes('n')) e.push(`M0 2.5H${w}`);
-                if (!o.skip.includes('s')) e.push(`M0 ${d - 2.5}H${w}`);
-                if (!o.skip.includes('w')) e.push(`M2.5 0V${d}`);
-                if (!o.skip.includes('e')) e.push(`M${w - 2.5} 0V${d}`);
-                if (e.length) t += `<path class="para" d="${e.join('')}"/>`;
-                if (o.letter) { o.lx = o.letter[0] - o.x0; o.ly = o.letter[1] - o.y0; t += `<text class="rl" x="${f2(o.lx)}" y="${f2(o.ly)}" dy=".35em">${o.id}</text>`; }
-            }
-            tg.innerHTML = t;
-            g.appendChild(tg);
-            o.faces.t = { g: tg, on: true };
-            o.letterEl = tg.querySelector('.rl');
-            o.g = g;
-            o.foot = [[o.x0, o.y0], [o.x1, o.y0], [o.x1, o.y1], [o.x0, o.y1]];
-            // الظل (ثابت بالعالم): غلاف القاعدة والقاعدة المزاحة
-            if (o.z0 === 0 && h > 3) {
-                const dx = SH.x * h, dy = SH.y * h;
-                const pts = hull([...o.foot, ...o.foot.map(([x, y]) => [x + dx, y + dy])]);
-                shadow.push(`<polygon class="g-shadow" points="${pts.map(p => p.map(f2).join(',')).join(' ')}"/>`);
-            }
-        }
-        function makeTree(o) {
-            const th = (o.k === 'p' ? 24 : 9) * CE, r = o.r;
-            const g = el('g', { class: 'obj tree' });
-            if (o.k === 'p') {
-                let leaves = '';
-                for (let a = 0; a < 360; a += 45) leaves += `<ellipse class="palm" rx="${r * 0.62}" ry="${r * 0.2}" transform="rotate(${a}) translate(${r * 0.5} 0)"/>`;
-                g.innerHTML = `<path class="trunk" d="M-1.3 0Q1 ${-th / 2} 0 ${-th}" stroke-width="2.6"/><g transform="translate(0 ${-th}) scale(1 ${0.72})">${leaves}<circle class="palm-c" r="${r * 0.22}"/></g>`;
-            } else {
-                g.innerHTML = `<rect class="trunk-r" x="-1.4" y="${-th}" width="2.8" height="${th}"/><circle fill="url(#${id}t)" cy="${-th - r * 0.8}" r="${r}"/>`;
-            }
-            o.g = g;
-            o.h = th + r * 1.6;
-            const sh = (o.k === 'p' ? 24 : 9 + r * 0.9);
-            shadow.push(`<ellipse class="g-shadow t" cx="${f2(o.x + SH.x * sh)}" cy="${f2(o.y + SH.y * sh)}" rx="${f2(r * (o.k === 'p' ? 0.9 : 1))}" ry="${f2(r * 0.75)}"/>`);
-        }
-        function makeGazebo(o) {
-            const g = el('g', { class: 'obj gz' });
-            o.posts = [0, 1, 2, 3].map(() => { const l = el('line', { class: 'gz-post' }); g.appendChild(l); return l; });
-            o.roof = ['n', 'e', 'w', 's'].map(k => { const p = el('polygon', { class: 'gz-roof f-' + k }); g.appendChild(p); return { k, p }; });
-            o.g = g;
-            o.foot = [[o.x - o.r, o.y - o.r], [o.x + o.r, o.y - o.r], [o.x + o.r, o.y + o.r], [o.x - o.r, o.y + o.r]];
-            shadow.push(`<ellipse class="g-shadow t" cx="${f2(o.x + SH.x * 20)}" cy="${f2(o.y + SH.y * 20)}" rx="${o.r + 3}" ry="${o.r}"/>`);
-        }
-
-        // ===== الملصقات (أسماء البنايات) وأزرار التدوير =====
-        // نقطة اسم البناية على سطحها (بعيد عن الحرف)، والتقريب يتمركز على مركز البناية
-        const LBL = { A: [740, 440], B: [850, 305], C: [330, 100], D: [740, 92] };
-        const MIDB = { A: [740, 480], B: [740, 337], C: [245, 115], D: [655, 110] };
-        const chips = {}, leads = {};
-        Object.keys(LBL).forEach(b => {
-            leads[b] = el('g', { class: 'c3-lead', 'data-l': b }, '<line/><circle r="2.2"/>');
-            lead.appendChild(leads[b]);
-            const c = document.createElement('button');
-            c.type = 'button'; c.className = 'bld-chip'; c.dataset.b = b;
-            c.textContent = (b === 'B' ? 'B · ' : '') + (roles[b] || b);
-            c.addEventListener('click', e => { e.stopPropagation(); if (opts.onPick) opts.onPick(b); });
-            host.appendChild(c);
-            chips[b] = c;
-        });
-        const gateChip = document.createElement('span');
-        gateChip.className = 'bld-chip c3-gate'; gateChip.textContent = 'البوابة';
-        host.appendChild(gateChip);
+        const gate = document.createElement('span'); gate.className = 'c3-gate'; gate.textContent = 'البوابة'; host.appendChild(gate);
+        let needle = null; if (!interactive) host.setAttribute('aria-hidden', 'true');
         if (interactive) {
-            const ctl = document.createElement('div');
-            ctl.className = 'c3-ctl';
-            ctl.innerHTML = `<button type="button" data-r="-45" aria-label="تدوير لليسار"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></svg></button>
-                <button type="button" data-r="45" aria-label="تدوير لليمين"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
-                <button type="button" data-r="0" aria-label="الوضع الأصلي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7l2.5 6h-5z"/></svg></button>`;
-            ctl.addEventListener('click', e => {
-                const b = e.target.closest('[data-r]'); if (!b) return;
-                e.stopPropagation();
-                const r = +b.dataset.r;
-                tween({ yaw: r ? S.yaw + r : nearest(S.yaw, YAW0) }, 520);
-            });
-            host.appendChild(ctl);
+            const ctl = document.createElement('div'); ctl.className = 'c3-ctl';
+            ctl.innerHTML = `<button type="button" data-r="0" aria-label="الوضع الأصلي"><svg viewBox="0 0 24 24"><path class="n" d="M12 1.5l5 10.5H7z"/><path class="z" d="M12 22.5L7 12h10z"/></svg></button>
+                <button type="button" data-r="-45" aria-label="تدوير لليسار"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></svg></button><button type="button" data-r="45" aria-label="تدوير لليمين"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>`;
+            ctl.addEventListener('click', e => { const q = e.target.closest('[data-r]'); if (!q) return; e.stopPropagation(); turn(+q.dataset.r ? aim + +q.dataset.r : near(S.yaw, YAW0), 620); });
+            host.appendChild(ctl); needle = ctl.querySelector('svg'); needle.classList.add('c3-n');
         }
-        const nearest = (cur, target) => target + 360 * Math.round((cur - target) / 360);
 
-        // ===== الكاميرا =====
-        const S = { yaw: YAW0, cx: MID.x, cy: MID.y, zoom: 1, zs: 1 };
-        let vw = 0, vh = 0, fit = 0.2, raf = 0, anim = null, order = '', active = null;
-
-        const size = {};
-        function measure() {
-            const r = host.getBoundingClientRect();
-            if (!r.width) return false;
-            Object.keys(chips).forEach(b => { const q = chips[b].getBoundingClientRect(); if (q.width) size[b] = [q.width, q.height]; });
-            vw = r.width; vh = r.height || r.width / 1.3;
-            svg.setAttribute('viewBox', `0 0 ${f2(vw)} ${f2(vh)}`);
-            fit = Math.min(0.97 * vw / (2 * RH), 0.94 * vh / (2 * RH * SE + (HB + SLAB.h) * CE));
-            return true;
+        // ===== الكاميرا: كل مرة تختار البعد اللي يخلي الكل بالإطار مهما كانت زاوية الدوران =====
+        const ALL = [[60, 60, 0], [900, 60, HB], [90, 70, HB], [920, 275, HB], [920, 560, 0], [920, 560, HB], [90, 160, 0], [62, 700, 0], [380, 768, 0], [580, 768, 0], [930, 720, 0], [810, 60, HB]];
+        const PTS = { '': ALL }; IDS.forEach(b => { PTS[b] = [].concat(...BLD[b].poly.map(([x, y]) => [[x, y, 0], [x, y, HB + 10]])); });
+        const S = { yaw: YAW0, z: 0, cov: 0, grow: [1, 1, 1, 1, 1], lights: 1, dim: 0 }, M = new Float32Array(16);
+        let vw = 0, vh = 0, zm = 1, raf = 0, goal = '', from = null, run = 0, cur = null, W = null, active = null, level = 0, q = 1, slow = 0, lastT = 0, rest = 0, aim = YAW0, back = YAW0, dead = false;
+        function fit(pts, yaw, el, tight) {
+            const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), ce = Math.cos(el * RAD), se = Math.sin(el * RAD), asp = vw / vh;
+            const o = [0, 1, 2].map(k => { const a = pts.map(p => p[k]); return (Math.min(...a) + Math.max(...a)) / 2; });
+            const r = pts.map(p => { const x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2], Y = x * s + y * c; return [x * c - y * s, ce * z - se * Y, ce * Y + se * z]; });
+            const up = tight ? 44 : interactive ? 40 : 34, lo = (tight ? 20 : 12) * (S.cov > 90 ? .5 : 1) + S.cov, side = tight ? 34 : 10;   // حواف بالبكسل: مكان للأسماء فوق، وللنافذة جوه
+            const wx = 2 * (1 - 2 * side / vw), wy = 2 * (1 - (up + lo) / vh); let D = 2600, b;
+            for (let k = 0; k < 6; k++) { b = [9, -9, 9, -9]; r.forEach(p => { const w = D - p[2], x = FOV * p[0] / w / asp, y = FOV * p[1] / w; b = [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], y), Math.max(b[3], y)]; }); D *= Math.max((b[1] - b[0]) / wx, (b[3] - b[2]) / wy); }
+            return { o, D, x: -(b[0] + b[1]) / 2, y: (lo - up) / vh - (b[2] + b[3]) / 2 };
         }
+        function camera() {
+            const el = lerp(EL0, EL1, S.z), a = fit(PTS[goal], S.yaw, el, !!goal), v = from ? { o: from.o.map((n, k) => lerp(n, a.o[k], run)), D: lerp(from.D, a.D, run), x: lerp(from.x, a.x, run), y: lerp(from.y, a.y, run) } : a;
+            const c = Math.cos(S.yaw * RAD), s = Math.sin(S.yaw * RAD), ce = Math.cos(el * RAD), se = Math.sin(el * RAD), [ox, oy, oz] = v.o, asp = vw / vh, n = v.D * .35, f = v.D + 1900;
+            const rx = [c, -s, 0, -c * ox + s * oy], ry = [s, c, 0, -s * ox - c * oy], vy = [-se * ry[0], -se * ry[1], ce, -ce * oz - se * ry[3]], cw = [-ce * ry[0], -ce * ry[1], -se, v.D + se * oz - ce * ry[3]];
+            const cx = rx.map((t, k) => t * FOV / asp + v.x * cw[k]), cy = vy.map((t, k) => t * FOV + v.y * cw[k]), cz = cw.map((t, k) => t * (f + n) / (f - n) - (k === 3 ? 2 * f * n / (f - n) : 0));
+            for (let k = 0; k < 4; k++) { M[k * 4] = cx[k]; M[k * 4 + 1] = cy[k]; M[k * 4 + 2] = cz[k]; M[k * 4 + 3] = cw[k]; }
+            cur = v; W = { cx, cy, cw, c, s, ce, se, v, asp };
+        }
+        const px = (x, y, z) => { const d = k => k[0] * x + k[1] * y + k[2] * z + k[3], w = d(W.cw); return [(d(W.cx) / w + 1) / 2 * vw, (1 - d(W.cy) / w) / 2 * vh]; };
+        const put = (el, x, y, z) => { const p = px(x, y, z); el.style.transform = `translate3d(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px,0) translate(-50%,-100%)`; };
+
         function render() {
-            raf = 0;
-            if (!vw && !measure()) return;
-            const T = S.yaw * RAD, ct = Math.cos(T), st = Math.sin(T), s = fit * S.zoom, zs = S.zs;
-            const ox = vw / 2, oy = vh / 2 + s * (HB * CE * 0.42);
-            const P = (x, y, z) => { const dx = x - S.cx, dy = y - S.cy; return [ox + s * (dx * ct - dy * st), oy + s * ((dx * st + dy * ct) * SE - z * zs * CE)]; };
-            const J = (x, y, z) => [s * (x * ct - y * st), s * ((x * st + y * ct) * SE - z * zs * CE)];
-            const mat = (O, U, V) => { const o = P(...O), u = J(...U), v = J(...V); return `matrix(${f2(u[0] * 1000) / 1000} ${f2(u[1] * 1000) / 1000} ${f2(v[0] * 1000) / 1000} ${f2(v[1] * 1000) / 1000} ${f2(o[0])} ${f2(o[1])})`; };
-            const see = (nx, ny) => nx * st + ny * ct > 0.001;   // الوجه مقابل الكاميرا؟
-            ground.setAttribute('transform', mat([0, 0, 0], [1, 0, 0], [0, 1, 0]));
-            // جوانب القاعدة
-            const sb = SLAB, sz = -sb.h;
-            const SF = { s: [[sb.x0, sb.y1], [sb.x1, sb.y1], 0, 1], e: [[sb.x1, sb.y1], [sb.x1, sb.y0], 1, 0], w: [[sb.x0, sb.y0], [sb.x0, sb.y1], -1, 0], n: [[sb.x1, sb.y0], [sb.x0, sb.y0], 0, -1] };
-            slabFaces.forEach(({ k, p }) => {
-                const [a, b, nx, ny] = SF[k];
-                if (!see(nx, ny)) { p.setAttribute('points', ''); return; }
-                const q = [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], sz / zs), P(a[0], a[1], sz / zs)];
-                p.setAttribute('points', q.map(v => v.map(f2).join(',')).join(' '));
-            });
-            for (const o of objs) {
-                if (o.t === 'box') {
-                    const F = o.faces;
-                    const show = (k, vis, m) => { const f = F[k]; if (!f) return; if (f.on !== vis) { f.g.style.display = vis ? '' : 'none'; f.on = vis; } if (vis) f.g.setAttribute('transform', m); };
-                    show('s', see(0, 1), see(0, 1) && mat([o.x0, o.y1, o.z1], [1, 0, 0], [0, 0, -1]));
-                    show('n', see(0, -1), see(0, -1) && mat([o.x1, o.y0, o.z1], [-1, 0, 0], [0, 0, -1]));
-                    show('e', see(1, 0), see(1, 0) && mat([o.x1, o.y1, o.z1], [0, -1, 0], [0, 0, -1]));
-                    show('w', see(-1, 0), see(-1, 0) && mat([o.x0, o.y0, o.z1], [0, 1, 0], [0, 0, -1]));
-                    F.t.g.setAttribute('transform', mat([o.x0, o.y0, o.z1], [1, 0, 0], [0, 1, 0]));
-                    if (o.letterEl) o.letterEl.setAttribute('transform', `rotate(${f2(-S.yaw)} ${f2(o.lx)} ${f2(o.ly)})`);
-                } else if (o.t === 'tree') {
-                    const [x, y] = P(o.x, o.y, 0);
-                    o.g.setAttribute('transform', `translate(${f2(x)} ${f2(y)}) scale(${f2(s * 100) / 100} ${f2(s * zs * 100) / 100})`);
-                } else if (o.t === 'gz') {
-                    const r = o.r, zb = 16, za = 29, c = [[o.x - r, o.y - r], [o.x + r, o.y - r], [o.x + r, o.y + r], [o.x - r, o.y + r]];
-                    o.posts.forEach((l, k) => {
-                        const [x, y] = c[k], a = P(x * 0.86 + o.x * 0.14, y * 0.86 + o.y * 0.14, 0), b = P(x * 0.86 + o.x * 0.14, y * 0.86 + o.y * 0.14, zb);
-                        l.setAttribute('x1', f2(a[0])); l.setAttribute('y1', f2(a[1])); l.setAttribute('x2', f2(b[0])); l.setAttribute('y2', f2(b[1]));
-                    });
-                    const ap = P(o.x, o.y, za), Q = c.map(([x, y]) => P(x, y, zb));
-                    const tri = { n: [Q[0], Q[1]], e: [Q[1], Q[2]], s: [Q[2], Q[3]], w: [Q[3], Q[0]] }, N = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-                    o.roof.forEach(({ k, p }) => {
-                        // ميلان السقف: الوجه يبين إذا مقابل الكاميرا أو الكاميرا عالية بما يكفي
-                        const vis = (N[k][0] * st + N[k][1] * ct) * CE * 13 + SE * r > 0;
-                        p.setAttribute('points', vis ? [...tri[k], ap].map(v => v.map(f2).join(',')).join(' ') : '');
-                    });
-                }
-            }
-            sortObjects(T, ct, st);
-            // الملصقات
-            const lift = 26 / (s * CE * Math.max(zs, 0.05));   // ارتفاع الاسم فوق السطح: ثابت بالبكسل تقريباً
-            const L = Object.keys(chips).filter(b => !host.classList.contains('zoomed') || b === active).map(b => {
-                const [x0, y0] = P(LBL[b][0], LBL[b][1], HB), [x, y] = P(LBL[b][0], LBL[b][1], HB + lift);
-                return { b, x0, y0, x, y, w: size[b] ? size[b][0] : 60, h: size[b] ? size[b][1] : 20 };
-            });
-            for (let pass = 0; pass < 4; pass++) {
-                for (const p of L) for (const q of L) {
-                    if (p === q || p.y > q.y || (p.y === q.y && p.b > q.b)) continue;   // p هو الأعلى
-                    const ox2 = (p.w + q.w) / 2 + 4 - Math.abs(p.x - q.x), oy2 = (p.h + q.h) / 2 + 3 - (q.y - p.y);
-                    if (ox2 > 0 && oy2 > 0) p.y -= oy2;
-                }
-            }
-            L.forEach(({ b, x0, y0, x, y }) => {
-                chips[b].style.left = f2(x) + 'px'; chips[b].style.top = f2(y) + 'px';
-                const ln = leads[b].firstChild, dot = leads[b].lastChild;
-                ln.setAttribute('x1', f2(x0)); ln.setAttribute('y1', f2(y0)); ln.setAttribute('x2', f2(x)); ln.setAttribute('y2', f2(y));
-                dot.setAttribute('cx', f2(x0)); dot.setAttribute('cy', f2(y0));
-            });
-            const [gx, gy] = P(470, 739, 64);
-            gateChip.style.left = f2(gx) + 'px'; gateChip.style.top = f2(gy) + 'px';
-            const nv = J(0, -1, 0), ang = Math.atan2(nv[1], nv[0]) / RAD + 90;
-            comp.setAttribute('transform', `translate(26 28) rotate(${f2(ang)})`);
-            comp.querySelector('text').setAttribute('transform', `translate(0 -19) rotate(${f2(-ang)})`);
+            raf = 0; if (dead || cv.parentNode !== host || !vw || R.lost) return;
+            R.theme(root.dataset.theme !== 'light'); size(); camera();
+            R.draw(M, { grow: S.grow, sel: active ? IDS.indexOf(active) + 1 : -1, floor: level, dim: S.dim, lights: S.lights, tint: active ? R.S.T.id[active].map(n => n / 255) : [1, 1, 1] });
+            IDS.forEach((b, k) => { const p = BLD[b].pin; put(pins[b], p[0], p[1], (HB + PARA + 4) * S.grow[k + 1]); });
+            put(gate, 470, 751, 66); if (needle) needle.style.transform = `rotate(${S.yaw.toFixed(1)}deg)`;
+            if (!host.classList.contains('ready')) host.classList.add('ready');
+        }
+        const draw = () => { if (!raf && !loop) raf = requestAnimationFrame(render); };
+        // دقة الرسم: كاملة وهو واقف، وتقل وحدها أثناء الحركة إذا الجهاز ضعيف
+        function size() { const k = Math.min((window.devicePixelRatio || 1) * zm, 2.5) * q, w = Math.max(1, Math.round(vw * k)), h = Math.max(1, Math.round(vh * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+        function pace(now) {
+            const d = now - lastT; lastT = now; clearTimeout(rest); rest = setTimeout(() => { if (q < 1) { q = 1; draw(); } }, 260);
+            if (d > 200) return; slow = d > 36 ? slow + 1 : Math.max(0, slow - .5); if (slow > 4 && q > .45) { q *= .72; slow = 0; }
         }
 
-        // ترتيب الرسم: البعيد أول. لكل جسمين يتداخلان بالعرض نقارن بخط عمودي مشترك (الأقرب يترسم بعدين)
-        function sortObjects(T, ct, st) {
-            const key = Math.round(S.yaw * 4);
-            if (key === order) return;
-            order = key;
-            const n = objs.length, R = objs.map(o => {
-                if (o.t === 'tree') { const X = o.x * ct - o.y * st, Y = o.x * st + o.y * ct; return { minX: X - o.r, maxX: X + o.r, cy: Y, c: [X, Y, o.r] }; }
-                const pts = o.foot.map(([x, y]) => [x * ct - y * st, x * st + y * ct]);
-                const xs = pts.map(p => p[0]);
-                return { minX: Math.min(...xs), maxX: Math.max(...xs), cy: pts.reduce((a, p) => a + p[1], 0) / pts.length, pts };
-            });
-            const yAt = (r, X) => {
-                if (r.c) return r.c[1];
-                let lo = Infinity, hi = -Infinity;
-                const p = r.pts;
-                for (let k = 0; k < p.length; k++) {
-                    const a = p[k], b = p[(k + 1) % p.length];
-                    if ((a[0] - X) * (b[0] - X) <= 0 && a[0] !== b[0]) { const y = a[1] + (b[1] - a[1]) * (X - a[0]) / (b[0] - a[0]); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-                    else if (a[0] === X) { lo = Math.min(lo, a[1]); hi = Math.max(hi, a[1]); }
-                }
-                return lo === Infinity ? r.cy : (lo + hi) / 2;
-            };
-            const adj = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);
-            const link = (a, b) => { adj[a].push(b); indeg[b]++; };
-            const idx = [...Array(n).keys()].sort((a, b) => R[a].minX - R[b].minX);
-            for (let i = 0; i < n; i++) {
-                const a = idx[i], ra = R[a];
-                for (let j = i + 1; j < n; j++) {
-                    const b = idx[j], rb = R[b];
-                    if (rb.minX >= ra.maxX) break;
-                    const oa = objs[a], ob = objs[b];
-                    if ((oa.after && oa.after.includes(ob)) || (ob.after && ob.after.includes(oa))) continue;
-                    const X0 = Math.max(ra.minX, rb.minX), X1 = Math.min(ra.maxX, rb.maxX);
-                    if (X1 - X0 < 0.3) continue;
-                    const X = (X0 + X1) / 2, ya = yAt(ra, X), yb = yAt(rb, X);
-                    if (ya < yb || (ya === yb && ra.cy < rb.cy)) link(a, b); else link(b, a);
-                }
-            }
-            objs.forEach((o, i) => { if (o.after) o.after.forEach(p => link(p.i, i)); });
-            // Kahn: من المتاح نختار الأبعد (أصغر y')
-            const out = [], ready = [];
-            for (let i = 0; i < n; i++) if (!indeg[i]) ready.push(i);
-            const done = new Uint8Array(n);
-            while (out.length < n) {
-                let pick = -1;
-                if (ready.length) {
-                    let k = 0;
-                    for (let q = 1; q < ready.length; q++) if (R[ready[q]].cy < R[ready[k]].cy) k = q;
-                    pick = ready.splice(k, 1)[0];
-                } else {   // حلقة (نادرة): ناخذ الأبعد من الباقي
-                    for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || R[i].cy < R[pick].cy)) pick = i;
-                }
-                done[pick] = 1; out.push(pick);
-                for (const b of adj[pick]) if (!done[b] && --indeg[b] === 0) ready.push(b);
-            }
-            out.forEach(i => objG.appendChild(objs[i].g));
+        // ===== الحركة: كل حركة بقناة وحدها (الدوران، التقريب، طلوع البنايات)، ورسمة وحدة بكل لقطة =====
+        const jobs = {}, ease = t => 1 - Math.pow(1 - t, 3); let loop = 0;
+        function anim(ch, ms, f, done) {
+            if (!motion()) { delete jobs[ch]; f(1, 1); if (done) done(); draw(); return; }
+            jobs[ch] = { t0: performance.now(), ms, f, done }; if (!loop) { lastT = performance.now(); loop = requestAnimationFrame(step); }
         }
-
-        // ===== الحركة =====
-        const motion = () => (window.Prefs ? window.Prefs.motionOn() : true);
-        const ease = t => 1 - Math.pow(1 - t, 3);
-        function tween(to, ms) {
-            if (!motion() || !ms) { Object.assign(S, to); schedule(); return; }
-            const from = { ...S }, t0 = performance.now();
-            anim = { to };
-            const step = now => {
-                if (!anim || anim.to !== to || !host.isConnected) return;
-                const k = Math.min(1, (now - t0) / ms), e = ease(k);
-                for (const key in to) S[key] = from[key] + (to[key] - from[key]) * e;
-                render();
-                if (k < 1) requestAnimationFrame(step); else anim = null;
-            };
-            requestAnimationFrame(step);
+        function step(now) {
+            loop = 0; if (dead) return; pace(now); const end = [];
+            for (const ch in jobs) { const j = jobs[ch], t = clamp((now - j.t0) / j.ms); j.f(ease(t), t); if (t >= 1) { delete jobs[ch]; if (j.done) end.push(j.done); } }
+            render(); end.forEach(f => f()); if (!loop && Object.keys(jobs).length) loop = requestAnimationFrame(step);
         }
-        const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
+        function turn(to, ms) { const a = S.yaw; aim = to; anim('yaw', ms, e => { S.yaw = lerp(a, to, e); }); }
 
-        // السحب يمين ويسار يدوّر المجسّم (السحب لفوق وجوه يبقى تمرير للصفحة)
-        if (interactive) {
-            let st = null;
-            svg.addEventListener('pointerdown', e => {
-                if (e.button > 0) return;
-                st = { x: e.clientX, y: e.clientY, yaw: S.yaw, drag: false, id: e.pointerId };
-            });
-            svg.addEventListener('pointermove', e => {
-                if (!st || e.pointerId !== st.id) return;
-                const dx = e.clientX - st.x, dy = e.clientY - st.y;
-                if (!st.drag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) {
-                    st.drag = true; anim = null; host.classList.add('dragging');
-                    try { svg.setPointerCapture(e.pointerId); } catch (_) { /* */ }
-                }
-                if (st.drag) { S.yaw = st.yaw - dx * 0.45; schedule(); }
-            });
-            const end = e => {
-                if (!st) return;
-                const was = st.drag, moved = Math.hypot(e.clientX - st.x, e.clientY - st.y);
-                st = null; host.classList.remove('dragging');
-                if (was || moved > 7 || e.type === 'pointercancel') return;
-                // الإصبع أعرض من اسم البناية: إذا اللمسة جنب اسم (لحد 10 بكسل) ينفتح الأقرب، وإلا البناية اللي تحت الإصبع
-                let b = '', near = 10;
-                if (!host.classList.contains('zoomed')) for (const k in chips) {
-                    const q = chips[k].getBoundingClientRect();
-                    const d = Math.hypot(Math.max(q.left - e.clientX, 0, e.clientX - q.right), Math.max(q.top - e.clientY, 0, e.clientY - q.bottom));
-                    if (d < near) { near = d; b = k; }
-                }
-                const t = !b && e.target.closest && e.target.closest('[data-b]');
-                if (t) b = t.getAttribute('data-b');
-                if (b && opts.onPick) opts.onPick(b);
-            };
-            svg.addEventListener('pointerup', end);
-            svg.addEventListener('pointercancel', end);
+        // السحب يمين ويسار يدوّر المجسّم ويكمل شوي بعد ما ترفع إصبعك (السحب لفوق وجوه يبقى تمرير للصفحة)
+        let st = null, moved = false;
+        cv.onpointerdown = !interactive ? null : e => { if (e.button > 0) return; moved = false; delete jobs.yaw; st = { x: e.clientX, y: e.clientY, yaw: S.yaw, id: e.pointerId, drag: false, v: 0, t: e.timeStamp, lx: e.clientX }; };
+        cv.onpointermove = !interactive ? null : e => {
+            if (!st) { if (e.pointerType === 'mouse') cv.style.cursor = under(e) ? 'pointer' : 'grab'; return; }
+            if (e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+            if (!st.drag) { if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { st.drag = true; st.x = st.lx = e.clientX; st.t = e.timeStamp; host.classList.add('dragging'); lastT = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* */ } } return; }
+            const dt = Math.max(1, e.timeStamp - st.t); st.v = st.v * .6 + (e.clientX - st.lx) / dt * .4; st.t = e.timeStamp; st.lx = e.clientX; S.yaw = aim = st.yaw - dx * .42; if (!raf && !loop) raf = requestAnimationFrame(n => { pace(n); render(); });
+        };
+        cv.onpointerup = cv.onpointercancel = !interactive ? null : e => {
+            if (!st) return; const w = st; st = null; moved = w.drag || Math.hypot(e.clientX - w.x, e.clientY - w.y) > 7; host.classList.remove('dragging');
+            if (w.drag) { const k = e.timeStamp - w.t > 90 ? 0 : Math.max(-1.6, Math.min(1.6, w.v)); if (Math.abs(k) > .06 && motion()) turn(S.yaw - k * 95, 760); }
+        };
+        cv.onclick = !interactive ? null : e => { if (moved) { moved = false; return; } const b = under(e); if (b && opts.onPick) opts.onPick(b); };
+        // مكان الخارطة على الشاشة. حجم العرض من الإعدادات يكبّر الصفحة، والمتصفحات القديمة ترجّع المقاسات قبل التكبير والجديدة بعده
+        const box = () => { const r = host.getBoundingClientRect(), k = Math.abs(r.width / vw - zm) < .03 ? 1 : zm; return { left: r.left * k, top: r.top * k, right: r.right * k, bottom: r.bottom * k }; };
+        const under = e => { const b = box(); return hit((e.clientX - b.left) / zm, (e.clientY - b.top) / zm); };
+        // اللمسة على أي بناية؟ شعاع من الكاميرا يقطع صناديق البنايات، والأقرب هو المقصود
+        function hit(x, y) {
+            if (!W) return ''; const { c, s, ce, se, v: V, asp } = W, ax = (x / vw * 2 - 1 - V.x) * asp / FOV, ay = (1 - y / vh * 2 - V.y) / FOV, Y = -se * ay - ce;
+            const d = [c * ax + s * Y, -s * ax + c * Y, ce * ay - se], o = [V.o[0] + s * ce * V.D, V.o[1] + c * ce * V.D, V.o[2] + se * V.D];
+            const pick = g => { let best = '', bt = Infinity; IDS.forEach(b => BLD[b].rects.forEach(([x0, y0, x1, y1]) => { let a = 0, z = Infinity; [[x0 - g, x1 + g], [y0 - g, y1 + g], [0, HB + PARA + g]].forEach(([l, h], k) => { const t0 = (l - o[k]) / d[k], t1 = (h - o[k]) / d[k]; a = Math.max(a, Math.min(t0, t1)); z = Math.min(z, Math.max(t0, t1)); }); if (a <= z && a < bt) { bt = a; best = b; } })); return best; };
+            return pick(1) || pick(12);   // على البناية بالضبط، وإذا لا فاللي قريبة من الإصبع
         }
 
         // ===== واجهة التطبيق =====
-        function select(b) {
-            active = b || null;
-            host.classList.toggle('focus', !!active);
-            objs.forEach(o => { if (o.g && o.g.hasAttribute('data-b')) o.g.classList.toggle('on', o.g.getAttribute('data-b') === active); });
-            Object.keys(chips).forEach(k => { chips[k].classList.toggle('on', k === active); leads[k].classList.toggle('on', k === active); });
-        }
+        const mark = () => { IDS.forEach(b => { const on = b === active, t = on && level && opts.tag ? opts.tag(level) : roles[b] || '', e = pins[b].lastChild; pins[b].classList.toggle('on', on); if (e.dataset.t !== t) e.textContent = e.dataset.t = t; }); };
+        const dim = to => { const a = S.dim; if (a !== to) anim('dim', 380, e => { S.dim = lerp(a, to, e); }); };
+        function select(b) { active = b || null; if (!b) level = 0; mark(); dim(b ? 1 : 0); draw(); }
+        function floor(f) { level = f || 0; mark(); draw(); }
+        function cover(h) { const a = S.cov, to = Math.max(0, Math.min((h || 0) / zm, vh - 104)); if (Math.abs(a - to) > 1) anim('cov', 460, e => { S.cov = lerp(a, to, e); }); }
+        // تقريب على بناية (والكاميرا تنزل حتى تبين الواجهة)، وبدون بناية يرجع للمنظر الكامل
         function focus(b) {
-            select(b);
-            const L = b && LBL[b];
-            host.classList.toggle('zoomed', !!L);
-            if (L) tween({ cx: MIDB[b][0], cy: MIDB[b][1] + 30, zoom: ZOOM }, 620);
-            else tween({ cx: MID.x, cy: MID.y, zoom: 1 }, 520);
+            const to = b && BLD[b] ? b : ''; if (to) { active = to; dim(1); } else cover(0); host.classList.toggle('zoomed', !!to); mark(); if (to === goal) { draw(); return; }
+            if (!goal) back = aim; turn(near(S.yaw, to ? BLD[to].yaw : back), 780);
+            const z = S.z; from = cur; run = 0; goal = to; anim('cam', 720, e => { run = e; S.z = lerp(z, to ? 1 : 0, e); }, () => { from = null; });
         }
 
-        const ro = window.ResizeObserver ? new ResizeObserver(() => {
-            if (!host.isConnected) { ro.disconnect(); return; }
-            if (measure()) { order = ''; render(); }
-        }) : null;
-        if (ro) ro.observe(host);
-        measure();
-        // أول مرة بالجلسة: البنايات تطلع من الأرض والمجسّم يلف لمكانه
+        const measure = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return false; vw = w; vh = h; zm = 1; for (let n = host; n; n = n.parentElement) zm *= parseFloat(getComputedStyle(n).zoom) || 1; host.classList.toggle('wide', vw >= 480); return true; };
+        const close = () => { if (dead) return; dead = true; ro.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', draw); clearTimeout(rest); if (cv.parentNode === host || !cv.isConnected) cv.width = cv.height = 1; if (R.redraw === draw) R.redraw = null; };
+        const check = () => { if (!host.isConnected || cv.parentNode !== host) close(); else if (measure()) draw(); };
+        const ro = window.ResizeObserver ? new ResizeObserver(check) : { observe() { window.addEventListener('resize', check); }, disconnect() { window.removeEventListener('resize', check); } }, mo = new MutationObserver(draw);
+        mo.observe(root, { attributes: true, attributeFilter: ['data-theme'] }); document.addEventListener('visibilitychange', draw); R.redraw = draw; ro.observe(host); measure(); mark();
+        // أول مرة بالجلسة: البنايات تطلع من الأرض وحدة ورا الثانية، وبعدها تضوي الشبابيك
+        let first = () => render();
         if (interactive && motion() && !sessionStorage.getItem('c3d:intro')) {
-            sessionStorage.setItem('c3d:intro', '1');
-            S.zs = 0.02; S.yaw = YAW0 - 38;
-            render();
-            tween({ zs: 1, yaw: YAW0 }, 1300);
-        } else render();
-        const api = { select, focus, render, el: host, set: o => { Object.assign(S, o); order = ''; render(); } };
+            sessionStorage.setItem('c3d:intro', '1'); S.yaw = YAW0 - 34; S.grow = [.02, .02, .02, .02, .02]; S.lights = 0;
+            first = () => { render(); if (!goal) turn(YAW0, 1200); anim('up', 1200, (e, t) => { S.grow = S.grow.map((_, i) => Math.max(.02, ease(clamp(t * 1.5 - i * .11)))); }, () => anim('on', 520, e => { S.lights = e; })); };
+        }
+        requestAnimationFrame(() => setTimeout(() => { if (!dead) first(); }, 0));   // الصفحة تطلع أول، والمجسّم وراها
+        const api = { select, focus, floor, cover, box, hit, el: host, render: draw, set: o => { Object.assign(S, o); from = null; render(); }, info: () => ({ yaw: S.yaw, goal, active, level, q, size: [cv.width, cv.height], tris: R.S ? R.S.ix.length / 3 : 0, verts: R.S ? R.S.nv : 0, busy: !!loop }) };
         host.__c3d = api;
         return api;
-    }
-
-    // غلاف محدب (للظلال)
-    function hull(P) {
-        const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-        const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-        const lo = [], up = [];
-        for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-        for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-        return lo.slice(0, -1).concat(up.slice(0, -1));
     }
 
     window.Campus3D = { mount };
