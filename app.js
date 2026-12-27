@@ -242,7 +242,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=89';
+        const s = document.createElement('script'); s.src = 'admin.js?v=90';
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.'); };
         document.head.appendChild(s);
@@ -256,7 +256,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=89';
+        const s = document.createElement('script'); s.src = 'lab.js?v=90';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); };
         document.head.appendChild(s);
@@ -910,7 +910,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=89';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=90';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -2572,7 +2572,7 @@
     }, 6000);
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=89';
+        const c = navigator.connection || {}, u = 'lab.js?v=90';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});

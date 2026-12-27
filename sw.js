@@ -7,7 +7,7 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '89';
+const V = '90';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة

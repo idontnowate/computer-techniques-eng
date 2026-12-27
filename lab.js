@@ -2234,12 +2234,15 @@
     // يمنع الضغطة اللي تجي بعد السحب، ويوقف تمرير الصفحة أثناءه
     function dragBox(box, start) {
         let d = null;
+        const hold = e => { if (d && e.cancelable) e.preventDefault(); };
         box.addEventListener('pointerdown', e => {
             if (e.button > 0 || d) return;
             const h = start(e);
             if (!h) return;
             d = Object.assign(h, { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false });
             try { box.setPointerCapture(e.pointerId); } catch (_) { /* المتصفح ما يدعم الإمساك */ }
+            // باللمس: الرسم يتبدل والإصبع بعده عليه، وحركة الإصبع تبقى توصل للقطعة القديمة وحدها. إذا ما منعت التمرير، المتصفح يقطع السحب
+            if (e.pointerType !== 'mouse') e.target.addEventListener('touchmove', hold, { passive: false });
             e.preventDefault();
         });
         box.addEventListener('pointermove', e => {
@@ -2257,7 +2260,7 @@
         };
         box.addEventListener('pointerup', end);
         box.addEventListener('pointercancel', end);
-        box.addEventListener('touchmove', e => { if (d) e.preventDefault(); }, { passive: false });
+        box.addEventListener('touchmove', hold, { passive: false });
         if (!box._clickGuard) { box._clickGuard = true; box.addEventListener('click', e => { if (box._noClick) { e.stopPropagation(); e.preventDefault(); } }, true); }
     }
     // زاوية المؤشر حول مركز (مع عقارب الساعة من الأعلى)، ومركز عنصر على الشاشة

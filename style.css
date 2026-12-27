@@ -1176,7 +1176,7 @@ html[data-theme="light"] {
 .ee-bcard .lab-hint { margin-top: 8px }
 /* الأفوميتر */
 .ee-meter { padding: 12px }
-.lsv.ee-dmm { max-width: 430px; margin: 0 auto }
+.lsv.ee-dmm { max-width: calc(430px * var(--z, 1)); margin: 0 auto }
 .lsv .dmm-body { fill: #f59e0b; stroke: #b45309; stroke-width: 2 }
 .lsv .dmm-face { fill: #26282d }
 .lsv .lcd-bg { fill: #b7c5a2; stroke: #6f7d5c; stroke-width: 1.5 }
@@ -1501,7 +1501,7 @@ html[data-theme="light"] .c3-ctl button { color: #0B0B0C; background: rgba(255, 
 .tabbar a .dot-new { position: absolute; top: 5px; inset-inline-end: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: #f43f5e; box-shadow: 0 0 0 2px rgba(12, 13, 18, .9) }
 
 /* ===== المحادثة (v81، chat.js): بالهاتف القائمة صفحة عادية والقسم المفتوح شاشة كاملة فوقها، وبالحاسبة الاثنين جنب بعض ===== */
-html[data-zoom="90"] { --z: .9 } html[data-zoom="110"] { --z: 1.1 } html[data-zoom="125"] { --z: 1.25 }
+html[data-zoom="90"] { --z: .9; --iz: 1.111111 } html[data-zoom="110"] { --z: 1.1; --iz: .909091 } html[data-zoom="125"] { --z: 1.25; --iz: .8 }
 :root {
     --cv-bg: #090c13; --cv-bar: #11151f; --cv-in: #1d2331; --cv-o: #1b2130; --cv-chip: #283044; --cv-line: rgba(255, 255, 255, .085); --cv-sheet: #141925;
     --cv-m: linear-gradient(180deg, rgba(6, 9, 18, .34), rgba(6, 9, 18, .46)), rgb(var(--acl)); --cv-ac: var(--ac-text); --cv-btn: linear-gradient(180deg, rgba(0, 0, 0, .06), rgba(0, 0, 0, .2)), rgb(var(--acl)); --mt: 1em; --rx: 1;
@@ -1833,8 +1833,10 @@ html[dir="rtl"] :is(.cs, .cv) :is(input, textarea):placeholder-shown { direction
 /* ===== منضدة العملي المجسّمة (v69): المصدر واللوحة والأفوميتر بمشهد واحد، والتيار بالأمبير ===== */
 .ee-bcard { padding: 8px 6px 12px }
 .ee-bcard + .lab-cols { margin-top: 12px }
-.lab-bench .lsv.ee-scene { max-width: 520px; margin: 0 auto }
-.lab-bench .lsv.ee-scene.wide { max-width: 1200px }
+/* الرسوم اللي تنسحب بالإصبع (المنضدة والأفوميتر): نلغي حجم العرض داخلها، ومقاسها على الشاشة يبقى نفسه. سفاري قبل نسخة 27 ينسى التكبير من يحسب مكان اللمسة داخل الرسم */
+.lsv.ee-scene, .lsv.ee-dmm { zoom: var(--iz, 1) }
+.lab-bench .lsv.ee-scene { max-width: calc(520px * var(--z, 1)); margin: 0 auto }
+.lab-bench .lsv.ee-scene.wide { max-width: calc(1200px * var(--z, 1)) }
 .ee-dock { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px }
 .ee-dock .ee-probes { margin-top: 0 }
 .ee-mctl { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100% }
@@ -1845,7 +1847,7 @@ html[dir="rtl"] :is(.cs, .cv) :is(input, textarea):placeholder-shown { direction
     .ee-mctl { flex-direction: row; width: auto }
     .ee-bcard + .lab-cols { margin-top: 18px }
 }
-.ck-meter .lsv.ee-dmm { max-width: 300px }
+.ck-meter .lsv.ee-dmm { max-width: calc(300px * var(--z, 1)) }
 /* السحب: المقابض والمجسّان ما يمرّرون الصفحة */
 .lsv .kn, .lsv .dmm-knob, .lsv .pr3 { touch-action: none; cursor: grab; outline: none }
 .lsv .kn:active, .lsv .dmm-knob:active, .lsv .pr3:active { cursor: grabbing }
