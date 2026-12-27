@@ -134,6 +134,7 @@ Q: What is the unit of current?
         },
         groups: {
             label: 'الكروبات', table: 'groups', icon: 'users',
+            tools: () => `<a class="btn sm ghost" href="#/groups/add">${I('users')} إضافة قائمة طلاب</a>`,
             list: () => [...DB.groups].sort((a, b) => (a.sort ?? 999) - (b.sort ?? 999)),
             line: g => [g.name, `${(g.keys || []).length} طالب`],
             fields: () => [
@@ -269,6 +270,194 @@ Q: What is the unit of current?
             btn.disabled = true;
             try { await A.save('exams', cur); close(); toast('تم الحفظ'); refresh(session); } catch (err) { toast(err.message); btn.disabled = false; }
         };
+    }
+
+    // ===== إضافة قائمة طلاب بلصقة وحدة (#/groups/add) =====
+    // يقره اللصق من Excel أو Word أو واتساب أو أي نص، ويطلّع من كل سطر: الاسم، والكروب، والهاتف (للإرسال بس وما ينحفظ)، والرمز إذا مكتوب.
+    // سطر «كروب A1» وحده يصير عنوان للي جوّاه، واللي بدون كروب ياخذ الكروب المختار بالصفحة (gid)
+    const GW = '(?:ال)?(?:كروب|قروب|گروب|كروپ|جروب|مجموعة|مجموعه|شعبة|شعبه|group|grp|section)';
+    const words = s => new Set(normAr(s).split(' '));
+    const HEAD_W = words('ت تسلسل التسلسل رقم الرقم اسم الاسم اسماء الاسماء باسماء الاب الجد الام العائلة طالب الطالب الطالبة الطلاب الطلبة طلاب طلبة الاول الثلاثي الرباعي الكامل واللقب اللقب قائمة جدول كروب الكروب قروب مجموعة المجموعة شعبة الشعبة ممثل ممثلة الرمز رمز الشخصي الهاتف الموبايل التلفون رقمه الجنس ذكر انثى المرحلة الاولى مرحلة اولى الدراسة المسائية المسائي مسائي مسائية صباحي صباحية الصباحي الصباحية قسم القسم هندسة تقنيات الحاسوب الحاسبات كلية الكلية جامعة الجامعة الملاحظات ملاحظات الحالة البريد العدد عدد المجموع السنة الدراسية الحضور الغياب التوقيع و');
+    const CELL_W = words('ذكر انثى مسائي مسائية المسائي المسائية صباحي صباحية الصباحي الصباحية مستضاف معيد المرحلة مرحلة الاولى اولى اول');
+    const PRE_W = words('الاسم اسم اسمي اني انا الطالب الطالبة الثلاثي الرباعي الكامل'), POST_W = words('مسائي مسائية المسائي المسائية الصباحي الصباحية المرحلة الاولى');
+    function parseStudents(text, groups, gid, names) {
+        const NK = window.NameKey, rows = [], bad = [], skip = [], short = g => String(g.name || '').replace(new RegExp(GW, 'gi'), '').replace(/[^A-Za-z0-9\u0621-\u064a]/g, '').toUpperCase();
+        const AR = { A: 'aأا', B: 'bب', C: 'cج', D: 'dد' }, one = s => s.replace(/[^A-Za-z0-9\u0621-\u064a]/g, '').toUpperCase().replace(/^[أا](?=\d)/, 'A').replace(/^ب(?=\d)/, 'B').replace(/^ج(?=\d)/, 'C').replace(/^د(?=\d)/, 'D');
+        const gx = groups.map(g => {
+            const m = /^([A-Z\u0621-\u064a]*)(\d*)$/.exec(short(g)); if (!m || !(m[1] || m[2])) return null;
+            const a = [...m[1]].map(c => (AR[c] ? `[${c}${AR[c]}]` : c)).join(''), both = m[1] && m[2];
+            // كروب اسمه حرف أو رقم واحد: ما ينقره إلا إذا كلمة «كروب» قبله، حتى ما يتشابه ويا ترقيم الأسماء
+            return { g, s: short(g), n: m[2], re: new RegExp(`(^|[^A-Za-z0-9\\u0621-\\u064a])${both ? `(?:${GW}\\s*[:-]?\\s*)?${a}\\s*[-_]?\\s*0?${m[2]}` : `${GW}\\s*[:-]?\\s*${a || m[2]}`}(?![A-Za-z0-9\\u0621-\\u064a])`, 'i') };
+        }).filter(Boolean);
+        const takeGroup = s => {
+            for (const x of gx) { const m = x.re.exec(s); if (m) return [x.g, s.slice(0, m.index) + m[1] + ' ' + s.slice(m.index + m[0].length)]; }
+            const m = new RegExp(`(^|[^A-Za-z0-9\\u0621-\\u064a])${GW}\\s*[:-]?\\s*0?(\\d{1,2})(?!\\d)`, 'i').exec(s), hit = m ? gx.filter(x => x.n === m[2]) : [];   // «كروب 4» وبس A4 ينتهي بـ 4
+            return hit.length === 1 ? [hit[0].g, s.slice(0, m.index) + m[1] + ' ' + s.slice(m.index + m[0].length)] : [null, s];
+        };
+        const cellGroup = c => { const o = one(c.replace(new RegExp(GW, 'gi'), '')), x = o && gx.find(y => y.s === o); return x ? x.g : null; };
+        const takePhone = s => { const m = /(^|[^\d+])((?:\+|00)?(?:964[ -]*)?(?:\(0\) *)?0?7[3-9](?:[ -]*\d){8})(?!\d)/.exec(s); return m ? ['964' + m[2].replace(/\D/g, '').slice(-10), s.slice(0, m.index) + m[1] + ' ' + s.slice(m.index + m[0].length)] : ['', s]; };
+        const isCode = c => /^[A-HJKMNP-Z2-9]{6}$/.test(c) && /[A-Z]/.test(c);
+        const clean = s => {
+            const w = s.replace(/[\u064b-\u0652\u0670\u0640]/g, '').replace(/[یۍې]/g, 'ي').replace(/ک/g, 'ك').replace(/[ہھە]/g, 'ه').replace(/[^\u0621-\u064a\u0671-\u06d3]+/g, ' ').trim().split(' ').filter(Boolean);
+            while (w.length && ([...w[0]].length === 1 || (PRE_W.has(normAr(w[0])) && w.length > 2))) w.shift();
+            while (w.length > 3 && POST_W.has(normAr(w[w.length - 1]))) w.pop();
+            return w.join(' ');
+        };
+        const len = n => NK.tokens(n).length, allIn = (n, set) => n.split(' ').every(w => set.has(normAr(w)));
+        let head = null, cols = null;
+        digits(String(text || '').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff"]/g, '')).split(/\r?\n/).forEach((src, i) => {
+            const line = i + 1, raw = src.trim(); if (!raw) return;
+            // رسائل واتساب المنسوخة: [التاريخ، الوقت] المرسل: النص. رقم المرسل ينفع إذا كل طالب كتب اسمه بنفسه
+            let s = src, phone = ''; const wa = /^\s*(?:\[[^\]]*\d[^\]]*\]\s*|\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},?\s+\d{1,2}:\d{2}[^-]{0,12}-\s+)([^:]{1,60}):\s*/.exec(s);
+            if (wa) { s = s.slice(wa[0].length); [phone] = takePhone(wa[1]); }
+            const tab = s.includes('\t'), hs = tab ? s.split('\t').map(c => clean(c) || c.trim()) : [];
+            if (tab && hs.filter(Boolean).length > 1 && hs.filter(c => /[\u0621-\u064a]/.test(c)).every(c => allIn(c, HEAD_W) || /هاتف|موبايل|تلفون|رمز/.test(c)) && hs.some(c => /اسم|كروب|مجموع|شعب/.test(c))) {
+                cols = { n: [], g: -1, c: -1 };   // عناوين أعمدة Excel
+                hs.forEach((c, k) => { if (/كروب|قروب|مجموع|شعب/.test(c)) cols.g = k; else if (/رمز/.test(c)) cols.c = k; else if (/اسم|لقب/.test(c) && !/قسم|كلي|الأم|الام/.test(c)) cols.n.push(k); });
+                skip.push(raw); return;
+            }
+            let g = null, code = '', note = '', p2; const cell = tab ? s.split('\t') : null;
+            if (cols && cell && cols.g >= 0 && cell[cols.g]) { g = cellGroup(cell[cols.g]) || takeGroup(cell[cols.g])[0]; if (g) cell[cols.g] = ''; }
+            if (cell && !g) for (let k = 0; k < cell.length && !g; k++) { g = cellGroup(cell[k]); if (g) cell[k] = ''; }
+            [p2, s] = takePhone(cell ? cell.join('\t') : s); phone = p2 || phone;
+            // الرمز: خانة وحده (بعد | أو عمود)، أو كلمة إنكليزية من 6 بيها رقم
+            s = s.split(/([\t|])/).map(c => { const u = c.trim().toUpperCase(); if (code || !/^[A-Z0-9]{6}$/.test(u) || !/[A-Z]/.test(u)) return c; if (isCode(u)) code = u; else if (/\d/.test(u)) note = 'رمزه القديم بيه حروف متشابهة، فيتولد رمز جديد'; else return c; return ''; }).join('');
+            if (!code) s = s.replace(/(^|[\s(:-])([A-Za-z0-9]{6})(?=$|[\s),.])/, (m, a, c) => { const u = c.toUpperCase(); if (!isCode(u) || !/\d/.test(u)) return m; code = u; return a; });
+            if (!g) [g, s] = takeGroup(s);
+            const cs = s.split(tab ? '\t' : /[|/\\()[\]{}:–—•*_,،;؛]+|\s-+\s?|\s?-+\s|\d+[-.)]?/).map(clean), got = cs.filter(c => c && !allIn(c, CELL_W));
+            let list = [];
+            const byCol = tab && cols && cols.n.length ? cols.n.map(k => cs[k] || '').filter(Boolean).join(' ') : '';
+            if (len(byCol) >= 3) list = [byCol];
+            else if (got.length) { const full = got.filter(c => len(c) >= 3 && !allIn(c, HEAD_W)); list = full.length > 1 && !tab ? full : full.length ? [full.sort((a, b) => len(b) - len(a))[0]] : [got.join(' ')]; }
+            list = list.filter(n => !allIn(n, HEAD_W));
+            if (!list.length) {
+                if (g) { head = g; return; }
+                if ((raw.match(/[A-Za-z]{2,}/g) || []).length > 1 && !/https?:|www\./i.test(raw)) bad.push({ line, text: raw, why: 'الاسم لازم يكون بالعربي، مثل ما الطالب يكتبه لمن يدخل' }); else skip.push(raw);
+                return;
+            }
+            for (const name of list) {
+                const n = len(name), to = g || head || groups.find(x => String(x.id) === String(gid)) || null;
+                if (n < 3) bad.push({ line, text: name, why: n < 2 ? 'اسم واحد بس. اكتب الاسم الثلاثي' : 'الاسم ثنائي. اكتب الثلاثي على الأقل' });
+                else rows.push({ line, name, g: to, phone: list.length > 1 ? '' : phone, code: list.length > 1 ? '' : code, note: note || (n > 6 ? 'الاسم طويل، تأكد مو اسمين بسطر واحد' : '') });
+            }
+        });
+        // المكرر بالقائمة، والمسجل من قبل، واللي اسمه الثلاثي مثل غيره (ممكن نفس الطالب مكتوب بشكلين)
+        const key = n => NK.tokens(n).join(''), k3 = n => NK.tokens(n).slice(0, 3).join(''), have = new Map(), near = new Map();
+        for (const x of groups) for (const [n] of (names || {})[x.id] || []) { have.set(key(n), x); near.set(k3(n), `${n} (${x.name})`); }
+        const add = [], old = [], dup = [];
+        for (const r of rows) {
+            const k = key(r.name), t = k3(r.name);
+            if (have.has(k)) { const x = have.get(k); (x.line ? dup : old).push({ ...r, was: x.line ? x.g : x, at: x.line }); continue; }
+            if (near.has(t)) r.note = r.note || `يشبه: ${near.get(t)}`;
+            have.set(k, r); near.set(t, r.name); add.push(r);
+        }
+        return { add, old, dup, bad, skip };
+    }
+
+    // الصفحة: اللصق فوق، والنتيجة تتحدث وأنت تكتب، وبعد الحفظ تطلع الرموز جاهزة للإرسال.
+    // اللي انلصق يبقى بالذاكرة إذا طلع المشرف ورجع (ما ينحفظ على الجهاز لأنه أسماء وأرقام)
+    // x من app.js: { list, names, save(g, [[الاسم، الرمز]], البصمات), fresh, loginMsg, copy, here }
+    const paste = { text: '', gid: '', msg: '' };
+    const cnt = (n, a) => (n === 1 ? a[0] : n === 2 ? a[1] : `${n} ${n <= 10 ? a[2] : a[3]}`), ST = ['طالب واحد', 'طالبين', 'طلاب', 'طالب'];
+    async function students($el, x) {
+        const { list } = x, opened = new Set();
+        $el.innerHTML = `<div class="narrow" data-live>
+            <div class="card">
+                <p class="muted" style="margin:0 0 10px">انسخ القائمة من Excel أو Word أو واتساب والصقها هنا. الاسم الثلاثي أو الرباعي يكفي، وإذا مكتوب وياه الكروب أو رقم الهاتف نقراه وحدنا.</p>
+                <textarea class="inp" id="blkT" dir="rtl" rows="9" spellcheck="false" aria-label="قائمة الطلاب" placeholder="كروب A1&#10;1- علي حسين كاظم جاسم&#10;2- فاطمة محمد جاسم 0770 123 4567&#10;كروب A2&#10;1- …"></textarea>
+                <label class="f"><span>كروب الأسماء اللي ما مكتوب كروبها</span><select class="inp" id="blkG"><option value="">اختار الكروب</option>${list.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label></div>
+            <div id="blkIn"></div><div id="blkP"></div>
+            <div class="blk-go"><button class="btn block" id="blkGo" disabled>إضافة</button></div></div>`;
+        const q = s => $el.querySelector(s), $t = q('#blkT'), $g = q('#blkG'), $p = q('#blkP'), $go = q('#blkGo');
+        $t.value = paste.text; $g.value = paste.gid;
+        let r = null, ready = [], tm = 0;
+        const draw = () => {
+            r = parseStudents($t.value, list, $g.value, x.names); ready = r.add.filter(s => s.g);
+            const none = r.add.length - ready.length, by = list.map(g => [g, ready.filter(s => s.g === g)]).filter(([, l]) => l.length), moved = r.old.filter(s => s.g && s.g !== s.was);
+            const box = (n, t, c) => (n ? `<div${c ? ` class="${c}"` : ''}><b>${n}</b><span>${t}</span></div>` : '');
+            $p.innerHTML = !r.add.length && !r.old.length && !r.bad.length ? ($t.value.trim() ? '<div class="card empty" style="margin-top:12px">ما لكينا أسماء بالنص</div>' : '') : `
+                <div class="log-stats blk-st">${box(ready.length, 'جاهز للإضافة', 'ok')}${box(none, 'بدون كروب', 'warn')}${box(r.bad.length, 'يحتاج تعديل', 'warn')}${box(r.old.length, 'مسجل من قبل')}${box(r.dup.length, 'مكرر بالقائمة')}</div>
+                ${none ? `<div class="note" style="margin-top:10px">${none === 1 ? 'اسم واحد' : `${none} ${none <= 10 ? 'أسماء' : 'اسم'}`} بدون كروب. اختار كروبهم من فوق، أو اكتب سطر مثل «${esc(list[0].name)}» قبلهم.</div>` : ''}
+                ${r.bad.length ? `<div class="card blk-bad"><b>هاي ما تنضاف لحد ما تتعدل</b>${r.bad.slice(0, 30).map(b => `<button type="button" data-line="${b.line}"><span>${esc(b.text.slice(0, 60))}</span><small>السطر ${b.line} · ${esc(b.why)}</small></button>`).join('')}</div>` : ''}
+                <div class="stack" style="margin-top:12px">${by.map(([g, l]) => `<details class="card group" data-g="${esc(g.id)}"${opened.has(String(g.id)) || (by.length === 1 && l.length <= 12) ? ' open' : ''}><summary><span class="gname">${esc(g.name)}</span><span class="faint">${cnt(l.length, ST)}</span>${CHEV}</summary>
+                    <ol class="names">${l.map(s => `<li>${esc(s.name)}${s.phone ? ` <small class="faint ltr">0${esc(s.phone.slice(3))}</small>` : ''}${s.note ? `<small class="blk-n">${esc(s.note)}</small>` : ''}</li>`).join('')}</ol></details>`).join('')}</div>
+                ${moved.length ? `<p class="faint blk-m">مسجلين من قبل بكروب ثاني، وما يتغير كروبهم من هنا: ${moved.slice(0, 8).map(s => `${esc(s.name)} (${esc(s.was.name)})`).join('، ')}${moved.length > 8 ? '…' : ''}</p>` : ''}
+                ${r.skip.length ? `<p class="faint blk-m">أسطر تجاهلناها لأنها عناوين أو أرقام: ${r.skip.slice(0, 6).map(s => `«${esc(s.replace(/\s+/g, ' ').slice(0, 40))}»`).join(' ')}${r.skip.length > 6 ? ` و${r.skip.length - 6} غيرها` : ''}</p>` : ''}`;
+            $go.disabled = !ready.length; $go.textContent = ready.length ? `إضافة ${cnt(ready.length, ST)}` : 'إضافة';
+        };
+        $t.oninput = () => { paste.text = $t.value; clearTimeout(tm); tm = setTimeout(draw, 150); };
+        $g.onchange = () => { paste.gid = $g.value; draw(); };
+        $p.addEventListener('toggle', e => { const d = e.target.closest('details[data-g]'); if (d) opened[d.open ? 'add' : 'delete'](d.dataset.g); }, true);
+        $p.onclick = e => {   // الضغط على السطر الغلط يوديك إله بالنص
+            const b = e.target.closest('[data-line]'); if (!b) return;
+            const ls = $t.value.split('\n'), i = b.dataset.line - 1, at = ls.slice(0, i).join('\n').length + (i ? 1 : 0);
+            $t.focus(); $t.setSelectionRange(at, at + ls[i].length); $t.scrollTop = Math.max(0, i / ls.length * $t.scrollHeight - $t.clientHeight / 2); $t.scrollIntoView({ block: 'center' });
+        };
+        // الرسائل بالصفحة نفسها: التنبيه العائم يطلع فوق زر الإضافة ويختفي
+        const say = (h, go) => { q('#blkIn').innerHTML = h && `<div class="note" style="margin-top:12px">${h}</div>`; if (go) q('#blkIn').scrollIntoView({ block: 'center' }); };
+        const signIn = go => say('حتى ينحفظون لازم تدخل بحسابك من <a href="#/admin">لوحة المشرف</a> أول، وترجع هنا. القائمة اللي لصقتها تبقى.', go);
+        $go.onclick = async () => {
+            clearTimeout(tm); draw(); if (!ready.length) return;
+            const all = ready, NK = window.NameKey, done = []; let k = 0, err = null;
+            $t.disabled = $g.disabled = $go.disabled = true; $go.textContent = 'جارٍ التأكد…';
+            try { if (!await A.session()) { $t.disabled = $g.disabled = false; draw(); signIn(true); return; } } catch (e) { /* يبين السبب بالحفظ */ }
+            say('');
+            $go.classList.add('prog');
+            const step = () => { k++; $go.style.setProperty('--p', Math.round(k / all.length * 100) + '%'); $go.textContent = `جارٍ إنشاء الرموز… ${k} من ${all.length}`; };
+            const chats = [];
+            for (const g of list) {   // كل كروب ينحفظ وحده: إذا انقطع النت بالنص، اللي انحفظ يبقى والباقي ينعاد
+                const l = all.filter(s => s.g === g); if (!l.length) continue;
+                try {
+                    const made = [];
+                    for (let i = 0; i < l.length; i += 6) made.push(...await Promise.all(l.slice(i, i + 6).map(async s => { const c = s.code || NK.genCode(), ks = await NK.keys(s.name, c); step(); return { ...s, c, ks }; })));
+                    const { chat } = await x.save(g, made.map(s => [s.name, s.c]), made.map(s => s.ks));
+                    chats.push(chat); done.push(...made);
+                } catch (e) { err = e; break; }
+            }
+            const why = (err || {}).message || '';
+            if (!done.length) {
+                if (OTHER.test(why)) { $go.textContent = 'جارٍ تحديث القائمة…'; paste.msg = CHANGED; x.fresh(); return; }
+                $go.classList.remove('prog'); $t.disabled = $g.disabled = false; draw(); if (/سجّل دخول/.test(why)) signIn(true); else say(esc(why || 'ما انحفظت القائمة. جرّب مرة ثانية.'), true); return;
+            }
+            if (!err) { paste.text = ''; paste.gid = ''; }   // إذا بقى أحد، القائمة تبقى: واللي انحفظ يطلع «مسجل من قبل»
+            if (x.here()) sent($el, x, done, all.length - done.length, err, chats);
+        };
+        A.session().then(s => { if (!s && x.here() && $t.isConnected) signIn(); }).catch(() => {});
+        draw();
+        if (paste.msg) { say(paste.msg, true); paste.msg = ''; }
+    }
+    const OTHER = /من جهاز ثاني/, CHANGED = 'قائمة الأسماء تغيّرت من جهاز ثاني، وحدّثناها هسه. راجع الأعداد واضغط إضافة مرة ثانية.';
+    const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+    const WA = '<svg class="i" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>';
+    // بعد الحفظ: كل طالب ورمزه، يترسل بالواتساب على رقمه (إذا مكتوب) أو تختار المحادثة، وملف بكل الرموز
+    function sent($el, x, done, left, err, chats) {
+        const by = x.list.map(g => [g, done.filter(s => s.g === g)]).filter(([, l]) => l.length), at = new Map(done.map((s, i) => [s, i]));
+        $el.innerHTML = `<div class="narrow" data-live>
+            <div class="card blk-done"><h3>${I('check', 26)} انضاف ${cnt(done.length, ST)}</h3>
+                <p class="muted">كل طالب إله رمز. أرسله إله على الخاص، ولا تنشر القائمة بالكروب: اللي يعرف الاسم والرمز يكدر يدخل بدال صاحبه.</p>
+                ${left ? `<div class="note">${cnt(left, ST)} ما ${left === 1 ? 'انضاف' : 'انضافوا'}: ${esc((err || {}).message || '')}<br><button class="btn sm" id="blkMore" style="margin-top:8px">كمّل الباقي</button></div>` : ''}
+                <div class="btns" style="margin-top:12px"><button class="btn ghost" id="blkCsv">${I('download')} ملف الرموز (Excel)</button><a class="btn ghost" href="#/groups">كل الأسماء</a></div>
+                <p class="faint" id="blkChat" style="margin:10px 0 0">جارٍ تجهيز المحادثة إلهم… خلي الصفحة مفتوحة شوية.</p></div>
+            <div class="stack" style="margin-top:12px">${by.map(([g, l]) => `<details class="card group" open><summary><span class="gname">${esc(g.name)}</span><span class="faint">${cnt(l.length, ST)}</span>${CHEV}</summary>
+                <div class="blk-list">${l.map(s => `<div class="blk-row"><span>${esc(s.name)}</span><button type="button" class="code" data-i="${at.get(s)}" title="نسخ رسالة الدخول">${esc(s.c)}</button>
+                    <a class="blk-wa" data-w="${at.get(s)}" href="https://wa.me/${s.phone || ''}?text=${encodeURIComponent(x.loginMsg(s.name, s.c))}" target="_blank" rel="noopener" aria-label="إرسال الرمز بالواتساب إلى ${esc(s.name)}">${WA}</a></div>`).join('')}</div></details>`).join('')}</div></div>`;
+        window.scrollTo(0, 0);
+        const mark = b => b.closest('.blk-row').classList.add('ok');   // حتى يعرف وين وصل
+        $el.querySelector('.stack').onclick = e => {
+            const c = e.target.closest('.code'), w = e.target.closest('.blk-wa');
+            if (c) { const s = done[c.dataset.i]; x.copy(s.name, s.c); mark(c); } else if (w) mark(w);
+        };
+        $el.querySelector('#blkCsv').onclick = () => {
+            const cell = v => `"${String(v || '').replace(/"/g, '""')}"`, a = document.createElement('a');
+            const csv = [['الاسم', 'الكروب', 'الرمز', 'الهاتف'], ...done.map(s => [s.name, s.g.name, s.c, s.phone ? s.phone.replace(/^964(\d{3})(\d{3})(\d{4})$/, '0$1 $2 $3') : ''])].map(l => l.map(cell).join(',')).join('\r\n');
+            a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'رموز الطلاب.csv';
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        };
+        const more = $el.querySelector('#blkMore'); if (more) more.onclick = () => { if (!OTHER.test((err || {}).message)) return students($el, x); more.disabled = true; paste.msg = CHANGED; x.fresh(); };
+        Promise.allSettled(chats).then(rs => {
+            const p = $el.querySelector('#blkChat'); if (!p) return;
+            p.textContent = rs.every(z => z.status === 'fulfilled') ? 'المحادثة جاهزة إلهم.' : 'المحادثة بعدها ما جاهزة إلهم. من صفحة الأسماء اضغط «تجهيز المحادثة لكل الطلاب».';
+        });
     }
 
     // تصغير الصور قبل الرفع (أقصى ضلع 1600px، JPEG) حتى تفتح بسرعة على الموبايل
@@ -433,7 +622,7 @@ Q: What is the unit of current?
             if (f.t === 'names') return `<input class="inp ltr" name="names_pw" type="password" placeholder="كلمة مرور الأسماء" autocomplete="current-password">
                 ${row.names_enc ? '<button type="button" class="btn sm ghost" id="showNames" style="margin-top:8px">عرض الأسماء الحالية</button>' : ''}
                 <textarea class="inp" name="names" style="min-height:200px;margin-top:8px" placeholder="${row.names_enc ? 'اتركه فارغًا حتى تبقى الأسماء الحالية كما هي' : 'علي حسين كاظم\nفاطمة محمد جاسم | K7M2QX'}"></textarea>
-                <div class="faint" style="margin-top:4px">الأسماء تُحفظ مشفرة بكلمة المرور، والطالب يدخل باسمه فقط. تكدر تلصق الأسماء من Excel.</div>`;
+                <div class="faint" style="margin-top:4px">الأسماء تُحفظ مشفرة بكلمة المرور. اللي تكتبه هنا يحل محل قائمة الكروب كلها. حتى تضيف طلاب فوق الموجودين: <a href="#/groups/add">إضافة قائمة طلاب</a>.</div>`;
             if (f.t === 'lines') return `<textarea class="inp" name="${f.k}" style="min-height:200px" placeholder="علي حسين كاظم\nفاطمة محمد جاسم">${esc((row[f.k] || []).join('\n'))}</textarea>
                 <div class="faint" style="margin-top:4px">تكدر تنسخ الأسماء من ملف Excel أو Word وتلصقها مباشرة.</div>`;
             if (f.t === 'image') return `<input class="inp ltr" name="${f.k}" value="${esc(v)}" placeholder="https://…">
@@ -554,5 +743,5 @@ Q: What is the unit of current?
         };
     }
 
-    window.AdminPanel = { render, parseQuiz, quizToText, parseExams: (t, db) => { if (db) DB = db; return parseExams(t, { type: EXAM_TYPES[0] }); } };
+    window.AdminPanel = { render, students, parseStudents, parseQuiz, quizToText, parseExams: (t, db) => { if (db) DB = db; return parseExams(t, { type: EXAM_TYPES[0] }); } };
 })();

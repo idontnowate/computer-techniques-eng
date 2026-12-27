@@ -6,8 +6,21 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#050608">
-    <meta name="description" content="CTE: محاضرات الدفعة مع الشرح، واختبارات المراجعة، والكروبات، والجدول ومواقع القاعات">
-    <title>CTE</title>
+    <title>CTE · محاضرات هندسة تقنيات الحاسوب</title>
+    <meta name="description" content="محاضراتك مع الترجمة، وجدول كروبك وقاعاته، واختبارات المراجعة، والمختبر، ومحادثة الدفعة. كلها بتطبيق واحد يشتغل حتى بدون إنترنت.">
+    <!-- شكل الرابط لمن ينرسل بواتساب وتلگرام وغيرها. الصورة لازم رابطها كامل، وإذا تبدلت زيد رقم v حتى ما تبقى القديمة -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CTE">
+    <meta property="og:url" content="https://eng.iptechiq.com/">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:title" content="CTE · محاضرات هندسة تقنيات الحاسوب">
+    <meta property="og:description" content="محاضراتك مع الترجمة، وجدول كروبك وقاعاته، واختبارات المراجعة، والمختبر، ومحادثة الدفعة. كلها بتطبيق واحد يشتغل حتى بدون إنترنت.">
+    <meta property="og:image" content="https://eng.iptechiq.com/icons/share.jpg?v=1">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="تطبيق CTE: المختبر الافتراضي والصفحة الرئيسية">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="application-name" content="CTE">
     <meta name="apple-mobile-web-app-title" content="CTE">
     <link rel="manifest" href="manifest.webmanifest">
@@ -17,9 +30,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preconnect" href="https://elkcqrlyodvxaybzewax.supabase.co" crossorigin>
-    <link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="prefs.js?v=85"></script>
-    <link rel="stylesheet" href="style.css?v=85">
+    <link rel="preload" href="style.css?v=86" as="style">
+    <script src="prefs.js?v=86"></script>
+    <link rel="stylesheet" href="style.css?v=86">
+    <!-- كروم ما يستبق الملفات لمن الصفحة بيها CSP، فبدون هالأسطر تنزل وحدة ورا وحدة ويتأخر أول فتح -->
+    <link rel="preload" href="config.js?v=86" as="script" fetchpriority="low">
+    <link rel="preload" href="data.js?v=86" as="script" fetchpriority="low">
+    <link rel="preload" href="icons.js?v=86" as="script" fetchpriority="low">
+    <link rel="preload" href="names.js?v=86" as="script" fetchpriority="low">
+    <link rel="preload" href="app.js?v=86" as="script" fetchpriority="low">
+    <link rel="preload" href="glass.js?v=86" as="script" fetchpriority="low">
 </head>
 <body>
     <!-- شاشة الفتح: شعار الشريحة ينرسم (الإطار، بعدين الأرجل، ومضة، وCTE) ويختفي على التطبيق. style.css ← «شاشة الفتح» -->
@@ -50,7 +70,31 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.6-3 8-7 9.5-4-1.5-7-4.9-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
             </a>
         </header>
-        <main id="view" class="view"><div class="boot"><i></i><i></i><i></i></div></main>
+        <main id="view" class="view"><div class="boot"><i></i><i></i><i></i></div>
+            <!-- أول شاشة للطالب الجديد: مكتوبة هنا حتى تبين ويا أول رسمة بدون ما تنتظر ملفات التطبيق (prefs.js يحط class="first"،
+                 و app.js ← terms يشغّل الأزرار). إذا تغيّر معنى نقاط إخلاء المسؤولية: ارفع TERMS_V بـ app.js -->
+            <section class="wel no-i18n" id="welcome">
+                <div class="wel-top">
+                    <svg class="wel-chip" viewBox="92 92 328 328" aria-hidden="true"><defs><linearGradient id="wlg" gradientUnits="userSpaceOnUse" x1="150" y1="150" x2="359" y2="359"><stop offset="0" stop-color="#38b8ef"/><stop offset=".3" stop-color="#6a80f3"/><stop offset=".5" stop-color="#8b5cf5"/><stop offset=".7" stop-color="#a962e3"/><stop offset="1" stop-color="#db6cc5"/></linearGradient></defs><g fill="none" stroke="url(#wlg)" stroke-width="13" stroke-linecap="round"><rect class="sp-body" x="146" y="146" width="220" height="220" rx="32" fill="#0d0d22" pathLength="1"/><g class="sp-pins"><path style="--i:0" d="M192 133V110" pathLength="1"/><path style="--i:1" d="M234 133V110" pathLength="1"/><path style="--i:2" d="M277 133V110" pathLength="1"/><path style="--i:3" d="M319 133V110" pathLength="1"/><path style="--i:4" d="M379 192H402" pathLength="1"/><path style="--i:5" d="M379 234H402" pathLength="1"/><path style="--i:6" d="M379 277H402" pathLength="1"/><path style="--i:7" d="M379 319H402" pathLength="1"/><path style="--i:8" d="M319 379V402" pathLength="1"/><path style="--i:9" d="M277 379V402" pathLength="1"/><path style="--i:10" d="M234 379V402" pathLength="1"/><path style="--i:11" d="M192 379V402" pathLength="1"/><path style="--i:12" d="M133 319H110" pathLength="1"/><path style="--i:13" d="M133 277H110" pathLength="1"/><path style="--i:14" d="M133 234H110" pathLength="1"/><path style="--i:15" d="M133 192H110" pathLength="1"/></g><path class="sp-text" fill="url(#wlg)" stroke="none" d="M209.6 282.9Q204.4 282.9 200.3 281.2Q196.1 279.6 193.2 276.3Q190.3 273.1 188.6 268.2Q187 263.4 187 256.9Q187 250.4 188.6 245.4Q190.3 240.4 193.2 237Q196.1 233.6 200.3 231.9Q204.4 230.1 209.6 230.1Q216.7 230.1 221.3 233Q225.9 235.9 228.7 242.1L219.1 247.1Q218.1 243.9 215.9 241.9Q213.8 240 209.6 240Q204.7 240 201.8 243.2Q198.8 246.3 198.8 252.4V260.6Q198.8 266.7 201.8 269.8Q204.7 273 209.6 273Q213.7 273 216.2 270.8Q218.6 268.6 219.8 265.4L228.8 270.7Q226 276.5 221.3 279.7Q216.7 282.9 209.6 282.9ZM260.8 240.9V282H249.7V240.9H235.9V231H274.7V240.9ZM285.3 282V231H320V240.9H296.4V251.3H316.6V261.1H296.4V272.1H320V282Z"/></g></svg>
+                    <h2><span data-l="ar">محاضراتك كلها بمكان واحد</span><span data-l="en">All your lectures in one place</span></h2>
+                    <p><span data-l="ar">تطبيق طلاب هندسة تقنيات الحاسوب</span><span data-l="en">For Computer Techniques Engineering students</span></p>
+                </div>
+                <ul class="wel-list">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg><div><b><span data-l="ar">محاضرات مترجمة</span><span data-l="en">Translated lectures</span></b><small><span data-l="ar">الأصلية والمترجمة سوة، وياها اختبارات</span><span data-l="en">The original and the Arabic version, with quizzes</span></small></div></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></svg><div><b><span data-l="ar">مختبر بموبايلك</span><span data-l="en">A lab on your phone</span></b><small><span data-l="ar">ابنِ دائرتك وقِسها بالأفوميتر</span><span data-l="en">Build a circuit and measure it with a multimeter</span></small></div></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><div><b><span data-l="ar">جدولك وقاعاتك</span><span data-l="en">Your timetable and halls</span></b><small><span data-l="ar">محاضرتك الجاية ومكانها على خريطة مجسمة</span><span data-l="en">Your next class and where it is on a 3D map</span></small></div></li>
+                </ul>
+                <div class="wel-go">
+                    <details class="wel-terms"><summary><span><b><span data-l="ar">إخلاء المسؤولية</span><span data-l="en">Disclaimer</span></b><small><span data-l="ar">مبادرة طلابية غير رسمية، والمرجع الرسمي هو القسم</span><span data-l="en">An unofficial student initiative; the department is the official reference</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                        <ol class="terms-list" data-l="ar"><li>هذا التطبيق مبادرة شخصية من الطالب منتظر محمد عباس، وهو غير رسمي.</li><li>الجامعة والكلية والقسم ما إلهم علاقة بالتطبيق، ولا يتحملون أي مسؤولية عنه، إلى حين مراجعته من القسم والعمادة وقسم الأمن السيبراني والموافقة الرسمية عليه.</li><li>المرجع الرسمي للمحاضرات والجداول والإعلانات هو اللي يصدر من القسم والأساتذة، وإذا صار أي اختلاف يُعتمد الرسمي.</li><li>التطبيق ما يطلب أي صلاحية من موبايلك، إلا الإشعارات إذا تفعّلها بنفسك، والمايكروفون بس وقت تسجّل رسالة صوتية بالمحادثة.</li><li>استعمالك للتطبيق اختياري، وتكدر تسجّل خروج وتنمسح بياناتك من جهازك بأي وقت.</li><li>موافقتك ووقتها تنحفظ ويا سجل دخولك (ببصمة اسمك مو الاسم نفسه)، والمشرف بس يشوفها.</li></ol>
+                        <ol class="terms-list" data-l="en"><li>This app is a personal initiative by the student Muntadher Mohammed Abbas and is not official.</li><li>The university, college and department are not affiliated with the app and bear no responsibility for it, until it is reviewed and officially approved by the department, the deanship and the cybersecurity department.</li><li>The official reference for lectures, timetables and announcements is what the department and the lecturers publish; if anything differs, the official version applies.</li><li>The app asks for no permissions on your phone, except notifications if you turn them on yourself, and the microphone only while you record a voice message in the chat.</li><li>Using the app is optional, and you can sign out at any time to delete your data from your device.</li><li>Your agreement and its time are saved with your sign-in record (using a fingerprint of your name, not the name itself), visible only to the admin.</li></ol>
+                        <a class="faint" href="#/privacy"><span data-l="ar">اقرأ سياسة الخصوصية</span><span data-l="en">Read the privacy policy</span></a></details>
+                    <label class="terms-ok"><input type="checkbox" id="tok"><span><span data-l="ar">قرأت إخلاء المسؤولية وأوافق عليه</span><span data-l="en">I have read the disclaimer and agree</span></span></label>
+                    <button class="btn block" id="tgo" type="button"><span data-l="ar">متابعة</span><span data-l="en">Continue</span></button>
+                    <p class="wel-foot"><span data-l="ar">التطوير بواسطة <b>منتظر محمد عباس</b> + AI</span><span data-l="en">Developed by <b>Muntadher Mohammed Abbas</b> + AI</span> · <button class="linkish" id="tlang" type="button"><span data-l="ar">English</span><span data-l="en">العربية</span></button></p>
+                </div>
+            </section>
+        </main>
     </div>
 
     <nav class="tabbar" aria-label="التنقل">
@@ -88,14 +132,12 @@
         </a>
     </nav>
 
-    <script src="config.js?v=85"></script>
-    <script src="data.js?v=85"></script>
-    <script src="icons.js?v=85"></script>
-    <script src="names.js?v=85"></script>
-    <script src="i18n.js?v=85"></script>
-    <script src="campus3d.js?v=85"></script>
-    <script src="chat.js?v=85"></script>
-    <script src="app.js?v=85"></script>
-    <script src="glass.js?v=85"></script>
+    <!-- الباقي ينطلب وقت الحاجة (prefs.js ← loadJs): المحادثة والخارطة للمسجّل، والترجمة للواجهة الإنكليزية، والمختبر ولوحة المشرف أول ما ينفتحون -->
+    <script src="config.js?v=86"></script>
+    <script src="data.js?v=86"></script>
+    <script src="icons.js?v=86"></script>
+    <script src="names.js?v=86"></script>
+    <script src="app.js?v=86"></script>
+    <script src="glass.js?v=86"></script>
 </body>
 </html>

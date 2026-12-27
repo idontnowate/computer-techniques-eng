@@ -309,8 +309,9 @@ svg.i { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none }
 
 /* تسجيل الدخول بالاسم */
 body.gated .tabbar { display: none }
-.login-hero { text-align: center; padding-top: 26px }
-.login-logo { width: 84px; height: 84px; border-radius: 20px; display: block; margin: 0 auto 12px; box-shadow: 0 10px 30px rgba(var(--ac2), .35) }
+/* مضغوطة حتى زر الدخول يبين بدون تمرير حتى بالموبايل الصغير */
+.login-hero { display: flex; align-items: center; gap: 14px; padding: 14px 16px }
+.login-logo { flex: none; width: 56px; height: 56px; border-radius: 15px; display: block; box-shadow: 0 10px 30px rgba(var(--ac2), .35) }
 
 /* الرمز الشخصي */
 .code-inp { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .25em; text-transform: uppercase; text-align: center; font-size: 18px }
@@ -2363,3 +2364,96 @@ html[data-theme="light"] .xm p a { color: var(--acl-text) }
 html[data-theme="light"] .xm-line { background: rgba(255, 255, 255, .85) }
 .xm-home .ln, .xm-line .ln { display: block }
 @media (min-width: 1024px) { .xm-list { grid-template-columns: 1fr 1fr } }
+
+/* ===== أول شاشة للطالب الجديد (index.html ← #welcome): تنحط بصفحة وحدة، والموافقة و«متابعة» دائمًا قدامه ===== */
+html:not(.first) #welcome { display: none }
+html.first .boot, html.first .topbar, html.first .tabbar { display: none }
+html[lang="en"] [data-l="ar"], html:not([lang="en"]) [data-l="en"] { display: none !important }
+html.first .wrap { padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: 0 }
+.wel { max-width: 460px; margin: 0 auto; min-height: calc(100vh - 10px); min-height: calc(100svh - max(10px, env(safe-area-inset-top, 0px))); display: flex; flex-direction: column }
+.wel-top { text-align: center; padding: clamp(8px, calc(14vh - 66px), 60px) 0 clamp(10px, 2.6vh, 28px) }
+.wel-chip { display: block; width: clamp(68px, calc(27vh - 102px), 128px); height: auto; margin: 0 auto clamp(8px, 1.8vh, 16px); overflow: visible; filter: drop-shadow(0 0 22px rgba(139, 92, 245, .45)) }
+.wel-top h2 { margin: 0; font-size: clamp(21px, 6.4vw, 27px); line-height: 1.35; letter-spacing: -.01em }
+.wel-top p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px }
+.wel-list { list-style: none; margin: 0; padding: 4px 16px; border-radius: 24px; border: 1px solid var(--border); background: var(--glass-bg); box-shadow: var(--glass-shine) }
+.wel-list li { display: flex; align-items: center; gap: 14px; padding: clamp(9px, 1.7vh, 14px) 0 }
+.wel-list li + li { border-top: 1px solid var(--border) }
+.wel-list svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 13px; color: rgb(var(--ac)); background: rgba(var(--ac), .12) }
+.wel-list b, .wel-list small { display: block }
+.wel-list b { font-size: 15.5px; font-weight: 700 }
+.wel-list small { color: var(--muted); font-size: 13px; line-height: 1.5 }
+.wel-go { position: sticky; bottom: 0; z-index: 2; margin: auto -16px 0; padding: 14px 16px calc(12px + var(--safe-b)) }
+/* لمن يركب الشريط فوق المميزات (شاشة قصيرة أو النقاط مفتوحة) ياخذ خلفية، وغير هالحالة تبقى ألوان الصفحة مثل ما هي */
+@media (max-height: 655px) { .wel-go { background: linear-gradient(180deg, transparent, var(--bg) 18px) } }
+.wel-go:has(.wel-terms[open]) { background: linear-gradient(180deg, transparent, var(--bg) 18px) }
+@supports not selector(:has(a)) { .wel-go { background: linear-gradient(180deg, transparent, var(--bg) 18px) } }
+.wel-terms { border-radius: 16px; border: 1px solid var(--border); background: var(--glass-bg); padding: 0 14px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain }
+.wel-terms summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; cursor: pointer; list-style: none; min-height: 48px }
+.wel-terms summary::-webkit-details-marker { display: none }
+.wel-terms summary b, .wel-terms summary small { display: block }
+.wel-terms summary b { font-size: 14px; font-weight: 700 }
+.wel-terms summary small { color: var(--muted); font-size: 12.5px; line-height: 1.5 }
+.wel-terms summary svg { flex: none; width: 20px; height: 20px; color: var(--muted); transition: transform .2s ease }
+.wel-terms[open] summary svg { transform: rotate(180deg) }
+.wel-terms > a { display: inline-block; padding: 4px 0 14px }
+.wel-go .terms-ok { margin: 8px 4px; padding: 6px 0; align-items: center }
+.wel-go .terms-ok input { margin-top: 0 }
+.wel-go .terms-ok.ask { animation: wel-ask .5s ease }
+.wel-go .terms-ok.ask span { color: var(--warn-text) }
+@keyframes wel-ask { 25% { transform: translateX(5px) } 50% { transform: translateX(-5px) } 75% { transform: translateX(3px) } }
+.wel-go #tgo { min-height: 50px; font-weight: 700 }
+.wel-go #tgo.off { opacity: .5 }
+.wel-go #tgo.wait { opacity: .75; animation: wel-wait 1s ease-in-out infinite }
+@keyframes wel-wait { 50% { opacity: .45 } }
+.wel-foot { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--faint) }
+.wel-foot b { color: var(--text); font-weight: 700 }
+.wel-foot .linkish { padding: 8px 6px; margin: -8px 0; font-size: 12.5px }
+html[data-motion="off"] .wel-chip * { animation: none; stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; transform: none }
+html[data-motion="off"] .wel-go * { animation: none }
+
+/* ===== نزل جديد (الرئيسية): بطاقة لكل مادة نزلت بيها محاضرات بعدك ما شفتها ===== */
+.news { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px }
+.news::-webkit-scrollbar { display: none }
+.ncard { flex: none; width: 216px; scroll-snap-align: start; display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 18px; color: var(--text); background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--border) }
+.news.one .ncard { flex: 1 1 auto; width: auto }
+.ncard > span:last-child { min-width: 0; flex: 1 }
+.nic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: #fff; background: rgba(var(--glow), .24) }
+.ncard b { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.ncard small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ncard:active { transform: scale(.98) }
+.new-ok { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; padding: 11px 10px; margin: -11px -10px }
+.lec-row .title .ann-tag { display: inline-block; vertical-align: 1px; line-height: 1.6 }
+html[data-theme="light"] .ncard { background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
+html[data-theme="light"] .nic { color: var(--text); background: rgba(var(--glow), .2) }
+@media (min-width: 1024px) { .cols .news { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible } .cols .ncard { flex: 1 1 216px; width: auto; max-width: 340px } .cols .news.one .ncard { max-width: none } }
+
+/* ===== إضافة قائمة طلاب (admin.js ← students) ===== */
+.add-st { margin-top: 12px }
+.add-st .btn:first-child { flex: 1 }
+#blkT { min-height: 190px; font-size: 15px; line-height: 1.8; resize: vertical; white-space: pre; overflow: auto }
+.blk-st { margin-top: 12px }
+.blk-st .ok b { color: #34d399 }
+.blk-st .warn b { color: var(--warn-text) }
+.blk-bad { margin-top: 10px; padding-bottom: 6px }
+.blk-bad > b { font-size: 14px }
+.blk-bad button { display: block; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: start; cursor: pointer }
+.blk-bad button:first-of-type { margin-top: 8px }
+.blk-bad small { display: block; color: var(--muted); font-size: 12.5px }
+.blk-n { display: block; color: var(--warn-text); font-size: 12px }
+.blk-m { margin: 12px 4px 0; line-height: 1.8 }
+.blk-go { position: sticky; bottom: calc(84px + var(--safe-b)); z-index: 3; margin-top: 14px }
+#blkGo.prog { opacity: 1; background: linear-gradient(90deg, #059669, #047857) no-repeat right / var(--p, 0%) 100%, #20262d; color: #fff; transition: background-size .25s ease }
+html[dir="ltr"] #blkGo.prog { background-position: left }
+html[data-theme="light"] #blkGo.prog { background-color: #64707d }
+.blk-done h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px }
+.blk-done h3 svg { color: #34d399 }
+.blk-done p { margin: 0 }
+.blk-done .note { margin-top: 12px }
+.blk-list { margin-top: 8px }
+.blk-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border) }
+.blk-row > span { flex: 1; min-width: 0; font-size: 14.5px }
+.blk-wa { flex: none; display: grid; place-items: center; width: 44px; height: 40px; border-radius: 12px; color: #34d399; background: rgba(52, 211, 153, .12) }
+.blk-row .code { min-height: 34px }
+.blk-row.ok > span { color: var(--muted) }
+.blk-row.ok > span::before { content: "✓ "; color: #34d399 }
+html[data-theme="light"] .blk-st .ok b, html[data-theme="light"] .blk-done h3 svg, html[data-theme="light"] .blk-wa, html[data-theme="light"] .blk-row.ok > span::before { color: #047857 }

@@ -67,8 +67,9 @@
     const owner = (full, groups) => (groups || []).find(g => (g.keys || []).some(k => k && (k[0] === full || k[1] === full))) || null;
     const hit = (k, full, three) => k[0] === full || (k[1] && (k[1] === full || k[1] === three));
     // يبحث عن الطالب: يرجع { group, admin } — group = null إذا الاسم أو الرمز غلط
-    async function match(name, code, groups, admins) {
-        const [full, three] = await keys(name, code);
+    // الحساب (keys) ياخذ وقت بالموبايل، فينحسب مرة وحدة، و check تعيد المطابقة على أي قائمة بلحظتها
+    const match = async (name, code, groups, admins) => check(await keys(name, code), groups, admins);
+    function check([full, three], groups, admins) {
         if (!full) return { group: null, admin: false };
         let group = null;
         for (const g of groups) { if ((g.keys || []).some(k => hit(k, full, three))) { group = g; break; } }
@@ -110,5 +111,5 @@
         return key;
     }
 
-    window.NameKey = { owner, tokens, normCode, genCode, keys, chatKeys, sha256, find, match, unlock, decryptNames, encryptNames };
+    window.NameKey = { owner, tokens, normCode, genCode, keys, chatKeys, sha256, find, match, check, unlock, decryptNames, encryptNames };
 })();

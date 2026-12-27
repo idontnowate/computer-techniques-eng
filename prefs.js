@@ -1,6 +1,6 @@
 /* prefs.js — إعدادات هذا الجهاز (الطالب يغيّرها من صفحة الإعدادات #/settings):
  * المظهر واللون وحجم العرض والشفافية والحركة واللغة، وترتيب الشريط السفلي، والأقسام المخفية بكل صفحة.
- * يتحمّل بالـ <head> قبل رسم الصفحة، حتى ما يومض اللون الغلط لحظة الفتح.
+ * يتحمّل بالـ <head> قبل رسم الصفحة، حتى ما يومض اللون الغلط لحظة الفتح. وهو اللي يقرر لحظة الفتح: أول زيارة، والانميشن، والملفات اللي تنطلب من البداية.
  * Prefs.get('theme') / Prefs.set('theme', 'light') / Prefs.hidden('homeOff', 'next') / Prefs.hide('homeOff', 'next', true)
  */
 (function () {
@@ -50,8 +50,45 @@
         if (meta) meta.content = theme === 'light' ? '#F2F2F4' : '#050608';
     }
     apply();
-    // شاشة الفتح مرة وحدة بكل فتحة للتطبيق (مو بكل تحديث للصفحة)، وما تطلع أبدًا إذا الطالب طفّاها
-    try { if (p.splash === 'off' || sessionStorage.getItem('splash:v1')) document.documentElement.classList.add('no-splash'); else sessionStorage.setItem('splash:v1', '1'); } catch (e) { /* */ }
+
+    // ===== لحظة الفتح =====
+    const root = document.documentElement, stored = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    // أول زيارة (بعده ما وافق): أول شاشة مكتوبة بالـ index.html نفسه، فتبين ويا أول رسمة بدون ما تنتظر ملفات التطبيق ولا الانميشن
+    const first = !stored('terms:v2') && !/^#\/?(admin|groups|privacy)(\/|$)/.test(location.hash);
+    if (!first) {   // الخط من الجهاز قبل أول رسمة، حتى ما يومض خط ثاني. وأول زيارة تنزّله بعد ما تبين الشاشة
+        const l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous'; l.href = 'fonts/plex-arabic-400.woff2';
+        document.head.appendChild(l);
+    } else {
+        root.classList.add('first');
+        // «متابعة» انضغطت والتطبيق بعده ينزل (نت ضعيف): تتسجل على الزر، و app.js يكملها أول ما يجهز
+        document.addEventListener('click', e => {
+            const go = !window.App && e.target.closest && e.target.closest('#tgo'), ok = document.getElementById('tok');
+            if (go && ok && ok.checked) { go.dataset.go = '1'; go.classList.add('wait'); }
+        });
+    }
+    // شاشة الفتح: أول فتحة باليوم بس (on)، أو كل فتحة إذا الطالب اختارها من الإعدادات (all)، ومو بكل تحديث للصفحة
+    const day = new Date().toDateString();
+    let play = !first && p.splash !== 'off';
+    try {
+        if (sessionStorage.getItem('splash:v1') || (p.splash !== 'all' && localStorage.getItem('splash:v1') === day)) play = false;
+        sessionStorage.setItem('splash:v1', '1');
+        if (play) localStorage.setItem('splash:v1', day);
+    } catch (e) { /* التخزين ممنوع: تطلع مثل العادة */ }
+    if (!play) root.classList.add('no-splash');
+
+    // ===== ملفات تنطلب وقت الحاجة =====
+    // loadJs('chat.js') يحمّل الملف برقم نسخة هذا الملف نفسه، مرة وحدة، ويرجع وعد. الطالب المسجّل تنطلب إله المحادثة والخارطة
+    // من هسه حتى تكون جاهزة ويا أول رسمة (من الجهاز)، والطالب الجديد ما ينتظرها. والترجمة تنطلب للواجهة الإنكليزية بس
+    const ver = (/\?v=\d+$/.exec((document.currentScript || {}).src || '') || [''])[0], jobs = {};
+    window.loadJs = f => jobs[f] || (jobs[f] = new Promise((ok, no) => {
+        const s = document.createElement('script');
+        s.src = f + ver; s.onload = () => ok();
+        s.onerror = () => { delete jobs[f]; s.remove(); no(new Error('ما تحمّل ' + f)); };
+        document.head.appendChild(s);
+    }));
+    const inn = stored('student:v2') || /(?:^|; )cte_student=/.test(document.cookie);
+    window.bootJs = [...(inn ? ['chat.js', 'campus3d.js'] : []), ...(p.lang === 'en' ? ['i18n.js'] : [])].map(f => window.loadJs(f).catch(() => {}));
     if (sysLight.addEventListener) sysLight.addEventListener('change', () => { if (p.theme === 'auto') apply(); });
 
     window.Prefs = {

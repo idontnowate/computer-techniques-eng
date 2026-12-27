@@ -20,12 +20,12 @@
         'الكل': 'All', 'المحاضرات': 'Lectures', 'الملفات': 'Files', 'الاختبار': 'Quiz', 'الإعدادات': 'Settings',
         // الترحيب والدخول
         'أهلًا بالمهندس': 'Welcome, Engineer', 'أهلًا بالمهندسة': 'Welcome, Engineer', 'أهلًا بالمهندسين': 'Welcome, Engineers', 'أهلًا بك': 'Welcome',
-        'هذا التطبيق لطلاب قسم هندسة تقنيات الحاسوب. سجّل دخولك باسمك ورمزك الشخصي حتى نعرف كروبك ونعرضلك جدولك.':
-            'This app is for Computer Techniques Engineering students. Sign in with your name and personal code so we can show your group and timetable.',
+        'سجّل دخولك': 'Sign in', 'باسمك ورمزك الشخصي، حتى يطلع جدول كروبك.': "With your name and personal code, so your group's timetable shows.",
         'اسمك الثلاثي أو الرباعي': 'Your full name (in Arabic)', 'مثال: علي حسين كاظم': 'e.g. علي حسين كاظم',
         'رمزك الشخصي': 'Your personal code', 'إظهار الرمز': 'Show code', 'دخول': 'Sign in', 'جارٍ التحقق…': 'Checking…',
-        'اكتب اسمك مثل ما مكتوب بقوائم القسم، وما يهم شكل الكتابة (عبدالله أو عبد الله، ة أو ه). الرمز الشخصي 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، لا تنطيه لأحد. ما يهم إذا كتبته بالحروف الكبيرة أو الصغيرة.':
-            "Type your name in Arabic as it appears in the department lists (spelling variants are fine). Your personal code is 6 English letters and digits from your batch representative; don't share it. Upper or lower case doesn't matter.",
+        'اكتب اسمك مثل ما مكتوب بقوائم القسم. الرمز 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، ولا تنطيه لأحد.':
+            "Type your name in Arabic, as it appears in the department lists. The code is 6 English letters and digits from your batch representative. Don't share it.",
+        'ما كدرنا نتأكد من اسمك لأن الإنترنت ضعيف أو مقطوع. تأكد من الاتصال وجرّب مرة ثانية.': "We couldn't check your name because the internet is weak or off. Check your connection and try again.",
         'اكتب اسمك الثلاثي على الأقل.': 'Type at least your first three names.',
         'الرمز الشخصي 6 حروف وأرقام.': 'The personal code is 6 letters and digits.',
         'الاسم أو الرمز غير صحيح. تأكد من الرمز، وجرّب اسمك': 'Wrong name or code. Check your code and try your',
@@ -77,7 +77,25 @@
         'مختبر المعالج': 'Processor Lab', 'معالج وحاسبة دقيقة': 'Microprocessor & Microcomputer Lab', 'مختبر الرسم الهندسي': 'Engineering Drawing Lab', 'مختبر الورش الهندسية': 'Engineering Workshops Lab', 'مختبر الأسس': 'Fundamentals Lab',
         'الطابق الأرضي': 'Ground floor', 'الطابق الأول': '1st floor', 'الطابق الثاني': '2nd floor', 'الطابق الثالث': '3rd floor', 'الطابق الرابع': '4th floor', 'الطابق الخامس': '5th floor', 'الطابق السادس': '6th floor',
         'الدراسة المسائية · المستوى الأول': 'Evening study · First year',
+        // نزل جديد
+        'نزل جديد': 'Just added', 'إخفاء': 'Hide', 'المحاضرات الجديدة': 'New lectures', 'محاضرتان جديدتان': '2 new lectures',
+        'مرة باليوم': 'Once a day', 'كل مرة': 'Every time',
         // المشرف والأسماء
+        'إضافة قائمة طلاب': 'Add a student list', 'طالب واحد': '1 student', 'طالبين': '2 students', 'إضافة': 'Add', 'اختار الكروب': 'Choose a group',
+        'انسخ القائمة من Excel أو Word أو واتساب والصقها هنا. الاسم الثلاثي أو الرباعي يكفي، وإذا مكتوب وياه الكروب أو رقم الهاتف نقراه وحدنا.':
+            'Copy the list from Excel, Word or WhatsApp and paste it here. Three or four names are enough. A group or phone number written next to the name is read automatically.',
+        'كروب الأسماء اللي ما مكتوب كروبها': 'Group for names that come without one', 'ما لكينا أسماء بالنص': 'No names found in this text',
+        'جاهز للإضافة': 'Ready to add', 'بدون كروب': 'No group', 'يحتاج تعديل': 'To fix', 'مسجل من قبل': 'Registered', 'مكرر بالقائمة': 'Repeated',
+        'هاي ما تنضاف لحد ما تتعدل': 'These can be added once you fix them', 'الاسم لازم يكون بالعربي، مثل ما الطالب يكتبه لمن يدخل': 'The name must be in Arabic, as the student types it to sign in',
+        'اسم واحد بس. اكتب الاسم الثلاثي': 'Only one name. Write at least three', 'الاسم ثنائي. اكتب الثلاثي على الأقل': 'Only two names. Write at least three',
+        'حتى ينحفظون لازم تدخل بحسابك من': 'To save them, first sign in from the', 'أول، وترجع هنا. القائمة اللي لصقتها تبقى.': 'and come back here. The list you pasted stays.',
+        'جارٍ التأكد…': 'Checking…', 'جارٍ تحديث القائمة…': 'Updating the list…',
+        'قائمة الأسماء تغيّرت من جهاز ثاني، وحدّثناها هسه. راجع الأعداد واضغط إضافة مرة ثانية.': 'The names list was changed on another device and is now up to date. Check the numbers and press Add again.', 'كمّل الباقي': 'Finish the rest', 'ملف الرموز (Excel)': 'Codes file (Excel)', 'كل الأسماء': 'All names',
+        'كل طالب إله رمز. أرسله إله على الخاص، ولا تنشر القائمة بالكروب: اللي يعرف الاسم والرمز يكدر يدخل بدال صاحبه.':
+            "Every student has a code. Send it to them privately, and don't post the list in the group: anyone who knows a name and its code can sign in as that student.",
+        'جارٍ تجهيز المحادثة إلهم… خلي الصفحة مفتوحة شوية.': 'Setting up their chat… Keep this page open for a moment.', 'المحادثة جاهزة إلهم.': 'Their chat is ready.',
+        'المحادثة بعدها ما جاهزة إلهم. من صفحة الأسماء اضغط «تجهيز المحادثة لكل الطلاب».': 'Their chat is not ready yet. On the names page, press «تجهيز المحادثة لكل الطلاب».',
+        'الإنترنت ضعيف أو مقطوع. تأكد من الاتصال وجرّب مرة ثانية.': 'The internet is weak or off. Check your connection and try again.',
         'للمشرف فقط': 'Admin only', 'قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.': 'The names list is encrypted. Enter the admin password to view it.',
         'كلمة المرور': 'Password', 'تذكرها على هذا الجهاز': 'Remember on this device', 'عرض الأسماء': 'Show names', 'جارٍ الفتح…': 'Opening…',
         'جارٍ فتح القائمة…': 'Opening the list…', 'كلمة المرور غير صحيحة': 'Wrong password', 'ابحث عن اسم طالب…': 'Search a student name…',
@@ -180,6 +198,17 @@
     const word = w => TEXT[w] || w;
     const PATTERNS = [
         [/^2 محاضرتان$/, () => '2 lectures'],
+        [/^(\d+) (?:محاضرات|محاضرة) جديدة$/, (m, n) => `${n} new lectures`],
+        [/^(\d+) طلاب$/, (m, n) => `${n} students`],
+        [/^إضافة (طالب واحد|طالبين|\d+ (?:طلاب|طالب))$/, (m, n) => `Add ${tr(n)}`],
+        [/^انضاف (طالب واحد|طالبين|\d+ (?:طلاب|طالب))$/, (m, n) => `Added ${tr(n)}`],
+        [/^(طالب واحد|طالبين|\d+ (?:طلاب|طالب)) ما (?:انضاف|انضافوا): (.*)$/, (m, n, w) => `Not added yet: ${tr(n)}. ${tr(w) || w}`],
+        [/^السطر (\d+) · (.+)$/, (m, n, w) => `Line ${n} · ${tr(w) || w}`],
+        [/^جارٍ إنشاء الرموز… (\d+) من (\d+)$/, (m, a, b) => `Creating codes… ${a} of ${b}`],
+        [/^(?:اسم واحد|(\d+) (?:أسماء|اسم)) بدون كروب\. .*«(.+)» قبلهم\.$/, (m, n, g) => `${n || 1} without a group. Choose it above, or write a line like «${g}» before them.`],
+        [/^مسجلين من قبل بكروب ثاني، وما يتغير كروبهم من هنا: (.+)$/, (m, l) => `Already registered in another group, which stays as it is: ${l}`],
+        [/^أسطر تجاهلناها لأنها عناوين أو أرقام: (.+)$/, (m, l) => `Lines skipped (headings or numbers): ${l}`],
+        [/^إرسال الرمز بالواتساب إلى (.+)$/, (m, n) => `Send the code on WhatsApp to ${n}`],
         [/^درست (\d+) من (\d+)$/, (m, a, b) => `Studied ${a} of ${b}`],
         [/^جارٍ الحفظ (\d+) من (\d+)…$/, (m, a, b) => `Saving ${a} of ${b}…`],
         [/^ما لكيت شي يطابق «(.+)»$/, (m, q) => `Nothing matches “${q}”`],
