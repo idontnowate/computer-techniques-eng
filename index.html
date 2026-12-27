@@ -30,16 +30,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preconnect" href="https://elkcqrlyodvxaybzewax.supabase.co" crossorigin>
-    <link rel="preload" href="style.css?v=90" as="style">
-    <script src="prefs.js?v=90"></script>
-    <link rel="stylesheet" href="style.css?v=90">
+    <!-- رقم النسخة، ورقم كل ملف ينطلب وقت الحاجة (آخر نسخة تغيّر بيها). يكتبهن tools/bump.py، ويقراهن prefs.js -->
+    <meta name="cte-version" content="91">
+    <meta name="cte-files" content="i18n.js=91 campus3d.js=91 chat.js=91 glossary.js=90 lab.js=91 admin.js=90 data/seed.json=91">
+    <link rel="preload" href="style.css?v=91" as="style">
+    <script src="prefs.js?v=91"></script>
+    <link rel="stylesheet" href="style.css?v=91">
     <!-- كروم ما يستبق الملفات لمن الصفحة بيها CSP، فبدون هالأسطر تنزل وحدة ورا وحدة ويتأخر أول فتح -->
     <link rel="preload" href="config.js?v=90" as="script" fetchpriority="low">
-    <link rel="preload" href="data.js?v=90" as="script" fetchpriority="low">
-    <link rel="preload" href="icons.js?v=90" as="script" fetchpriority="low">
+    <link rel="preload" href="data.js?v=91" as="script" fetchpriority="low">
+    <link rel="preload" href="icons.js?v=91" as="script" fetchpriority="low">
     <link rel="preload" href="names.js?v=90" as="script" fetchpriority="low">
-    <link rel="preload" href="app.js?v=90" as="script" fetchpriority="low">
-    <link rel="preload" href="glass.js?v=90" as="script" fetchpriority="low">
+    <link rel="preload" href="app.js?v=91" as="script" fetchpriority="low">
+    <link rel="preload" href="glass.js?v=91" as="script" fetchpriority="low">
 </head>
 <body>
     <!-- شاشة الفتح: شعار الشريحة ينرسم (الإطار، بعدين الأرجل، ومضة، وCTE) ويختفي على التطبيق. style.css ← «شاشة الفتح» -->
@@ -134,10 +137,10 @@
 
     <!-- الباقي ينطلب وقت الحاجة (prefs.js ← loadJs): المحادثة والخارطة للمسجّل، والترجمة للواجهة الإنكليزية، والمختبر ولوحة المشرف أول ما ينفتحون -->
     <script src="config.js?v=90"></script>
-    <script src="data.js?v=90"></script>
-    <script src="icons.js?v=90"></script>
+    <script src="data.js?v=91"></script>
+    <script src="icons.js?v=91"></script>
     <script src="names.js?v=90"></script>
-    <script src="app.js?v=90"></script>
-    <script src="glass.js?v=90"></script>
+    <script src="app.js?v=91"></script>
+    <script src="glass.js?v=91"></script>
 </body>
 </html>

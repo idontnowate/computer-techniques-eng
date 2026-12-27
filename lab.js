@@ -203,24 +203,32 @@
     }
 
     // ===== حركة التيار: نقاط تمشي على الأسلاك، أسرع كلما زاد التيار (تنطفي إذا الحركة مطفأة) =====
+    // الرسمة تنرسم من جديد بكل لقطة، فنقيس كلفتها: 30 لقطة بالثانية بالكثير، وأقل على الجهاز الضعيف حتى ما ينشغل ربع وقته. وتوكف إذا الدائرة برّه الشاشة
     const flowPhase = {};
-    let flowRaf = 0, flowLast = 0;
+    let flowRaf = 0, flowLast = 0, flowGap = 33, flowSee = 0;
+    const flowNext = ms => { flowRaf = setTimeout(() => { flowRaf = requestAnimationFrame(flowTick); }, Math.max(0, ms - 12)); };
     const speed = i => clamp(22 * (Math.log10(i) + 5), 10, 120);
     const flowOn = () => motionOn() && !(window.Prefs && window.Prefs.get('flow') === 'off');   // حركة التيار من الإعدادات
     const flow = (id, d, i) => (i > 1e-9 ? `<path class="flow" data-f="${id}" data-v="${speed(i).toFixed(1)}" d="${d}"/>` : '');
     function flowTick(ts) {
         const els = document.querySelectorAll('.lsv .flow');
         if (!els.length || !flowOn()) { flowRaf = 0; return; }
-        const dt = flowLast ? Math.min(0.1, (ts - flowLast) / 1000) : 0;
+        if (--flowSee < 0) {
+            const r = els[0].ownerSVGElement.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight) { flowLast = 0; flowNext(400); return; }
+            flowSee = 10;
+        }
+        const dt = flowLast ? Math.min(0.2, (ts - flowLast) / 1000) : 0, t0 = performance.now();
         flowLast = ts;
         els.forEach(el => {
-            const id = el.getAttribute('data-f'), p = ((flowPhase[id] || 0) + (+el.getAttribute('data-v') || 0) * dt) % 12;
+            const id = el.getAttribute('data-f'), p = ((flowPhase[id] || 0) + Math.min(5, (+el.getAttribute('data-v') || 0) * dt)) % 12;   // أكثر من نص المسافة بين نقطتين باللقطة يبين كأنها ترجع
             flowPhase[id] = p;
             el.style.strokeDashoffset = String(-p);
         });
-        flowRaf = requestAnimationFrame(flowTick);
+        setTimeout(() => { flowGap += (clamp((performance.now() - t0) * 4, 33, 110) - flowGap) * 0.25; }, 0);   // بعد ما تنرسم اللقطة
+        flowNext(flowGap);
     }
-    function startFlow() { if (!flowRaf && flowOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
+    function startFlow() { flowSee = 0; if (!flowRaf && flowOn()) { flowLast = 0; flowRaf = requestAnimationFrame(flowTick); } }
     // مسار من نقاط (null = فجوة، مثل مكان البطارية)
     function poly(pts) {
         let d = '', mv = true;

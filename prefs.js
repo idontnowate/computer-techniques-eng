@@ -7,10 +7,10 @@
     const KEY = 'prefs:v1';
     const DEFAULTS = {
         theme: 'dark', lang: 'ar', motion: 'on', sound: 'on',
-        accent: 'cyan', zoom: '100', solid: 'off', glass: 'on', splash: 'on', pics: 'on',
+        accent: 'cyan', zoom: '100', perf: 'auto', solid: 'off', glass: 'on', splash: 'on', pics: 'on',
         tabs: [], tabsOff: [], tabLabels: 'on',          // ترتيب الشريط السفلي (فارغ = الافتراضي)، والأقسام المخفية منه، وأسماؤها تحت الأيقونات
         homeOff: [], subjOff: [], labOff: [],            // أقسام الرئيسية والمواد وتجارب المختبر المخفية
-        quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on',
+        quiz: 'on', saver: 'off', clock: '12', ttWeek: 'off', map3d: 'on', mapLife: 'on',
         flow: 'on', newsBadge: 'on', dict: 'on',
         // المحادثة: حجم الكتابة والخلفية، وشنو ينفتح أول، والعدّاد والإشعارات والصور والحركات والأصوات، وإخفاء النشاط
         chatText: 'm', chatWall: 'circuit', chatStart: 'list', chatAll: 'on', chatBadge: 'on', chatPush: 'all', chatPhotos: 'on', chatFaces: 'on',
@@ -24,13 +24,23 @@
     Object.keys(DEFAULTS).forEach(k => { if (Array.isArray(DEFAULTS[k]) ? !Array.isArray(p[k]) : typeof p[k] !== 'string') p[k] = fresh()[k]; });
     if (!ACCENTS.includes(p.accent)) p.accent = 'cyan';
     if (!ZOOMS.includes(p.zoom)) p.zoom = '100';
+    if (!['auto', 'full', 'light'].includes(p.perf)) p.perf = 'auto';
     if (!['s', 'm', 'l', 'xl'].includes(p.chatText)) p.chatText = 'm';
     if (!['circuit', 'dots', 'grid', 'plain'].includes(p.chatWall)) p.chatWall = 'circuit';
     if (['group', 'all'].includes(p.chatRoom)) p.chatStart = p.chatRoom;   // الاسم القديم قبل v81
     delete p.chatRoom;
     const sysLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : { matches: false };
     const sysReduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    // الوضع الخفيف: بلا زجاج مضبب ولا حركة صفحات. باختيار الطالب، أو وحده إذا الجهاز ضعيف: ذاكرته قليلة، أو تأخر أثناء التمرير (app.js يقيسه)
+    const SLOW = 'lite:v1';
+    let slow = navigator.deviceMemory <= 2;
+    try { slow = slow || localStorage.getItem(SLOW) === '1'; } catch (e) { /* التخزين ممنوع */ }
+    const lite = () => p.perf === 'light' || (p.perf === 'auto' && slow);
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ } };
+
+    // شاشة ضيقة: موبايل صغير، أو حجم العرض مكبّر، والمحتوى باقيله أقل من 350 بكسل. style.css يرتب الأسطر على هذا الأساس
+    const fit = () => { const r = document.documentElement, t = window.innerWidth / (p.zoom / 100) < 350 ? 'on' : 'off'; if (r.dataset.tight !== t) r.dataset.tight = t; };
+    window.addEventListener('resize', fit);
 
     function apply() {
         const r = document.documentElement;
@@ -40,10 +50,12 @@
         r.dataset.accent = p.accent;
         r.dataset.zoom = p.zoom;
         r.dataset.solid = p.solid === 'on' ? 'on' : 'off';
+        r.dataset.lite = lite() ? 'on' : 'off';
         r.dataset.tablabels = p.tabLabels === 'off' ? 'off' : 'on';
         r.dataset.flow = p.flow === 'off' ? 'off' : 'on';
         r.dataset.chattext = p.chatText;
         r.dataset.chatwall = p.chatWall;
+        fit();
         r.lang = p.lang;
         r.dir = p.lang === 'en' ? 'ltr' : 'rtl';
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -78,12 +90,13 @@
     if (!play) root.classList.add('no-splash');
 
     // ===== ملفات تنطلب وقت الحاجة =====
-    // loadJs('chat.js') يحمّل الملف برقم نسخة هذا الملف نفسه، مرة وحدة، ويرجع وعد. الطالب المسجّل تنطلب إله المحادثة والخارطة
+    // loadJs('chat.js') يحمّل الملف برقم نسخته (index.html ← cte-files)، مرة وحدة، ويرجع وعد. الطالب المسجّل تنطلب إله المحادثة والخارطة
     // من هسه حتى تكون جاهزة ويا أول رسمة (من الجهاز)، والطالب الجديد ما ينتظرها. والترجمة تنطلب للواجهة الإنكليزية بس
-    const ver = (/\?v=\d+$/.exec((document.currentScript || {}).src || '') || [''])[0], jobs = {};
+    const jobs = {}, vers = Object.fromEntries(((document.querySelector('meta[name="cte-files"]') || {}).content || '').split(' ').map(x => x.split('=')));
+    window.fileUrl = f => (vers[f] ? `${f}?v=${vers[f]}` : f);
     window.loadJs = f => jobs[f] || (jobs[f] = new Promise((ok, no) => {
         const s = document.createElement('script');
-        s.src = f + ver; s.onload = () => ok();
+        s.src = window.fileUrl(f); s.onload = () => ok();
         s.onerror = () => { delete jobs[f]; s.remove(); no(new Error('ما تحمّل ' + f)); };
         document.head.appendChild(s);
     }));
@@ -114,6 +127,9 @@
         },
         // إرجاع كل الإعدادات للافتراضي (اللغة تبقى نفسها)
         reset() { const lang = p.lang; p = fresh(); p.lang = lang; save(); apply(); },
-        motionOn: () => document.documentElement.dataset.motion !== 'off'
+        motionOn: () => document.documentElement.dataset.motion !== 'off',
+        get calm() { return sysReduce.matches; },   // الحركة مطفية من إعدادات الجهاز نفسه
+        lite,
+        slow() { slow = true; try { localStorage.setItem(SLOW, '1'); } catch (e) { /* */ } apply(); }   // الجهاز طلع بطيء
     };
 })();

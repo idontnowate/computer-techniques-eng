@@ -500,9 +500,10 @@ html[data-theme="light"] .floors .ground { background: rgba(0, 0, 0, .1) }
 .next { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; color: #fff; background: linear-gradient(135deg, rgb(var(--acl)), var(--ac2-deep)); box-shadow: 0 14px 40px rgba(124, 58, 237, .32) }
 .next::after { content: ""; position: absolute; inset: auto -50px -70px auto; width: 190px; height: 190px; border-radius: 50%; background: rgba(255, 255, 255, .11); pointer-events: none }
 .next .lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; background: rgba(255, 255, 255, .18); padding: 3px 10px; border-radius: 999px }
-.next .lbl .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 0 rgba(74, 222, 128, .7); animation: live 1.8s infinite }
-@keyframes live { 70% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0) } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0) } }
-html[data-motion="off"] .next .lbl .dot { animation: none }
+.next .lbl .dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #4ade80 }
+.next .lbl .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(74, 222, 128, .7); animation: live 1.8s ease-out infinite }   /* تكبير وشفافية بس: كارت الشاشة يسويها وحده بلا ما تنرسم الصفحة */
+@keyframes live { 70%, 100% { transform: scale(2.75); opacity: 0 } }
+html[data-motion="off"] .next .lbl .dot::after, html[data-lite="on"] .next .lbl .dot::after { animation: none; opacity: 0 }
 .next h3 { margin: 10px 0 4px; font-size: 22px; line-height: 1.3 }
 .next p { margin: 0; opacity: .92; font-size: 14px }
 .next .meta { display: flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 13.5px; opacity: .95 }
@@ -635,7 +636,7 @@ a { color: var(--text) }
 .hero, .hero.welcome {
     background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)), rgba(40, 40, 48, .22) !important;
     border: 0; border-radius: 28px; box-shadow: var(--rim), 0 20px 40px rgba(0, 0, 0, .45);
-    backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
+    /* بلا backdrop-filter على شي يتحرك ويا الصفحة (.hero و .next و .btn.ghost): وراه تدرّج الخلفية بس، والتضبيب كان ثلثين كلفة التمرير (v91) */
 }
 .hero.welcome h2 b { background-image: linear-gradient(90deg, #F5F5F7, #F5F5F7) }
 .mini .ic, .hall-ic { background: rgba(255, 255, 255, .08); color: var(--text); border: 1px solid var(--border) }
@@ -653,7 +654,6 @@ a { color: var(--text) }
 }
 .btn.ghost {
     color: var(--text); background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04));
-    backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%);
     box-shadow: var(--rim), 0 8px 22px rgba(0, 0, 0, .3);
 }
 .btn.danger { border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15) }
@@ -724,7 +724,6 @@ html[data-theme="light"] button.code { color: #0B0B0C; background: rgba(0, 0, 0,
     color: var(--text); border-radius: 30px;
     background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03)), rgba(40, 40, 48, .24);
     box-shadow: var(--rim), 0 20px 40px rgba(0, 0, 0, .45);
-    backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
 }
 .next::after { display: none }
 .next .lbl { background: rgba(255, 255, 255, .1); color: var(--text-2) }
@@ -805,7 +804,7 @@ html[data-theme="light"] .floors button.on i { color: #0B0B0C; background: #fff;
 .pstats > div { min-width: 0; padding: 0 3px }
 .pstats span { display: block; font-size: 11.5px; line-height: 1.5; color: var(--faint) }
 @media (max-width: 360px) { .pstats span { font-size: 10.5px } }
-.me-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+.me-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px }
 .me-tiles > * { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 18px; cursor: pointer; text-align: start;
     font: 600 14px/1.3 inherit; font-family: inherit; color: var(--text); background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px var(--border) }
 .me-tiles i { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px var(--border) }
@@ -823,7 +822,7 @@ html[data-theme="light"] .me-tiles .out { color: #d62d2d }
 html[data-theme="light"] .tgl { background: rgba(0, 0, 0, .12) }
 html[data-theme="light"] .tgl.on { background: #0B0B0C }
 html[data-theme="light"] .tgl.on i { background: #fff }
-@media (max-width: 360px) { .settings .set-row { flex-wrap: wrap } .settings .set-row:has(> .tgl) { flex-wrap: nowrap } }
+@media (max-width: 360px) { .settings .set-row { flex-wrap: wrap } .settings .set-row:has(> .tgl) { flex-wrap: nowrap } .settings .swatches { justify-content: flex-start } }
 
 /* ===== الرئيسية الجديدة: بطاقة المحاضرة الجاية + شريط اليوم ===== */
 .next-top { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -1965,6 +1964,14 @@ html[data-solid="on"][data-theme="light"] { --glass-bg: #fff; --glass-strong: #f
 html[data-solid="on"] *, html[data-solid="on"] *::before, html[data-solid="on"] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important }
 html[data-solid="on"] .tabbar { background: #10141d }
 html[data-solid="on"][data-theme="light"] .tabbar { background: #fff }
+/* الوضع الخفيف (prefs.js ← lite): بلا أي تضبيب، والأشرطة والنوافذ بخلفية شبه كاملة. الألوان والبطاقات نفسها */
+html[data-lite="on"] *, html[data-lite="on"] *::before, html[data-lite="on"] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important }
+html[data-lite="on"] .tabbar { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)), rgba(17, 18, 23, .97) }
+html[data-lite="on"] :is(.sheet, .toast, .net-pill) { background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)), rgba(17, 18, 23, .98) }
+html[data-lite="on"] .sheet-bg:not(.bld-bg) { background: rgba(0, 0, 0, .68) }
+html[data-lite="on"][data-theme="light"] .tabbar { background: rgba(252, 252, 253, .97) }
+html[data-lite="on"][data-theme="light"] :is(.sheet, .toast, .net-pill) { background: rgba(252, 252, 253, .98) }
+html[data-lite="on"] .rise, html[data-lite="on"] :is(.sj-hero, .blank) > .pic { animation: none }
 /* حركة التيار مطفأة: نقاط التيار تختفي من رسوم المختبر */
 html[data-flow="off"] .lsv .flow { display: none }
 /* الشريط السفلي: عرضه حسب عدد الأقسام الظاهرة، وبدون أسماء إذا الطالب طفّاها */
@@ -1976,13 +1983,35 @@ html[data-tablabels="off"] .tabbar a svg { width: 24px; height: 24px }
 .home-none { margin-top: 12px; line-height: 2 }
 .hall-loc { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600 }
 .wk-all .week { display: grid; gap: 4px 18px }
+.wk-all .row.cls > .chev { display: none }   /* عمود اليوم ضيّق: المكان للاسم */
 @media (min-width: 900px) { .wk-all .week { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
-/* صفحة الإعدادات */
-.set-nav { position: sticky; top: calc(58px + env(safe-area-inset-top, 0px)); z-index: 5; margin: -4px -16px 4px; padding: 8px 16px; background: linear-gradient(180deg, var(--bg) 70%, transparent) }
-.set-sec { scroll-margin-top: 120px }
-.set-sec .settings { gap: 16px }
+/* الإعدادات: فهرس الأقسام، وكل قسم بصفحته (بالحاسبة الاثنين جنب بعض) */
+.set-h { margin: 18px 6px 8px; font-size: 13.5px; font-weight: 600; color: var(--muted) }
+.set-ix > .set-h:first-child, .set-pane > .set-h:first-child, .set-title + .set-h { margin-top: 4px }
+.set-list { padding: 5px }
+.set-i { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 9px; border: 0; border-radius: 16px; background: none; color: var(--text); text-align: start; cursor: pointer }
+.set-i + .set-i::before { content: ""; position: absolute; top: 0; inset-inline: 55px 10px; height: 1px; background: var(--border) }
+.set-t { flex: 1; min-width: 0 }
+.set-t b { display: block; font-size: 15px; font-weight: 600; line-height: 1.45 }
+.set-t small { display: block; min-height: 1.5em; font-size: 12.5px; line-height: 1.5; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.set-i .chev { flex: none; color: var(--faint) }
+.set-reset { margin-top: 18px !important }
+.set-reset .tab-ic { color: var(--danger); background: var(--danger-soft) }
+.set-title { align-items: center; gap: 10px; margin: 0 0 14px; font-size: 20px }
+.set-title.dk-only { display: flex }
+.set-pane .settings { gap: 16px }
+@media (max-width: 640px) { .settings .set-row.has-seg { flex-wrap: wrap; gap: 9px } .set-row.has-seg > div:first-child, .set-row.has-seg > .seg { flex: 1 1 100% } .settings .has-seg .seg.mini { flex-wrap: wrap; border-radius: 22px } .settings .has-seg .seg.mini button { flex: 1 0 auto } }   /* الموبايل: الاختيارات بسطر كامل تحت العنوان، حتى ما ينضغط الشرح */
+@media (hover: hover) { .set-i:hover { background: rgba(255, 255, 255, .05) } html[data-theme="light"] .set-i:hover { background: rgba(0, 0, 0, .035) } }
+@media (max-width: 1023.98px) { .set-wrap.at-sec .set-ix, .set-wrap:not(.at-sec) .set-pane { display: none } .set-pane { padding-top: 6px } }
+@media (min-width: 1024px) {
+    .set-wrap { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 760px); gap: 0 30px; align-items: start }
+    .set-pane { position: sticky; top: 84px }
+    .set-i { padding-block: 7px } .set-i .chev { display: none }
+    .set-i.on { background: linear-gradient(135deg, rgba(var(--ac), .2), rgba(var(--ac2), .2)) } .set-i.on small { color: var(--text-2) }
+    .set-i.on::before, .set-i.on + .set-i::before { opacity: 0 }
+}
 .set-note { margin: 8px 4px 0; font-size: 12.5px; line-height: 1.7 }
-.set-sub { margin: 0; font-size: 12.5px }
+.set-note a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px }
 .settings .set-row > div:first-child { min-width: 0 }
 .settings .seg.mini { margin: 0; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none }
 .settings .seg.mini button { padding: 6px 10px; font-size: 13px; white-space: nowrap }
@@ -2110,11 +2139,12 @@ html[data-theme="light"] .cal-add { background: rgba(0, 0, 0, .06) }
 html[data-theme="light"]:not([data-solid="on"]) .sheet { background: rgba(250, 250, 252, .95) }
 @media (min-width: 900px) { .ex-ls { grid-template-columns: 1fr 1fr } }
 
-/* ===== شريط العنوان (v73): شفاف وأنت فوق الصفحة، ويطلع زجاجه لمن تنزل. قبل كان ينقطع بمستطيل واضح فوق الإضاءة ===== */
+/* ===== شريط العنوان (v73): شفاف وأنت فوق الصفحة، ويطلع غطاه لمن تنزل. قبل كان ينقطع بمستطيل واضح فوق الإضاءة.
+   غطاه غامق بلا تضبيب (v91): التضبيب تحته ما كان يبين، ويثقّل كل لقطة تمرير ===== */
 .topbar, html[data-theme="light"] .topbar { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent }
 .topbar::before { content: ""; position: absolute; inset: -16px 0 -1px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .22s ease;
-    background: linear-gradient(180deg, rgba(5, 6, 8, .92), rgba(5, 6, 8, .74)); border-bottom: 1px solid rgba(255, 255, 255, .08); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur) }
-html[data-theme="light"] .topbar::before { background: linear-gradient(180deg, rgba(242, 242, 244, .97), rgba(242, 242, 244, .86)); border-bottom-color: rgba(0, 0, 0, .08) }
+    background: linear-gradient(180deg, rgba(5, 6, 8, .97), rgba(5, 6, 8, .93)); border-bottom: 1px solid rgba(255, 255, 255, .08) }
+html[data-theme="light"] .topbar::before { background: linear-gradient(180deg, rgba(242, 242, 244, .98), rgba(242, 242, 244, .95)); border-bottom-color: rgba(0, 0, 0, .08) }
 body.scrolled .topbar::before { opacity: 1 }
 html[data-solid="on"] .topbar::before { background: #0a0c12 }
 html[data-solid="on"][data-theme="light"] .topbar::before { background: #f2f2f4 }
@@ -2164,7 +2194,7 @@ html[data-theme="light"] .lnk { color: var(--acl-text) }
 .dict-h h3 { flex: none }
 .dict-h .faint { flex: 1; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .terms { display: grid; gap: 8px }
-.term { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04) }
+.term { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); content-visibility: auto; contain-intrinsic-size: auto 106px }   /* اللي بعده جوه الشاشة ما ينحسب لحد ما يوصله التمرير: القاموس ينفتح أسرع */
 html[data-theme="light"] .term { background: rgba(255, 255, 255, .85) }
 .term .tm { flex: 1; min-width: 0 }
 .term .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px }
@@ -2494,3 +2524,33 @@ html:not([data-motion="off"]) :is(.sj-hero, .blank) > .pic { animation: pic-in .
 
 /* الإعدادات بالإنكليزي: السطر اللي بيه شرح وخيارات كثيرة، خياراته تنزل تحته بدل ما تعصر الكلام */
 @media (max-width: 480px) { html[lang="en"] .settings .set-row:has(> .seg):has(> div .faint) { flex-wrap: wrap } html[lang="en"] .settings .set-row:has(> .seg):has(> div .faint) > div:first-child { flex: 1 1 100% } }
+
+/* ===== الشاشات الضيقة (prefs.js ← data-tight): موبايل صغير، أو حجم العرض مكبّر. الكلام ياخذ السطر، والأزرار والصور تنزل أو تصغر ===== */
+html[data-tight="on"] .row.file { flex-wrap: wrap }
+html[data-tight="on"] .row.file > .body { flex: 1 1 130px }
+html[data-tight="on"] .row.file > .btns, html[data-tight="on"] .row.file > .btn { flex: 1 0 100% }
+html[data-tight="on"] .row.file > .btns .btn { flex: 1 }
+html[data-tight="on"] .row.cls { gap: 11px; padding-inline: 11px }
+html[data-tight="on"] .row.cls > :is(.pic, .pic-ic, .chev) { display: none }
+html[data-tight="on"] .lec-head > .pic { width: 58px; height: auto }
+html[data-tight="on"] .lec-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+html[data-tight="on"] .lac:not([hidden]) { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 4px; border-radius: 16px; font-size: 12.5px; text-align: center }
+html[data-tight="on"] .tt-tools .btn { flex: 1 1 100% }
+html[data-tight="on"] .next > .pic { width: 66px; height: auto }
+html[data-tight="on"] .xm-home { gap: 12px; padding: 13px }
+html[data-tight="on"] .xm-home > .chev { display: none }
+html[data-tight="on"] .xm-line { flex-wrap: wrap }
+html[data-tight="on"] .xm-line > .body { flex: 1 1 150px }
+html[data-tight="on"] .xm-line > .badge { margin-inline-start: 34px }
+html[data-tight="on"] .ex-l { flex-wrap: wrap }
+html[data-tight="on"] .ex-l .t { flex: 1 1 96px }
+html[data-tight="on"] .ex-l .faint { flex: 1 0 100%; margin-top: -8px; padding-inline-start: 31px }
+html[data-tight="on"] .me-tiles > * { flex-direction: column; justify-content: center; gap: 7px; padding: 12px 6px; text-align: center }
+html[data-tight="on"] .rl-r { gap: 11px; padding-inline: 12px }
+html[data-tight="on"] .rl-r + .rl-r::before { inset-inline: 74px 12px }
+html[data-tight="on"] .rl-my { display: none }
+/* الشريط السفلي: أضيق الشاشات، والموبايل بالعرض، بأيقونات بس حتى ما تتداخل الأسماء وما ياخذ نص الشاشة */
+@media (max-width: 319px), (max-height: 420px) and (orientation: landscape) {
+    .tabbar a { font-size: 0; gap: 0; padding: 9px 0 }
+    .tabbar a svg { width: 23px; height: 23px }
+}

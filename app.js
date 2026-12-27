@@ -242,7 +242,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=90';
+        const s = document.createElement('script'); s.src = window.fileUrl('admin.js');
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.'); };
         document.head.appendChild(s);
@@ -256,7 +256,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=90';
+        const s = document.createElement('script'); s.src = window.fileUrl('lab.js');
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); };
         document.head.appendChild(s);
@@ -664,9 +664,9 @@
         const s = subjectOf(l);
         markNew([String(l.id)], 2);
         setHead(l.title, `#/s/${s.id}${hasKinds(s) ? '/' + lecKind(l) : ''}`);
-        const quizOn = pOn('quiz');   // الطالب يكدر يخفي الاختبارات من الإعدادات
+        const quizOn = pOn('quiz') && l.quiz.length > 0;   // الطالب يكدر يخفي الاختبارات من الإعدادات، والمحاضرة اللي ما إلها أسئلة ما يبين زرها
         tab = quizOn && tab === 'quiz' ? 'quiz' : 'files';
-        const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار${l.quiz.length ? ` (${l.quiz.length})` : ''}`]].filter(([k]) => quizOn || k !== 'quiz');
+        const tabs = [['files', `${I('file')} الملفات`], ['quiz', `${I('quiz')} الاختبار (${l.quiz.length})`]].filter(([k]) => quizOn || k !== 'quiz');
         $view.innerHTML = `
             <div class="card lec-head" style="--glow:${glow(s)}">${s.id && picOn() ? subPic(s, 84) : ''}
                 <span class="badge">${esc(s.name || '')}</span>
@@ -910,7 +910,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=90';
+        const el = document.createElement('script'); el.src = window.fileUrl('glossary.js');
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -971,8 +971,9 @@
         const $q = document.getElementById('dq'), $l = document.getElementById('dList'), $n = document.getElementById('dN'), $az = document.getElementById('dAz');
         if (arg && arg[0] === '~') { try { $q.value = decodeURIComponent(arg.slice(1)); } catch (e) { $q.value = arg.slice(1); } }
         const cmp = (a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base', numeric: true });
+        let turn = 0;
         const draw = () => {
-            const toks = toksOf($q.value), head = t => norm([t.en, t.ar, t.sym.replace('_', '')].join(' '));
+            const my = ++turn, toks = toksOf($q.value), head = t => norm([t.en, t.ar, t.sym.replace('_', '')].join(' '));
             let ts = all.filter(t => !f || (f === 'q' ? t.l === 'q' : has(t, f)));
             if (toks.length) {   // المصطلح أو معناه أولًا، وبعدها اللي ورد بتعريفه
                 const a = ts.filter(t => { const h = head(t); return toks.every(k => h.includes(k)); });
@@ -987,10 +988,14 @@
             if (!ts.length) $l.innerHTML = blank('search', `ما لكيت شي يطابق «${esc($q.value.trim())}»`, '', 'plain');
             else if (toks.length || az || f) $l.innerHTML = termList(ts);
             else {   // كل مصطلح يطلع مرة وحدة: بأول محاضرة ورد بيها
-                const left = new Set(ts), grp = (title, sub, list) => { list.forEach(t => left.delete(t)); return list.length ? `<div class="section-title dict-h"><h3>${title}</h3>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${termList(list)}` : ''; };
-                const html = lecs.map(l => grp(esc(lecTag(s, l)), esc(l.title), ts.filter(t => left.has(t) && has(t, l.id)))).join('');
-                const words = grp('كلمات الأسئلة', 'تجي بصيغة الأسئلة', ts.filter(t => t.l === 'q'));
-                $l.innerHTML = html + grp('مصطلحات أخرى', '', [...left]) + words;
+                const left = new Set(ts), take = list => { list.forEach(t => left.delete(t)); return list; };
+                const G = lecs.map(l => [esc(lecTag(s, l)), esc(l.title), take(ts.filter(t => left.has(t) && has(t, l.id)))]), words = take(ts.filter(t => t.l === 'q'));
+                G.push(['مصطلحات أخرى', '', [...left]], ['كلمات الأسئلة', 'تجي بصيغة الأسئلة', words]);
+                const html = g => g.map(([title, sub, list]) => (list.length ? `<div class="section-title dict-h"><h3>${title}</h3>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${termList(list)}` : '')).join('');
+                let k = 0, seen = 0;
+                while (k < G.length && seen < 20) seen += G[k++][2].length;
+                $l.innerHTML = html(G.slice(0, k));   // أول الشاشة هسه، والباقي بعد ما تظهر الصفحة
+                if (k < G.length) requestAnimationFrame(() => setTimeout(() => { if (my === turn && $l.isConnected) { $l.insertAdjacentHTML('beforeend', html(G.slice(k))); bindSay($l); } }, 0));
             }
             bindSay($l);
         };
@@ -1150,12 +1155,11 @@
     function reportLink(st, g) {
         const ua = navigator.userAgent;
         const device = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
-        const v = (document.querySelector('script[src*="app.js"]') || {}).src || '';
         const msg = ['مرحبًا، عندي مشكلة/اقتراح بتطبيق CTE:', '', '…', '',
             '— معلومات تساعد بالحل —',
             `الاسم: ${st ? st.name : '-'}`, `الكروب: ${g ? g.name : '-'}`,
             `الجهاز: ${device}${matchMedia('(display-mode: standalone)').matches ? ' (مثبّت)' : ''}`,
-            `النسخة: ${(v.match(/v=(\d+)/) || [, '-'])[1]}`].join('\n');
+            `النسخة: ${(document.querySelector('meta[name="cte-version"]') || {}).content || '-'}`].join('\n');
         return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
     }
 
@@ -1183,7 +1187,7 @@
             const halls = DB.halls.filter(h => hit(h.name, h.building, h.floor));
             const anns = DB.announcements.filter(a => hit(a.title, a.body));
             const labs = LAB_PARTS.filter(([, n]) => hit(n));
-            const sets = SET_SECS.filter(([, , n]) => hit(n, 'الإعدادات'));
+            const sets = SET_SECS.filter(([, , n, w]) => hit(n, w, 'الإعدادات'));
             const exWords = norm('اختبار شامل امتحان مراجعة quiz exam test'), exams = toks.some(k => k.length > 2 && exWords.includes(k)) ? DB.subjects.filter(x => examReady(x.id) && hit(exWords, x.name, x.name_en)) : [];
             const dts = pOn('dict') && window.GLOSSARY ? DICT_SUBS.filter(id => byId(DB.subjects, id)).flatMap(id => dictOf(id).filter(t => hit(t.en, t.ar, t.sym.replace('_', ''))).map(t => ({ t, sj: byId(DB.subjects, id) }))) : [];
             const st = x => (norm(x.t.en) === toks.join(' ') ? 0 : norm(x.t.en).startsWith(toks[0]) ? 1 : 2);
@@ -1253,173 +1257,192 @@
     const mb = b => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB');
     const UP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
     const DOWN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-    const SET_SECS = [['look', 'sun', 'المظهر'], ['bar', 'link', 'الشريط السفلي'], ['home', 'spark', 'الرئيسية'], ['subj', 'book', 'المواد والمحاضرات'], ['tt', 'cal', 'الجدول'],
-        ['halls', 'map', 'القاعات'], ['chat', 'chat', 'المحادثة'], ['lab', 'flask', 'المختبر'], ['push', 'bell', 'التنبيهات'], ['lang', 'globe', 'اللغة'], ['data', 'db', 'البيانات والتخزين']];
+    // كل قسم صفحة وحدها بيها إعداداته بس (#/settings/look)، و#/settings فهرس الأقسام ويبين حالة كل واحد. بالحاسبة الفهرس بالجنب والقسم يمّه.
+    // [المفتاح، الأيقونة، الاسم، كلمات من داخل القسم حتى البحث يوصله]
+    const SET_SECS = [
+        ['look', 'sun', 'المظهر', 'الوضع الداكن الفاتح لون التطبيق حجم العرض الكتابة الخط المجسمات والصور'],
+        ['fx', 'zap', 'الحركة والأداء', 'وضع الأداء الخفيف الكامل بطيء ثقيل تقليل الشفافية الزجاج السائل'],
+        ['open', 'spark', 'فتح التطبيق', 'شاشة الفتح صوت الفتح الانميشن الشعار'],
+        ['lang', 'globe', 'اللغة', 'عربي إنكليزي english language'],
+        ['bar', 'dock', 'الشريط السفلي', 'ترتيب الأقسام إخفاء الأيقونات'],
+        ['home', 'home', 'الرئيسية', 'الصفحة الرئيسية الترحيب المفضلة'],
+        ['subj', 'book', 'المواد والمحاضرات', 'إخفاء مادة تبويب الاختبار القاموس'],
+        ['lab', 'flask', 'المختبر', 'إخفاء تجربة حركة التيار'],
+        ['tt', 'cal', 'الجدول', 'صيغة الوقت الساعة 24 الأسبوع كله'],
+        ['halls', 'map', 'القاعات', 'الخريطة ثلاثية الأبعاد حركة الطلاب والسيارات'],
+        ['chat', 'chat', 'المحادثة', 'حجم الكتابة الخلفية صور البروفايل السحب للرد إخفاء نشاطي'],
+        ['push', 'bell', 'التنبيهات', 'الإشعارات صوت الإشعار عدّاد الرسائل'],
+        ['data', 'db', 'البيانات والتخزين', 'توفير البيانات النت المساحة مسح الملفات']];
+    const SET_GROUPS = [['شكل التطبيق', ['look', 'fx', 'open', 'lang']], ['أقسام التطبيق', ['bar', 'home', 'subj', 'lab', 'tt', 'halls', 'chat']], ['التنبيهات والتخزين', ['push', 'data']]];
+    const SET_QUICK = ['look', 'fx', 'bar', 'home', 'subj', 'lab', 'chat', 'push', 'data'];   // خانات «حسابي»
+    const setSec = id => SET_SECS.find(x => x[0] === id);
+    let setTop = 0;   // وين كان الفهرس لمن انفتح القسم، حتى الرجوع يرجع لنفس المكان
     function settings(sec) {
-        setTab('me'); setHead('الإعدادات', '#/me');
-        const P = window.Prefs, en = P.get('lang') === 'en', ps = pushState();
+        setTab('me');
+        const P = window.Prefs, en = P.get('lang') === 'en', wide = matchMedia('(min-width: 1024px)'), touch = matchMedia('(pointer: coarse)').matches;
+        if (!setSec(sec)) sec = '';
+        let open = sec || 'look', ps = pushState();
         const tg = (on, attrs) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" ${attrs}><i></i></button>`;
-        const row = (title, sub, ctrl) => `<div class="set-row"><div><b>${title}</b>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${ctrl}</div>`;
-        const seg = (k, opts, cls) => `<div class="seg mini${cls ? ' ' + cls : ''}" data-pref="${k}">${opts.map(([v, n]) => `<button data-v="${v}"${P.get(k) === v ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`;
+        const row = (title, sub, ctrl) => `<div class="set-row${/^<div class="seg/.test(ctrl) ? ' has-seg' : ''}"><div><b>${title}</b>${sub ? `<span class="faint">${sub}</span>` : ''}</div>${ctrl}</div>`;
+        const seg = (k, opts, cls) => `<div class="seg mini${cls ? ' ' + cls : ''}" data-pref="${k}">${opts.map(([v, n]) => `<button data-v="${v}"${P.get(k) === v ? ' class="on"' : ''} aria-pressed="${P.get(k) === v}">${n}</button>`).join('')}</div>`;
         const onoff = (k, title, sub) => row(title, sub, tg(pOn(k), `data-onoff="${k}" aria-label="${esc(title)}"`));
         const yes = (k, title, sub) => row(title, sub, tg(pYes(k), `data-yes="${k}" aria-label="${esc(title)}"`));
-        const shown = (k, id, title, sub) => row(esc(title), sub, tg(!P.hidden(k, id), `data-list="${k}" data-id="${esc(id)}" aria-label="${esc(title)}"`));
-        const box = (id, body, note) => {
-            const [, ic, title] = SET_SECS.find(x => x[0] === id);
-            return `<section class="set-sec" id="set-${id}"><div class="section-title"><h3>${I(ic)} ${title}</h3></div><div class="card settings">${body}</div>${note ? `<p class="faint set-note">${note}</p>` : ''}</section>`;
-        };
+        const shown = (k, id, title) => row(esc(title), '', tg(!P.hidden(k, id), `data-list="${k}" data-id="${esc(id)}" aria-label="${esc(title)}"`));
+        const card = body => `<div class="card settings">${body}</div>`, part = (title, body) => `<h3 class="set-h">${title}</h3>${card(body)}`, note = t => `<p class="faint set-note">${t}</p>`;
         const tabRows = () => tabOrder().map((t, i, a) => {
             const fixed = TAB_FIXED.includes(t), on = fixed || !P.hidden('tabsOff', t), svg = (document.querySelector(`.tabbar a[data-tab="${t}"] svg`) || {}).outerHTML || '';
             return `<div class="tab-row${on ? '' : ' off'}" data-tab-row="${t}"><span class="tab-ic">${svg}</span><b>${TAB_NAMES[t]}</b>
                 <span class="tab-mv"><button class="icon-btn sm" data-move="-1" aria-label="${TAB_NAMES[t]}: لفوق"${i ? '' : ' disabled'}>${UP_IC}</button><button class="icon-btn sm" data-move="1" aria-label="${TAB_NAMES[t]}: لتحت"${i < a.length - 1 ? '' : ' disabled'}>${DOWN_IC}</button></span>
                 ${fixed ? '<span class="faint tab-fix">دائمًا</span>' : tg(on, `data-tabtg="${t}" aria-label="${TAB_NAMES[t]}"`)}</div>`;
         }).join('');
-        const subs = DB.subjects;
-        const left = box('look',
-            row('الوضع', '', seg('theme', [['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']])) +
-            row('لون التطبيق', '', `<div class="swatches" data-pref="accent" role="radiogroup" aria-label="لون التطبيق">${ACCENTS.map(([v, n, c1, c2]) => `<button data-v="${v}" class="${P.get('accent') === v ? 'on' : ''}" role="radio" aria-checked="${P.get('accent') === v}" aria-label="${n}" title="${n}" style="--c1:${c1};--c2:${c2}"><i></i></button>`).join('')}</div>`) +
-            row('حجم العرض', 'يكبّر أو يصغّر الكتابة والصفحات', seg('zoom', [['90', 'صغير'], ['100', 'عادي'], ['110', 'كبير'], ['125', 'أكبر']])) +
-            onoff('motion', 'الحركة', 'أوقفها إذا الموبايل بطيء') +
-            yes('solid', 'تقليل الشفافية', 'خلفيات ثابتة بدل الزجاج المضبب: أوضح وأخف على الموبايل') +
-            onoff('glass', 'تأثير الزجاج السائل', 'انكسار الضوء على حواف الشريط والبطاقات (بأندرويد والحاسبة)') +
-            row('شاشة الفتح', 'انميشن الشعار لما تفتح التطبيق', seg('splash', [['on', 'مرة باليوم'], ['all', 'كل مرة'], ['off', 'إيقاف']])) +
-            onoff('sound', 'صوت الفتح', 'صوت خفيف ويا انميشن الفتح') +
-            onoff('pics', 'المجسمات والصور', 'مجسمات المواد والصفحات وأغلفة الملفات. أطفئها إذا تريد أيقونات بسيطة بدالها')) +
-            box('bar', `<div class="tab-rows" id="setTabs">${tabRows()}</div>` + onoff('tabLabels', 'أسماء الأقسام تحت الأيقونات', 'أطفئها حتى يبقى الشريط أيقونات بس') +
-                `<div class="btns set-btns"><button class="btn sm ghost" data-act="tabs-reset">الترتيب الافتراضي</button></div>`,
-                'الرئيسية وحسابي يبقون دائمًا بالشريط، لأن الإعدادات من حسابي. القسم المخفي ينفتح من الروابط داخل التطبيق.') +
-            box('home', HOME_PARTS.map(([k, n]) => shown('homeOff', k, n)).join('')) +
-            box('subj', (subs.length ? `<p class="faint set-sub">المواد الظاهرة بصفحة المواد:</p>` + subs.map(s => shown('subjOff', s.id, s.name)).join('') : '') +
-                onoff('quiz', 'تبويب الاختبار بالمحاضرات', 'أطفئه إذا ما تريد اختبارات المراجعة') +
-                onoff('dict', 'قاموس المصطلحات', 'زره بصفحة المادة والمحاضرة، ونتائجه بالبحث') +
-                yes('saver', 'توفير البيانات', 'الفيديو ما يتحمّل إلا لما تضغط تشغيل، وبدون صور الغلاف')) +
-            box('tt', row('صيغة الوقت', '', seg('clock', [['12', '2:30'], ['12p', en ? '2:30 PM' : '2:30 م'], ['24', '14:30']], 'no-i18n')) +
-                yes('ttWeek', 'الأسبوع كله بالموبايل', 'بدل يوم واحد بأزرار الأيام'));
-        const right = box('halls', onoff('map3d', 'خريطة الجامعة ثلاثية الأبعاد', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات')) +
-            box('chat', row('حجم الكتابة', '', seg('chatText', [['s', 'صغير'], ['m', 'عادي'], ['l', 'كبير'], ['xl', 'أكبر']])) +
-                row('خلفية المحادثة', '', seg('chatWall', [['circuit', 'دوائر'], ['dots', 'نقاط'], ['grid', 'مربعات'], ['plain', 'سادة']])) +
-                row('لمن تفتح المحادثة', '', seg('chatStart', [['list', 'القائمة'], ['last', 'آخر قسم'], ['group', 'كروبي'], ['all', 'العام']])) +
-                onoff('chatAll', 'القسم العام', 'أطفئه إذا تريد قسم كروبك بس') +
-                onoff('chatBadge', 'عدّاد الرسائل الجديدة', 'رقم على قسم المحادثة بالشريط، وعلى أيقونة التطبيق') +
-                (Chat.pushReady() ? row('إشعارات المحادثة', ps === 'on' ? 'توصلك والتطبيق مسدود' : 'فعّل التنبيهات أول من قسم التنبيهات', seg('chatPush', [['all', 'الكل'], ['me', 'الردود عليّ'], ['off', 'مطفية']])) : '') +
-                onoff('chatFaces', 'صور البروفايل', 'أطفئها إذا تريد الحروف الأولى من الاسم بدل صور الطلاب') +
-                onoff('chatPhotos', 'تحميل الصور وحدها', 'أطفئها حتى ما تتحمّل صورة إلا لمن تضغط عليها') +
-                onoff('chatSwipe', 'السحب للرد', 'اسحب الرسالة لليمين أو لليسار حتى ترد عليها') +
-                onoff('chatTap', 'ضغطتين للإعجاب', 'اضغط على الرسالة مرتين ورا بعض') +
-                yes('chatSound', 'أصوات المحادثة', 'صوت خفيف لمن ترسل أو توصلك رسالة والمحادثة مفتوحة') +
-                yes('chatHide', 'إخفاء نشاطي', 'محد يعرف إذا قريت أو متصل أو تكتب، وأنت هم ما تشوف نشاط غيرك') +
-                onoff('enterSend', 'الإرسال بزر Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد')) +
-            box('lab', '<p class="faint set-sub">التجارب الظاهرة بصفحة المختبر:</p>' + LAB_PARTS.map(([k, n]) => shown('labOff', k, n)).join('') +
-                onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')) +
-            box('push', row('إشعارات المحاضرات والإعلانات', pushRowText(ps), ['on', 'off'].includes(ps) ? tg(ps === 'on', 'data-act="push" aria-label="التنبيهات"') : '') +
-                onoff('newsBadge', 'عدّاد الإعلانات الجديدة', 'رقم صغير على قسم التنبيهات لما ينزل إعلان جديد') +
-                (ps === 'on' ? row('صوت الإشعار', 'جرّب إشعار حتى تسمع الصوت', '<button type="button" class="btn sm ghost" data-act="test-push">جرّب</button>') : '')) +
-            box('lang', row('لغة التطبيق', '', seg('lang', [['ar', 'عربي'], ['en', 'English']], 'no-i18n'))) +
-            box('data', row('المساحة المستخدمة على هذا الجهاز', '<span class="ltr" id="setUsage">…</span>', '') +
-                row('ملفات المحاضرات المحفوظة', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها', '<button class="btn sm ghost" data-clear="files">امسح</button>') +
-                row('نتائج الاختبارات', 'أفضل نتيجة سجلتها بكل اختبار', '<button class="btn sm ghost" data-clear="quiz">امسح</button>') +
-                row('المذاكرة', 'المحاضرات المدروسة والمفضلة وملاحظاتك', '<button class="btn sm ghost" data-clear="study">امسح</button>') +
-                row('دوائر المختبر ومقاوماتك', 'الدوائر المحفوظة والمقاومات اللي صنعتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>') +
-                row('كل الإعدادات', 'ترجع مثل أول مرة (اللغة تبقى)', '<button class="btn sm danger" data-clear="prefs">إرجاع</button>'));
-        $view.innerHTML = `<div class="chips set-nav" role="navigation" aria-label="أقسام الإعدادات">${SET_SECS.map(([id, ic, n]) => `<button data-go="${id}">${n}</button>`).join('')}</div>
-            <div class="cols set-cols"><div class="col">${left}</div><div class="col">${right}</div></div>${CREDIT}`;
+        const THEMES = [['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']], ZOOM = [['90', 'صغير'], ['100', 'عادي'], ['110', 'كبير'], ['125', 'أكبر']];
+        const PERF = [['auto', 'تلقائي'], ['full', 'كامل'], ['light', 'خفيف']], SPL = [['on', 'مرة باليوم'], ['all', 'كل مرة'], ['off', 'إيقاف']];
+        const TEXT = [['s', 'صغير'], ['m', 'عادي'], ['l', 'كبير'], ['xl', 'أكبر']], WALL = [['circuit', 'دوائر'], ['dots', 'نقاط'], ['grid', 'مربعات'], ['plain', 'سادة']];
+        // إعدادات كل قسم
+        const BODY = {
+            look: () => card(
+                row('الوضع', 'التلقائي يتبع إعداد الموبايل', seg('theme', THEMES)) +
+                row('لون التطبيق', '', `<div class="swatches" data-pref="accent" role="radiogroup" aria-label="لون التطبيق">${ACCENTS.map(([v, n, c1, c2]) => `<button data-v="${v}" class="${P.get('accent') === v ? 'on' : ''}" role="radio" aria-checked="${P.get('accent') === v}" aria-label="${n}" title="${n}" style="--c1:${c1};--c2:${c2}"><i></i></button>`).join('')}</div>`) +
+                row('حجم العرض', 'يكبّر أو يصغّر الكتابة والصفحات', seg('zoom', ZOOM)) +
+                onoff('pics', 'المجسمات والصور', 'مجسمات المواد والصفحات وأغلفة الملفات. أطفئها إذا تريد أيقونات بسيطة بدالها')),
+            fx: () => {
+                const lite = P.lite(), m = P.get('perf');
+                return card(
+                    row('وضع الأداء', lite ? (m === 'auto' ? 'هسه خفيف، لأن هذا الجهاز يتأخر بالمؤثرات' : 'أشرطة ونوافذ بلا تضبيب، والصفحات تفتح بلا حركة. أسرع وأخف على البطارية')
+                        : m === 'auto' ? 'هسه كامل. وإذا الجهاز صار يتأخر، يتحول للخفيف وحده' : 'الزجاج والحركة بكل تفاصيلهم، حتى إذا الجهاز بطيء', seg('perf', PERF)) +
+                    (P.calm ? row('الحركة', 'مطفية من إعدادات الجهاز نفسه', '') : onoff('motion', 'الحركة', 'ظهور الصفحات والنوافذ، وحركة الخارطة والمجسمات')) +
+                    (lite ? '' : yes('solid', 'تقليل الشفافية', 'خلفيات ثابتة بدل الزجاج المضبب: أوضح وأخف على الموبايل') +
+                        (window.Glass && !pYes('solid') ? onoff('glass', 'تأثير الزجاج السائل', 'انكسار الضوء على حواف الشريط والنوافذ') : '')));
+            },
+            open: () => card(row('شاشة الفتح', 'انميشن الشعار لما تفتح التطبيق', seg('splash', SPL)) + (P.get('splash') === 'off' ? '' : onoff('sound', 'صوت الفتح', 'صوت خفيف ويا انميشن الفتح'))),
+            lang: () => card(row('لغة التطبيق', 'الأزرار وأسماء المواد والمحاضرات', seg('lang', [['ar', 'عربي'], ['en', 'English']], 'no-i18n'))),
+            bar: () => card(`<div class="tab-rows" id="setTabs">${tabRows()}</div>` + onoff('tabLabels', 'أسماء الأقسام تحت الأيقونات', 'أطفئها حتى يبقى الشريط أيقونات بس') +
+                '<div class="btns set-btns"><button class="btn sm ghost" data-act="tabs-reset">الترتيب الافتراضي</button></div>') +
+                note('الرئيسية وحسابي يبقون دائمًا بالشريط، لأن الإعدادات من حسابي. القسم المخفي ينفتح من الروابط داخل التطبيق.'),
+            home: () => part('الظاهر بالصفحة الرئيسية', HOME_PARTS.map(([k, n]) => shown('homeOff', k, n)).join('')),
+            subj: () => (DB.subjects.length ? part('المواد الظاهرة', DB.subjects.map(s => shown('subjOff', s.id, s.name)).join('')) : '') +
+                part('داخل المادة والمحاضرة', onoff('quiz', 'تبويب الاختبار بالمحاضرات', 'أطفئه إذا ما تريد اختبارات المراجعة') + onoff('dict', 'قاموس المصطلحات', 'زره بصفحة المادة والمحاضرة، ونتائجه بالبحث')),
+            lab: () => part('التجارب الظاهرة', LAB_PARTS.map(([k, n]) => shown('labOff', k, n)).join('')) +
+                part('داخل التجارب', onoff('flow', 'حركة التيار بالدوائر', 'النقاط اللي تمشي على الأسلاك باتجاه التيار')),
+            tt: () => card(row('صيغة الوقت', '', seg('clock', [['12', '2:30'], ['12p', en ? '2:30 PM' : '2:30 م'], ['24', '14:30']], 'no-i18n')) +
+                (wide.matches ? '' : yes('ttWeek', 'الأسبوع كله بالموبايل', 'بدل يوم واحد بأزرار الأيام'))),
+            halls: () => card(onoff('map3d', 'خريطة الجامعة ثلاثية الأبعاد', 'أطفئها إذا الموبايل يثقل، وتبقى البنايات وقائمة القاعات') +
+                (pOn('map3d') && P.motionOn() && !P.lite() ? onoff('mapLife', 'حركة الطلاب والسيارات', 'أطفئها إذا تريد الخارطة هادئة') : '')),
+            chat: () => part('الشكل', row('حجم الكتابة', '', seg('chatText', TEXT)) + row('خلفية المحادثة', '', seg('chatWall', WALL)) +
+                    onoff('chatFaces', 'صور البروفايل', 'أطفئها إذا تريد الحروف الأولى من الاسم بدل صور الطلاب')) +
+                part('الأقسام', row('لمن تفتح المحادثة', '', seg('chatStart', [['list', 'القائمة'], ['last', 'آخر قسم'], ['group', 'كروبي'], ['all', 'العام']])) + onoff('chatAll', 'القسم العام', 'أطفئه إذا تريد قسم كروبك بس')) +
+                part('الرسائل', (touch ? onoff('chatSwipe', 'السحب للرد', 'اسحب الرسالة لليمين أو لليسار حتى ترد عليها') + onoff('chatTap', 'ضغطتين للإعجاب', 'اضغط على الرسالة مرتين ورا بعض')
+                    : onoff('enterSend', 'الإرسال بزر Enter', 'على الحاسبة: Enter يرسل، و Shift+Enter سطر جديد')) +
+                    onoff('chatPhotos', 'تحميل الصور وحدها', 'أطفئها حتى ما تتحمّل صورة إلا لمن تضغط عليها') + yes('chatSound', 'أصوات المحادثة', 'صوت خفيف لمن ترسل أو توصلك رسالة والمحادثة مفتوحة')) +
+                part('الخصوصية', yes('chatHide', 'إخفاء نشاطي', 'محد يعرف إذا قريت أو متصل أو تكتب، وأنت هم ما تشوف نشاط غيرك')) +
+                note('<a href="#/settings/push" data-sec="push">إشعارات المحادثة وعدّادها بقسم التنبيهات</a>'),
+            push: () => part('المحاضرات والإعلانات', row('إشعارات المحاضرات والإعلانات', pushRowText(ps), ['on', 'off'].includes(ps) ? tg(ps === 'on', 'data-act="push" aria-label="التنبيهات"') : '') +
+                    (ps === 'on' ? row('صوت الإشعار', 'جرّب إشعار حتى تسمع الصوت', '<button type="button" class="btn sm ghost" data-act="test-push">جرّب</button>') : '') +
+                    onoff('newsBadge', 'عدّاد الإعلانات الجديدة', 'رقم صغير على قسم التنبيهات لما ينزل إعلان جديد')) +
+                part('المحادثة', (Chat.pushReady() && ps === 'on' ? row('إشعارات المحادثة', 'توصلك والتطبيق مسدود', seg('chatPush', [['all', 'الكل'], ['me', 'الردود عليّ'], ['off', 'مطفية']])) : '') +
+                    onoff('chatBadge', 'عدّاد الرسائل الجديدة', 'رقم على قسم المحادثة بالشريط، وعلى أيقونة التطبيق')),
+            data: () => part('استهلاك النت', yes('saver', 'توفير البيانات', 'الفيديو ما يتحمّل إلا لما تضغط تشغيل، وبدون صور الغلاف')) +
+                part('المحفوظ على هذا الجهاز', row('المساحة المستخدمة على هذا الجهاز', '<span class="ltr" data-usage>…</span>', '') +
+                    row('ملفات المحاضرات المحفوظة', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها', '<button class="btn sm ghost" data-clear="files">امسح</button>') +
+                    row('نتائج الاختبارات', 'أفضل نتيجة سجلتها بكل اختبار', '<button class="btn sm ghost" data-clear="quiz">امسح</button>') +
+                    row('المذاكرة', 'المحاضرات المدروسة والمفضلة وملاحظاتك', '<button class="btn sm ghost" data-clear="study">امسح</button>') +
+                    row('دوائر المختبر ومقاوماتك', 'الدوائر المحفوظة والمقاومات اللي صنعتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>'))
+        };
+        // حالة كل قسم بالفهرس، حتى الطالب يعرفها قبل ما يفتحه
+        const nm = (l, v) => (l.find(x => x[0] === v) || [])[1], hid = n => (n === 0 ? 'كلها ظاهرة' : n === 1 ? 'واحد مخفي' : `${n} مخفية`), off = (k, l) => hid(l.filter(id => P.hidden(k, id)).length);
+        const NOW = {
+            look: () => [nm(THEMES, P.get('theme')), nm(ACCENTS, P.get('accent'))], fx: () => [nm(PERF, P.lite() ? 'light' : P.get('perf')), P.motionOn() ? '' : 'بلا حركة'],
+            open: () => [P.get('splash') === 'off' ? 'مطفية' : nm(SPL, P.get('splash'))], lang: () => [en ? 'English' : 'عربي'], bar: () => [off('tabsOff', TABS)], home: () => [off('homeOff', HOME_PARTS.map(x => x[0]))],
+            subj: () => [off('subjOff', DB.subjects.map(s => s.id))], lab: () => [off('labOff', LAB_PARTS.map(x => x[0]))], tt: () => [P.get('clock') === '24' ? '24 ساعة' : '12 ساعة'], halls: () => [pOn('map3d') ? 'خريطة ثلاثية الأبعاد' : 'قائمة بلا خريطة'],
+            chat: () => [nm(WALL, P.get('chatWall')), pYes('chatHide') ? 'نشاطك مخفي' : ''], push: () => [{ on: 'شغّالة', off: 'مطفية', ios: 'تحتاج تثبيت التطبيق', denied: 'مقفولة من المتصفح' }[ps] || 'ما مدعومة'], data: () => [pYes('saver') ? 'توفير البيانات شغّال' : '', '<span class="ltr" data-usage>…</span>']
+        };
+        const now = id => NOW[id]().filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
+        const link = id => { const [, ic, n] = setSec(id); return `<a class="set-i" href="#/settings/${id}" data-sec="${id}"><span class="tab-ic">${I(ic)}</span><span class="set-t"><b>${n}</b><small></small></span>${ICON.chev}</a>`; };
+        $view.innerHTML = `<div class="set-wrap${sec ? ' at-sec' : ''}"><nav class="set-ix" aria-label="أقسام الإعدادات">${SET_GROUPS.map(([t, l]) => `<h3 class="set-h">${t}</h3><div class="card set-list">${l.map(link).join('')}</div>`).join('')}
+                <div class="card set-list set-reset"><button class="set-i" data-clear="prefs"><span class="tab-ic">${I('undo')}</span><span class="set-t"><b>إرجاع كل الإعدادات</b><small>مثل أول مرة، واللغة تبقى</small></span></button></div></nav>
+            <section class="set-pane" id="setPane"></section></div>${CREDIT}`;
+        const $wrap = $view.querySelector('.set-wrap'), $pane = $wrap.querySelector('.set-pane');
+        const head = () => { const one = $wrap.classList.contains('at-sec') && !wide.matches; setHead(one ? setSec(open)[2] : 'الإعدادات', one ? '#/settings' : '#/me'); };
         const flip = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); };
+        const usage = () => {
+            const u = [...$wrap.querySelectorAll('[data-usage]')], put = t => u.forEach(x => { x.textContent = t; });
+            if (!navigator.storage || !navigator.storage.estimate) return put('—');
+            navigator.storage.estimate().then(r => put(mb(r.usage || 0))).catch(() => put('—'));
+        };
+        const refresh = () => {
+            $wrap.querySelectorAll('.set-ix .set-i[data-sec]').forEach(a => { const on = a.dataset.sec === open; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); a.querySelector('small').innerHTML = now(a.dataset.sec); });
+            usage();
+        };
+        // draw: القسم المفتوح. والزر اللي عليه لوحة المفاتيح يبقى عليها بعد إعادة الرسم
+        const draw = () => {
+            const f = $pane.contains(document.activeElement) ? document.activeElement : null, d = f ? f.dataset : {}, g = f && f.closest('[data-pref]');
+            const at = !f ? '' : g ? `[data-pref="${g.dataset.pref}"] [data-v="${d.v}"]` : d.onoff ? `[data-onoff="${d.onoff}"]` : d.yes ? `[data-yes="${d.yes}"]` : d.act ? `[data-act="${d.act}"]` : '';
+            const [, ic, n] = setSec(open); ps = pushState();
+            $pane.innerHTML = `<h2 class="dk-only set-title"><span class="tab-ic">${I(ic)}</span>${n}</h2>${BODY[open]()}`;
+            refresh();
+            const b = at && $pane.querySelector(at); if (b) b.focus({ preventScroll: true });
+        };
         const after = k => {
-            if (k === 'glass') { toast('يتطبّق هسه…'); setTimeout(() => location.reload(), 500); }
+            if (window.Glass && ['glass', 'solid', 'perf', 'motion'].includes(k)) window.Glass.sync();
             if (k === 'sound' && pOn('sound')) { try { const c = new (window.AudioContext || window.webkitAudioContext)(); splashSound(c, c.currentTime + 0.05); setTimeout(() => c.close(), 3000); } catch (e) { /* */ } }
-            if (k === 'tabs' || k === 'tabsOff') applyTabs();
             if (k === 'newsBadge') newsBadge();
             if (k === 'chatFaces') Chat.faceShow();
             if (k === 'chatBadge' || k === 'chatAll') Chat.badge();
             if (k === 'chatPush' || k === 'chatAll') Chat.pushSync(true); else if (k === 'chatBadge') Chat.pushSync();
+            if (['perf', 'solid', 'splash', 'map3d'].includes(k)) draw(); else refresh();   // هاي تطلّع أو تخفي سطور بنفس القسم
         };
-        const $nav = $view.querySelector('.set-nav'), $cols = [...$view.querySelectorAll('.set-cols > .col')];
-        let navTap = '', navLock = 0, navQ = 0;
-        const navMark = id => {
-            const b = $nav.querySelector(`[data-go="${id}"]`);
-            if (!b || b.classList.contains('on')) return;
-            $nav.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
-            $nav.scrollTo({ left: b.offsetLeft - ($nav.clientWidth - b.offsetWidth) / 2, behavior: P.motionOn() ? 'smooth' : 'auto' });
+        const wipe = async k => {
+            const ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', study: 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
+            if (!confirm(ask)) return;
+            if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
+            else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
+            else if (k === 'study') [STUDIED, FAVS, NOTES].forEach(x => localStorage.removeItem(x));
+            else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
+            else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
+            toast('انمسحت'); usage();
         };
-        const navSpy = () => {
-            navQ = 0;
-            if (!$nav.isConnected) { removeEventListener('scroll', navOn); return; }
-            if (Date.now() < navLock) return;
-            const line = $nav.getBoundingClientRect().bottom + 70, stacked = $cols[1].offsetTop > $cols[0].offsetTop + 10;
-            // آخر قسم وصل لتحت الشريط بكل عمود. بالموبايل العمودين فوق بعض: ناخذ الأخير
-            const at = $cols.map(c => [...c.querySelectorAll('.set-sec')].filter(x => x.getBoundingClientRect().top <= line).pop()).filter(Boolean).map(x => x.id.slice(4));
-            // بآخر الصفحة ما يكدر القسم الأخير يوصل لفوق: القسم اللي ضغطته إذا ظاهر، وإلا آخر واحد
-            const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4, tapped = navTap && document.getElementById('set-' + navTap).getBoundingClientRect();
-            if (end && tapped && tapped.bottom > line && tapped.top < innerHeight - 90) navMark(navTap);
-            else if (stacked) navMark(end ? SET_SECS[SET_SECS.length - 1][0] : at[at.length - 1] || 'look');
-            else navMark(at.includes(navTap) ? navTap : at[0] || 'look');
-        };
-        const navOn = () => { if (!navQ) navQ = requestAnimationFrame(navSpy); };
-        addEventListener('scroll', navOn, { passive: true });
-        $nav.addEventListener('pointerdown', () => { navLock = 0; });
-        $nav.onclick = e => {
-            const b = e.target.closest('[data-go]');
-            if (!b) return;
-            navTap = b.dataset.go; navLock = Date.now() + (P.motionOn() ? 900 : 60); navMark(navTap);
-            document.getElementById('set-' + navTap).scrollIntoView({ behavior: P.motionOn() ? 'smooth' : 'auto', block: 'start' });
-        };
-        navMark(sec && SET_SECS.some(x => x[0] === sec) ? sec : 'look');
-        $view.querySelectorAll('[data-pref]').forEach(g => g.addEventListener('click', e => {
-            const b = e.target.closest('button[data-v]');
-            if (!b) return;
-            const k = g.dataset.pref;
-            g.querySelectorAll('button[data-v]').forEach(x => { x.classList.toggle('on', x === b); if (x.hasAttribute('aria-checked')) x.setAttribute('aria-checked', String(x === b)); });
-            P.set(k, b.dataset.v);   // اللغة تعيد تحميل الصفحة
-            after(k);
-        }));
-        $view.querySelectorAll('[data-onoff]').forEach(b => { b.onclick = () => { const k = b.dataset.onoff, on = !pOn(k); P.set(k, on ? 'on' : 'off'); flip(b, on); after(k); }; });
-        $view.querySelectorAll('[data-yes]').forEach(b => { b.onclick = () => { const k = b.dataset.yes, on = !pYes(k); P.set(k, on ? 'on' : 'off'); flip(b, on); after(k); }; });
-        $view.querySelectorAll('[data-list]').forEach(b => { b.onclick = () => { const k = b.dataset.list, on = P.hidden(k, b.dataset.id); P.hide(k, b.dataset.id, !on); flip(b, on); after(k); }; });
         // الشريط السفلي: إخفاء وإظهار، وتقديم وتأخير
-        const $tabs = document.getElementById('setTabs');
-        $tabs.onclick = e => {
-            const r = e.target.closest('[data-tab-row]'), mv = e.target.closest('[data-move]'), t = e.target.closest('[data-tabtg]');
-            if (!r || (!mv && !t)) return;
-            const id = r.dataset.tabRow;
-            if (t) P.hide('tabsOff', id, !P.hidden('tabsOff', id));
+        const tabMove = (r, mv) => {
+            const id = r.dataset.tabRow, $tabs = document.getElementById('setTabs');
+            if (!mv) P.hide('tabsOff', id, !P.hidden('tabsOff', id));
             else {
                 const o = tabOrder(), i = o.indexOf(id), j = i + +mv.dataset.move;
                 if (j < 0 || j >= o.length) return;
                 [o[i], o[j]] = [o[j], o[i]];
                 P.set('tabs', o);
             }
-            applyTabs();
-            $tabs.innerHTML = tabRows();
-            const f = $tabs.querySelector(`[data-tab-row="${id}"] ${t ? '[data-tabtg]' : `[data-move="${mv.dataset.move}"]`}`);
-            if (f && !f.disabled) f.focus();
+            applyTabs(); $tabs.innerHTML = tabRows(); refresh();
+            const f = $tabs.querySelector(`[data-tab-row="${id}"] ${mv ? `[data-move="${mv.dataset.move}"]` : '[data-tabtg]'}`);
+            if (f && !f.disabled) f.focus({ preventScroll: true });
         };
-        $view.querySelector('.set-cols').addEventListener('click', async e => {   // مو على $view نفسه: يبقى بين الصفحات، فكل زيارة تضيف مستمع والضغطة تشتغل مرتين
-            const a = e.target.closest('[data-act]'), c = e.target.closest('[data-clear]');
-            if (a && a.dataset.act === 'tabs-reset') { P.set('tabs', []); P.set('tabsOff', []); applyTabs(); $tabs.innerHTML = tabRows(); toast('رجع الشريط مثل ما كان'); }
-            else if (a && a.dataset.act === 'push') {
-                const on = pushState() !== 'on'; flip(a, on); a.disabled = true;
-                try { if (on) await pushOn(); else await pushOff(); } catch (er) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
-                settings('push');
-            } else if (a && a.dataset.act === 'test-push') testPush(a);
-            else if (c) {
-                const k = c.dataset.clear, ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', study: 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
-                if (!confirm(ask)) return;
-                if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
-                else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
-                else if (k === 'study') [STUDIED, FAVS, NOTES].forEach(x => localStorage.removeItem(x));
-                else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
-                else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
-                toast('انمسحت'); usage();
+        $wrap.addEventListener('click', async e => {   // مو على $view نفسه: يبقى بين الصفحات، فكل زيارة تضيف مستمع والضغطة تشتغل مرتين
+            const on = s => e.target.closest(s); let b;
+            if ((b = on('[data-sec]'))) {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                if (!wide.matches) { if (!$wrap.classList.contains('at-sec')) setTop = window.scrollY; return; }   // بالموبايل: صفحة جديدة، وزر الرجوع يرجع للفهرس
+                e.preventDefault(); open = b.dataset.sec; $wrap.classList.add('at-sec');
+                history.replaceState(null, '', '#/settings/' + open); window.scrollTo(0, 0); draw();
+            } else if ((b = on('[data-pref] button[data-v]'))) {
+                const g = b.closest('[data-pref]'), k = g.dataset.pref;
+                g.querySelectorAll('button[data-v]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute(x.hasAttribute('aria-checked') ? 'aria-checked' : 'aria-pressed', String(x === b)); });
+                P.set(k, b.dataset.v);   // اللغة تعيد تحميل الصفحة
+                after(k);
+            } else if ((b = on('[data-onoff]'))) { const k = b.dataset.onoff, v = !pOn(k); P.set(k, v ? 'on' : 'off'); flip(b, v); after(k);
+            } else if ((b = on('[data-yes]'))) { const k = b.dataset.yes, v = !pYes(k); P.set(k, v ? 'on' : 'off'); flip(b, v); after(k);
+            } else if ((b = on('[data-list]'))) { const k = b.dataset.list, v = P.hidden(k, b.dataset.id); P.hide(k, b.dataset.id, !v); flip(b, v); after(k);
+            } else if ((b = on('[data-move], [data-tabtg]'))) tabMove(b.closest('[data-tab-row]'), 'move' in b.dataset ? b : null);
+            else if ((b = on('[data-clear]'))) wipe(b.dataset.clear);
+            else if ((b = on('[data-act="tabs-reset"]'))) { P.set('tabs', []); P.set('tabsOff', []); applyTabs(); draw(); toast('رجع الشريط مثل ما كان'); }
+            else if ((b = on('[data-act="test-push"]'))) testPush(b);
+            else if ((b = on('[data-act="push"]'))) {
+                const v = pushState() !== 'on'; flip(b, v); b.disabled = true;
+                try { if (v) await pushOn(); else await pushOff(); } catch (er) { toast('تعذر تفعيل التنبيهات، جرّب مرة ثانية'); }
+                if ($wrap.isConnected) draw();
             }
         });
-        const usage = () => {
-            const $u = document.getElementById('setUsage');
-            if (!$u) return;
-            if (!navigator.storage || !navigator.storage.estimate) { $u.textContent = '—'; return; }
-            navigator.storage.estimate().then(r => { if ($u.isConnected) $u.textContent = mb(r.usage || 0); }).catch(() => { $u.textContent = '—'; });
-        };
-        usage();
-        if (sec) setTimeout(() => { const x = document.getElementById('set-' + sec); if (x) x.scrollIntoView({ block: 'start' }); }, 30);
+        wide.onchange = () => { if ($wrap.isConnected) { head(); draw(); } };   // تدوير التابلت
+        head(); draw();
+        if (!sec && setTop) { const y = setTop; setTop = 0; window.scrollTo(0, y); }
     }
     // إشعار تجربة من الجهاز نفسه: يطلع بعد ثانيتين حتى تلحق تطلع من التطبيق وتسمع الصوت مثل الإشعار الحقيقي
     async function testPush(btn) {
@@ -1448,7 +1471,7 @@
                 </div>
             </section>
             ${st.admin ? `<div class="card" style="margin-top:12px"><span class="badge ok">مشرف</span>
-                <div class="btns" style="margin-top:10px"><a class="btn" href="#/groups" style="flex:1">${I('users')} الكروبات والأسماء</a>
+                <div class="btns" style="margin-top:10px"><a class="btn" href="#/groups" style="flex:1 1 auto">${I('users')} الكروبات والأسماء</a>
                 <a class="btn ghost" href="#/admin">لوحة المشرف</a></div></div>` : ''}
             <div class="me-tiles">
                 <a href="#/timetable"><i>${I('cal')}</i>جدولي</a>
@@ -1459,8 +1482,8 @@
             ${installCard()}
             </div><div class="col">
             <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
-            <a class="card set-link" href="#/settings"><i>${I('gear', 22)}</i><span><b>كل الإعدادات</b><span class="faint">المظهر واللون وحجم الكتابة، ترتيب الشريط السفلي، إخفاء الأقسام اللي ما تحتاجها، التنبيهات واللغة</span></span></a>
-            <div class="set-quick">${SET_SECS.slice(0, 9).map(([id, ic, n]) => `<a href="#/settings/${id}">${I(ic)}<span>${n}</span></a>`).join('')}</div>
+            <a class="card set-link" href="#/settings"><i>${I('gear', 22)}</i><span><b>كل الإعدادات</b><span class="faint">كل خانة بيها إعداداتها وحدها، والبقية بالفهرس</span></span></a>
+            <div class="set-quick">${SET_QUICK.map(setSec).map(([id, ic, n]) => `<a href="#/settings/${id}">${I(ic)}<span>${n}</span></a>`).join('')}</div>
             ${CREDIT}
             </div></div>`;
         bindInstall($view); bindPush($view);
@@ -2004,8 +2027,9 @@
     // يرسم المجسّم بكل خريطة بالصفحة (مرة وحدة لكل خريطة)
     function mountCampus(root, onPick) {
         const maps = [...root.querySelectorAll('.campus.c3d')];
-        if (!window.Campus3D) { if (maps.length) window.loadJs('campus3d.js').then(() => mountMaps(maps, onPick), () => {}); return; }   // ملفها بعده بالطريق
-        mountMaps(maps, onPick);
+        if (!maps.length) return;
+        if (!window.Campus3D) { window.loadJs('campus3d.js').then(() => mountMaps(maps, onPick), () => {}); return; }   // ملفها بعده بالطريق
+        requestAnimationFrame(() => setTimeout(() => mountMaps(maps, onPick), 0));   // الصفحة تطلع أول، والمجسّم وراها
     }
     function mountMaps(maps, onPick) {
         maps.forEach(el => {
@@ -2418,21 +2442,59 @@
     // ===== حركة الظهور: عناصر الصفحة تطلع وحدة ورا الثانية (تنطفي من الإعدادات) =====
     let lastAnimated = null;
     function animateIn() {
-        if (!window.Prefs || !window.Prefs.motionOn()) return;
+        if (!window.Prefs || !window.Prefs.motionOn() || window.Prefs.lite()) return;   // بالوضع الخفيف المحتوى يطلع فورًا
         const key = location.hash;
         if (key === lastAnimated) return;   // تحديث البيانات بنفس الصفحة ما يعيد الحركة
         lastAnimated = key;
-        let i = 0;
-        const items = [];
+        const items = [], big = window.matchMedia('(min-width: 1024px)').matches;
         const add = el => {
-            if (el.matches('.ph-only, .dk-only')) { if (el.getClientRects().length) [...el.children].forEach(add); }   // أغلفة تبين بحجم شاشة واحد: بس الظاهرة
+            if (el.matches('.ph-only, .dk-only')) { if (el.matches(big ? '.dk-only' : '.ph-only')) [...el.children].forEach(add); }   // أغلفة تبين بحجم شاشة واحد: بس الظاهرة
             else if (el.matches('.cols, .col')) [...el.children].forEach(add);
             else if (el.matches('.list, .grid, .sj-grid, .lab-grid, .stack, .week')) [...el.children].slice(0, 10).forEach(c => items.push(c));
             else items.push(el);
         };
         [...$view.children].forEach(add);
-        items.slice(0, 16).forEach(el => { el.style.setProperty('--d', (i++ * 40) + 'ms'); el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); });
+        const show = items.slice(0, 16), again = show.filter(el => el.classList.contains('rise'));
+        again.forEach(el => el.classList.remove('rise'));
+        if (again.length) void $view.offsetWidth;   // حساب واحد للصفحة، مو حساب لكل عنصر (يثقّل فتح الصفحات)
+        show.forEach((el, i) => { el.style.setProperty('--d', i * 40 + 'ms'); el.classList.add('rise'); });
     }
+
+    // ===== الجهاز البطيء: نقيس اللقطات أثناء التمرير (أول التشغيل بس)، وإذا تأخرت بقياسين يتحول للوضع الخفيف وحده (prefs.js ← lite) =====
+    (function () {
+        const P = window.Prefs;
+        if (!P || P.get('perf') !== 'auto' || P.lite()) return;
+        let F = [], run = false, last = 0, until = 0, bad = 0, n = 0, idle = 0;
+        const off = () => window.removeEventListener('scroll', on);
+        // سرعة الشاشة وهي مرتاحة: إذا 30 لقطة بالثانية أصلًا (وضع توفير الطاقة) فالتأخير مو من ثقل الرسم
+        const rest = k => {
+            const T = []; let a = 0;
+            const f = t => {
+                if (run) { setTimeout(rest, 1500, k); return; }
+                if (a) T.push(t - a);
+                a = t;
+                if (T.length < 15) { requestAnimationFrame(f); return; }
+                idle = T.sort((x, y) => x - y)[7];
+                if (idle >= 24 && k < 2) setTimeout(rest, 15000, k + 1);   // يمكن كان مشغول بالفتح: نقيسها مرة ثانية
+            };
+            requestAnimationFrame(f);
+        };
+        setTimeout(rest, 3500, 0);
+        const step = t => {
+            if (last && t - last < 400) F.push(t - last);
+            last = t;
+            if (F.length >= 70) {
+                const late = F.filter(x => x > 30).length / F.length;
+                F = [];
+                if (idle && idle < 24) { n++; if (late > .4) bad++; }
+                if (P.get('perf') !== 'auto' || n >= 8) off();
+                else if (bad >= 2) { off(); P.slow(); if (window.Glass) window.Glass.sync(); toast('صار التطبيق بالوضع الخفيف حتى يمشي أسرع على جهازك. تغيّره من الإعدادات: الحركة والأداء', 6000); }
+            }
+            if (performance.now() < until) requestAnimationFrame(step); else { run = false; last = 0; }
+        };
+        const on = () => { until = performance.now() + 140; if (!run) { run = true; last = 0; requestAnimationFrame(step); } };
+        window.addEventListener('scroll', on, { passive: true });
+    })();
 
     // ===== البدء =====
     // الطالب المحذوف من القائمة (أو اللي تغيّر رمزه) يطلع تلقائيًا، واللي انتقل لكروب ثاني يتحدث كروبه
@@ -2572,7 +2634,7 @@
     }, 6000);
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=90';
+        const c = navigator.connection || {}, u = window.fileUrl('lab.js');
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});

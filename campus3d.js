@@ -338,6 +338,7 @@
         const R = painter(), roles = opts.roles || {}, interactive = opts.interactive !== false;
         if (!R) { host.hidden = true; return null; }
         const { cv } = R, root = document.documentElement, motion = () => (window.Prefs ? window.Prefs.motionOn() : true);
+        const lite = () => !!window.Prefs && window.Prefs.lite(), calm = () => lite() || (!!window.Prefs && window.Prefs.get('mapLife') === 'off');   // من الإعدادات: الوضع الخفيف، أو حركة الطلاب والسيارات
         host.classList.add('c3d'); host.innerHTML = ''; host.appendChild(cv);
 
         // ===== أسماء البنايات وأزرار التدوير: عناصر عادية فوق الرسم =====
@@ -392,7 +393,7 @@
         }
         const draw = () => { if (!raf && !loop) raf = requestAnimationFrame(render); };
         // دقة الرسم: كاملة وهو واقف، وتقل وحدها أثناء الحركة إذا الجهاز ضعيف
-        function size() { const k = Math.min((window.devicePixelRatio || 1) * zm, 2.5) * q, w = Math.max(1, Math.round(vw * k)), h = Math.max(1, Math.round(vh * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+        function size() { const k = Math.min((window.devicePixelRatio || 1) * zm, lite() ? 1.6 : 2.5) * q, w = Math.max(1, Math.round(vw * k)), h = Math.max(1, Math.round(vh * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
         function pace(now) {
             const d = now - lastT; lastT = now; clearTimeout(rest); rest = setTimeout(() => { if (q < 1) { q = 1; draw(); } }, 260);
             if (d > 200) return; slow = d > 36 ? slow + 1 : Math.max(0, slow - .5); if (slow > 4 && q > .45) { q *= .72; slow = 0; }
@@ -405,7 +406,7 @@
             jobs[ch] = { t0: performance.now(), ms, f, done }; if (!loop) { lastT = performance.now(); loop = requestAnimationFrame(step); }
         }
         // الطلاب والسيارات يمشون ms ثانية وبعدها يوكفون على هونهم. لوحدهم: 30 لقطة بالثانية تكفي، ويوكفون إذا الجهاز ضعيف أو الصفحة دتنسحب
-        function live(ms) { if (!interactive || weak > 5 || !seen || !motion()) return; life = Math.max(life, performance.now() + ms); if (!loop && !dead) { lastT = performance.now(); loop = requestAnimationFrame(step); } }
+        function live(ms) { if (!interactive || weak > 5 || !seen || !motion() || calm()) return; life = Math.max(life, performance.now() + ms); if (!loop && !dead) { lastT = performance.now(); loop = requestAnimationFrame(step); } }
         function step(now) {
             loop = 0; if (dead) return; const d = now - lastT, busy = (st && st.drag) || Object.keys(jobs).length, end = [];
             if (!busy && (d < 30 || now < hold)) { if (now < life) loop = requestAnimationFrame(step); return; }
@@ -430,8 +431,8 @@
             if (w.drag) { const k = e.timeStamp - w.t > 90 ? 0 : Math.max(-1.6, Math.min(1.6, w.v)); if (Math.abs(k) > .06 && motion()) turn(S.yaw - k * 95, 760); }
         };
         cv.onclick = !interactive ? null : e => { if (moved) { moved = false; return; } const b = under(e); if (b && opts.onPick) opts.onPick(b); };
-        // مكان الخارطة على الشاشة. حجم العرض من الإعدادات يكبّر الصفحة، والمتصفحات القديمة ترجّع المقاسات قبل التكبير والجديدة بعده
-        const box = () => { const r = host.getBoundingClientRect(), k = Math.abs(r.width / vw - zm) < .03 ? 1 : zm; return { left: r.left * k, top: r.top * k, right: r.right * k, bottom: r.bottom * k }; };
+        // مكان الخارطة على الشاشة. حجم العرض من الإعدادات يكبّر الصفحة، والآيفون القديم (قبل 26.4) يرجّع المكان بالصفحة قبل التكبير وينقص منه التمرير بعده
+        const box = () => { const r = host.getBoundingClientRect(), k = Math.abs(r.width / vw - zm) < .03 ? 1 : zm, x = window.scrollX * (k - 1), y = window.scrollY * (k - 1); return { left: r.left * k + x, top: r.top * k + y, right: r.right * k + x, bottom: r.bottom * k + y }; };
         const under = e => { const b = box(); return hit((e.clientX - b.left) / zm, (e.clientY - b.top) / zm); };
         // اللمسة على أي بناية؟ شعاع من الكاميرا يقطع صناديق البنايات، والأقرب هو المقصود
         function hit(x, y) {

@@ -1,26 +1,37 @@
 /* sw.js — يحفظ التطبيق على الجهاز حتى يفتح بسرعة ويشتغل بدون إنترنت
  * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
  * - ملفات التطبيق المرقّمة (?v=…) والخطوط: من الجهاز مباشرة (لا تتغير إلا برقم جديد).
- * - seed.json والملفات الثانية: من الجهاز فورًا، وتتحدث بالخلفية.
+ * - الملفات الثانية (manifest...): من الجهاز فورًا، وتتحدث بالخلفية.
+ * - كل ملف إله رقمه (آخر نسخة تغيّر بيها): التحديث ينزّل اللي تغيّر بس، والباقي ينتقل من النسخة السابقة وهو بمكانه بالجهاز.
  * - المجسمات وأغلفة الملفات (img/): من الجهاز، وما تنزل من جديد ويا كل تحديث.
  * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح، إلا الفيديو: من الشبكة مباشرة (حجمه كبير ويتحمّل قطع).
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '90';
+const V = '91';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة
+// رقم كل ملف. يكتبها tools/bump.py، لا تعدّلها هنا
+const FILES = { 'prefs.js': 91, 'i18n.js': 91, 'style.css': 91, 'config.js': 90, 'data.js': 91, 'icons.js': 91, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 91, 'app.js': 91, 'glass.js': 91, 'glossary.js': 90, 'data/seed.json': 91, 'lab.js': 91, 'admin.js': 90 };
+const at = f => `${f}?v=${FILES[f]}`, LATER = ['lab.js', 'admin.js'];
+const LAZY = [...LATER.map(at), 'vendor/supabase-js-2.45.4.js'];   // ما تنزل ويا التحديث: بس إذا كانت محفوظة وما تغيّرت تنتقل للنسخة الجديدة
 const CORE = [
-    './', 'index.html', 'manifest.webmanifest', 'data/seed.json',
-    ...['prefs.js', 'i18n.js', 'style.css', 'config.js', 'data.js', 'icons.js', 'names.js', 'campus3d.js', 'chat.js', 'app.js', 'glass.js', 'glossary.js'].map(f => `${f}?v=${V}`),
+    './', 'index.html', 'manifest.webmanifest',
+    ...Object.keys(FILES).filter(f => !LATER.includes(f)).map(at),
     'icons/icon-192.png?v=4', 'icons/favicon-64.png?v=4',
     'fonts/plex-arabic-400.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-arabic-700.woff2',
     'fonts/plex-latin-400.woff2', 'fonts/plex-latin-600.woff2', 'fonts/plex-latin-700.woff2'
 ];
 
+// الملف المرقّم والخطوط والمكتبة (اسمها بيه رقمها): إذا موجود بالجهاز بنفس الرقم ينتقل بدون تنزيل. والصفحة نفسها تنزل كل مرة
+const stays = u => /[?]v=|^(fonts|vendor)\//.test(u);
+async function bring(c, u, only) {
+    const hit = stays(u) && await caches.match(u);
+    if (hit) await c.put(u, hit); else if (!only) await c.add(u);
+}
 self.addEventListener('install', e => {
-    e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
+    e.waitUntil(caches.open(CACHE).then(c => Promise.all([...CORE.map(u => bring(c, u).catch(() => { })), ...LAZY.map(u => bring(c, u, true).catch(() => { }))])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
     e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== ART_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
@@ -136,7 +147,7 @@ self.addEventListener('fetch', e => {
         e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(CACHE, req, res))));
         return;
     }
-    // الباقي (seed.json، manifest...): المحفوظ فورًا ويتحدث بالخلفية
+    // الباقي (manifest...): المحفوظ فورًا ويتحدث بالخلفية
     e.respondWith(caches.match(req).then(hit => {
         const net = fetch(req).then(res => put(CACHE, req, res)).catch(() => hit || Response.error());
         return hit || net;

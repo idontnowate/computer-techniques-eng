@@ -1300,7 +1300,10 @@ window.CTEChat = function (A) {
         else if (t('[data-ph]')) { const id = m.st ? m.c : m.id; if (mem.has(id)) viewer(mem.get(id), m); else loadPhoto(s, m.id, true); }
         else if (t('[data-vp]')) voicePlay(m.st ? m.c : m.id, m);
         else if (t('[data-vx]')) { VP.rate = VP.rate >= 2 ? 1 : VP.rate + .5; if (VP.el) VP.el.playbackRate = VP.rate; voicePaint(); }
-        else if (t('[data-vw]')) { const w = t('[data-vw]').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - w.left) / w.width)); voiceSeek(m, en ? f : 1 - f); }
+        else if (t('[data-vw]')) {
+            const el = t('[data-vw]'), w = el.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1, k = Math.abs(w.width - el.offsetWidth) < 1 ? z : 1;   // الآيفون القديم يرجّع المقاسات قبل التكبير
+            const f = Math.min(1, Math.max(0, (e.clientX / k - w.left) / w.width)); voiceSeek(m, en ? f : 1 - f);
+        }
         else { const a = t('a[href^="#/"]'); if (a) { e.preventDefault(); nav(a.getAttribute('href')); } }
     }
 

@@ -1,21 +1,21 @@
 /* glass.js — زجاج سائل: حواف الشريط السفلي والنوافذ تكسر الضوء وتلوي اللي وراها (مثل iOS).
  * يشتغل على متصفحات Chrome (أندرويد والحاسبة) لأنها تدعم فلاتر SVG داخل backdrop-filter.
  * سفاري والآيفون ما يدعمونها، فيبقى عندهم الزجاج المضبب العادي من style.css.
+ * Glass.sync() بعد أي تغيير بالإعدادات: يشغّله أو يطفيه بلحظتها. (وإذا المتصفح ما يدعمه، window.Glass ما موجود)
+ * البطاقات اللي داخل الصفحة (.hero و .next) مو من ضمنه: وراها تدرّج ناعم بس، والتضبيب عليها يضاعف كلفة التمرير.
  */
 (function () {
     'use strict';
     const ua = navigator.userAgent;
     const ok = /Chrome\/\d/.test(ua) && !/iPhone|iPad|iPod|Firefox|FxiOS|CriOS/.test(ua) && window.ResizeObserver;
-    // يطفي من الإعدادات: «تأثير الزجاج السائل» أو «تقليل الشفافية»
-    const pref = k => window.Prefs && window.Prefs.get(k);
-    if (!ok || document.documentElement.dataset.motion === 'off' || pref('glass') === 'off' || pref('solid') === 'on') return;
+    if (!ok || !window.Prefs) return;
+    // يطفي من الإعدادات ← الحركة والأداء: الوضع الخفيف، أو إيقاف الحركة، أو «تقليل الشفافية»، أو «تأثير الزجاج السائل»
+    const P = window.Prefs, want = () => P.motionOn() && !P.lite() && P.get('glass') !== 'off' && P.get('solid') !== 'on';
 
     // العناصر وإعداداتها: عرض الحافة اللي تنكسر، وقوة الانكسار، وضبابية الوسط
     const TARGETS = [
         ['.tabbar', { bezel: 24, scale: 70, blur: 6 }],
-        ['.next', { bezel: 30, scale: 70, blur: 10 }],
         ['.sheet', { bezel: 34, scale: 90, blur: 10 }],
-        ['.hero', { bezel: 30, scale: 70, blur: 8 }],
         ['.toast', { bezel: 16, scale: 40, blur: 6 }]
     ];
     const NS = 'http://www.w3.org/2000/svg';
@@ -23,7 +23,6 @@
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
     svg.style.position = 'absolute';
     const defs = document.createElementNS(NS, 'defs'); svg.appendChild(defs);
-    document.body.appendChild(svg);
 
     const maps = new Map();
     let n = 0;
@@ -86,7 +85,16 @@
             if (!document.querySelector(`[style*="#${f.id})"]`)) f.remove();
         });
     }
-    let t = 0;
-    new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 60); }).observe(document.body, { childList: true, subtree: true });
-    scan();
+    let t = 0, on = false;
+    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 60); });
+    function sync() {
+        if (want() === on) return;
+        on = !on;
+        if (on) { document.body.appendChild(svg); mo.observe(document.body, { childList: true, subtree: true }); scan(); return; }
+        mo.disconnect(); clearTimeout(t); ro.disconnect(); svg.remove(); defs.textContent = '';
+        document.querySelectorAll('.lens').forEach(el => el.classList.remove('lens'));
+        TARGETS.forEach(([sel]) => document.querySelectorAll(sel).forEach(el => { delete el._lensOpt; delete el._lensFilter; delete el.dataset.lens; el.style.removeProperty('--lens'); }));
+    }
+    window.Glass = { sync };
+    sync();
 })();
