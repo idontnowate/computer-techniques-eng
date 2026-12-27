@@ -2184,6 +2184,7 @@ html[dir="rtl"] .subject .faint[dir="ltr"] { text-align: right }
 .dict-top b { font-size: 17px }
 .dict-top p { margin: 2px 0 0; line-height: 1.6 }
 .dict-top .btn { flex: none }
+@media (max-width: 379px) { .dict-top { flex-wrap: wrap } .dict-top .body { flex: 1 1 60% } .dict-top .btn { flex: 1 1 100% } }   /* الشاشة الصغيرة: الزر ينزل تحت بدل ما يعصر النص */
 .dict-top + .big-search { margin-top: 12px }
 .dict-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 8px 4px }
 .lnk { padding: 4px 0; border: 0; background: none; color: var(--ac-text); font-size: 13.5px; font-weight: 600; cursor: pointer }
@@ -2333,10 +2334,10 @@ html[data-motion="off"] .wel-chip * { animation: none; stroke-dashoffset: 0; opa
 html[data-motion="off"] .wel-go * { animation: none }
 
 /* ===== نزل جديد (الرئيسية): بطاقة لكل مادة نزلت بيها محاضرات بعدك ما شفتها ===== */
-.news { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px }
-.news::-webkit-scrollbar { display: none }
+.fresh { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px }
+.fresh::-webkit-scrollbar { display: none }
 .ncard { flex: none; width: 216px; scroll-snap-align: start; display: flex; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 18px; color: var(--text); background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--border) }
-.news.one .ncard { flex: 1 1 auto; width: auto }
+.fresh.one .ncard { flex: 1 1 auto; width: auto }
 .ncard > span:last-child { min-width: 0; flex: 1 }
 .nic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: #fff; background: rgba(var(--glow), .24) }
 .ncard b { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
@@ -2346,7 +2347,7 @@ html[data-motion="off"] .wel-go * { animation: none }
 .lec-row .title .ann-tag { display: inline-block; vertical-align: 1px; line-height: 1.6 }
 html[data-theme="light"] .ncard { background: rgba(255, 255, 255, .78); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06) }
 html[data-theme="light"] .nic { color: var(--text); background: rgba(var(--glow), .2) }
-@media (min-width: 1024px) { .cols .news { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible } .cols .ncard { flex: 1 1 216px; width: auto; max-width: 340px } .cols .news.one .ncard { max-width: none } }
+@media (min-width: 1024px) { .cols .fresh { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible } .cols .ncard { flex: 1 1 216px; width: auto; max-width: 340px } .cols .fresh.one .ncard { max-width: none } }
 
 /* ===== إضافة قائمة طلاب (admin.js ← students) ===== */
 .add-st { margin-top: 12px }

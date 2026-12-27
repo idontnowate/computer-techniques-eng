@@ -236,7 +236,7 @@
     }
     function loadAdmin() {
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = 'admin.js?v=87';
+        const s = document.createElement('script'); s.src = 'admin.js?v=88';
         const on = () => /^#\/?admin\b/.test(location.hash);
         s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = '<div class="card empty">تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.</div>'; };
         document.head.appendChild(s);
@@ -250,7 +250,7 @@
         $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
         if (labLoading) return;
         labLoading = true;
-        const s = document.createElement('script'); s.src = 'lab.js?v=87';
+        const s = document.createElement('script'); s.src = 'lab.js?v=88';
         s.onload = () => { labLoading = false; lastAnimated = null; if (/^#\/?(lab|basics)\b/.test(location.hash)) route(); };
         s.onerror = () => { labLoading = false; s.remove(); if (/^#\/?(lab|basics)\b/.test(location.hash)) $view.innerHTML = '<div class="card empty">تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.</div>'; };
         document.head.appendChild(s);
@@ -376,7 +376,7 @@
         const cs = classesOf(now.getDay(), g && g.id).slice().sort((a, b) => mins(a.start_time) - mins(b.start_time));
         if (!cs.length) return '';
         const cur = cs.find(c => mins(c.end_time) > m);
-        return `<div class="section-title"><h3>${I('cal')} اليوم</h3><a href="#/timetable">الجدول</a></div>
+        return `<div class="section-title"><h3>${I('cal')} اليوم</h3><a class="more" href="#/timetable">الجدول</a></div>
             <div class="today">${cs.map(c => {
                 const s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
                 const cls = c === cur ? ' on' : mins(c.end_time) <= m ? ' done' : '';
@@ -404,7 +404,7 @@
                 <span><b>${esc(n === 1 ? ls[0].title : s.name)}</b><small>${n === 1 ? esc(s.name) : n === 2 ? 'محاضرتان جديدتان' : `${n} ${n <= 10 ? 'محاضرات' : 'محاضرة'} جديدة`}</small></span></a>`;
         };
         return `<section class="new-sec" id="newSec"><div class="section-title"><h3>${I('spark')} نزل جديد</h3><button class="new-ok" type="button">إخفاء</button></div>
-            <div class="news${by.size === 1 ? ' one' : ''}">${[...by.values()].map(card).join('')}</div></section>`;
+            <div class="fresh${by.size === 1 ? ' one' : ''}">${[...by.values()].map(card).join('')}</div></section>`;
     }
     // المحاضرات المفضلة بالرئيسية (تطلع بس إذا الطالب حط محاضرات بالمفضلة)
     function favStrip() {
@@ -534,7 +534,7 @@
         // بالموبايل عمود واحد، وعلى الكمبيوتر عمودان كل واحد يتراكم لوحده (بلا فراغات بين البطاقات): الأحدث يمين ثم يسار وهكذا
         const half = r => `<div class="col"><div class="stack">${anns.filter((a, i) => i % 2 === r).map(annCard).join('')}</div></div>`;
         $view.innerHTML = (pushBanner() ? `<div style="margin-bottom:12px">${pushBanner()}</div>` : '') + (!anns.length ? '<div class="card empty">لا توجد إعلانات بعد</div>'
-            : `<div class="stack news${anns.length > 1 ? ' ph-only' : ''}">${anns.map(annCard).join('')}</div>${anns.length > 1 ? `<div class="dk-only"><div class="cols">${half(0)}${half(1)}</div></div>` : ''}`);
+            : `<div class="stack${anns.length > 1 ? ' ph-only' : ''}">${anns.map(annCard).join('')}</div>${anns.length > 1 ? `<div class="dk-only"><div class="cols">${half(0)}${half(1)}</div></div>` : ''}`);
         bindPush($view);
     }
 
@@ -895,7 +895,7 @@
     let dictLoad = null;
     const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
         if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = 'glossary.js?v=87';
+        const el = document.createElement('script'); el.src = 'glossary.js?v=88';
         el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
         document.head.appendChild(el);
     }));
@@ -2543,7 +2543,7 @@
     })();
     // ملف المختبر ينحفظ بهدوء بعد ما ترتاح الصفحة، حتى ينفتح بسرعة ويشتغل بدون إنترنت من أول مرة (إلا بتوفير البيانات أو الشبكة الضعيفة)
     setTimeout(() => {
-        const c = navigator.connection || {}, u = 'lab.js?v=87';
+        const c = navigator.connection || {}, u = 'lab.js?v=88';
         if (window.Lab || !student() || !navigator.onLine || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         caches.match(u).then(hit => hit || fetch(u)).catch(() => {});
