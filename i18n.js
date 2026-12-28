@@ -150,11 +150,11 @@
         'حركة التيار بالدوائر': 'Current flow in circuits', 'النقاط اللي تمشي على الأسلاك باتجاه التيار': 'The dots moving along the wires in the direction of the current',
         'إشعارات المحاضرات والإعلانات': 'Lecture and announcement notifications', 'لغة التطبيق': 'App language',
         'المساحة المستخدمة على هذا الجهاز': 'Space used on this device', 'ملفات المحاضرات المحفوظة': 'Saved lecture files', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها': 'Removed from this device and downloaded again when you open them',
-        'امسح': 'Clear', 'نتائج الاختبارات': 'Quiz results', 'أفضل نتيجة سجلتها بكل اختبار': 'Your best score in each quiz', 'دوائر المختبر ومقاوماتك': 'Lab circuits and your resistors',
-        'الدوائر المحفوظة والمقاومات اللي صنعتها': 'Saved circuits and the resistors you made', 'كل الإعدادات': 'All settings', 
+        'امسح': 'Clear', 'نتائج الاختبارات': 'Quiz results', 'أفضل نتيجة سجلتها بكل اختبار': 'Your best score in each quiz', 'شغلك بالمختبر': 'Your Lab work',
+        'الدوائر والمقاومات والرسوم اللي سويتها': 'The circuits, resistors and drawings you made', 'كل الإعدادات': 'All settings', 
         'انمسحت': 'Cleared', 'رجعت الإعدادات مثل أول مرة': 'Settings are back to default',
         'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟': 'Clear the lecture files saved on this device?', 'تمسح نتائج اختباراتك؟': 'Clear your quiz results?',
-        'تمسح دوائر المختبر والمقاومات اللي صنعتها؟': 'Clear your lab circuits and the resistors you made?', 'ترجّع كل الإعدادات مثل أول مرة؟': 'Reset all settings to default?',
+        'تمسح دوائرك ومقاوماتك ورسومك بالمختبر؟': 'Clear your Lab circuits, resistors and drawings?', 'ترجّع كل الإعدادات مثل أول مرة؟': 'Reset all settings to default?',
         'كل أقسام الرئيسية مخفية.': 'All home sections are hidden.', 'رجّعها من الإعدادات': 'Bring them back in Settings', 'كل المواد مخفية.': 'All subjects are hidden.', 'مادة وحدة مخفية': 'One subject is hidden',
         'البنايات': 'Buildings',
         // الإعدادات: صفحة لكل قسم، ووضع الأداء (v91)
@@ -205,7 +205,7 @@
         'أسئلة عشوائية من محاضرات المادة حتى تراجع قبل الامتحان. كل مرة تطلع أسئلة مختلفة.': "Random questions from this subject's lectures, to revise before the exam. You get different questions every time.",
         'لا يوجد اختبار شامل لهذه المادة بعد': 'This subject has no full exam yet', 'راجع شرح المحاضرات ثم أعد المحاولة': 'Revise the lectures, then try again', 'راجع هاي المحاضرات': 'Revise these lectures',
         'من المحاضرة': 'From lecture', 'سؤال واحد': '1 question', 'سؤالان': '2 questions', 'سؤال واحد غلط': '1 wrong answer', 'سؤالين غلط': '2 wrong answers', 'نتيجة مراجعة الأخطاء': 'Mistakes review result',
-        'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائر المختبر.': 'Sign out on this device? Your notes, favorite and studied lectures, quiz results and Lab circuits will be deleted from it.',
+        'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائرك ورسومك بالمختبر.': 'Sign out on this device? Your notes, favorite and studied lectures, quiz results, and Lab circuits and drawings will be deleted from it.',
     };
     const DAYS = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
     const MONTHS = { 'كانون الثاني': 'Jan', 'شباط': 'Feb', 'آذار': 'Mar', 'نيسان': 'Apr', 'أيار': 'May', 'حزيران': 'Jun', 'تموز': 'Jul', 'آب': 'Aug', 'أيلول': 'Sep', 'تشرين الأول': 'Oct', 'تشرين الثاني': 'Nov', 'كانون الأول': 'Dec' };

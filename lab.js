@@ -4,12 +4,13 @@
  * #/lab            المختبرات الستة (وبالحاسبة: المختبرات بالجنب وأول مختبر مفتوح)
  * #/lab/el         مختبر: طاولة الأجهزة، والتجارب، والحل بالخطوات (el dg cp dr ws mt)
  * #/lab/meter      أداة. القائمة كلها بـ app.js ← LABS، والأدوات الأساسية هنا (DRAW)، وأدوات كل مختبر الجديدة بملفه:
- *                  lab-el.js الكهرباء، lab-dg.js الرقمي، lab-cp.js المعالجات
+ *                  lab-el.js الكهرباء، lab-dg.js الرقمي، lab-cp.js المعالجات، lab-dr.js الرسم، lab-ws.js الورش، lab-mt.js الرياضيات
  * #/lab/build/1_…  رابط مشاركة دائرة
  * روابط قبل v92: eelab ← meter، circuits ← el، digital ← dg
  *
  * - بدون قاعدة بيانات: القيم والقراءات والبرنامج تبقى بالذاكرة طول ما التطبيق مفتوح. عدا مختبر الدوائر: دوائر الطالب والمقاومات
- *   اللي يصنعها تنحفظ بجهازه نفسه (localStorage: lab:bld:v1 و lab:my:v1 و lab:kit:v1) وتنمسح بتسجيل الخروج.
+ *   اللي يصنعها تنحفظ بجهازه نفسه (localStorage: lab:bld:v1 و lab:my:v1 و lab:kit:v1)، وهم رسومه (lab:draw:v1) وأحسن وقت بتمرين المطفأة
+ *   (lab:drill:v1)، وتنمسح كلها بتسجيل الخروج (app.js ← LAB_KEYS).
  * - النصوص عربي وإنكليزي هنا مباشرة: T('عربي', 'English') حسب لغة التطبيق.
  * - الرسوم SVG من اليسار لليمين (اتجاه سريان الإشارة) حتى بالواجهة العربية. التنسيق بـ lab.css.
  * - على الشاشات العريضة تنقسم التجربة عمودين (cols): التجربة نفسها، وجنبها النتائج والشرح.
@@ -305,7 +306,9 @@
     }
     // على الكمبيوتر تنقسم التجربة عمودين: التجربة نفسها، وجنبها النتائج والشرح (من أول عنصر عليه data-side، وإلا من عنوان «النتائج»)
     // skip: عدد العناصر الأولى اللي تبقى فوق العمودين. وبالموبايل يبقى الترتيب نفسه عمودًا واحدًا
-    function cols(root, skip) {
+    const wait = [], placed = fn => wait.push(fn);   // رسوم تنقاس من جديد بعد ما تاخذ مكانها بالعمود
+    function cols(root, skip) { split(root, skip); wait.splice(0).forEach(fn => fn()); }
+    function split(root, skip) {
         const kids = [...root.children].slice(skip || 0);
         if (!kids.length || kids.some(k => k.classList.contains('lab-cols'))) return;
         const at = kids.findIndex(k => k.hasAttribute('data-side')), cut = at > 0 ? at : kids.findIndex(k => k.classList.contains('section-title'));
@@ -330,7 +333,9 @@
     const wide = window.matchMedia('(min-width: 1024px)');
     const SEEN = 'lab:seen:v1';   // الأدوات الجديدة اللي فتحها الطالب (تروح عنها كلمة «جديد»)
     const seenIds = () => { const l = lsGet(SEEN); return Array.isArray(l) ? l : []; };
-    const KINDS = { d: T('الأجهزة', 'Devices'), x: T('التجارب', 'Experiments'), c: T('الحل بالخطوات', 'Step-by-step solutions') };
+    const isNew = (t, seen) => t.fresh && !seen.includes(t.id), NEWT = () => `<i class="lb-new">${T('جديد', 'New')}</i>`;
+    const newLab = (l, seen) => shown(l).length > 0 && shown(l).every(t => isNew(t, seen));   // مختبر كل أدواته جديدة وما انفتح منها شي: «جديد» عليه هو، مو على كل أداة
+    const KINDS = { d: T('الأجهزة', 'Devices'), x: T('التجارب', 'Experiments'), c: T('الحل بالخطوات', 'Step by step') };
     // طاولة الأجهزة: صورة وحدة، وكل جهاز رابط فوق مكانه (يسار، فوق، عرض، ارتفاع بالمئة) واسمه بمكانه (x، y بالمئة من الصورة)
     const BENCH = {
         ph: { src: 'bench', w: 840, h: 1003, at: {
@@ -352,27 +357,27 @@
             return `<a href="#/lab/${t.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="lb-tag" style="left:${f1((tx - x) / w * 100)}%;top:${f1((ty - y) / h * 100)}%">${{ ictest: T('فاحص 74xx', 'IC tester'), fgen: T('مولّد الإشارة', 'Generator') }[t.id] || L10(t, 'n')}</span></a>`;
         }).join('')}</div>`;
     }
-    const tileHTML = (t, l, seen) => `<a class="lb-tl" href="#/lab/${t.id}" style="--glow:${l.glow}">${t.fresh && !seen.includes(t.id) ? `<i class="lb-new">${T('جديد', 'New')}</i>` : ''}${PIC(t.pic, 92, I(l.ic))}<b>${L10(t, 'n')}</b><span>${L10(t, 'd')}</span></a>`;
-    const groupHTML = (l, k, seen) => { const a = shown(l).filter(t => t.k === k); return a.length ? `<section class="lb-gr" data-k="${k}"><h3 class="lb-gh">${KINDS[k]} <i>${nTools(a.length)}</i></h3><div class="lb-tls">${a.map(t => tileHTML(t, l, seen)).join('')}</div></section>` : ''; };
+    const tileHTML = (t, l, seen) => `<a class="lb-tl" href="#/lab/${t.id}" style="--glow:${l.glow}">${isNew(t, seen) && !l.tools.every(x => x.fresh) ? NEWT() : ''}${PIC(t.pic, 92, I(l.ic))}<b>${L10(t, 'n')}</b><span>${L10(t, 'd')}</span></a>`;
+    const groupHTML = (l, k, seen) => { const a = shown(l).filter(t => t.k === k); return a.length ? `<section class="lb-gr${a.length < 2 ? ' solo' : ''}" data-k="${k}" style="--n:${a.length}"><h3 class="lb-gh">${KINDS[k]} <i>${nTools(a.length)}</i></h3><div class="lb-tls">${a.map(t => tileHTML(t, l, seen)).join('')}</div></section>` : ''; };
     const hiddenNote = n => (n ? `<p class="faint hid-note">${EN ? (n === 1 ? 'One tool is hidden' : n + ' tools are hidden') : n === 1 ? 'أداة وحدة مخفية' : n === 2 ? 'أداتين مخفية' : n < 11 ? n + ' أدوات مخفية' : n + ' أداة مخفية'} · <a href="#/settings/lab">${T('الإعدادات', 'Settings')}</a></p>` : '');
     const soonHTML = () => `<em class="soon">${T('قريبًا', 'Soon')}</em>`;
     // الموبايل: المختبرات الستة
     function homeHTML() {
-        const ls = labsOn(), all = ls.reduce((n, l) => n + shown(l).length, 0), hid = LABS().flatMap(l => (isOff(l.id) ? ready(l) : ready(l).filter(t => isOff(t.id)))).length;
+        const ls = labsOn(), seen = seenIds(), all = ls.reduce((n, l) => n + shown(l).length, 0), hid = LABS().flatMap(l => (isOff(l.id) ? ready(l) : ready(l).filter(t => isOff(t.id)))).length;
         const six = ls.length === 6 ? T('<b>ستة مختبرات</b>، وكل واحد بأدوات مادته', '<b>Six labs</b>, each with its subject’s tools') : T('كل مختبر بأدوات مادته', 'Each lab has its subject’s tools');
         return `<p class="lb-lead"><span>${six}</span><span>${nTools(all)}</span></p>${hiddenNote(hid)}
             <div class="lb-labs">${ls.map(l => {
-                const n = shown(l).length, body = `${PIC(l.pic, 122, I(l.ic))}<b>${L10(l, 'n')}${n ? `<em>${n}</em>` : soonHTML()}</b><span>${L10(l, 'hint')}</span>`;
+                const n = shown(l).length, body = `${newLab(l, seen) ? NEWT() : ''}${PIC(l.pic, 122, I(l.ic))}<b>${L10(l, 'n')}${n ? `<em>${n}</em>` : soonHTML()}</b><span>${L10(l, 'hint')}</span>`;
                 return n ? `<a class="lb-lab" href="#/lab/${l.id}" style="--glow:${l.glow}">${body}</a>` : `<div class="lb-lab off" style="--glow:${l.glow}">${body}</div>`;
             }).join('')}</div>`;
     }
     function labHTML(l) {
         const seen = seenIds(), bench = l.id === 'el' && benchOn() ? benchHTML(l) : '';
         const x = groupHTML(l, 'x', seen), c = groupHTML(l, 'c', seen);
-        return `${bench || groupHTML(l, 'd', seen)}<div class="lb-two${x && c ? '' : ' one'}">${x}${c}</div>${hiddenNote(ready(l).filter(t => isOff(t.id)).length)}`;
+        return `${bench || groupHTML(l, 'd', seen)}<div class="lb-two">${x}${c}</div>${hiddenNote(ready(l).filter(t => isOff(t.id)).length)}`;
     }
-    const sideHTML = cur => `<nav class="lb-side" aria-label="${T('المختبرات', 'Labs')}">${labsOn().map(l => {
-        const n = shown(l).length, body = `${PIC(l.pic, 50, I(l.ic))}<b>${L10(l, 'n')}</b>${n ? `<i>${nTools(n)}</i>` : soonHTML()}`;
+    const sideHTML = (cur, seen = seenIds()) => `<nav class="lb-side" aria-label="${T('المختبرات', 'Labs')}">${labsOn().map(l => {
+        const n = shown(l).length, body = `${PIC(l.pic, 50, I(l.ic))}<b>${L10(l, 'n')}</b>${newLab(l, seen) ? NEWT() : n ? `<i>${nTools(n)}</i>` : soonHTML()}`;
         return n ? `<a href="#/lab/${l.id}" style="--glow:${l.glow}"${l === cur ? ' class="on" aria-current="page"' : ''}>${body}</a>` : `<div class="off" style="--glow:${l.glow}">${body}</div>`;
     }).join('')}</nav>`;
     function framePage(view, l) {
@@ -403,11 +408,13 @@
             for (let p = el.parentNode; p && p !== root.parentNode; p = p.parentNode) up.push(p);
         });
         new MutationObserver(() => {
-            if (!byKey || !el || el.isConnected || document.activeElement !== document.body) return;
+            // الزر انمسح، أو صار معطّل بعد ضغطته (المعطّل يبقى هو المركّز عليه لحد الإطار الجاي)
+            const lost = () => document.activeElement === document.body || (el.disabled && document.activeElement === el);
+            if (!byKey || !el || (el.isConnected && !el.disabled) || !lost()) return;
             const same = [...root.querySelectorAll(q)], n = same[at] || same[0], box = up.find(p => p.isConnected);
             if (n) n.focus({ preventScroll: true });
-            if (document.activeElement === document.body && box) { const f = ((n && n.parentNode) || box).querySelector(CAN) || box.querySelector(CAN); if (f) f.focus({ preventScroll: true }); }
-        }).observe(root, { childList: true, subtree: true });
+            if (lost() && box) { const f = ((n && n.parentNode) || box).querySelector(CAN) || box.querySelector(CAN); if (f) f.focus({ preventScroll: true }); }
+        }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     }
     function toolPage(view, t, l, extra) {
         const draw = DRAW[t.id];
@@ -3807,7 +3814,7 @@
         build: ckPage, colors: one(eeColors), ohm: one(ohm), kir: tabs('kx', [['kcl', T('للتيار (KCL)', 'Current (KCL)'), b => kcl(b)], ['kvl', T('للجهد (KVL)', 'Voltage (KVL)'), b => kvl(b)]]),
         sp: one(seriesParallel), yd: one(starDelta), gates: gatesPage, cpu: cpuPage,
         adder: tabs('ax', [['half', T('نصف الجامع', 'Half adder'), b => halfAdder(b)], ['full', T('الجامع الكامل', 'Full adder'), b => fullAdder(b)]]),
-        seg: one(sevenSeg), muxcnt: tabs('mx', [['mux', T('المختار 4×1', '4×1 multiplexer'), b => muxExp(b)], ['ff', T('القلابات', 'Flip-flops'), b => flipFlop(b)], ['cnt', T('العداد', 'Counter'), b => counter(b)]])
+        seg: one(sevenSeg), muxcnt: tabs('mx', [['mux', T('المختار <span class="ltr">4×1</span>', '4×1 multiplexer'), b => muxExp(b)], ['ff', T('القلابات', 'Flip-flops'), b => flipFlop(b)], ['cnt', T('العداد', 'Counter'), b => counter(b)]])
     });
     // روابط قبل v92 (محفوظة أو مُرسلة بالمحادثة): كل صفحة تروح لأداتها أو لمختبرها
     const WAS = { eelab: 'meter', circuits: 'el', digital: 'dg' };
@@ -3834,8 +3841,8 @@
     if (wide.addEventListener) wide.addEventListener('change', reflow);
     // الأدوات المشتركة لملفات المختبرات (lab-el.js وأخواتها)
     const kit = { EN, T, L10, esc, clamp, I, IC, motionOn, toast, ov, ic, S, sig, fmt, fmtS, hx, hx2, h2, h4, bin, RVALS, COLORS, GOLD, SILVER, bands, multColor, svgOpen, W, dot, txt, arrowDown, arrowAt, meter, battery, resistor, sw, led, gate, SEG7, digitSVG, timingSVG,
-        flow, flowP, poly, startFlow, slider, out, bindSliders, idea, results, segBtns, bindSeg, bindSwitches, bindRows, every, ttHTML, subPage, cols, PIC, PALETTE, dragBox, gauss, lsGet, lsSet, GATES, icName, dipSVG, rSpec, resC, f1, f2, angOf, centerOf, ltr, eq, okBadge, mini, card, reads, steps, preChips, bindPre, latin, num, UNITS, num6, field, bindFields, front, fbKn, knob, bindKnobs, stepRow, bindSteps, quizBox, rnd, pick, mix, dig,
+        flow, flowP, poly, startFlow, slider, out, bindSliders, idea, results, segBtns, bindSeg, bindSwitches, bindRows, every, ttHTML, subPage, cols, PIC, PALETTE, dragBox, gauss, lsGet, lsSet, GATES, icName, dipSVG, rSpec, resC, f1, f2, angOf, centerOf, ltr, eq, okBadge, mini, card, reads, steps, preChips, bindPre, latin, num, UNITS, num6, field, bindFields, front, fbKn, knob, bindKnobs, stepRow, bindSteps, quizBox, rnd, pick, mix, dig, placed,
         cpu: { MEM, DATA, OPS, SIZE, DEC, assemble, cpuNew, cpuLoad, cpuStep, cpuTick, cpuReset, disasm, regsHTML, expHTML, listHTML, FLAGS, RN } };
     window.Lab = { render, kit, add: o => Object.assign(DRAW, o) };
-    window.Lab.forget = () => { S.bld = null; S.ee.kit = null; S.ee.nk = 0; };   // تسجيل الخروج: تنسى دوائر الطالب ومقاوماته من الذاكرة أيضًا
+    window.Lab.forget = () => { S.bld = null; S.ee.kit = null; S.ee.nk = 0; ['drb', 'drp', 'drcl', 'drks'].forEach(k => { delete S[k]; }); };   // تسجيل الخروج: تنسى دوائر الطالب ومقاوماته ورسومه من الذاكرة أيضًا
 })();

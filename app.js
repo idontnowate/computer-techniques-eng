@@ -1232,8 +1232,10 @@
     const TABS = ['home', 'subjects', 'lab', 'timetable', 'halls', 'chat', 'news', 'me'], TAB_FIXED = ['home', 'me'];   // الرئيسية وحسابي ما ينخفون (الإعدادات من حسابي)
     const TAB_NAMES = { home: 'الرئيسية', subjects: 'المواد', lab: 'المختبر', timetable: 'الجدول', halls: 'القاعات', chat: 'المحادثة', news: 'التنبيهات', me: 'حسابي' };
     const HOME_PARTS = [['greet', 'الترحيب والتاريخ'], ['exams', 'عدّاد الامتحان الجاي'], ['next', 'المحاضرة الحالية أو الجاية'], ['today', 'محاضرات اليوم'], ['new', 'المحاضرات الجديدة'], ['fav', 'المحاضرات المفضلة'], ['anns', 'آخر الإعلانات'], ['tips', 'اقتراح التثبيت وتفعيل التنبيهات']];
-    const LAB_NEW = new Set('scope fgen divider super source power ictest probe pulse logic convert binary codes io ref'.split(' '));   // عليها «جديد» لحد ما يفتحها الطالب
-    const LAB_SOON = new Set('views iso cad keys scale dims light stairs bell2 fluor wires vernier safety plot tan unit deriv limit slope expo cool'.split(' '));   // بعدها ما جاهزة
+    // شغل الطالب بالمختبر على هذا الجهاز: الدوائر، ومكتبته، وصندوق المقاومات، والأدوات اللي فتحها، ووقت تمرين المطفأة، والرسوم
+    const LAB_KEYS = ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', 'lab:seen:v1', 'lab:drill:v1', 'lab:draw:v1'];
+    const LAB_NEW = new Set('scope fgen divider super source power ictest probe pulse logic convert binary codes io ref views iso cad keys scale dims light stairs bell2 fluor wires vernier safety plot tan unit deriv limit slope expo cool'.split(' '));   // عليها «جديد» لحد ما يفتحها الطالب
+    const LAB_SOON = new Set();   // أدوات بالقائمة بعدها ما جاهزة (هسه كلها جاهزة)
     // ===== المختبر: ستة مختبرات وأدواتها. القائمة نفسها للمختبر (lab.js) وللبحث وللإعدادات =====
     // الأداة: [المعرّف، الاسم، بالإنكليزي، الوصف، بالإنكليزي، النوع، المجسم، محاضراتها، كلمات للبحث]. النوع: d جهاز، x تجربة، c حل بالخطوات
     const LABS = [
@@ -1415,7 +1417,7 @@
                     row('ملفات المحاضرات المحفوظة', 'تنمسح من الجهاز وتتحمّل من جديد لما تفتحها', '<button class="btn sm ghost" data-clear="files">امسح</button>') +
                     row('نتائج الاختبارات', 'أفضل نتيجة سجلتها بكل اختبار', '<button class="btn sm ghost" data-clear="quiz">امسح</button>') +
                     row('المذاكرة', 'المحاضرات المدروسة والمفضلة وملاحظاتك', '<button class="btn sm ghost" data-clear="study">امسح</button>') +
-                    row('دوائر المختبر ومقاوماتك', 'الدوائر المحفوظة والمقاومات اللي صنعتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>'))
+                    row('شغلك بالمختبر', 'الدوائر والمقاومات والرسوم اللي سويتها', '<button class="btn sm ghost" data-clear="lab">امسح</button>'))
         };
         // حالة كل قسم بالفهرس، حتى الطالب يعرفها قبل ما يفتحه
         const nm = (l, v) => (l.find(x => x[0] === v) || [])[1], hid = n => (n === 0 ? 'كلها ظاهرة' : n === 1 ? 'واحد مخفي' : `${n} مخفية`), off = (k, l) => hid(l.filter(id => P.hidden(k, id)).length);
@@ -1465,12 +1467,12 @@
             if (['perf', 'solid', 'splash', 'map3d'].includes(k)) draw(); else refresh();   // هاي تطلّع أو تخفي سطور بنفس القسم
         };
         const wipe = async k => {
-            const ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', study: 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟', lab: 'تمسح دوائر المختبر والمقاومات اللي صنعتها؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
+            const ask = { files: 'تمسح ملفات المحاضرات المحفوظة على هذا الجهاز؟', quiz: 'تمسح نتائج اختباراتك؟', study: 'تمسح المحاضرات المدروسة والمفضلة وملاحظاتك؟', lab: 'تمسح دوائرك ومقاوماتك ورسومك بالمختبر؟', prefs: 'ترجّع كل الإعدادات مثل أول مرة؟' }[k];
             if (!confirm(ask)) return;
             if (k === 'files') { try { if ('caches' in window) await caches.delete('lectures-files-v1'); } catch (er) { /* */ } }
             else if (k === 'quiz') localStorage.removeItem(QUIZ_KEY);
             else if (k === 'study') [STUDIED, FAVS, NOTES].forEach(x => localStorage.removeItem(x));
-            else if (k === 'lab') { ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', 'lab:seen:v1'].forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
+            else if (k === 'lab') { LAB_KEYS.forEach(x => localStorage.removeItem(x)); if (window.Lab && window.Lab.forget) window.Lab.forget(); }
             else { P.reset(); toast('رجعت الإعدادات مثل أول مرة'); setTimeout(() => location.reload(), 500); return; }
             toast('انمسحت'); usage();
         };
@@ -1574,10 +1576,10 @@
             bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('a')) bg.remove(); });
         };
         document.getElementById('out').onclick = () => {
-            const mine = [STUDIED, FAVS, NOTES, QUIZ_KEY, 'lab:my:v1', 'lab:kit:v1'].some(k => !/^(|null|\[\]|\{\})$/.test(localStorage.getItem(k) || ''));
-            if (!confirm(mine ? 'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائر المختبر.' : 'تسجيل الخروج من هذا الجهاز؟')) return;
+            const mine = [STUDIED, FAVS, NOTES, QUIZ_KEY, 'lab:my:v1', 'lab:kit:v1'].some(k => !/^(|null|\[\]|\{\})$/.test(localStorage.getItem(k) || '')) || /"[ic]":\[[^\]]/.test(localStorage.getItem('lab:draw:v1') || '');
+            if (!confirm(mine ? 'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائرك ورسومك بالمختبر.' : 'تسجيل الخروج من هذا الجهاز؟')) return;
             clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
-            ['lab:bld:v1', 'lab:my:v1', 'lab:kit:v1', 'lab:seen:v1', STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // دوائر المختبر ومقاوماته، والمذاكرة ونتائج الاختبارات
+            [...LAB_KEYS, STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // شغل المختبر، والمذاكرة ونتائج الاختبارات
             if (window.Lab && window.Lab.forget) window.Lab.forget();
             try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };

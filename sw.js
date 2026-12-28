@@ -8,13 +8,13 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '92';
+const V = '93';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة
 // رقم كل ملف. يكتبها tools/bump.py، لا تعدّلها هنا
-const FILES = { 'prefs.js': 92, 'i18n.js': 92, 'style.css': 92, 'config.js': 90, 'data.js': 91, 'icons.js': 91, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 91, 'app.js': 92, 'glass.js': 91, 'glossary.js': 90, 'data/seed.json': 91, 'lab.js': 92, 'lab.css': 92, 'lab-el.js': 92, 'lab-dg.js': 92, 'lab-cp.js': 92, 'admin.js': 90 };
-const at = f => `${f}?v=${FILES[f]}`, LATER = ['lab.js', 'lab.css', 'lab-el.js', 'lab-dg.js', 'lab-cp.js', 'admin.js'];
+const FILES = { 'prefs.js': 92, 'i18n.js': 93, 'style.css': 92, 'config.js': 90, 'data.js': 91, 'icons.js': 91, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 91, 'app.js': 93, 'glass.js': 91, 'glossary.js': 90, 'data/seed.json': 91, 'lab.js': 93, 'lab.css': 93, 'lab-el.js': 93, 'lab-dg.js': 92, 'lab-cp.js': 92, 'lab-dr.js': 93, 'lab-ws.js': 93, 'lab-mt.js': 93, 'admin.js': 90 };
+const at = f => `${f}?v=${FILES[f]}`, LATER = ['lab.js', 'lab.css', 'lab-el.js', 'lab-dg.js', 'lab-cp.js', 'lab-dr.js', 'lab-ws.js', 'lab-mt.js', 'admin.js'];
 const LAZY = [...LATER.map(at), 'vendor/supabase-js-2.45.4.js'];   // ما تنزل ويا التحديث: بس إذا كانت محفوظة وما تغيّرت تنتقل للنسخة الجديدة
 const CORE = [
     './', 'index.html', 'manifest.webmanifest',

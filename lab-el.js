@@ -380,7 +380,7 @@
             f.innerHTML = `<div class="lt-fs">${field('s', cur ? T('التيار الكلي', 'Total current') : T('جهد المصدر', 'Source voltage'), DV[sk], su)}${DV[key].map((r, k) => field('r' + k, 'R' + (k + 1), r, 'Ω')).join('')}</div><div class="btns"><button class="btn sm ghost" data-more="1"${n > 3 ? ' disabled' : ''}>${I('plus')} ${T('مقاومة', 'Resistor')}</button><button class="btn sm ghost" data-more="-1"${n < 3 ? ' disabled' : ''}>${T('احذف الأخيرة', 'Remove last')}</button></div>`;
         };
         bindFields(f, (k, v) => { if (k === 's') DV[sk] = v; else DV[key][+k[1]] = v; upd(); }, pos);
-        f.addEventListener('click', e => { const x = e.target.closest('[data-more]'); if (!x) return; if (+x.getAttribute('data-more') > 0) DV[key].push(DV[key][DV[key].length - 1]); else DV[key].pop(); fields(); upd(); });
+        f.addEventListener('click', e => { const x = e.target.closest('[data-more]'); if (!x || x.disabled) return; if (+x.getAttribute('data-more') > 0) DV[key].push(DV[key][DV[key].length - 1]); else DV[key].pop(); fields(); upd(); });
         bindPre(b, id => { DV[sk] = PRE[id][0]; DV[key] = PRE[id][1].slice(); fields(); upd(); });
         quizBox($('[data-quiz]'), cur ? DV.qc : DV.q, () => divQuiz(cur));
         fields(); upd();
@@ -544,7 +544,7 @@
         f.addEventListener('change', e => { const k = e.target.getAttribute('data-bt'); if (k != null) { PR.b[+k].t = e.target.value; fields(); upd(); } });
         f.addEventListener('click', e => {
             const u = e.target.closest('[data-up]'), n = e.target.closest('[data-more]'), l = e.target.closest('.seg [data-v]');
-            if (u) { const x = PR.b[+u.getAttribute('data-up')]; x.up = x.up ? 0 : 1; } else if (n) { if (+n.getAttribute('data-more') > 0) PR.b.push({ t: 'I', v: 1, r: 10, up: 1 }); else PR.b.pop(); } else if (l) PR.ld = +l.getAttribute('data-v'); else return;
+            if (u) { const x = PR.b[+u.getAttribute('data-up')]; x.up = x.up ? 0 : 1; } else if (n) { if (n.disabled) return; if (+n.getAttribute('data-more') > 0) PR.b.push({ t: 'I', v: 1, r: 10, up: 1 }); else PR.b.pop(); } else if (l) PR.ld = +l.getAttribute('data-v'); else return;
             fields(); upd();
         });
         bindPre(b, id => { pexSet(id); fields(); upd(); });
