@@ -21,12 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      # ننشر ملفات التطبيق فقط (بدون backups/ و tools/ و supabase/ وغيرها)
+      # ننشر ملفات التطبيق فقط (بدون backups/ و tools/ و supabase/ وغيرها). وإذا ناقص ملف يطلبه التطبيق يوكف النشر هنا وتبقى النسخة السابقة
       - name: Collect site files
-        run: |
-          mkdir _site
-          cp -r index.html manifest.webmanifest style.css *.js data content fonts icons vendor _site/
-          if [ -d img ]; then cp -r img _site/; fi
+        run: python3 tools/site_files.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

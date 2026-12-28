@@ -1,7 +1,9 @@
 """bump.py — يرفع رقم النسخة قبل كل نشر.  الاستخدام: python3 tools/bump.py
 رقم النسخة العام (V بـ sw.js و cte-version بـ index.html) يزيد واحد، وكل ملف كود إله رقمه الخاص = آخر نسخة تغيّر بيها:
-الموبايل ينزّل الملفات اللي تغيّرت بس، والباقي يبقى عنده. الأرقام وبصمات الملفات محفوظة بـ tools/versions.json"""
+الموبايل ينزّل الملفات اللي تغيّرت بس، والباقي يبقى عنده. الأرقام وبصمات الملفات محفوظة بـ tools/versions.json
+وبالأخير يتأكد إن كل ملف يطلبه التطبيق راح ينرفع للموقع (tools/site_files.py)"""
 import hashlib, json, pathlib, re
+import site_files
 
 root = pathlib.Path(__file__).resolve().parent.parent
 store = root / 'tools' / 'versions.json'
@@ -27,3 +29,4 @@ h = re.sub(r'(?<=["/])([\w.-]+\.(?:js|css))\?v=\d+', lambda m: f'{m.group(1)}?v=
 sw.write_text(s, encoding='utf-8'); page.write_text(h, encoding='utf-8')
 store.write_text('{\n' + ',\n'.join(f'  {json.dumps(f)}: {json.dumps(v)}' for f, v in now.items()) + '\n}\n', encoding='utf-8')
 print('version', old, '->', new, '| changed:', ', '.join(changed) or 'nothing')
+for g in site_files.missing(): print('!! ملف ما ينرفع للموقع:', g)
