@@ -94,18 +94,28 @@
 
     // ===== ملفات تنطلب وقت الحاجة =====
     // loadJs('chat.js') يحمّل الملف برقم نسخته (index.html ← cte-files)، مرة وحدة، ويرجع وعد (و loadCss للتنسيق). الطالب المسجّل تنطلب إله المحادثة والخارطة
-    // من هسه حتى تكون جاهزة ويا أول رسمة (من الجهاز)، والطالب الجديد ما ينتظرها. والترجمة تنطلب للواجهة الإنكليزية بس
+    // من هسه حتى تكون جاهزة ويا أول رسمة (من الجهاز)، والطالب الجديد ما ينتظرها. والترجمة تنطلب للواجهة الإنكليزية بس.
+    // وإذا انقطع الملف وهو بالطريق (نت ضعيف، أو التطبيق رجع من الخلفية، أو چان يحدّث نفسه) يعيد المحاولة لوحده بعد نص ثانية وثانيتين وخمسة.
+    // slip: ينادى أول ما تفشل محاولة، حتى فتح التطبيق ما يوكف على ملف ما وصل (يكمل بالخلفية)
+    const GAPS = [500, 2000, 5000];
     const jobs = {}, vers = Object.fromEntries(((document.querySelector('meta[name="cte-files"]') || {}).content || '').split(' ').map(x => x.split('=')));
     window.fileUrl = f => (vers[f] ? `${f}?v=${vers[f]}` : f);
-    window.loadJs = window.loadCss = f => jobs[f] || (jobs[f] = new Promise((ok, no) => {
-        const css = /\.css$/.test(f), s = document.createElement(css ? 'link' : 'script');
-        if (css) s.rel = 'stylesheet';
-        s[css ? 'href' : 'src'] = window.fileUrl(f); s.onload = () => ok();
-        s.onerror = () => { delete jobs[f]; s.remove(); no(new Error('ما تحمّل ' + f)); };
-        document.head.appendChild(s);
+    window.loadJs = window.loadCss = (f, slip) => jobs[f] || (jobs[f] = new Promise((ok, no) => {
+        const css = /\.css$/.test(f), go = n => {
+            const s = document.createElement(css ? 'link' : 'script');
+            if (css) s.rel = 'stylesheet';
+            s[css ? 'href' : 'src'] = window.fileUrl(f); s.onload = () => ok();
+            s.onerror = () => {
+                s.remove(); if (slip) slip();
+                if (n < GAPS.length && navigator.onLine) return setTimeout(go, GAPS[n], n + 1);
+                delete jobs[f]; no(new Error('ما تحمّل ' + f));
+            };
+            document.head.appendChild(s);
+        };
+        go(0);
     }));
     const inn = stored('student:v2') || /(?:^|; )cte_student=/.test(document.cookie);
-    window.bootJs = [...(inn ? ['chat.js', 'campus3d.js'] : []), ...(p.lang === 'en' ? ['i18n.js'] : [])].map(f => window.loadJs(f).catch(() => {}));
+    window.bootJs = [...(inn ? ['chat.js', 'campus3d.js'] : []), ...(p.lang === 'en' ? ['i18n.js'] : [])].map(f => new Promise(ok => window.loadJs(f, ok).then(ok, ok)));
     if (sysLight.addEventListener) sysLight.addEventListener('change', () => { if (p.theme === 'auto') apply(); });
 
     window.Prefs = {

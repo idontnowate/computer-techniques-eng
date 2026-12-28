@@ -240,24 +240,50 @@
         if (page === 'hall' && id) return hall(id);
         return home();
     }
-    function loadAdmin() {
-        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        const s = document.createElement('script'); s.src = window.fileUrl('admin.js');
-        const on = () => /^#\/?admin\b/.test(location.hash);
-        s.onload = () => { if (on()) route(); }; s.onerror = () => { s.remove(); if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.'); };
-        document.head.appendChild(s);
+    // ===== صفحة تحتاج ملف من الشبكة =====
+    // load() ترجع وعد، و here() تگول إذا الطالب بعده بهاي الصفحة، و has() إذا الملف اشتغل فعلًا. تبين «جارٍ التحميل»، وإذا طوّل تگول النت ضعيف.
+    // وإذا ما وصل يطلع زر، وتبقى تحاول لوحدها: كل فترة، ولمن يرجع النت، ولمن يرجع الطالب للتطبيق، ولمن يضغط نفس القسم من الشريط السفلي
+    let again = null;
+    function need(load, here, has, text) {
+        let card = false, t = 0, n = 0;
+        const live = () => again === go && here();
+        function go(loud) {
+            if (!live()) return;
+            clearTimeout(t);
+            if (loud) {
+                card = false; $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+                t = setTimeout(() => { if (live()) $view.innerHTML = '<div class="empty">النت ضعيف، بعده يحمّل…</div>'; }, 6000);
+            }
+            load().then(() => {
+                if (!live()) return;
+                clearTimeout(t); again = null; lastAnimated = null;
+                if (has()) route(); else brokenPage();   // وصل بس ما اشتغل: نسخة تالفة محفوظة
+            }, () => {
+                if (!live()) return;
+                clearTimeout(t);
+                if (!card) {
+                    card = true; $view.innerHTML = blank('cloud', text || 'ما كمل التحميل، النت مقطوع أو ضعيف. راح تفتح الصفحة لوحدها أول ما يرجع.', '<button class="btn" id="again">إعادة المحاولة</button>');
+                    document.getElementById('again').onclick = () => go(true);
+                }
+                t = setTimeout(go, [4000, 8000, 15000][Math.min(n++, 2)]);
+            });
+        }
+        again = go; go(true);
     }
+    const kick = () => { if (again && !document.hidden) again(); };
+    window.addEventListener('online', kick);
+    document.addEventListener('visibilitychange', kick);
+    document.querySelector('.tabbar').addEventListener('click', e => { const a = e.target.closest('a'); if (a && again && a.hash === location.hash) again(true); });
+
+    const loadAdmin = () => need(() => window.loadJs('admin.js'), () => /^#\/?admin\b/.test(location.hash), () => !!window.AdminPanel);
     // المختبر: ملفه وتنسيقه يتحمّلون أول مرة ينفتح (مثل لوحة المشرف)، وبعدها يشتغل بدون إنترنت. وأدوات كل مختبر بملف وحده، تنطلب لمن تنفتح (lab.js)
-    let labJob = 0, labUp = false;
+    let labUp = false;
+    const labFiles = () => Promise.all([window.loadCss('lab.css'), window.loadJs('lab.js')]).then(() => { labUp = true; });
     function lab(parts) {
         setTab('lab');
-        if (labUp) return window.Lab.render($view, parts, { setHead });
+        if (labUp && window.Lab) return window.Lab.render($view, parts, { setHead });
         setHead('المختبر', parts[0] ? '#/lab' : '');
-        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        if (labJob) return;
-        const on = () => /^#\/?(lab|basics)\b/.test(location.hash);
-        labJob = Promise.all([window.loadCss('lab.css'), window.loadJs('lab.js')]).then(() => { labUp = true; lastAnimated = null; if (on()) route(); },
-            () => { labJob = 0; if (on()) $view.innerHTML = blank('cloud', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.'); });
+        need(labFiles, () => /^#\/?(lab|basics)\b/.test(location.hash), () => !!window.Lab, 'ما كمل تحميل المختبر، النت مقطوع أو ضعيف. راح يفتح لوحده أول ما يرجع.');
     }
 
     // ===== أجزاء مشتركة =====
@@ -565,13 +591,8 @@
     const plainAv = () => `<span class="av pc0" data-u="me" aria-hidden="true">${esc(shortName((student() || {}).name || '').split(' ').map(w => w[0] || '').join('\u200c'))}</span>`;
     const noChat = {
         route() {
-            const here = () => /^#\/?chat\b/.test(location.hash);
-            setTab('chat'); setHead('المحادثة'); $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-            chatUp().then(() => { if (here()) route(); }, () => {
-                if (!here()) return;
-                $view.innerHTML = blank('cloud', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.', '<button class="btn" id="again">إعادة المحاولة</button>');
-                document.getElementById('again').onclick = () => route();
-            });
+            setTab('chat'); setHead('المحادثة');
+            need(chatUp, () => /^#\/?chat\b/.test(location.hash), () => !!chat);
         },
         // المفتاح ينحفظ حتى لو الملف بعده ما وصل، وتلكاه المحادثة أول ما تشتغل
         setKey(k, a) { try { localStorage.setItem('chatKey:v1', k); if (a && a !== k) localStorage.setItem('chatKey2:v1', a); } catch (e) { /* تنطلب بصفحة المحادثة */ } },
@@ -905,13 +926,7 @@
     // البيانات بملف glossary.js (مولّد من tools/glossary)، يتحمّل أول ما نحتاجه وبعدها يشتغل بدون إنترنت
     const DICT_SUBS = ['digital', 'electrical', 'math', 'drawing', 'workshops', 'english'];
     const dictOn = sid => pOn('dict') && DICT_SUBS.includes(String(sid));
-    let dictLoad = null;
-    const loadDict = () => dictLoad || (dictLoad = new Promise((ok, no) => {
-        if (window.GLOSSARY) return ok();
-        const el = document.createElement('script'); el.src = window.fileUrl('glossary.js');
-        el.onload = () => ok(); el.onerror = () => { dictLoad = null; el.remove(); no(new Error('glossary')); };
-        document.head.appendChild(el);
-    }));
+    const loadDict = () => window.loadJs('glossary.js');
     const dictOf = sid => ((window.GLOSSARY || {})[sid] || []).map(([en, ar, d, l, sym, say]) => ({ en, ar, d: d || '', l, sym: sym || '', say: say || en.replace(/\s*\(.*?\)/g, '') }));
     const tN = n => n === 1 ? 'مصطلح واحد' : n === 2 ? 'مصطلحان' : n <= 10 ? `${n} مصطلحات` : `${n} مصطلح`;
     const dictCard = s => `<a class="card set-link dict-link" href="#/dict/${esc(s.id)}">${picOn() ? pic('dict', 52, I('dict')) : `<i>${I('dict')}</i>`}
@@ -941,11 +956,10 @@
     // محاضرات المادة: النظري وبعده العملي، وأسماؤها القصيرة للأزرار
     const dictLecs = s => ['th', 'lab'].flatMap(k => lecturesOf(s.id, k));
     const lecTag = (s, l) => `${hasKinds(s) && lecKind(l) === 'lab' ? 'العملي' : 'المحاضرة'} ${l.num ?? ''}`.trim();
-    function dictWait(sid, again) {   // يرجع true إذا الملف بعده ما محمّل
+    function dictWait() {   // يرجع true إذا الملف بعده ما محمّل
         if (window.GLOSSARY) return false;
-        const here = location.hash;
-        $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-        loadDict().then(() => { if (location.hash === here) again(); }).catch(() => { if (location.hash === here) $view.innerHTML = blank('cloud', 'تعذر تحميل القاموس. تأكد من الإنترنت وارجع افتحه'); });
+        const h = location.hash;
+        need(loadDict, () => location.hash === h, () => !!window.GLOSSARY);
         return true;
     }
     function dict(sid, arg) {
@@ -955,7 +969,7 @@
         const fromLec = s && arg && byId(DB.lectures, arg);
         setHead('قاموس المصطلحات', fromLec ? `#/l/${arg}` : s ? `#/s/${s.id}` : '#/subjects');
         if (!s || !dictOn(sid)) { $view.innerHTML = blank('dict', 'لا يوجد قاموس لهذه المادة بعد'); return; }
-        if (dictWait(sid, () => dict(sid, arg))) return;
+        if (dictWait()) return;
         const all = dictOf(sid), has = (t, id) => t.l !== 'q' && t.l.includes(String(id));
         const lecs = dictLecs(s).filter(l => all.some(t => has(t, l.id))), qs = all.some(t => t.l === 'q');
         let f = arg === 'q' && qs ? 'q' : lecs.some(l => String(l.id) === arg) ? arg : '', az = false;
@@ -1041,7 +1055,7 @@
         const s = byId(DB.subjects, sid), back = s ? `#/dict/${s.id}${f ? '/' + f : ''}` : '#/subjects';
         setTab('subjects'); setHead('اختبر نفسك', back);
         if (!s || !dictOn(sid)) { location.replace(s ? `#/s/${s.id}` : '#/subjects'); return; }
-        if (dictWait(sid, () => dictTest(sid, f))) return;
+        if (dictWait()) return;
         const all = dictOf(sid), pool = all.filter(t => !f || (f === 'q' ? t.l === 'q' : t.l !== 'q' && t.l.includes(String(f)))), qs = dictQuiz(pool.length ? pool : all, all, 10);
         $view.innerHTML = '<div class="narrow" id="tab" data-live="1"></div>';
         window.scrollTo(0, 0);
@@ -1670,11 +1684,7 @@
         if (/^#\/?groups\/add\b/.test(location.hash)) {   // إضافة قائمة كاملة بلصقة وحدة (admin.js ← students)
             setHead('إضافة قائمة طلاب', '#/groups'); $view.onclick = null;
             const add = () => /^#\/?groups\/add\b/.test(location.hash);
-            if (!window.AdminPanel) {
-                $view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-                try { await window.loadJs('admin.js'); } catch (e) { if (add()) $view.innerHTML = blank('cloud', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.'); return; }
-                if (!add() || !namesKey) return;
-            }
+            if (!window.AdminPanel) return need(() => window.loadJs('admin.js'), add, () => !!window.AdminPanel);
             return window.AdminPanel.students($view, {
                 list, names, loginMsg, copy: copyLoginMsg, here: () => add() && !!namesKey,
                 fresh: async () => { await reload(); if (add()) route(); },   // القائمة تغيّرت من جهاز ثاني: ناخذ الجديدة، واللي انلصق يبقى
@@ -2627,11 +2637,20 @@
             location.reload();
         };
     }
-    // لمن تنزل نسخة جديدة وتستلم الصفحة: نعيد التحميل مرة وحدة حتى تشتغل الملفات الجديدة كلها سوة
+    // نزلت نسخة جديدة واستلمت الصفحة. الصفحة عادةً تجي من الشبكة وهي أصلًا من النسخة الجديدة، فما تحتاج شي. وإذا چانت القديمة المحفوظة
+    // (النت بطيء): نعيد تحميلها فورًا إذا الطالب بعده ما لمس شي، وإذا يستعملها ما نقطعه، تتبدل ويا أول انتقال لصفحة ثانية أو رجعة للتطبيق
+    let stale = false;
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        let reloaded = false;
-        const fresh = () => { if (working()) setTimeout(fresh, 4000); else location.reload(); };   // ينتظر إذا الطالب بنص اختبار أو يكتب
-        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; fresh(); } });
+        const mine = +(document.querySelector('meta[name="cte-version"]') || {}).content || 0;
+        let used = false;
+        ['pointerdown', 'keydown'].forEach(n => window.addEventListener(n, () => { used = true; }, { capture: true, passive: true, once: true }));
+        navigator.serviceWorker.addEventListener('controllerchange', async () => {
+            const keys = await caches.keys().catch(() => []), now = Math.max(0, ...keys.map(k => +(/^lectures-app-v(\d+)$/.exec(k) || [])[1] || 0));
+            if (stale || now === mine) return;
+            if (!used && !working()) return location.reload();
+            stale = true;
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && !working()) location.reload(); });
+        });
     }
     // تسجيل الـ Service Worker (كان سكربت داخل index.html، وانتقل هنا حتى تشتغل سياسة CSP بدون سكربتات داخلية)
     // أول زيارة: ينتظر لحد ما يوصل المحتوى، لأن الحفظ ينزّل كل ملفات التطبيق ويزاحم أول شاشة على النت الضعيف
@@ -2686,8 +2705,8 @@
     // شريط العنوان: شفاف وأنت فوق الصفحة، ويطلع زجاجه لمن تنزل (style.css: body.scrolled)
     const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 6);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-    window.addEventListener('hashchange', route);
-    window.App = { esc, rich, toast, reload, labs: LABS, get db() { return DB; } };
+    window.addEventListener('hashchange', () => (stale && !Chat.busy() ? location.reload() : route()));
+    window.App = { esc, rich, toast, reload, need, labs: LABS, get db() { return DB; } };
     (async () => {
         const old = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
         if (old) keepApp();
@@ -2715,6 +2734,8 @@
         if (c.saveData || /2g/.test(c.effectiveType || '') || window.Prefs.get('saver') === 'on' || window.Prefs.hidden('tabsOff', 'lab')) return;
         // اللي فتح أدوات المختبر قبل: ملفات الأدوات هم تنحفظ، حتى تبقى تشتغل بدون إنترنت بعد كل تحديث
         const tools = localStorage.getItem('lab:seen:v1') ? (document.querySelector('meta[name="cte-files"]') || { content: '' }).content.match(/lab-\w+\.js/g) || [] : [];
-        ['lab.css', 'lab.js'].concat(tools).map(window.fileUrl).forEach(u => caches.match(u).then(hit => hit || fetch(u)).catch(() => {}));
+        // واللي ما يوصل (انقطع النت بالنص) تنعاد محاولته مرتين
+        const get = (u, n) => caches.match(u).then(hit => hit || fetch(u)).then(r => { if (!r.ok) throw r; }).catch(() => { if (n < 2) setTimeout(get, 20000, u, n + 1); });
+        ['lab.css', 'lab.js'].concat(tools).map(window.fileUrl).forEach(u => get(u, 0));
     }, 9000);
 })();

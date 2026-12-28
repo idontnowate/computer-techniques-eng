@@ -420,11 +420,10 @@
         const draw = DRAW[t.id];
         if (!draw) {
             const here = () => location.hash.replace(/^#\/?/, '').split('/')[1] === t.id && !(view.firstElementChild && view.firstElementChild.getAttribute('data-lab') === t.id);
-            view.innerHTML = `<div class="empty">${T('جارٍ التحميل…', 'Loading…')}</div>`;
-            window.loadJs(TOOL_FILE[l.id]).then(() => { if (here()) toolPage(view, t, l, extra); }, () => {
-                if (here()) view.innerHTML = `<div class="card lb-fail"><p>${T('تعذر تحميل الأداة. تأكد من الإنترنت وحاول مرة ثانية.', 'The tool did not load. Check your connection and try again.')}</p><a class="btn sm" href="#/lab/${l.id}">${T('رجوع إلى', 'Back to')} ${L10(l, 'full')}</a></div>`;
-            });
-            return;
+            // ملف المختبر بعده ما وصل: app.js ← need (زر، ويبقى يحاول لوحده)، وبعدها ترجع تنرسم الصفحة
+            const load = () => window.loadJs(TOOL_FILE[l.id]), up = () => !!DRAW[t.id];
+            if (!window.App.need) return load().then(() => { if (here() && up()) toolPage(view, t, l, extra); }, () => {});   // صفحة قديمة بعدها ما تحدثت
+            return window.App.need(load, here, up, T('ما كمل تحميل الأداة، النت مقطوع أو ضعيف. راح تفتح لوحدها أول ما يرجع.', 'The tool did not finish loading: your internet is off or weak. It will open by itself once it is back.'));
         }
         view.innerHTML = `<div class="lab-body" data-lab="${t.id}"></div>${lecHTML(t)}`;
         const body = view.firstElementChild;

@@ -13,7 +13,7 @@
         // التنقل والعناوين
         'الرئيسية': 'Home', 'المواد': 'Subjects', 'الجدول': 'Timetable', 'القاعات': 'Halls', 'حسابي': 'Account',
         // المختبر الافتراضي (باقي نصوصه بالعربي والإنكليزي داخل lab.js)
-        'المختبر': 'Lab', 'المختبر الافتراضي': 'Virtual Lab', 'تعذر تحميل المختبر. تأكد من الإنترنت وارجع افتح التبويب.': 'Could not load the lab. Check your connection and open the tab again.',
+        'المختبر': 'Lab', 'المختبر الافتراضي': 'Virtual Lab', 'ما كمل تحميل المختبر، النت مقطوع أو ضعيف. راح يفتح لوحده أول ما يرجع.': 'The Lab did not finish loading: your internet is off or weak. It will open by itself once it is back.',
         'محاضرات الدفعة': 'CTE Lectures', 'لوحة المشرف': 'Admin panel', 'رجوع': 'Back', 'التنقل': 'Navigation',
         'الجدول الأسبوعي': 'Weekly timetable', 'القاعات والمختبرات': 'Halls & labs', 'القاعة': 'Hall', 'المادة': 'Subject', 'المحاضرة': 'Lecture',
         'الكروبات والأسماء': 'Groups & names', 'الإعلانات': 'Announcements', 'محاضرات اليوم': "Today's classes", 'آخر المحاضرات': 'Latest lectures',
@@ -104,7 +104,8 @@
         'نسخ رسالة الدخول': 'Copy sign-in message',
         'الإبلاغ عن مشكلة': 'Report a problem', 'واجهتك مشكلة أو عندك اقتراح؟ راسلني على واتساب أو اتصل.': 'Found a problem or have a suggestion? Message me on WhatsApp or call.',
         'واتساب': 'WhatsApp', 'اتصال': 'Call', 'انسخ الرسالة:': 'Copy the message:', 'هاي الصفحة تحتاج إنترنت. تأكد من الاتصال وجرّب مرة ثانية.': 'This page needs internet. Check your connection and try again.', 'إعادة المحاولة': 'Try again',
-        'جارٍ التحميل…': 'Loading…', 'تعذر تحميل لوحة المشرف. تأكد من الإنترنت وافتحها مرة ثانية.': 'Could not load the admin panel. Check your internet and open it again.',
+        'جارٍ التحميل…': 'Loading…', 'النت ضعيف، بعده يحمّل…': 'Weak connection, still loading…',
+        'ما كمل التحميل، النت مقطوع أو ضعيف. راح تفتح الصفحة لوحدها أول ما يرجع.': 'It did not finish loading: your internet is off or weak. The page will open by itself once it is back.',
         'التنبيهات': 'Notifications', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات': 'Get new lectures, announcements and exam reminders', 'توصلك المحاضرات الجديدة والإعلانات وتذكير الامتحانات ورسائل المحادثة': 'Get new lectures, announcements, exam reminders and chat messages',
         'ثبّت التطبيق على الشاشة الرئيسية حتى توصلك التنبيهات': 'Add the app to your Home Screen to get notifications',
         'مقفولة من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم ارجع هنا': 'Blocked in browser settings. Allow them in site settings, then come back',
@@ -197,7 +198,7 @@
         // قاموس المصطلحات (v74)
         'قاموس المصطلحات': 'Glossary', 'المعنى والتعريف واللفظ': 'Meaning, definition and audio', 'المصطلحات': 'Terms', 'كلمات الأسئلة': 'Exam words', 'مصطلحات أخرى': 'Other terms', 'تجي بصيغة الأسئلة': 'Used in the wording of questions', 'اعرض كل المصطلحات': 'Show all terms', 'اختبر نفسك': 'Test yourself',
         'ترتيب أبجدي': 'A–Z order', 'ترتيب حسب المحاضرات': 'Order by lecture', 'ابحث بالإنكليزي أو بالعربي…': 'Search in English or Arabic…', 'البحث بالقاموس': 'Search the glossary', 'لا يوجد قاموس لهذه المادة بعد': 'This subject has no glossary yet',
-        'تعذر تحميل القاموس. تأكد من الإنترنت وارجع افتحه': 'Could not load the glossary. Check your internet and open it again', 'جهازك ما بيه صوت إنكليزي لللفظ': 'Your device has no English voice for pronunciation',
+        'جهازك ما بيه صوت إنكليزي لللفظ': 'Your device has no English voice for pronunciation',
         'راجع هاي المصطلحات': 'Revise these terms', 'راجع المصطلحات ثم أعد المحاولة': 'Revise the terms, then try again', 'مصطلح واحد': '1 term', 'مصطلحان': '2 terms',
         'زره بصفحة المادة والمحاضرة، ونتائجه بالبحث': 'Its button on the subject and lecture pages, and its results in search',
         // الاختبار الشامل (v73)

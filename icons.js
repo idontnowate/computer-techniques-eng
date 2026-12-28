@@ -85,7 +85,14 @@
         : `<img class="pic" src="${picUrl(name, size <= 56)}" width="${size}" height="${size}" alt="" decoding="async" draggable="false"${html ? ` data-ic="${attr(html)}"` : ''}>`;
     document.addEventListener('error', e => {
         const i = e.target;
-        if (!i || i.tagName !== 'IMG' || !i.classList.contains('pic')) return;
+        if (!i || i.tagName !== 'IMG') return;
+        // انقطعت بالطريق (نت ضعيف، أو التطبيق چان يحدّث نفسه): محاولة ثانية بعد لحظة قبل ما نبدلها بأيقونة
+        if (navigator.onLine && !i.dataset.re && /^img\//.test(i.getAttribute('src'))) {
+            i.dataset.re = 1; e.stopImmediatePropagation();
+            setTimeout(() => { if (i.isConnected) i.src = i.getAttribute('src'); }, 900);
+            return;
+        }
+        if (!i.classList.contains('pic')) return;
         bad.add(i.getAttribute('src'));
         const box = i.closest('.with-pic');
         if (i.dataset.ic) i.outerHTML = plain(i.dataset.ic, i.width); else { i.remove(); if (box) box.classList.remove('with-pic'); }

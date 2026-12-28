@@ -1,21 +1,23 @@
 /* sw.js — يحفظ التطبيق على الجهاز حتى يفتح بسرعة ويشتغل بدون إنترنت
- * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص تنفتح النسخة المحفوظة.
+ * - الصفحة (index.html): من الشبكة أولًا (وتتجاوز كاش المتصفح حتى توصل النسخة الجديدة فورًا)، وإذا تأخرت أكثر من ثانيتين ونص أو رجع الخادم خطأ تنفتح النسخة المحفوظة.
  * - ملفات التطبيق المرقّمة (?v=…) والخطوط: من الجهاز مباشرة (لا تتغير إلا برقم جديد).
  * - الملفات الثانية (manifest...): من الجهاز فورًا، وتتحدث بالخلفية.
  * - كل ملف إله رقمه (آخر نسخة تغيّر بيها): التحديث ينزّل اللي تغيّر بس، والباقي ينتقل من النسخة السابقة وهو بمكانه بالجهاز.
+ * - النسخة الجديدة تشتغل بس إذا وصلت كل ملفاتها. إذا انقطع النت بالنص تبقى القديمة كاملة، واللي نزل ينحفظ والباقي يكمل بالفتحة الجاية.
+ * - أي طلب ينقطع أو يرجع «الخادم مشغول» ينعاد مرة ثانية بعد لحظة.
  * - المجسمات وأغلفة الملفات (img/): من الجهاز، وما تنزل من جديد ويا كل تحديث.
  * - ملفات المحاضرات (content/ و Supabase Storage): تنحفظ بعد أول فتح، إلا الفيديو: من الشبكة مباشرة (حجمه كبير ويتحمّل قطع).
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '93';
+const V = '94';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة
 // رقم كل ملف. يكتبها tools/bump.py، لا تعدّلها هنا
-const FILES = { 'prefs.js': 92, 'i18n.js': 93, 'style.css': 92, 'config.js': 90, 'data.js': 91, 'icons.js': 91, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 91, 'app.js': 93, 'glass.js': 91, 'glossary.js': 90, 'data/seed.json': 91, 'lab.js': 93, 'lab.css': 93, 'lab-el.js': 93, 'lab-dg.js': 92, 'lab-cp.js': 92, 'lab-dr.js': 93, 'lab-ws.js': 93, 'lab-mt.js': 93, 'admin.js': 90 };
+const FILES = { 'prefs.js': 94, 'i18n.js': 94, 'style.css': 92, 'config.js': 90, 'data.js': 91, 'icons.js': 94, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 91, 'app.js': 94, 'glass.js': 91, 'glossary.js': 90, 'data/seed.json': 91, 'lab.js': 94, 'lab.css': 93, 'lab-el.js': 93, 'lab-dg.js': 92, 'lab-cp.js': 92, 'lab-dr.js': 93, 'lab-ws.js': 93, 'lab-mt.js': 93, 'admin.js': 90 };
 const at = f => `${f}?v=${FILES[f]}`, LATER = ['lab.js', 'lab.css', 'lab-el.js', 'lab-dg.js', 'lab-cp.js', 'lab-dr.js', 'lab-ws.js', 'lab-mt.js', 'admin.js'];
-const LAZY = [...LATER.map(at), 'vendor/supabase-js-2.45.4.js'];   // ما تنزل ويا التحديث: بس إذا كانت محفوظة وما تغيّرت تنتقل للنسخة الجديدة
+const LAZY = [...LATER.map(at), 'vendor/supabase-js-2.45.4.js'];   // تنطلب وقت الحاجة. التحديث يجيبها بس للي عنده نسختها القديمة (يعني يستعملها)
 const CORE = [
     './', 'index.html', 'manifest.webmanifest',
     ...Object.keys(FILES).filter(f => !LATER.includes(f)).map(at),
@@ -25,13 +27,34 @@ const CORE = [
 ];
 
 // الملف المرقّم والخطوط والمكتبة (اسمها بيه رقمها): إذا موجود بالجهاز بنفس الرقم ينتقل بدون تنزيل. والصفحة نفسها تنزل كل مرة
-const stays = u => /[?]v=|^(fonts|vendor)\//.test(u);
-async function bring(c, u, only) {
-    const hit = stays(u) && await caches.match(u);
-    if (hit) await c.put(u, hit); else if (!only) await c.add(u);
+const stays = u => /[?]v=|^(fonts|vendor)\//.test(u), isPage = u => /^(\.\/|index\.html)$/.test(u);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const saved = (u, opt) => caches.match(u, opt).catch(() => undefined);   // إذا الحفظ نفسه ما جاوب ناخذ من الشبكة
+const net = (req, opt) => fetch(req, opt).then(r => { if (r.status >= 500 || r.status === 429) throw r; return r; }).catch(() => wait(700).then(() => fetch(req, opt)));
+const mine = async res => new RegExp(`cte-version["']? +content=["']?${V}\\b`).test(await res.text());   // الصفحة من نفس نسخة هذا الملف
+// يحفظ ملف واحد بالنسخة الجديدة، ويرجع 1 إذا انحفظ و 0 إذا ما ينراد. وإذا ما وصل بعد 3 محاولات أو ما انحفظ يرمي خطأ.
+// lazy: ملف ينطلب وقت الحاجة (مثل المختبر). اللي عنده نسخته القديمة تجيه الجديدة ويا التحديث، حتى ما يختفي من جهازه ويحتاج نت لحظة ما يفتحه
+async function bring(c, u, lazy) {
+    const hit = stays(u) && await saved(u);
+    if (hit) return c.put(u, hit).then(() => 1);
+    if (lazy && !(await saved(u, { ignoreSearch: true }))) return 0;
+    for (let i = 0; ; i++) {
+        const r = await fetch(u, { cache: stays(u) ? 'default' : 'no-cache' }).catch(() => null);
+        if (r && r.ok && (!isPage(u) || await mine(r.clone()).catch(() => false))) return c.put(u, r).then(() => 1);
+        if (r && r.status === 404) return 0;   // ملف مو موجود بالموقع: ما يوكف التحديث كله
+        if (i === 2) throw new Error(u);
+        await wait(1000 * (i + 1));
+    }
 }
 self.addEventListener('install', e => {
-    e.waitUntil(caches.open(CACHE).then(c => Promise.all([...CORE.map(u => bring(c, u).catch(() => { })), ...LAZY.map(u => bring(c, u, true).catch(() => { }))])).then(() => self.skipWaiting()));
+    e.waitUntil(caches.open(CACHE).then(async c => {
+        const got = await Promise.all([...CORE.map(u => bring(c, u)), ...LAZY.map(u => bring(c, u, true))].map(p => p.catch(() => -1)));
+        // نعد اللي انحفظ فعلًا: التصفح الخاص بسفاري يضيّع حفظ تحديث انقطع بنصه، فنمسحه ونبدي من جديد
+        const lost = (await c.keys()).length < got.filter(x => x > 0).length;
+        if (lost) await caches.delete(CACHE);
+        if (self.registration.active && (lost || got.includes(-1))) throw new Error('update incomplete');   // تبقى النسخة اللي عنده
+        return self.skipWaiting();
+    }));
 });
 self.addEventListener('activate', e => {
     e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== ART_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
@@ -123,33 +146,36 @@ self.addEventListener('fetch', e => {
 
     // ملفات المحاضرات: المحفوظة أولًا
     if (isStorage || url.pathname.includes('/content/')) {
-        e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(FILES_CACHE, req, res))));
+        e.respondWith(saved(req).then(hit => hit || net(req).then(res => put(FILES_CACHE, req, res))));
         return;
     }
     // المجسمات وأغلفة الملفات: من الجهاز مباشرة، وتنحفظ أول مرة
     if (url.pathname.includes('/img/')) {
-        e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(ART_CACHE, req, res))));
+        e.respondWith(saved(req).then(hit => hit || net(req).then(res => put(ART_CACHE, req, res))));
         return;
     }
-    // الصفحة: الشبكة أولًا مع مهلة
+    // الصفحة: الشبكة أولًا مع مهلة. وتنحفظ بس إذا من نفس هاي النسخة: الجديدة تنحفظ ويا ملفاتها كلها (install)، حتى ما تبقى صفحة جديدة بدون ملفاتها إذا انقطع النت
     if (req.mode === 'navigate') {
         e.respondWith(new Promise(resolve => {
             let done = false;
-            const fallback = () => caches.match('index.html').then(r => r || caches.match('./'));
+            const fallback = () => caches.open(CACHE).then(c => c.match('index.html')).catch(() => undefined).then(r => r || saved('index.html')).then(r => r || saved('./'));
+            const keep = res => { if (!res.ok) return; const copy = res.clone(); mine(res.clone()).then(y => y && put(CACHE, 'index.html', copy)).catch(() => { }); };
             const t = setTimeout(() => fallback().then(r => { if (r && !done) { done = true; resolve(r); } }), 2500);
-            fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { put(CACHE, 'index.html', res); if (!done) { done = true; clearTimeout(t); resolve(res); } })
-                .catch(() => fallback().then(r => { if (!done) { done = true; clearTimeout(t); resolve(r || Response.error()); } }));
+            fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+                if (!res.ok && /\/(index\.html)?$/.test(url.pathname)) throw res;
+                keep(res); if (!done) { done = true; clearTimeout(t); resolve(res); }
+            }).catch(x => fallback().then(r => { if (!done) { done = true; clearTimeout(t); resolve(r || (x instanceof Response ? x : Response.error())); } }));
         }));
         return;
     }
     // الملفات المرقّمة والخطوط: من الجهاز مباشرة
     if (url.searchParams.has('v') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/')) {
-        e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(CACHE, req, res))));
+        e.respondWith(saved(req).then(hit => hit || net(req).then(res => put(CACHE, req, res))));
         return;
     }
     // الباقي (manifest...): المحفوظ فورًا ويتحدث بالخلفية
-    e.respondWith(caches.match(req).then(hit => {
-        const net = fetch(req).then(res => put(CACHE, req, res)).catch(() => hit || Response.error());
-        return hit || net;
+    e.respondWith(saved(req).then(hit => {
+        const fresh = fetch(req).then(res => put(CACHE, req, res)).catch(() => hit || Response.error());
+        return hit || fresh;
     }));
 });
