@@ -1543,7 +1543,7 @@
         } catch (e) { toast('تعذر إرسال الإشعار'); }
     }
 
-    const CREDIT = `<p class="credit">التطوير بواسطة <b>منتظر محمد عباس</b> + AI</p>`;
+    const CREDIT = `<p class="credit">التطوير بواسطة <b>منتظر محمد عباس</b></p>`;
     // ===== حسابي =====
     function me() {
         const st = student(), g = myGroup();
