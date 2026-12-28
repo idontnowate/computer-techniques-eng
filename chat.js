@@ -158,8 +158,8 @@ window.CTEChat = function (A) {
     function faceEdit() {
         if (!key()) return codeSheet(faceEdit);
         const has = !!faceIx().l[myU()], sh = sheet(`${sHead(T('صورة البروفايل', 'Profile photo'))}<div class="wh">${myAv()}<p class="faint">${T('يشوفها طلاب الدفعة ويا رسائلك بالمحادثة. تتصغّر على جهازك قبل ما تنرفع (بحدود 10 كيلو)، وتكدر تشيلها بأي وقت.', 'The students of the batch see it with your chat messages. It is made small on your device before upload (about 10 KB), and you can remove it at any time.')}</p></div>
-            <div class="btns cs-b"><button type="button" class="btn" data-f="">${ic('photo', 20)} ${T('اختيار صورة', 'Choose a photo')}</button>${touch() ? `<button type="button" class="btn ghost" data-f="user">${ic('cam', 20)} ${T('الكاميرا', 'Camera')}</button>` : ''}</div>
-            ${has ? `<div class="btns cs-b wh-x"><button type="button" class="btn danger" data-rm>${ic('trash', 19)} ${T('إزالة صورتي', 'Remove my photo')}</button></div>` : ''}`, { cls: 'who' });
+            <div class="btns cs-b"><button type="button" class="btn" data-f="">${ic('photo', 18)} ${T('اختيار صورة', 'Choose a photo')}</button>${touch() ? `<button type="button" class="btn ghost" data-f="user">${ic('cam', 18)} ${T('الكاميرا', 'Camera')}</button>` : ''}</div>
+            ${has ? `<div class="btns cs-b wh-x"><button type="button" class="btn danger" data-rm>${ic('trash', 18)} ${T('إزالة صورتي', 'Remove my photo')}</button></div>` : ''}`, { cls: 'who' });
         sh.bg.addEventListener('click', e => {
             const b = e.target.closest('[data-f]'), x = e.target.closest('[data-rm]');
             if (b) faceGo(b.dataset.f, f => { sh.close(); faceCrop(f); });
@@ -231,7 +231,7 @@ window.CTEChat = function (A) {
     function whoSheet(s, m) {
         const has = !!(isOn('chatFaces') && faceIx().l[m.u]), can = v2() && s.foot.querySelector('.cv-note').hidden && !rec;
         const sh = sheet(`${sHead(esc(m.n))}<div class="wh">${avatar(m.n, m.u)}<p>${m.a ? `<span class="atag">${T('المشرف', 'Admin')}</span>` : ''}${m.g ? `<span class="gtag">${esc(groupShort(m.g))}</span>` : ''}</p></div>
-            <div class="btns cs-b">${can ? `<button type="button" class="btn" data-at>${ic('at', 20)} ${T('إشارة بالمحادثة', 'Mention')}</button>` : ''}${has && s.me.is_admin ? `<button type="button" class="btn danger" data-rm>${ic('trash', 19)} ${T('إزالة الصورة', 'Remove photo')}</button>` : has ? `<button type="button" class="btn ghost" data-rep>${ic('flag', 19)} ${T('إبلاغ عن الصورة', 'Report photo')}</button>` : ''}</div>`, { cls: 'who', label: m.n });
+            <div class="btns cs-b">${can ? `<button type="button" class="btn" data-at>${ic('at', 18)} ${T('إشارة بالمحادثة', 'Mention')}</button>` : ''}${has && s.me.is_admin ? `<button type="button" class="btn danger" data-rm>${ic('trash', 18)} ${T('إزالة الصورة', 'Remove photo')}</button>` : has ? `<button type="button" class="btn ghost" data-rep>${ic('flag', 18)} ${T('إبلاغ عن الصورة', 'Report photo')}</button>` : ''}</div>`, { cls: 'who', label: m.n });
         sh.bg.addEventListener('click', async e => {
             if (e.target.closest('[data-at]')) { sh.close(); if (s !== S) return; const t = s.ta, v = t.value, i = t.selectionStart == null ? v.length : t.selectionStart, a = v.slice(0, i), w = (a && !/\s$/.test(a) ? ' ' : '') + '@' + m.n + ' '; t.value = a + w + v.slice(i); t.focus({ preventScroll: true }); t.setSelectionRange(i + w.length, i + w.length); t.oninput(); s.sug.hidden = true; }
             else if (e.target.closest('[data-rep]')) { sh.close(); call('chat_report', args({ p_id: m.id, p_why: T('صورة البروفايل غير مناسبة', 'Inappropriate profile photo') }), 12000).then(() => toast(T('وصل البلاغ للمشرف', 'The admin got your report')), () => toast(T('ما انرسل البلاغ، جرّب مرة ثانية', 'Not sent. Try again'))); }
@@ -489,7 +489,7 @@ window.CTEChat = function (A) {
             const R = B.rooms[r] || {}, l = R.l, dr = (B.dr[r] || '').trim(), o = B.out.filter(m => m.room === r).pop(), un = S && S.room === r && S.end ? 0 : R.un || 0, on = S && S.room === r;
             const last = dr && !on ? `<em class="rl-dr">${T('مسودة:', 'Draft:')}</em> <span dir="${dirOf(dr)}">${bidi(dr.replace(/\s+/g, ' ').slice(0, 80))}</span>` : o ? `${ic(o.st === 'fail' ? 'bad' : 'wait', 15)} ${snip(o)}`
                 : l ? `${l.me ? `<i class="rl-w">${T('أنت:', 'You:')}</i>` : `<i class="rl-w">${esc(String(l.n || '').split(' ')[0])}:</i>`} ${snip(l)}` : `<span>${r === 'all' ? T('قسم لكل طلاب الدفعة', 'For all students of the batch') : T('ما يشوفه غير طلاب الكروب', 'Only this group can see it')}</span>`;
-            return `<a class="rl-r${on ? ' on' : ''}" href="#/chat/${esc(r)}" data-r="${esc(r)}">${roomAv(r)}<span class="rl-b"><span class="rl-1"><b>${esc(roomName(r))}</b>${r === String(me.g) && r !== 'all' ? `<i class="rl-my">${T('كروبك', 'Yours')}</i>` : ''}${B.mute[r] ? ic('mute', 15) : ''}<time>${o ? listTime(o.t) : l ? listTime(l.t) : ''}</time></span>
+            return `<a class="rl-r${on ? ' on' : ''}" href="#/chat/${esc(r)}" data-r="${esc(r)}">${roomAv(r)}<span class="rl-b"><span class="rl-1"><b>${esc(roomName(r))}</b>${r === String(me.g) && r !== 'all' ? `<i class="rl-my">${T('كروبك', 'Yours')}</i>` : ''}${B.mute[r] ? ic('mute', 16) : ''}<time>${o ? listTime(o.t) : l ? listTime(l.t) : ''}</time></span>
                 <span class="rl-2"><span class="rl-s">${last}</span>${R.at && un ? `<i class="un at">${ic('at', 14, 2.4)}</i>` : ''}${un ? `<i class="un${B.mute[r] ? ' q' : ''}">${un > 99 ? '99+' : un}</i>` : ''}</span></span></a>`;
         }).join('');
         const st = stars().length, tip = B.v === 1 && me.is_admin
@@ -740,7 +740,7 @@ window.CTEChat = function (A) {
     // المثبتة: شريط تحت العنوان، والضغط عليه يروح للرسالة وبعدها للي قبلها
     function pinDraw(s) {
         const i = Math.min(s.pinAt || 0, Math.max(0, s.pins.length - 1)), p = s.pins[i]; s.pinAt = i; s.pinB.hidden = !p;
-        if (p) s.pinB.innerHTML = `${s.pins.length > 1 ? `<span class="cv-pn">${s.pins.map((x, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}${ic('pin', 19)}<span class="cv-pt"><b>${T('رسالة مثبتة', 'Pinned message')}</b><span dir="${sdir(p)}">${snip(p)}</span></span>${s.me.is_admin ? `<span class="cv-b" data-unpin role="button" aria-label="${T('إلغاء التثبيت', 'Unpin')}">${ic('x', 18)}</span>` : ''}`;
+        if (p) s.pinB.innerHTML = `${s.pins.length > 1 ? `<span class="cv-pn">${s.pins.map((x, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}${ic('pin', 20)}<span class="cv-pt"><b>${T('رسالة مثبتة', 'Pinned message')}</b><span dir="${sdir(p)}">${snip(p)}</span></span>${s.me.is_admin ? `<span class="cv-b" data-unpin role="button" aria-label="${T('إلغاء التثبيت', 'Unpin')}">${ic('x', 18)}</span>` : ''}`;
     }
     // صندوق الكتابة، أو ملاحظة بدله إذا القسم للقراءة بس
     function footDraw(s) {
@@ -1414,7 +1414,7 @@ window.CTEChat = function (A) {
         const sh = sheet(`${sHead(T('تفاصيل الرسالة', 'Message info'))}<p class="faint cs-sub">${esc(dayName(m.t))} · ${time(m.t)}</p><div class="cs-l"><i class="spin"></i></div>`, { cls: 'tall' }), box = sh.q('.cs-l');
         try {
             const r = await call('chat_info', args({ p_id: m.id }), 12000), o = (m.m || {}).o || [], sec = (i, t, n, h) => `<h4>${i} ${t} <i>${n}</i></h4>${h}`; let h = '';
-            if (r.v) h += o.map((x, i) => { const v = r.v.filter(z => z.o === i); return v.length ? sec(ic('poll', 17), `<span dir="auto">${esc(x)}</span>`, v.length, v.map(z => person(z)).join('')) : ''; }).join('');
+            if (r.v) h += o.map((x, i) => { const v = r.v.filter(z => z.o === i); return v.length ? sec(ic('poll', 18), `<span dir="auto">${esc(x)}</span>`, v.length, v.map(z => person(z)).join('')) : ''; }).join('');
             if (r.x) h += sec(ri('like', 18), T('التفاعلات', 'Reactions'), r.x.length, r.x.map(z => person(z, `<span class="pr-r">${RS[z.r] ? ri(z.r, 20) : ''}</span>`)).join(''));
             if (r.seen) h += sec(ic('ok2', 18, 2.2), T('شافوها', 'Seen by'), r.seen.length, r.seen.length ? r.seen.map(z => person(z)).join('') : `<p class="faint">${T('بعد ما شافها أحد، أو مطفّين علامة القراءة.', 'Nobody has seen it yet, or their read receipts are off.')}</p>`);
             box.innerHTML = h || `<p class="faint">${T('ماكو تفاصيل بعد.', 'Nothing to show yet.')}</p>`; faceShow(box);
@@ -1613,7 +1613,7 @@ window.CTEChat = function (A) {
     }
     async function photoSheet(s, files) {
         files = files.slice(0, 6);
-        const sh = sheet(`${sHead(files.length > 1 ? T(`إرسال ${files.length} صور`, `Send ${files.length} photos`) : T('إرسال صورة', 'Send photo'))}<div class="pp"><i class="spin"></i></div><textarea class="inp" rows="1" maxlength="1000" dir="auto" placeholder="${T('أضف تعليق…', 'Add a caption…')}"></textarea><div class="btns cs-b"><button type="button" class="btn block" id="ppGo" disabled>${ic('send', 20)} ${T('إرسال', 'Send')}</button></div>`, { cls: 'tall' });
+        const sh = sheet(`${sHead(files.length > 1 ? T(`إرسال ${files.length} صور`, `Send ${files.length} photos`) : T('إرسال صورة', 'Send photo'))}<div class="pp"><i class="spin"></i></div><textarea class="inp" rows="1" maxlength="1000" dir="auto" placeholder="${T('أضف تعليق…', 'Add a caption…')}"></textarea><div class="btns cs-b"><button type="button" class="btn block" id="ppGo" disabled>${ic('send', 18)} ${T('إرسال', 'Send')}</button></div>`, { cls: 'tall' });
         const ok = [], box = sh.q('.pp'), go = sh.q('#ppGo'), ta = sh.q('textarea'); ta.value = s.ta.value;
         for (const f of files) { try { const r = await shrink(f); r.u = URL.createObjectURL(r.f); ok.push(r); if (ok.length === 1) box.innerHTML = ''; box.insertAdjacentHTML('beforeend', `<img src="${r.u}" alt="">`); } catch (e) { toast(e.code === 'big' ? T('الصورة كبيرة هواية', 'The photo is too big') : T('ما كدرنا نفتح هاي الصورة', 'Could not open this photo')); } }
         if (!ok.length) { box.innerHTML = `<p class="faint">${T('ما كدرنا نفتح الصورة. جرّب وحدة ثانية.', 'Could not open the photo. Try another one.')}</p>`; return; }

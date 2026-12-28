@@ -869,7 +869,7 @@
     const examCard = (s, kind) => {
         const n = examLecs(s.id, kind).reduce((a, l) => a + l.quiz.length, 0), best = quizBest(examKey(s.id, kind));
         return `<a class="card set-link exam-link" href="#/exam/${esc(s.id)}${kind ? '/' + kind : ''}">${picOn() ? pic('trophy', 52, I('trophy')) : `<i>${I('trophy')}</i>`}
-            <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} من كل المحاضرات</span></span>
+            <span class="body"><b>اختبار شامل</b><span class="faint">${qN(n)} للمراجعة</span></span>
             ${best != null ? `<span class="badge ${best >= 80 ? 'ok' : 'warn'}">${best}%</span>` : ''}${ICON.chev}</a>`;
     };
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1253,7 +1253,7 @@
     // ===== المختبر: ستة مختبرات وأدواتها. القائمة نفسها للمختبر (lab.js) وللبحث وللإعدادات =====
     // الأداة: [المعرّف، الاسم، بالإنكليزي، الوصف، بالإنكليزي، النوع، المجسم، محاضراتها، كلمات للبحث]. النوع: d جهاز، x تجربة، c حل بالخطوات
     const LABS = [
-        ['el', 'الكهرباء', 'Electrical', 'مختبر الكهرباء', 'Electrical lab', '251, 191, 36', 'scope', 'zap', 'أفوميتر، راسم إشارة، كيرشوف، تراكب', 'Multimeter, oscilloscope, Kirchhoff, superposition', [
+        ['el', 'الكهرباء', 'Electrical', 'مختبر الكهرباء', 'Electrical lab', '251, 191, 36', 'scope', 'zap', 'أفوميتر، راسم إشارة، كيرشوف', 'Meter, scope, Kirchhoff', [
             ['meter', 'الأفوميتر', 'Multimeter', 'جهد وتيار ومقاومة', 'Voltage, current, resistance', 'd', 'meter', 'electrical-lab-1', 'ملتي ميتر الملتيميتر قياس avo dmm العملي مبادئ الهندسة الكهربائية'],
             ['psu', 'مجهّز القدرة', 'Power supply', 'جهد وتيار تتحكم بيهم', 'Voltage and current you control', 'd', 'psu', 'electrical-lab-1', 'باور سبلاي مصدر الجهد dc supply'],
             ['scope', 'راسم الإشارة', 'Oscilloscope', 'شوف الموجة وقِس ترددها', 'See the wave and measure it', 'd', 'scope', '', 'اوسيلوسكوب راسم الذبذبات موجة تردد'],
@@ -1268,7 +1268,7 @@
             ['super', 'التراكب', 'Superposition', 'كل مصدر لوحده', 'One source at a time', 'c', 'super', 'electrical-3', 'superposition'],
             ['source', 'تحويل المصادر', 'Source conversion', 'من جهد إلى تيار', 'Voltage source to current source', 'c', 'source', 'electrical-2', 'source transformation مصدر التيار مصدر الجهد'],
             ['power', 'القدرة والطاقة', 'Power & energy', 'واط وكيلوواط ساعة', 'Watts and kilowatt-hours', 'c', 'power', 'electrical-1', 'واط شحنة كولوم المقاومية مقاومة السلك kwh']]],
-        ['dg', 'الرقمي', 'Digital', 'المختبر الرقمي', 'Digital lab', '34, 211, 238', 'ictest', 'cpu', 'بوابات، أنظمة عد، فاحص 74xx', 'Gates, number systems, 74xx tester', [
+        ['dg', 'الرقمي', 'Digital', 'المختبر الرقمي', 'Digital lab', '34, 211, 238', 'ictest', 'cpu', 'بوابات، أنظمة عد، 74xx', 'Gates, numbers, 74xx', [
             ['ictest', 'فاحص الدوائر المتكاملة', 'IC tester', 'عائلة 74xx', '74xx family', 'd', 'ictest', 'digital-7', 'اي سي 7400 7408 7432 7404 chip'],
             ['probe', 'قلم الفحص المنطقي', 'Logic probe', '0 لو 1 لو نبضة', '0, 1 or a pulse', 'd', 'probe', 'digital-1 digital-7', 'مستويات المنطق ttl cmos'],
             ['pulse', 'محلّل النبضة', 'Pulse analyser', 'العرض وزمن الصعود', 'Width and rise time', 'd', 'pulse', 'digital-1', 'rise time fall time duty cycle clock الساعة'],
@@ -1280,18 +1280,18 @@
             ['convert', 'محوّل أنظمة العد', 'Base converter', 'ثنائي وثماني وسداسي عشر', 'Binary, octal, hexadecimal', 'c', 'convert', 'digital-2 digital-3 digital-4', 'تحويل عشري hex binary octal decimal'],
             ['binary', 'الحساب الثنائي', 'Binary arithmetic', 'والمتممات', 'And complements', 'c', 'binary', 'digital-6', 'جمع طرح ضرب قسمة المتمم complement'],
             ['codes', 'أنظمة الترميز', 'Codes', 'BCD و Gray و Excess-3', 'BCD, Gray, Excess-3', 'c', 'gray', 'digital-5', '2421 الاعداد السالبة signed']]],
-        ['cp', 'المعالجات', 'Processors', 'مختبر المعالجات', 'Processor lab', '52, 211, 153', 'cpu', 'cpu', 'معالج 8085 وأوامره وأطرافه', '8085, its instructions and ports', [
+        ['cp', 'المعالجات', 'Processors', 'مختبر المعالجات', 'Processor lab', '52, 211, 153', 'cpu', 'cpu', 'معالج 8085 وأوامره وأطرافه', '8085, code and pins', [
             ['cpu', 'معالج 8085', '8085 processor', 'اكتب ونفّذ', 'Write and run', 'd', 'cpu', '', 'تجارب المعالجات assembly اسمبلي'],
             ['io', 'لوحة الإدخال والإخراج', 'I/O board', 'مفاتيح ومصابيح', 'Switches and LEDs', 'd', 'io', '', 'in out port منافذ'],
             ['ref', 'جدول الأوامر', 'Instruction table', 'الرمز والشرح والمثال', 'Code, meaning, example', 'c', 'ref', '', 'opcode تعليمات']]],
-        ['dr', 'الرسم', 'Drawing', 'مختبر الرسم', 'Drawing lab', '96, 165, 250', 'views', 'ruler', 'مساقط، أيزومتري، أوتوكاد', 'Views, isometric, AutoCAD', [
+        ['dr', 'الرسم', 'Drawing', 'مختبر الرسم', 'Drawing lab', '96, 165, 250', 'views', 'ruler', 'مساقط، أيزومتري، أوتوكاد', 'Views, isometric, CAD', [
             ['views', 'المساقط الثلاثة', 'Three views', 'دوّر المجسم وشوفهن', 'Turn the solid and see them', 'd', 'views', 'drawing-ch4', 'المسقط الامامي الافقي الجانبي projection'],
             ['iso', 'ورقة الأيزومتري', 'Isometric paper', 'ارسم على النقاط', 'Draw on the dots', 'd', 'iso', 'drawing-ch3 drawing-1', 'المنظور isometric'],
             ['cad', 'مدرّب الإحداثيات', 'Coordinate trainer', 'مطلقة ونسبية وقطبية', 'Absolute, relative, polar', 'd', 'cad', 'drawing-cad-3', 'اوتوكاد autocad line'],
             ['keys', 'أوامر الأوتوكاد', 'AutoCAD commands', 'الأمر واختصاره', 'Command and shortcut', 'c', 'keys', 'drawing-cad-2', 'اختصارات shortcuts'],
             ['scale', 'مقياس الرسم', 'Drawing scale', '1:50 و 1:100 وغيرها', '1:50, 1:100 and more', 'c', 'scale', 'drawing-ch1', ''],
             ['dims', 'قواعد الأبعاد', 'Dimension rules', 'الصح والغلط', 'Right and wrong', 'x', 'dims', 'drawing-ch1', 'dimension']]],
-        ['ws', 'الورش', 'Workshops', 'مختبر الورش', 'Workshop lab', '251, 146, 60', 'stairs', 'gear', 'إنارة، سلم، جرس، أسلاك، سلامة', 'Lighting, stairs, bell, wires, safety', [
+        ['ws', 'الورش', 'Workshops', 'مختبر الورش', 'Workshop lab', '251, 146, 60', 'stairs', 'gear', 'إنارة، سلم، جرس، أسلاك', 'Lights, stairs, wires', [
             ['light', 'دائرة الإنارة', 'Lighting circuit', 'مفتاح ومصابيح', 'Switch and lamps', 'x', 'light', 'workshops-2', ''],
             ['stairs', 'دائرة السلم', 'Staircase circuit', 'مفتاحين ومصباح', 'Two switches, one lamp', 'x', 'stairs', 'workshops-2', 'طرف سلم وسط سلم'],
             ['bell2', 'دائرة الجرس', 'Bell circuit', 'ضاغط ومحوّل', 'Push button and transformer', 'x', 'bell2', 'workshops-2', ''],
@@ -1299,7 +1299,7 @@
             ['wires', 'مقاسات الأسلاك', 'Wire sizes', 'المقطع والحمولة', 'Section and load', 'c', 'wires', 'workshops-2', 'القاطع'],
             ['vernier', 'القدمة ذات الورنية', 'Vernier caliper', 'تمرّن على القراءة', 'Practise reading it', 'd', 'vernier', '', 'فيرنير الورنية'],
             ['safety', 'السلامة والمطافئ', 'Safety & extinguishers', 'شنو تستعمل ووين', 'What to use and where', 'x', 'safety', 'workshops-1', 'مطفأة حريق']]],
-        ['mt', 'الرياضيات', 'Mathematics', 'مختبر الرياضيات', 'Maths lab', '244, 114, 182', 'plot', 'sigma', 'راسم دوال، مشتقات، مثلثات', 'Plotter, derivatives, trigonometry', [
+        ['mt', 'الرياضيات', 'Maths', 'مختبر الرياضيات', 'Maths lab', '244, 114, 182', 'plot', 'sigma', 'راسم دوال، مشتقات، مثلثات', 'Plotter, calculus, trig', [
             ['plot', 'راسم الدوال', 'Function plotter', 'أي دالة تكتبها', 'Any function you type', 'd', 'plot', 'math-2', 'رسم بياني graph'],
             ['tan', 'المماس وميل المنحني', 'Tangent & slope', 'حرّك النقطة', 'Move the point', 'd', 'math', 'math-4', 'tangent'],
             ['unit', 'دائرة الوحدة', 'Unit circle', 'sin و cos و tan', 'sin, cos and tan', 'd', 'unit', 'math-2', 'مثلثات الزاوية راديان'],
