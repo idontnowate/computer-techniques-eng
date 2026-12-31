@@ -1254,13 +1254,13 @@
     // الأداة: [المعرّف، الاسم، بالإنكليزي، الوصف، بالإنكليزي، النوع، المجسم، محاضراتها، كلمات للبحث]. النوع: d جهاز، x تجربة، c حل بالخطوات
     const LABS = [
         ['el', 'الكهرباء', 'Electrical', 'مختبر الكهرباء', 'Electrical lab', '251, 191, 36', 'scope', 'zap', 'أفوميتر، راسم إشارة، كيرشوف', 'Meter, scope, Kirchhoff', [
-            ['meter', 'الأفوميتر', 'Multimeter', 'جهد وتيار ومقاومة', 'Voltage, current, resistance', 'd', 'meter', 'electrical-lab-1', 'ملتي ميتر الملتيميتر قياس avo dmm العملي مبادئ الهندسة الكهربائية'],
-            ['psu', 'مجهّز القدرة', 'Power supply', 'جهد وتيار تتحكم بيهم', 'Voltage and current you control', 'd', 'psu', 'electrical-lab-1', 'باور سبلاي مصدر الجهد dc supply'],
+            ['meter', 'الأفوميتر', 'Multimeter', 'جهد وتيار ومقاومة', 'Voltage, current, resistance', 'd', 'meter', 'electrical-lab-1 electrical-lab-2', 'ملتي ميتر الملتيميتر قياس avo dmm العملي مبادئ الهندسة الكهربائية'],
+            ['psu', 'مجهّز القدرة', 'Power supply', 'جهد وتيار تتحكم بيهم', 'Voltage and current you control', 'd', 'psu', 'electrical-lab-1 electrical-lab-2', 'باور سبلاي مصدر الجهد dc supply'],
             ['scope', 'راسم الإشارة', 'Oscilloscope', 'شوف الموجة وقِس ترددها', 'See the wave and measure it', 'd', 'scope', '', 'اوسيلوسكوب راسم الذبذبات موجة تردد'],
             ['fgen', 'مولّد الإشارة', 'Function generator', 'جيبية ومربعة ومثلثة', 'Sine, square, triangle', 'd', 'fgen', '', 'فنكشن جنريتر موجة تردد signal'],
-            ['build', 'لوحة التوصيل', 'Circuit board', 'ابنِ دائرتك واحفظها', 'Build and save your circuit', 'd', 'board', 'electrical-1', 'بريد بورد مختبر الدوائر ابن دائرتك breadboard'],
+            ['build', 'لوحة التوصيل', 'Circuit board', 'ابنِ دائرتك واحفظها', 'Build and save your circuit', 'd', 'board', 'electrical-1 electrical-lab-2', 'بريد بورد مختبر الدوائر ابن دائرتك breadboard'],
             ['colors', 'ألوان المقاومات', 'Resistor colors', 'أربع وخمس حلقات', 'Four and five bands', 'd', 'colors', 'electrical-lab-1', 'شفرة الالوان color code'],
-            ['ohm', 'قانون أوم', "Ohm's law", 'V و I و R', 'V, I and R', 'x', 'bulb', 'electrical-1', 'الجهد التيار المقاومة'],
+            ['ohm', 'قانون أوم', "Ohm's law", 'V و I و R', 'V, I and R', 'x', 'bulb', 'electrical-1 electrical-lab-2', 'الجهد التيار المقاومة'],
             ['kir', 'كيرشوف', 'Kirchhoff', 'للتيار وللجهد', 'Current and voltage laws', 'x', 'kirch', 'electrical-1', 'kcl kvl كرشوف كيرشهوف'],
             ['sp', 'التوالي والتوازي', 'Series & parallel', 'المقاومة المكافئة', 'Equivalent resistance', 'x', 'serpar', 'electrical-2', ''],
             ['yd', 'النجمة والمثلث', 'Star–delta', 'التحويل بالاتجاهين', 'Convert both ways', 'x', 'delta', 'electrical-3', 'دلتا ستار delta star'],
