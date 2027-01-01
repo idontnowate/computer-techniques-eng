@@ -34,7 +34,7 @@
    "id": "english",
    "name": "اللغة الإنكليزية",
    "name_en": "English Language",
-   "teacher": "",
+   "teacher": "استاذ حسن",
    "icon": "globe",
    "color": null,
    "sort": 6,
@@ -3637,6 +3637,2522 @@
    ],
    "created_at": "2026-12-23T09:01:16.925027+00:00",
    "kind": null
+  },
+  {
+   "id": "drawing-cad-1",
+   "subject_id": "drawing",
+   "num": 1,
+   "title": "الأوتوكاد: واجهة البرنامج وإعداد الرسم",
+   "title_en": "AutoCAD: Interface and Drawing Setup",
+   "summary": "واجهة AutoCAD وأجزاؤها، والشريط (Ribbon)، وضبط وحدات الرسم وحدوده على ورقة A4، والشبكة (Grid)، ومساحة الرسم ونظام الإحداثيات.",
+   "files": [
+    {
+     "url": "content/drawing-cad1-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad1-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما الشريط (Ribbon) في AutoCAD؟",
+     "q_en": "What is the Ribbon in AutoCAD?",
+     "answer": 0,
+     "explain": "الشريط بديل عن أشرطة الأدوات في الإصدارات السابقة لعام 2009. أما السطر الذي نكتب فيه الأوامر فهو Command Line، والمكعب هو ViewCube.",
+     "options": [
+      "ألسنة تبويب فيها لوحات تجمع الأوامر المتشابهة",
+      "أيقونة تبين اتجاه المحورين X و Y",
+      "سطر نكتب فيه الأوامر بلوحة المفاتيح",
+      "مكعب يغير زاوية النظر إلى الرسم"
+     ],
+     "explain_en": "The Ribbon replaced the toolbars of versions before 2009. The typing line is the Command Line, and the cube is the ViewCube.",
+     "options_en": [
+      "Tabs with panels that group similar commands",
+      "An icon that shows the X and Y directions",
+      "A line where we type commands",
+      "A cube that changes the viewing angle"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يفتح مربع الحوار Drawing Units لضبط وحدات الرسم؟",
+     "q_en": "Which shortcut opens the Drawing Units dialog box?",
+     "answer": 1,
+     "explain": "نكتب UN ثم Enter، أو نختار Format → Units. أما DS فيفتح مربع الحوار Drafting Settings.",
+     "options": [
+      "LA",
+      "UN",
+      "XL",
+      "DS"
+     ],
+     "explain_en": "We type UN and press Enter, or choose Format → Units. DS opens the Drafting Settings dialog box.",
+     "options_en": [
+      "LA",
+      "UN",
+      "XL",
+      "DS"
+     ]
+    },
+    {
+     "q": "ما المفتاح الذي يُظهر الشبكة (Grid) ويخفيها؟",
+     "q_en": "Which key shows and hides the grid?",
+     "answer": 3,
+     "explain": "F7 للشبكة. أما F3 فلالتقاط النقاط، و F10 للتتبع القطبي.",
+     "options": [
+      "F11",
+      "F3",
+      "F10",
+      "F7"
+     ],
+     "explain_en": "F7 is for the grid. F3 is for object snap and F10 for polar tracking.",
+     "options_en": [
+      "F11",
+      "F3",
+      "F10",
+      "F7"
+     ]
+    },
+    {
+     "q": "نريد حدود رسم تناسب ورقة A4 أفقية بالمليمتر. ما إحداثيات الركن الأيمن العلوي؟",
+     "q_en": "We want drawing limits for a landscape A4 sheet in millimeters. What are the coordinates of the upper right corner?",
+     "answer": 0,
+     "explain": "قياس ورقة A4 هو 297 × 210 mm، والركن الأيسر السفلي 0,0. أما 420,297 فقياس A3.",
+     "options": [
+      "297,210",
+      "420,297",
+      "594,420",
+      "0,0"
+     ],
+     "explain_en": "A4 measures 297 × 210 mm, and the lower left corner is 0,0. 420,297 is the size of A3.",
+     "options_en": [
+      "297,210",
+      "420,297",
+      "594,420",
+      "0,0"
+     ]
+    },
+    {
+     "q": "من أي قائمة نفتح إعداد حدود الرسم؟",
+     "q_en": "From which menu do we set the drawing limits?",
+     "answer": 2,
+     "explain": "بعد إدخال الركنين نختار View → Zoom → All حتى تظهر مساحة الرسم كاملة.",
+     "options": [
+      "View → Zoom → All",
+      "Tools → Options",
+      "Format → Drawing Limits",
+      "File → Export"
+     ],
+     "explain_en": "After entering both corners we choose View → Zoom → All so that the whole drawing area is shown.",
+     "options_en": [
+      "View → Zoom → All",
+      "Tools → Options",
+      "Format → Drawing Limits",
+      "File → Export"
+     ]
+    },
+    {
+     "q": "أين تقع نقطة الأصل 0,0 في نظام الإحداثيات العالمي (WCS)؟",
+     "q_en": "Where is the origin 0,0 in the World Coordinate System (WCS)?",
+     "answer": 3,
+     "explain": "توجد هناك أيقونة نظام الإحداثيات (UCS icon)، وتظهر إحداثيات المؤشر في شريط الحالة وتتغير بتحريك الفأرة.",
+     "options": [
+      "في وسط الشاشة",
+      "في الركن الأيسر العلوي من الشاشة",
+      "في الركن الأيمن العلوي من الشاشة",
+      "في الركن الأيسر السفلي من الشاشة"
+     ],
+     "explain_en": "The UCS icon is there, and the coordinates of the cursor appear in the status bar and change as the mouse moves.",
+     "options_en": [
+      "In the middle of the screen",
+      "In the upper left corner of the screen",
+      "In the upper right corner of the screen",
+      "In the lower left corner of the screen"
+     ]
+    },
+    {
+     "q": "بأي مقياس نرسم في مساحة رسم AutoCAD؟",
+     "q_en": "At what scale do we draw in the AutoCAD drawing area?",
+     "answer": 1,
+     "explain": "هذه من أهم مزايا البرنامج، فنحن لا نتقيد بقياس الورقة كما في الرسم اليدوي.",
+     "options": [
+      "بمقياس يناسب حجم الشاشة",
+      "بالمقياس الحقيقي 1:1، ثم نصغر عند الطباعة",
+      "بمقياس 1:100 دائماً",
+      "بمقياس 2:1 دائماً"
+     ],
+     "explain_en": "This is one of the main advantages of the program: we are not tied to the size of the paper as in manual drawing.",
+     "options_en": [
+      "At a scale that fits the screen",
+      "At full scale 1:1, then we scale down when plotting",
+      "Always at 1:100",
+      "Always at 2:1"
+     ]
+    },
+    {
+     "q": "من أين نغير لون مساحة الرسم ولون المؤشر؟",
+     "q_en": "Where do we change the color of the drawing area and the cursor?",
+     "answer": 2,
+     "explain": "في مربع الحوار Options نختار التبويب Display، ومنه نغير أيضاً حجم المؤشر.",
+     "options": [
+      "View → Zoom → All",
+      "Format → Units → Direction",
+      "Tools → Options → Display → Colors",
+      "Tools → Drafting Settings → Snap and Grid"
+     ],
+     "explain_en": "In the Options dialog box we choose the Display tab, where we can also change the size of the cursor.",
+     "options_en": [
+      "View → Zoom → All",
+      "Format → Units → Direction",
+      "Tools → Options → Display → Colors",
+      "Tools → Drafting Settings → Snap and Grid"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-10",
+   "subject_id": "drawing",
+   "num": 10,
+   "title": "الأوتوكاد: المساحات والأبعاد والطباعة",
+   "title_en": "AutoCAD: Areas, Dimensions and Plotting",
+   "summary": "حساب المساحات وجمعها وطرحها، ونقل العناصر بين الملفات، والأبعاد ونمطها، والسهم الإرشادي، وتجهيز Layout والطباعة بمقياس 1:100، ومعها التمارين العامة للفصل الحادي عشر.",
+   "files": [
+    {
+     "url": "content/drawing-cad10-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad10-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما القيمتان اللتان يعطيهما الأمر AREA لشكل مغلق؟",
+     "q_en": "Which two values does the AREA command give for a closed shape?",
+     "answer": 2,
+     "explain": "اختصاره AA: ننقر على أركان الشكل، أو نختار Object ثم العنصر المغلق.",
+     "options": [
+      "المساحة والحجم",
+      "الطول والعرض",
+      "المساحة والمحيط",
+      "القطر ونصف القطر"
+     ],
+     "explain_en": "Its shortcut is AA: we click the corners of the shape, or choose Object and select the closed object.",
+     "options_en": [
+      "Area and volume",
+      "Length and width",
+      "Area and perimeter",
+      "Diameter and radius"
+     ]
+    },
+    {
+     "q": "مساحة كل من مسدسين 100، ومساحة المنطقة المشتركة بينهما 20. جمعناهما بالخيار Add، ثم طرحنا المشتركة بالخيار Subtract. ما الناتج؟",
+     "q_en": "Two hexagons have an area of 100 each, and their common region is 20. We added them with Add, then took away the common region with Subtract. What is the result?",
+     "answer": 3,
+     "explain": "المساحة الصافية 100 + 100 − 20 = 180، وهي المساحة التي يغطيها الشكلان معاً.",
+     "options": [
+      "200",
+      "160",
+      "220",
+      "180"
+     ],
+     "explain_en": "The net area is 100 + 100 − 20 = 180, which is the area the two shapes cover together.",
+     "options_en": [
+      "200",
+      "160",
+      "220",
+      "180"
+     ]
+    },
+    {
+     "q": "كيف نحسب مساحة منطقة غير منتظمة، مثل تقاطع دائرة مع مسدس؟",
+     "q_en": "How do we find the area of an irregular region, such as where a circle and a hexagon overlap?",
+     "answer": 1,
+     "explain": "يصعب تحديد القوس بنقاط، لذلك نحول المنطقة إلى عنصر واحد، ثم نختار Object داخل الأمر AREA.",
+     "options": [
+      "نقيس أطول ضلع فيها ونضربه في نفسه",
+      "ننشئ حولها خطاً مركباً بالأمر Boundary ثم نحسب مساحته",
+      "نفكك الشكلين بالأمر Explode",
+      "نطبع الرسم ونقيسه بالمسطرة"
+     ],
+     "explain_en": "It is hard to trace an arc with points, so we turn the region into one object, then choose Object inside AREA.",
+     "options_en": [
+      "Measure its longest side and multiply it by itself",
+      "Create a polyline around it with Boundary, then find its area",
+      "Explode both shapes",
+      "Print the drawing and measure it with a ruler"
+     ]
+    },
+    {
+     "q": "كيف ننتقل بين الملفات المفتوحة في AutoCAD بلوحة المفاتيح؟",
+     "q_en": "How do we switch between open AutoCAD files with the keyboard?",
+     "answer": 1,
+     "explain": "وبعد الانتقال نلصق العناصر: Ctrl+X للقص، و Ctrl+C للنسخ، و Ctrl+V للصق.",
+     "options": [
+      "Ctrl+V",
+      "Ctrl+Tab",
+      "Ctrl+P",
+      "Ctrl+X"
+     ],
+     "explain_en": "After switching we can paste objects: Ctrl+X cuts, Ctrl+C copies and Ctrl+V pastes.",
+     "options_en": [
+      "Ctrl+V",
+      "Ctrl+Tab",
+      "Ctrl+P",
+      "Ctrl+X"
+     ]
+    },
+    {
+     "q": "أي نوع من الأبعاد نستعمل لخط مائل؟",
+     "q_en": "Which type of dimension do we use for a sloping line?",
+     "answer": 0,
+     "explain": "Aligned يوازي الخط المائل ويعطي طوله الحقيقي. أما Linear فللخطوط الأفقية والرأسية.",
+     "options": [
+      "Aligned",
+      "Angular",
+      "Linear",
+      "Radius"
+     ],
+     "explain_en": "Aligned runs parallel to the sloping line and gives its true length. Linear is for horizontal and vertical lines.",
+     "options_en": [
+      "Aligned",
+      "Angular",
+      "Linear",
+      "Radius"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الأبعاد Baseline و Continue؟",
+     "q_en": "What is the difference between Baseline and Continue dimensions?",
+     "answer": 3,
+     "explain": "الاثنان من خيارات البعد الذكي DIM الذي يقيس الأطوال والزوايا والأقطار.",
+     "options": [
+      "Baseline للزوايا فقط، و Continue للدوائر فقط",
+      "Continue تبدأ كلها من خط أساس واحد، و Baseline متتابعة واحداً بعد الآخر",
+      "Baseline لحذف الأبعاد، و Continue لتعديلها",
+      "Baseline تبدأ كلها من خط أساس واحد، و Continue متتابعة واحداً بعد الآخر"
+     ],
+     "explain_en": "Both are options of the smart dimension command DIM, which measures lengths, angles and diameters.",
+     "options_en": [
+      "Baseline is only for angles; Continue is only for circles",
+      "Continue dimensions all start from one line; Baseline dimensions follow one after another",
+      "Baseline deletes dimensions; Continue edits them",
+      "Baseline dimensions all start from one line; Continue dimensions follow one after another"
+     ]
+    },
+    {
+     "q": "أي تبويب في نمط الأبعاد يتحكم في ارتفاع نص البعد ولونه؟",
+     "q_en": "Which tab of the dimension style controls the height and color of the dimension text?",
+     "answer": 2,
+     "explain": "Lines & Arrows للخطوط والأسهم، و Primary Units لصيغة الوحدات والدقة، و Tolerances للتفاوتات.",
+     "options": [
+      "Primary Units",
+      "Lines & Arrows",
+      "Text",
+      "Tolerances"
+     ],
+     "explain_en": "Lines & Arrows is for lines and arrowheads, Primary Units for unit format and precision, and Tolerances for tolerances.",
+     "options_en": [
+      "Primary Units",
+      "Lines & Arrows",
+      "Text",
+      "Tolerances"
+     ]
+    },
+    {
+     "q": "طبعنا مخططاً بمقياس 1:100. كم يمثل كل 1 cm على الورقة؟",
+     "q_en": "We plotted a plan at 1:100. What does 1 cm on the paper represent?",
+     "answer": 2,
+     "explain": "نضرب في 100: كل 1 cm على الورقة يساوي 100 cm في الحقيقة، أي 1 m.",
+     "options": [
+      "10 cm في الحقيقة",
+      "100 m في الحقيقة",
+      "1 m في الحقيقة",
+      "10 m في الحقيقة"
+     ],
+     "explain_en": "Multiply by 100: 1 cm on the paper is 100 cm in reality, which is 1 m.",
+     "options_en": [
+      "10 cm in reality",
+      "100 m in reality",
+      "1 m in reality",
+      "10 m in reality"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يفتح مربع حوار الطباعة (Plot)؟",
+     "q_en": "Which shortcut opens the Plot dialog box?",
+     "answer": 0,
+     "explain": "نحدد فيه الطابعة وحجم الورق ومساحة الطباعة والمقياس، ثم نفتح المعاينة قبل الطباعة.",
+     "options": [
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+N",
+      "Ctrl+S"
+     ],
+     "explain_en": "There we set the printer, paper size, plot area and scale, then check the preview before plotting.",
+     "options_en": [
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+N",
+      "Ctrl+S"
+     ]
+    },
+    {
+     "q": "ما وظيفة السهم الإرشادي (Leader)؟",
+     "q_en": "What is a leader used for?",
+     "answer": 3,
+     "explain": "اختصاره LE: نحدد بداية السهم ثم النقطة التالية، ثم نكتب النص ونضغط Enter.",
+     "options": [
+      "تغيير ترتيب الطبقات",
+      "تحديد مساحة الطباعة",
+      "قياس الزاوية بين خطين",
+      "كتابة ملاحظة على الرسم مع سهم يشير إلى موضعها"
+     ],
+     "explain_en": "Its shortcut is LE: we pick the start of the arrow and the next point, then type the text and press Enter.",
+     "options_en": [
+      "Changing the order of layers",
+      "Setting the plot area",
+      "Measuring the angle between two lines",
+      "Writing a note on the drawing with an arrow pointing to its place"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-2",
+   "subject_id": "drawing",
+   "num": 2,
+   "title": "الأوتوكاد: نوافذ البرنامج والتقاط النقاط",
+   "title_en": "AutoCAD: Program Windows and Object Snap",
+   "summary": "النافذتان Model و Layout، وبيئة العمل ونافذة الأوامر، ووظائف الفأرة ولوحة المفاتيح، وأشكال المؤشر، وحفظ الملف، وأشرطة الرسم والتعديل، والتقاط النقاط (Object Snap).",
+   "files": [
+    {
+     "url": "content/drawing-cad2-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad2-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما الفرق بين النافذتين Model و Layout؟",
+     "q_en": "What is the difference between the Model and Layout windows?",
+     "answer": 1,
+     "explain": "ننجز الرسم كله في Model، ثم ننتقل إلى Layout بعد الانتهاء لنجهزه للطباعة.",
+     "options": [
+      "Model للطباعة، و Layout للتصميم والرسم",
+      "Model للتصميم والرسم، و Layout للإخراج والطباعة",
+      "Model لحفظ الملفات، و Layout لفتحها",
+      "Model لكتابة النصوص، و Layout لرسم الخطوط"
+     ],
+     "explain_en": "We finish the whole drawing in Model, then switch to Layout to prepare it for plotting.",
+     "options_en": [
+      "Model is for plotting; Layout is for designing and drawing",
+      "Model is for designing and drawing; Layout is for output and plotting",
+      "Model is for saving files; Layout is for opening them",
+      "Model is for writing text; Layout is for drawing lines"
+     ]
+    },
+    {
+     "q": "ما وظيفة المفتاح Esc؟",
+     "q_en": "What does the Esc key do?",
+     "answer": 3,
+     "explain": "المفتاح Esc يلغي، والمفتاح Enter ينفذ الأمر أو يكرره.",
+     "options": [
+      "تنفيذ الأمر",
+      "تكرار آخر أمر",
+      "حفظ الملف",
+      "إلغاء الأمر أو إلغاء تحديد العناصر"
+     ],
+     "explain_en": "Esc cancels, while Enter runs or repeats the command.",
+     "options_en": [
+      "Runs the command",
+      "Repeats the last command",
+      "Saves the file",
+      "Cancels the command or the selection"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يبدأ رسماً جديداً؟",
+     "q_en": "Which shortcut starts a new drawing?",
+     "answer": 2,
+     "explain": "Ctrl+N للرسم الجديد، و Ctrl+S لحفظ الملف، و Ctrl+P للطباعة.",
+     "options": [
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+N",
+      "Ctrl+S"
+     ],
+     "explain_en": "Ctrl+N starts a new drawing, Ctrl+S saves the file and Ctrl+P plots it.",
+     "options_en": [
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+N",
+      "Ctrl+S"
+     ]
+    },
+    {
+     "q": "نريد أن يظهر الرسم كله ملائماً للشاشة. ما الأمر المناسب؟",
+     "q_en": "We want the whole drawing to fit the screen. Which command do we use?",
+     "answer": 0,
+     "explain": "Zoom Extents يلائم الرسم كله للشاشة، أما Pan فيحرك الشاشة من غير تغيير التكبير.",
+     "options": [
+      "Zoom Extents",
+      "Pan",
+      "Zoom In",
+      "Zoom Out"
+     ],
+     "explain_en": "Zoom Extents fits the whole drawing to the screen, while Pan moves the view without changing the zoom.",
+     "options_en": [
+      "Zoom Extents",
+      "Pan",
+      "Zoom In",
+      "Zoom Out"
+     ]
+    },
+    {
+     "q": "ماذا يعني أن يصبح المؤشر مربعاً صغيراً فقط؟",
+     "q_en": "What does it mean when the cursor becomes only a small square?",
+     "answer": 1,
+     "explain": "المؤشر الجاهز علامة + في وسطها مربع، والمربع الصغير وحده لاختيار العناصر، وخط الكتابة للنصوص.",
+     "options": [
+      "البرنامج جاهز لاستقبال أمر جديد",
+      "البرنامج ينتظر اختيار العناصر لأمر تعديل",
+      "الملف لم يُحفظ بعد",
+      "نحن نكتب نصاً داخل الرسم"
+     ],
+     "explain_en": "The ready cursor is a cross with a square in the middle, the small square alone is for selecting objects, and the text bar is for typing.",
+     "options_en": [
+      "The program is ready for a new command",
+      "The program is waiting for us to select objects for a modify command",
+      "The file has not been saved yet",
+      "We are typing text in the drawing"
+     ]
+    },
+    {
+     "q": "ما المفتاح الذي يشغل التقاط النقاط (Object Snap) ويطفئه؟",
+     "q_en": "Which key turns Object Snap on and off?",
+     "answer": 2,
+     "explain": "F3 هو Osnap، و F10 هو Polar، و F11 هو Otracking، و F7 للشبكة.",
+     "options": [
+      "F11",
+      "F10",
+      "F3",
+      "F7"
+     ],
+     "explain_en": "F3 is Osnap, F10 is Polar, F11 is Otracking and F7 is the grid.",
+     "options_en": [
+      "F11",
+      "F10",
+      "F3",
+      "F7"
+     ]
+    },
+    {
+     "q": "ما فائدة طريقة Object Snap؟",
+     "q_en": "What is Object Snap for?",
+     "answer": 3,
+     "explain": "تقدير النقاط بالعين يسبب تشوهات عند الطباعة، لذلك نلتقط النقاط المميزة مثل النهاية (Endpoint) والتقاطع (Intersection).",
+     "options": [
+      "تحويل الرسم إلى ثلاثي الأبعاد",
+      "إظهار شبكة نقاط على مساحة الرسم",
+      "تكبير الرسم وتصغيره",
+      "اختيار نقطة محددة على العنصر بدقة باستعمال الفأرة"
+     ],
+     "explain_en": "Guessing points by eye causes errors in print, so we snap to key points such as Endpoint and Intersection.",
+     "options_en": [
+      "Turning the drawing into 3D",
+      "Showing a grid of dots on the drawing area",
+      "Zooming the drawing in and out",
+      "Picking an exact point on an object with the mouse"
+     ]
+    },
+    {
+     "q": "ما عمل المساعد Polar (المفتاح F10)؟",
+     "q_en": "What does the Polar helper (F10) do?",
+     "answer": 0,
+     "explain": "إذا ضبطنا الزاوية على 90° مثلاً ساعدنا على رسم الخطوط الأفقية والعمودية بسهولة.",
+     "options": [
+      "يُظهر خطاً منقطاً يكون دليلاً للرسم بزوايا نحددها",
+      "يلغي آخر أمر",
+      "يلتقط النقاط الأساسية للعناصر",
+      "يُظهر شبكة الرسم"
+     ],
+     "explain_en": "If we set the angle to 90°, for example, it helps us draw horizontal and vertical lines easily.",
+     "options_en": [
+      "Shows a dotted line that guides drawing at angles we set",
+      "Cancels the last command",
+      "Snaps to the key points of objects",
+      "Shows the drawing grid"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-3",
+   "subject_id": "drawing",
+   "num": 3,
+   "title": "الأوتوكاد: رسم الخطوط بالإحداثيات",
+   "title_en": "AutoCAD: Drawing Lines with Coordinates",
+   "summary": "تفعيل الأوامر بالفأرة ولوحة المفاتيح، والأمر Line، والإحداثيات الديكارتية والقطبية والنسبية، مع ثلاثة أمثلة محلولة خطوة بخطوة.",
+   "files": [
+    {
+     "url": "content/drawing-cad3-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad3-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما اختصار الأمر Line؟",
+     "q_en": "What is the shortcut for the Line command?",
+     "answer": 3,
+     "explain": "نكتب L ثم Enter. أما C فللدائرة، و E للمحو، و X للتفكيك.",
+     "options": [
+      "X",
+      "C",
+      "E",
+      "L"
+     ],
+     "explain_en": "We type L and press Enter. C is for a circle, E for erase and X for explode.",
+     "options_en": [
+      "X",
+      "C",
+      "E",
+      "L"
+     ]
+    },
+    {
+     "q": "نريد خطاً أفقياً إلى اليمين طوله 80 يبدأ من آخر نقطة. ماذا نكتب؟",
+     "q_en": "We want a horizontal line to the right, 80 long, from the last point. What do we type?",
+     "answer": 1,
+     "explain": "الصيغة هي @L<θ: الطول 80، والزاوية 0 تعني الاتجاه إلى اليمين.",
+     "options": [
+      "@0<80",
+      "@80<0",
+      "@80<90",
+      "@80<180"
+     ],
+     "explain_en": "The format is @L<θ: the length is 80, and an angle of 0 means to the right.",
+     "options_en": [
+      "@0<80",
+      "@80<0",
+      "@80<90",
+      "@80<180"
+     ]
+    },
+    {
+     "q": "إلى أين يتجه الخط عند كتابة @70<90؟",
+     "q_en": "Which way does the line go when we type @70<90?",
+     "answer": 2,
+     "explain": "الزاوية 0 إلى اليمين، و 90 إلى الأعلى، و 180 إلى اليسار، و 270 إلى الأسفل.",
+     "options": [
+      "أفقياً إلى اليسار",
+      "عمودياً إلى الأسفل",
+      "عمودياً إلى الأعلى",
+      "أفقياً إلى اليمين"
+     ],
+     "explain_en": "An angle of 0 is right, 90 is up, 180 is left and 270 is down.",
+     "options_en": [
+      "Horizontally to the left",
+      "Vertically down",
+      "Vertically up",
+      "Horizontally to the right"
+     ]
+    },
+    {
+     "q": "ماذا يفعل الرمز @ قبل الإحداثيات؟",
+     "q_en": "What does the @ sign before coordinates do?",
+     "answer": 0,
+     "explain": "هذه هي الإحداثيات النسبية، وهي الأسهل لأن الرسوم تعطي أطوالاً ومسافات لا إحداثيات.",
+     "options": [
+      "يجعلها منسوبة إلى النقطة السابقة",
+      "يغلق الشكل عند النقطة الأولى",
+      "يحول الطول من المليمتر إلى السنتمتر",
+      "يجعلها منسوبة إلى نقطة الأصل 0,0"
+     ],
+     "explain_en": "These are relative coordinates. They are the easiest because drawings give lengths and distances, not coordinates.",
+     "options_en": [
+      "Makes them relative to the previous point",
+      "Closes the shape at the first point",
+      "Converts the length from millimeters to centimeters",
+      "Makes them relative to the origin 0,0"
+     ]
+    },
+    {
+     "q": "نرسم مثلثاً متساوي الأضلاع طول ضلعه 100، وبدأنا بالضلع @100<0. ماذا نكتب للضلع الثاني؟",
+     "q_en": "We are drawing an equilateral triangle with sides of 100 and started with @100<0. What do we type for the second side?",
+     "answer": 3,
+     "explain": "الزاوية الداخلية 60°، لكن الاتجاه يُقاس من المحور X الموجب: 180° − 60° = 120°. ثم نغلق المثلث بالحرف C.",
+     "options": [
+      "@100<90",
+      "@100<180",
+      "@100<60",
+      "@100<120"
+     ],
+     "explain_en": "The inside angle is 60°, but the direction is measured from the positive X axis: 180° − 60° = 120°. Then C closes the triangle.",
+     "options_en": [
+      "@100<90",
+      "@100<180",
+      "@100<60",
+      "@100<120"
+     ]
+    },
+    {
+     "q": "ما الحرف الذي يغلق الشكل داخل الأمر Line؟",
+     "q_en": "Inside the Line command, which letter closes the shape?",
+     "answer": 2,
+     "explain": "C من Close يصل آخر نقطة بالنقطة الأولى، و U من Undo يتراجع عن آخر نقطة.",
+     "options": [
+      "L",
+      "U",
+      "C",
+      "E"
+     ],
+     "explain_en": "C for Close joins the last point to the first, and U for Undo steps back one point.",
+     "options_en": [
+      "L",
+      "U",
+      "C",
+      "E"
+     ]
+    },
+    {
+     "q": "ما الخطوط التي نرسمها بالفأرة عند تفعيل الزر ORTHO؟",
+     "q_en": "Which lines can we draw with the mouse when ORTHO is on?",
+     "answer": 0,
+     "explain": "نفعّل ORTHO من شريط الحالة أسفل الشاشة حتى لا يميل الخط عن الأفقي أو العمودي.",
+     "options": [
+      "الأفقية والعمودية فقط",
+      "المائلة بزاوية 45° فقط",
+      "الخطوط بأي زاوية",
+      "المنحنية فقط"
+     ],
+     "explain_en": "We turn ORTHO on in the status bar so that the line does not drift from horizontal or vertical.",
+     "options_en": [
+      "Horizontal and vertical only",
+      "Only at 45°",
+      "Lines at any angle",
+      "Only curves"
+     ]
+    },
+    {
+     "q": "ما صيغة الإحداثيات القطبية لنقطة بُعدها R وزاويتها θ؟",
+     "q_en": "What is the polar format for a point at distance R and angle θ?",
+     "answer": 1,
+     "explain": "R هو بُعد النقطة عن نقطة الأصل، و θ زاوية الخط مع المحور X. وإذا كتبنا @ قبلها أصبحت منسوبة إلى النقطة السابقة.",
+     "options": [
+      "R,θ",
+      "R<θ",
+      "X,Y",
+      "θ<R"
+     ],
+     "explain_en": "R is the distance from the origin and θ is the angle with the X axis. With @ in front, it becomes relative to the previous point.",
+     "options_en": [
+      "R,θ",
+      "R<θ",
+      "X,Y",
+      "θ<R"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-4",
+   "subject_id": "drawing",
+   "num": 4,
+   "title": "الأوتوكاد: الدائرة والقوس",
+   "title_en": "AutoCAD: Circle and Arc",
+   "summary": "رسم الدائرة بطرائقها الست، والتقاط المركز والمنتصف والنهاية، والقوس بطرائقه الإحدى عشرة، وخط الإنشاء (XL) والشعاع (Ray)، مع تمارين.",
+   "files": [
+    {
+     "url": "content/drawing-cad4-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad4-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ماذا يعني الخيار TTR في رسم الدائرة؟",
+     "q_en": "What does the TTR option mean when drawing a circle?",
+     "answer": 2,
+     "explain": "الحروف من Tangent و Tangent و Radius. أما المماسات الثلاثة فخيارها TTT.",
+     "options": [
+      "ثلاث نقاط",
+      "ثلاثة مماسات",
+      "مماسان ونصف قطر",
+      "نقطتان ونصف قطر"
+     ],
+     "explain_en": "The letters stand for Tangent, Tangent and Radius. Three tangents is the TTT option.",
+     "options_en": [
+      "Three points",
+      "Three tangents",
+      "Two tangents and a radius",
+      "Two points and a radius"
+     ]
+    },
+    {
+     "q": "ماذا تمثل النقطتان في خيار رسم الدائرة 2P؟",
+     "q_en": "In the 2P circle option, what do the two points represent?",
+     "answer": 1,
+     "explain": "نحدد النقطتين فتُرسم الدائرة التي قطرها المسافة بينهما.",
+     "options": [
+      "طرفي القوس",
+      "طرفي القطر",
+      "المركز ونقطة على المحيط",
+      "مركزي دائرتين"
+     ],
+     "explain_en": "We pick the two points, and the circle whose diameter is the distance between them is drawn.",
+     "options_en": [
+      "The two ends of an arc",
+      "The two ends of the diameter",
+      "The center and a point on the circumference",
+      "The centers of two circles"
+     ]
+    },
+    {
+     "q": "كم طريقة لرسم الدائرة في AutoCAD؟",
+     "q_en": "How many ways are there to draw a circle in AutoCAD?",
+     "answer": 1,
+     "explain": "المركز ونصف القطر، والمركز والقطر، و 2P، و 3P، و TTR، و TTT. أما القوس فله 11 طريقة.",
+     "options": [
+      "4",
+      "6",
+      "3",
+      "11"
+     ],
+     "explain_en": "Center and radius, center and diameter, 2P, 3P, TTR and TTT. The arc has 11 ways.",
+     "options_en": [
+      "4",
+      "6",
+      "3",
+      "11"
+     ]
+    },
+    {
+     "q": "نريد أن يبدأ الخط من مركز دائرة بالضبط. أي خيار من Object Snap نستعمل؟",
+     "q_en": "We want a line to start exactly at the center of a circle. Which Object Snap option do we use?",
+     "answer": 3,
+     "explain": "نختار Center ثم نقترب من الدائرة حتى تظهر علامة المركز، ثم ننقر.",
+     "options": [
+      "Intersection",
+      "Endpoint",
+      "Midpoint",
+      "Center"
+     ],
+     "explain_en": "We choose Center, move close to the circle until the center mark appears, then click.",
+     "options_en": [
+      "Intersection",
+      "Endpoint",
+      "Midpoint",
+      "Center"
+     ]
+    },
+    {
+     "q": "نرسم دائرة مركزها عند نهاية قطعة مستقيمة، ونصف قطرها نصف طول القطعة. أي نقطة نلتقط لتحديد نصف القطر؟",
+     "q_en": "We draw a circle centered at the end of a segment with a radius of half its length. Which point do we snap to for the radius?",
+     "answer": 0,
+     "explain": "نلتقط Endpoint للمركز، ثم Midpoint لنصف القطر، لأن المسافة بين النهاية والمنتصف هي نصف طول القطعة.",
+     "options": [
+      "Midpoint",
+      "Intersection",
+      "Center",
+      "Endpoint"
+     ],
+     "explain_en": "We snap to Endpoint for the center, then to Midpoint for the radius, because the distance between them is half the segment.",
+     "options_en": [
+      "Midpoint",
+      "Intersection",
+      "Center",
+      "Endpoint"
+     ]
+    },
+    {
+     "q": "نريد دائرة نصف قطرها 50 mm. ماذا نفعل بعد تحديد المركز؟",
+     "q_en": "We want a circle with a radius of 50 mm. What do we do after picking the center?",
+     "answer": 0,
+     "explain": "يطلب البرنامج نصف القطر بعد المركز مباشرة. ولإدخال القطر نختار Diameter أولاً ثم نكتب 100.",
+     "options": [
+      "نكتب 50 ثم Enter",
+      "نضغط Esc",
+      "نكتب 2P ثم Enter",
+      "نكتب 100 ثم Enter"
+     ],
+     "explain_en": "The program asks for the radius right after the center. To enter the diameter we choose Diameter first, then type 100.",
+     "options_en": [
+      "Type 50, then Enter",
+      "Press Esc",
+      "Type 2P, then Enter",
+      "Type 100, then Enter"
+     ]
+    },
+    {
+     "q": "ما ترتيب النقاط عند رسم القوس بثلاث نقاط (3-Point)؟",
+     "q_en": "What is the order of the points when drawing a 3-Point arc?",
+     "answer": 3,
+     "explain": "نكتب A ثم Enter، ونحدد start point ثم second point ثم end point.",
+     "options": [
+      "البداية، ثم النهاية، ثم المركز",
+      "النهاية، ثم المركز، ثم نقطة على القوس",
+      "المركز، ثم البداية، ثم النهاية",
+      "البداية، ثم نقطة على القوس، ثم النهاية"
+     ],
+     "explain_en": "We type A and press Enter, then pick the start point, the second point and the end point.",
+     "options_en": [
+      "The start, the end, then the center",
+      "The end, the center, then a point on the arc",
+      "The center, the start, then the end",
+      "The start, a point on the arc, then the end"
+     ]
+    },
+    {
+     "q": "ما الفرق بين خط الإنشاء (XL) والشعاع (Ray)؟",
+     "q_en": "What is the difference between a construction line (XL) and a ray?",
+     "answer": 2,
+     "explain": "لرسم الشعاع نحدد نقطة البداية (start point) ثم نقطة يمر بها (through point).",
+     "options": [
+      "خط الإنشاء لرسم الأقواس، والشعاع لرسم الدوائر",
+      "لكل منهما بداية ونهاية محددتان",
+      "خط الإنشاء لا نهائي في الاتجاهين، والشعاع يبدأ من نقطة ويمتد في اتجاه واحد",
+      "الشعاع لا نهائي في الاتجاهين، وخط الإنشاء يبدأ من نقطة ويمتد في اتجاه واحد"
+     ],
+     "explain_en": "To draw a ray we pick the start point, then a point it passes through.",
+     "options_en": [
+      "A construction line draws arcs; a ray draws circles",
+      "Both have a definite start and end",
+      "A construction line is infinite in both directions; a ray starts at a point and goes one way",
+      "A ray is infinite in both directions; a construction line starts at a point and goes one way"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-5",
+   "subject_id": "drawing",
+   "num": 5,
+   "title": "الأوتوكاد: رسم الأشكال الهندسية",
+   "title_en": "AutoCAD: Drawing Geometric Shapes",
+   "summary": "المستطيل، والخط المركب (Polyline) وسمكه، والمضلع، والحلقة، والقطع الناقص، والخط المنحني، والخط المتعدد، والنقطة، وتقسيم العناصر بالأمرين Divide و Measure.",
+   "files": [
+    {
+     "url": "content/drawing-cad5-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad5-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "حددنا الركن الأول للمستطيل، ونريد طوله 150 وعرضه 75. ماذا نكتب للركن المقابل؟",
+     "q_en": "We picked the first corner of a rectangle and want it 150 long and 75 wide. What do we type for the opposite corner?",
+     "answer": 2,
+     "explain": "نكتبها من غير فراغ بعد الفاصلة، لأن مفتاح المسافة يعمل عمل Enter. أما @150<75 فتعني طولاً 150 بزاوية 75°.",
+     "options": [
+      "@150<75",
+      "@75,150",
+      "@150,75",
+      "150@75"
+     ],
+     "explain_en": "We type it without a space after the comma, because the space bar acts as Enter. @150<75 would mean a length of 150 at an angle of 75°.",
+     "options_en": [
+      "@150<75",
+      "@75,150",
+      "@150,75",
+      "150@75"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الخط المركب (Polyline) وخطوط مرسومة بالأمر Line؟",
+     "q_en": "What is the difference between a polyline and lines drawn with the Line command?",
+     "answer": 3,
+     "explain": "لذلك إذا اخترنا ضلعاً من الخط المركب اختير الشكل كله. ويمكن تغيير سمكه بالخيار Width.",
+     "options": [
+      "الخط المركب للدوائر فقط",
+      "الخط المركب لا يمكن إغلاقه",
+      "خطوط Line عنصر واحد، أما قطع الخط المركب فمستقلة",
+      "الخط المركب عنصر واحد، أما خطوط Line فكل قطعة منها مستقلة"
+     ],
+     "explain_en": "So selecting one side of a polyline selects the whole shape. Its thickness can be changed with the Width option.",
+     "options_en": [
+      "A polyline is only for circles",
+      "A polyline cannot be closed",
+      "Line segments are one object; polyline segments are separate",
+      "A polyline is one object; each Line segment is separate"
+     ]
+    },
+    {
+     "q": "ما اختصار الأمر Polyline؟",
+     "q_en": "What is the shortcut for the Polyline command?",
+     "answer": 1,
+     "explain": "PL للخط المركب، و PO للنقطة، و ML للخط المتعدد، و SPL للخط المنحني.",
+     "options": [
+      "ML",
+      "PL",
+      "PO",
+      "SPL"
+     ],
+     "explain_en": "PL is polyline, PO is point, ML is multiline and SPL is spline.",
+     "options_en": [
+      "ML",
+      "PL",
+      "PO",
+      "SPL"
+     ]
+    },
+    {
+     "q": "ماذا يعني الخيار Inscribed (الحرف I) عند رسم المضلع؟",
+     "q_en": "What does the Inscribed option (I) mean when drawing a polygon?",
+     "answer": 3,
+     "explain": "الخيار C يعني Circumscribed: المضلع خارج الدائرة وهي تمس أضلاعه. والخيار E يعني الرسم بطول الضلع (Edge).",
+     "options": [
+      "نرسم المضلع بتحديد مساحته",
+      "المضلع خارج الدائرة، وهي تمس أضلاعه",
+      "نرسم المضلع بتحديد طول ضلعه",
+      "المضلع داخل الدائرة، وهي تمر برؤوسه"
+     ],
+     "explain_en": "C means Circumscribed: the polygon is outside the circle, which touches its sides. E means drawing by the length of an edge.",
+     "options_en": [
+      "The polygon is drawn by its area",
+      "The polygon is outside the circle, which touches its sides",
+      "The polygon is drawn by the length of its side",
+      "The polygon is inside the circle, which passes through its vertices"
+     ]
+    },
+    {
+     "q": "نريد مضلعاً نعرف طول ضلعه فقط. أي خيار نستعمل؟",
+     "q_en": "We know only the side length of a polygon. Which option do we use?",
+     "answer": 0,
+     "explain": "نكتب E ثم نحدد طرفي أحد الأضلاع، فيُرسم المضلع كله.",
+     "options": [
+      "Edge (E)",
+      "Circumscribed (C)",
+      "Inscribed (I)",
+      "Width (W)"
+     ],
+     "explain_en": "We type E and pick the two ends of one side, and the whole polygon is drawn.",
+     "options_en": [
+      "Edge (E)",
+      "Circumscribed (C)",
+      "Inscribed (I)",
+      "Width (W)"
+     ]
+    },
+    {
+     "q": "ماذا يطلب الأمر Donut قبل تحديد المركز؟",
+     "q_en": "What does the Donut command ask for before the center?",
+     "answer": 2,
+     "explain": "الحلقة دائرتان يُملأ ما بينهما. وإذا جعلنا القطر الداخلي 0 حصلنا على دائرة مصمتة.",
+     "options": [
+      "نصف القطر ثم الزاوية",
+      "نقطة البداية ثم نقطة النهاية",
+      "القطر الداخلي ثم القطر الخارجي",
+      "عدد الأضلاع ثم طول الضلع"
+     ],
+     "explain_en": "A donut is two circles with the space between them filled. An inside diameter of 0 gives a solid circle.",
+     "options_en": [
+      "The radius, then the angle",
+      "The start point, then the end point",
+      "The inside diameter, then the outside diameter",
+      "The number of sides, then the side length"
+     ]
+    },
+    {
+     "q": "أي أمر يناسب رسم الجدران والأنابيب بخطوط متوازية؟",
+     "q_en": "Which command suits drawing walls and pipes with parallel lines?",
+     "answer": 3,
+     "explain": "نضبط المسافة بين الخطين بالخيار Scale، ونقطة المسك بالخيار Justification.",
+     "options": [
+      "Donut (DO)",
+      "Ellipse (EL)",
+      "Spline (SPL)",
+      "Multiline (ML)"
+     ],
+     "explain_en": "We set the distance between the lines with Scale and the grip position with Justification.",
+     "options_en": [
+      "Donut (DO)",
+      "Ellipse (EL)",
+      "Spline (SPL)",
+      "Multiline (ML)"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الأمرين Divide و Measure؟",
+     "q_en": "What is the difference between Divide and Measure?",
+     "answer": 1,
+     "explain": "اختصار الأول DIV ويطلب عدد الأجزاء، واختصار الثاني ME ويطلب طول الجزء.",
+     "options": [
+      "Divide للدوائر فقط، و Measure للخطوط فقط",
+      "Divide يقسم إلى عدد من الأجزاء المتساوية، و Measure يقسم إلى أطوال محددة",
+      "Divide يحذف جزءاً من العنصر، و Measure يكبره",
+      "Divide يقسم إلى أطوال محددة، و Measure يقسم إلى عدد من الأجزاء المتساوية"
+     ],
+     "explain_en": "DIV asks for the number of parts, and ME asks for the length of each part.",
+     "options_en": [
+      "Divide is only for circles; Measure is only for lines",
+      "Divide splits into a number of equal parts; Measure splits into set lengths",
+      "Divide deletes part of the object; Measure enlarges it",
+      "Divide splits into set lengths; Measure splits into a number of equal parts"
+     ]
+    },
+    {
+     "q": "عند رسم القطع الناقص أدخلنا 75 عند طلب المسافة إلى المحور الآخر. كم الطول الكلي لهذا المحور؟",
+     "q_en": "For an ellipse we entered 75 as the distance to the other axis. What is the full length of that axis?",
+     "answer": 0,
+     "explain": "القيمة المطلوبة هي نصف طول المحور الثاني مقيسة من المركز: 2 × 75 = 150.",
+     "options": [
+      "150",
+      "300",
+      "37.5",
+      "75"
+     ],
+     "explain_en": "The program asks for half of the second axis, measured from the center: 2 × 75 = 150.",
+     "options_en": [
+      "150",
+      "300",
+      "37.5",
+      "75"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-6",
+   "subject_id": "drawing",
+   "num": 6,
+   "title": "الأوتوكاد: الاختيار والمحو والنقل والنسخ",
+   "title_en": "AutoCAD: Select, Erase, Move and Copy",
+   "summary": "اختيار العناصر منفردة وبنافذتي التقاطع والاحتواء، واختيارها قبل الأمر، ثم أوامر المحو (Erase) والنقل (Move) والنسخ (Copy) خطوة بخطوة.",
+   "files": [
+    {
+     "url": "content/drawing-cad6-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad6-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "سحبنا نافذة الاختيار من اليمين إلى اليسار. ما العناصر التي تُختار؟",
+     "q_en": "We dragged the selection window from right to left. Which objects are selected?",
+     "answer": 3,
+     "explain": "هذه نافذة التقاطع (Crossing)، وتظهر بخطوط متقطعة، وتختار العنصر حتى لو كان جزء منه خارجها.",
+     "options": [
+      "العناصر التي تقع كلها داخلها فقط",
+      "آخر عنصر رسمناه فقط",
+      "جميع عناصر الرسم",
+      "كل عنصر تلمسه النافذة أو يقع داخلها"
+     ],
+     "explain_en": "This is a crossing window, shown with dashed lines. It selects an object even if part of it is outside.",
+     "options_en": [
+      "Only objects completely inside it",
+      "Only the last object we drew",
+      "All objects in the drawing",
+      "Every object the window touches or contains"
+     ]
+    },
+    {
+     "q": "نريد اختيار العناصر التي تقع كلها داخل النافذة فقط. كيف نسحبها؟",
+     "q_en": "We want to select only objects completely inside the window. How do we drag it?",
+     "answer": 1,
+     "explain": "هذه نافذة الاحتواء (Window)، وتظهر بخط مستمر، وتفيد في اختيار عناصر صغيرة داخل عناصر أخرى.",
+     "options": [
+      "من اليمين إلى اليسار",
+      "من اليسار إلى اليمين",
+      "بالنقر المزدوج داخل العنصر",
+      "من الأعلى إلى الأسفل عمودياً"
+     ],
+     "explain_en": "This is the Window selection, shown with a solid line. It is useful for picking small objects inside others.",
+     "options_en": [
+      "From right to left",
+      "From left to right",
+      "By double-clicking inside the object",
+      "Straight from top to bottom"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يختار جميع عناصر الرسم؟",
+     "q_en": "Which shortcut selects every object in the drawing?",
+     "answer": 2,
+     "explain": "الحرف A من All. أما Ctrl+N فلرسم جديد، و Ctrl+S للحفظ، و Ctrl+P للطباعة.",
+     "options": [
+      "Ctrl+P",
+      "Ctrl+S",
+      "Ctrl+A",
+      "Ctrl+N"
+     ],
+     "explain_en": "A stands for All. Ctrl+N starts a new drawing, Ctrl+S saves and Ctrl+P plots.",
+     "options_en": [
+      "Ctrl+P",
+      "Ctrl+S",
+      "Ctrl+A",
+      "Ctrl+N"
+     ]
+    },
+    {
+     "q": "ما اختصار الأمر Erase؟",
+     "q_en": "What is the shortcut for the Erase command?",
+     "answer": 1,
+     "explain": "E للمحو، و EX للمد (Extend)، و X للتفكيك (Explode)، و M للنقل (Move).",
+     "options": [
+      "X",
+      "E",
+      "EX",
+      "M"
+     ],
+     "explain_en": "E is Erase, EX is Extend, X is Explode and M is Move.",
+     "options_en": [
+      "X",
+      "E",
+      "EX",
+      "M"
+     ]
+    },
+    {
+     "q": "ما نقطة الأساس (base point) في الأمر Move؟",
+     "q_en": "What is the base point in the Move command?",
+     "answer": 3,
+     "explain": "نحدد نقطة الأساس ثم الموقع الجديد، فينتقل العنصر بالمسافة والاتجاه بين النقطتين.",
+     "options": [
+      "مركز الشاشة",
+      "آخر نقطة في الرسم",
+      "نقطة الأصل 0,0 دائماً",
+      "النقطة التي يبدأ منها النقل"
+     ],
+     "explain_en": "We pick the base point, then the new position. The object moves by the distance and direction between them.",
+     "options_en": [
+      "The center of the screen",
+      "The last point in the drawing",
+      "Always the origin 0,0",
+      "The point the move starts from"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الأمرين Move و Copy؟",
+     "q_en": "What is the difference between Move and Copy?",
+     "answer": 0,
+     "explain": "خطوات الأمرين متشابهة: اختيار العناصر، ثم نقطة الأساس، ثم الموقع الجديد. ويعطي Copy نسخة واحدة أو عدة نسخ.",
+     "options": [
+      "Move ينقل الأصل من مكانه، و Copy يبقيه ويضع نسخة",
+      "Move للخطوط فقط، و Copy للدوائر فقط",
+      "Move لا يحتاج إلى نقطة أساس، و Copy يحتاج إليها",
+      "Copy ينقل الأصل من مكانه، و Move يبقيه ويضع نسخة"
+     ],
+     "explain_en": "Both have the same steps: select, base point, new position. Copy can give one copy or several.",
+     "options_en": [
+      "Move takes the original away; Copy keeps it and places a copy",
+      "Move is only for lines; Copy is only for circles",
+      "Move needs no base point; Copy needs one",
+      "Copy takes the original away; Move keeps it and places a copy"
+     ]
+    },
+    {
+     "q": "كيف نلغي تحديد العناصر وتختفي المربعات الزرقاء من غير تنفيذ أمر؟",
+     "q_en": "How do we clear the selection and its blue squares without running a command?",
+     "answer": 2,
+     "explain": "المفتاح Esc يعيد العناصر إلى حالتها الطبيعية. أما Delete فيحذف العناصر المختارة، فلنحذر منه.",
+     "options": [
+      "نضغط Delete",
+      "نضغط Enter",
+      "نضغط Esc",
+      "نضغط F7"
+     ],
+     "explain_en": "Esc returns the objects to normal. Delete would erase the selected objects, so be careful with it.",
+     "options_en": [
+      "Press Delete",
+      "Press Enter",
+      "Press Esc",
+      "Press F7"
+     ]
+    },
+    {
+     "q": "اخترنا العناصر داخل أمر تعديل، ثم نقرنا بالزر الأيمن. ماذا يحدث؟",
+     "q_en": "Inside a modify command we selected the objects, then right-clicked. What happens?",
+     "answer": 0,
+     "explain": "الزر الأيمن هنا يعمل عمل المفتاح Enter: ينهي اختيار العناصر وينتقل إلى الخطوة التالية.",
+     "options": [
+      "ينتهي الاختيار ويتابع الأمر تنفيذه",
+      "تُحذف العناصر المختارة دائماً",
+      "يُلغى الأمر كله",
+      "يُحفظ الملف"
+     ],
+     "explain_en": "Here the right button works like Enter: it ends the selection and moves to the next step.",
+     "options_en": [
+      "The selection ends and the command goes on",
+      "The selected objects are always deleted",
+      "The whole command is cancelled",
+      "The file is saved"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-7",
+   "subject_id": "drawing",
+   "num": 7,
+   "title": "الأوتوكاد: التدوير والتشذيب والمد والانعكاس",
+   "title_en": "AutoCAD: Rotate, Trim, Extend and Mirror",
+   "summary": "أوامر التدوير (Rotate) والتشذيب (Trim) والإزاحة الموازية (Offset) والمد (Extend) وتدوير الأركان (Fillet) وشطبها (Chamfer) والانعكاس (Mirror): خطوات كل أمر واختصاره مع تمارين.",
+   "files": [
+    {
+     "url": "content/drawing-cad7-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad7-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي أمر يحذف الأجزاء الزائدة من الخطوط عند حدود القطع؟",
+     "q_en": "Which command removes the extra parts of lines at the cutting edges?",
+     "answer": 2,
+     "explain": "نختار حدود القطع أو نضغط Enter لاختيار الكل، ثم ننقر على الأجزاء المراد حذفها.",
+     "options": [
+      "Offset (O)",
+      "Extend (EX)",
+      "Trim (TR)",
+      "Mirror (MI)"
+     ],
+     "explain_en": "We select the cutting edges, or press Enter to select all, then click the parts to remove.",
+     "options_en": [
+      "Offset (O)",
+      "Extend (EX)",
+      "Trim (TR)",
+      "Mirror (MI)"
+     ]
+    },
+    {
+     "q": "أي أمر يمد خطاً حتى يلتقي بعنصر آخر؟",
+     "q_en": "Which command lengthens a line until it meets another object?",
+     "answer": 1,
+     "explain": "نختار خط الحد ثم نضغط Enter، ثم ننقر على الخط المراد مده من طرفه الأقرب إلى الحد.",
+     "options": [
+      "Fillet (F)",
+      "Extend (EX)",
+      "Rotate (RO)",
+      "Trim (TR)"
+     ],
+     "explain_en": "We select the boundary edge and press Enter, then click the line near the end closest to that edge.",
+     "options_en": [
+      "Fillet (F)",
+      "Extend (EX)",
+      "Rotate (RO)",
+      "Trim (TR)"
+     ]
+    },
+    {
+     "q": "أي أمر ينشئ عنصراً موازياً للعنصر المختار على مسافة محددة؟",
+     "q_en": "Which command creates an object parallel to the selected one at a set distance?",
+     "answer": 1,
+     "explain": "ندخل المسافة، ثم نختار العنصر، ثم ننقر في الجهة التي نريد الإزاحة إليها.",
+     "options": [
+      "Chamfer (CHA)",
+      "Offset (O)",
+      "Rotate (RO)",
+      "Mirror (MI)"
+     ],
+     "explain_en": "We enter the distance, select the object, then click on the side we want.",
+     "options_en": [
+      "Chamfer (CHA)",
+      "Offset (O)",
+      "Rotate (RO)",
+      "Mirror (MI)"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الأمرين Fillet و Chamfer؟",
+     "q_en": "What is the difference between Fillet and Chamfer?",
+     "answer": 0,
+     "explain": "في Fillet نحدد نصف القطر بالحرف R، وفي Chamfer نحدد مسافتين بالحرف D، أو مسافة وزاوية بالحرف A.",
+     "options": [
+      "Fillet يجعل الركن قوساً، و Chamfer يشطبه بخط مائل",
+      "Fillet للدوائر فقط، و Chamfer للنصوص فقط",
+      "Fillet يحذف الخطين، و Chamfer ينسخهما",
+      "Fillet يشطب الركن بخط مائل، و Chamfer يجعله قوساً"
+     ],
+     "explain_en": "In Fillet we set the radius with R. In Chamfer we set two distances with D, or a distance and an angle with A.",
+     "options_en": [
+      "Fillet rounds the corner with an arc; Chamfer cuts it with a sloping line",
+      "Fillet is only for circles; Chamfer is only for text",
+      "Fillet deletes both lines; Chamfer copies them",
+      "Fillet cuts the corner with a sloping line; Chamfer rounds it with an arc"
+     ]
+    },
+    {
+     "q": "نفذنا الأمر Fillet بنصف قطر 0 على خطين. ماذا ينتج؟",
+     "q_en": "We ran Fillet with a radius of 0 on two lines. What is the result?",
+     "answer": 2,
+     "explain": "هذه طريقة سريعة لإغلاق ركن مفتوح، كما في الشكل (7-8). ومع نصف قطر أكبر من 0 يلتقي الخطان بقوس.",
+     "options": [
+      "يُحذف الخطان",
+      "يصبح الخطان متوازيين",
+      "يلتقي الخطان بركن حاد",
+      "يلتقي الخطان بقوس كبير"
+     ],
+     "explain_en": "This is a quick way to close an open corner, as in Figure 7-8. With a radius above 0 the lines meet in an arc.",
+     "options_en": [
+      "Both lines are deleted",
+      "The lines become parallel",
+      "The lines meet in a sharp corner",
+      "The lines meet in a large arc"
+     ]
+    },
+    {
+     "q": "في الأمر Mirror كتبنا N عند السؤال عن حذف العنصر الأصلي. ماذا يحدث؟",
+     "q_en": "In the Mirror command we typed N when asked whether to erase the original. What happens?",
+     "answer": 3,
+     "explain": "N هي القيمة الافتراضية، فيكفي الضغط على Enter. أما Y فيحذف الأصل.",
+     "options": [
+      "يُلغى الأمر ولا يتغير شيء",
+      "يُحذف الأصل وصورته معاً",
+      "يُحذف الأصل وتبقى صورته المعكوسة",
+      "يبقى الأصل وتظهر معه صورته المعكوسة"
+     ],
+     "explain_en": "N is the default, so pressing Enter is enough. Y erases the original.",
+     "options_en": [
+      "The command is cancelled and nothing changes",
+      "Both the original and its image are erased",
+      "The original is erased and its mirror image stays",
+      "The original stays and its mirror image appears"
+     ]
+    },
+    {
+     "q": "كيف ندوّر عنصراً ونترك نسخة منه في مكانه؟",
+     "q_en": "How do we rotate an object and leave a copy in place?",
+     "answer": 1,
+     "explain": "نختار العناصر ثم نقطة الأساس، ثم نكتب C، ثم ندخل زاوية الدوران.",
+     "options": [
+      "نكتب U بعد إدخال الزاوية",
+      "نختار Copy (الحرف C) داخل الأمر Rotate",
+      "نضغط Esc بعد تحديد نقطة الأساس",
+      "ننفذ الأمر Erase قبل Rotate"
+     ],
+     "explain_en": "We select the objects and the base point, type C, then enter the rotation angle.",
+     "options_en": [
+      "Type U after entering the angle",
+      "Choose Copy (C) inside the Rotate command",
+      "Press Esc after picking the base point",
+      "Run Erase before Rotate"
+     ]
+    },
+    {
+     "q": "ماذا نحدد بالحرف D في الأمر Chamfer؟",
+     "q_en": "What do we set with the letter D in the Chamfer command?",
+     "answer": 3,
+     "explain": "الحرف D من Distance. أما الحرف A فيحدد مسافة على الخط الأول ثم زاوية الشطب.",
+     "options": [
+      "زاوية دوران الخطين",
+      "عدد النسخ المطلوبة",
+      "نصف قطر القوس بين الخطين",
+      "مسافة الشطب على الخط الأول ثم على الخط الثاني"
+     ],
+     "explain_en": "D stands for Distance. The letter A sets a distance on the first line, then the chamfer angle.",
+     "options_en": [
+      "The rotation angle of the lines",
+      "The number of copies",
+      "The radius of the arc between the lines",
+      "The chamfer distance on the first line, then on the second"
+     ]
+    },
+    {
+     "q": "ما نقطة الأساس (base point) في الأمر Rotate؟",
+     "q_en": "What is the base point in the Rotate command?",
+     "answer": 0,
+     "explain": "بعد تحديدها ندخل زاوية الدوران، مثل 45°، ثم نضغط Enter.",
+     "options": [
+      "المركز الذي يدور حوله العنصر",
+      "أبعد نقطة عن العنصر",
+      "نقطة الأصل 0,0 دائماً",
+      "النقطة التي يُقص عندها العنصر"
+     ],
+     "explain_en": "After picking it we enter the rotation angle, such as 45°, and press Enter.",
+     "options_en": [
+      "The center the object turns around",
+      "The point farthest from the object",
+      "Always the origin 0,0",
+      "The point where the object is cut"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-8",
+   "subject_id": "drawing",
+   "num": 8,
+   "title": "الأوتوكاد: المصفوفة والمقياس والكتل",
+   "title_en": "AutoCAD: Array, Scale and Blocks",
+   "summary": "المصفوفة المستطيلة والدائرية وعلى مسار (Array)، والمط (Stretch)، والمقياس (Scale)، والتفكيك (Explode)، والمنطقة والحد، وإنشاء الكتل (Block) وإدراجها وحفظها في ملف مستقل.",
+   "files": [
+    {
+     "url": "content/drawing-cad8-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad8-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "نريد توزيع ثقوب بانتظام على محيط دائرة. ما الأنسب؟",
+     "q_en": "We want holes spaced evenly around a circle. What is the best choice?",
+     "answer": 1,
+     "explain": "نحدد عدد العناصر والزاوية الكلية (Fill)، فيوزعها البرنامج حول المركز بمسافات متساوية.",
+     "options": [
+      "الأمر Stretch",
+      "الأمر Array ثم PO (دائرية)",
+      "الأمر Explode",
+      "الأمر Array ثم R (مستطيلة)"
+     ],
+     "explain_en": "We set the number of items and the fill angle, and the program spaces them evenly around the center.",
+     "options_en": [
+      "Stretch",
+      "Array, then PO (Polar)",
+      "Explode",
+      "Array, then R (Rectangular)"
+     ]
+    },
+    {
+     "q": "مصفوفة دائرية فيها ستة عناصر موزعة على 360°. ما الزاوية بين كل عنصرين متجاورين؟",
+     "q_en": "A polar array has six items spread over 360°. What is the angle between neighboring items?",
+     "answer": 2,
+     "explain": "نقسم الزاوية الكلية على عدد العناصر: 360° ÷ 6 = 60°.",
+     "options": [
+      "30°",
+      "45°",
+      "60°",
+      "90°"
+     ],
+     "explain_en": "We divide the total angle by the number of items: 360° ÷ 6 = 60°.",
+     "options_en": [
+      "30°",
+      "45°",
+      "60°",
+      "90°"
+     ]
+    },
+    {
+     "q": "ماذا نحدد في المصفوفة المستطيلة (Rectangular)؟",
+     "q_en": "What do we set in a rectangular array?",
+     "answer": 2,
+     "explain": "الأعمدة Columns، والصفوف Rows، والمسافة Between. أما عدد العناصر وزاوية الملء فللمصفوفة الدائرية.",
+     "options": [
+      "عدد العناصر وزاوية الملء",
+      "نقطتي خط التناظر",
+      "عدد الأعمدة وعدد الصفوف والمسافات بينها",
+      "نصف القطر وعدد الأضلاع"
+     ],
+     "explain_en": "These are Columns, Rows and Between. The number of items and the fill angle belong to the polar array.",
+     "options_en": [
+      "The number of items and the fill angle",
+      "The two points of the mirror line",
+      "The number of columns and rows and the spacing between them",
+      "The radius and the number of sides"
+     ]
+    },
+    {
+     "q": "نفذنا الأمر Scale بمعامل 2 على ضلع طوله 40. كم يصبح طوله؟",
+     "q_en": "We ran Scale with a factor of 2 on an edge 40 long. What is its new length?",
+     "answer": 1,
+     "explain": "نضرب الطول في معامل المقياس: 40 × 2 = 80. وإذا كان المعامل أصغر من 1 صغر العنصر.",
+     "options": [
+      "42",
+      "80",
+      "160",
+      "20"
+     ],
+     "explain_en": "New length = length × scale factor = 40 × 2 = 80. A factor below 1 makes the object smaller.",
+     "options_en": [
+      "42",
+      "80",
+      "160",
+      "20"
+     ]
+    },
+    {
+     "q": "ماذا يفعل الأمر Explode؟",
+     "q_en": "What does the Explode command do?",
+     "answer": 3,
+     "explain": "اختصاره X. أما الأمر REGION فيعمل العكس: يوحد عناصر تكوّن حداً مغلقاً في عنصر واحد.",
+     "options": [
+      "يوحد عدة عناصر في عنصر واحد",
+      "ينقل العنصر إلى طبقة أخرى",
+      "يكبر العنصر بمعامل محدد",
+      "يفكك العنصر المركب إلى عناصر منفردة"
+     ],
+     "explain_en": "Its shortcut is X. REGION does the opposite: it joins objects that form a closed outline into one.",
+     "options_en": [
+      "Joins several objects into one",
+      "Moves the object to another layer",
+      "Enlarges the object by a set factor",
+      "Breaks a compound object into separate objects"
+     ]
+    },
+    {
+     "q": "أي أمر ينشئ حداً مغلقاً حول منطقة بالنقر داخلها؟",
+     "q_en": "Which command creates a closed outline around an area by clicking inside it?",
+     "answer": 3,
+     "explain": "ننقر Pick point ثم ننقر داخل المنطقة، فيتكون حولها خط مركب (Polyline) أو منطقة (Region).",
+     "options": [
+      "Stretch (S)",
+      "Scale (SC)",
+      "Explode (X)",
+      "Boundary (BO)"
+     ],
+     "explain_en": "We click Pick point, then inside the area, and a polyline or region is created around it.",
+     "options_en": [
+      "Stretch (S)",
+      "Scale (SC)",
+      "Explode (X)",
+      "Boundary (BO)"
+     ]
+    },
+    {
+     "q": "ما فائدة الكتلة (Block)؟",
+     "q_en": "What is a block useful for?",
+     "answer": 0,
+     "explain": "مثل البراغي والصواميل والأبواب. وإذا عُدّلت الكتلة تحدثت جميع نسخها في الرسم.",
+     "options": [
+      "تجمع عناصر في كيان واحد نستعمله مرات كثيرة",
+      "تقيس المسافة بين نقطتين",
+      "تخفي جزءاً من الرسم عند الطباعة",
+      "تغير وحدات الرسم"
+     ],
+     "explain_en": "Think of bolts, nuts and doors. When the block is edited, all its copies in the drawing are updated.",
+     "options_en": [
+      "It groups objects into one unit we can use many times",
+      "It measures the distance between two points",
+      "It hides part of the drawing when plotting",
+      "It changes the drawing units"
+     ]
+    },
+    {
+     "q": "أنشأنا كتلة ونريد استعمالها في ملفات أخرى. ماذا نفعل؟",
+     "q_en": "We made a block and want to use it in other files. What do we do?",
+     "answer": 0,
+     "explain": "تُخزن الكتلة في ملفها فقط، لذلك نختار File → Export ثم الصيغة Block (*.dwg).",
+     "options": [
+      "نصدرها إلى ملف مستقل بصيغة dwg",
+      "لا شيء، فهي تظهر في كل الملفات تلقائياً",
+      "نفككها بالأمر Explode",
+      "نطبعها بصيغة pdf"
+     ],
+     "explain_en": "A block is stored only in its own file, so we choose File → Export and the Block (*.dwg) format.",
+     "options_en": [
+      "Export it to a separate dwg file",
+      "Nothing: it appears in every file by itself",
+      "Explode it",
+      "Print it as a pdf"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يدرج كتلة في الرسم؟",
+     "q_en": "Which shortcut inserts a block into the drawing?",
+     "answer": 2,
+     "explain": "الحرف I من Insert. أما B فينشئ الكتلة، و X يفككها، و S للمط (Stretch).",
+     "options": [
+      "S",
+      "B",
+      "I",
+      "X"
+     ],
+     "explain_en": "I stands for Insert. B creates a block, X explodes it and S is Stretch.",
+     "options_en": [
+      "S",
+      "B",
+      "I",
+      "X"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-cad-9",
+   "subject_id": "drawing",
+   "num": 9,
+   "title": "الأوتوكاد: التهشير والكتابة والطبقات",
+   "title_en": "AutoCAD: Hatching, Text and Layers",
+   "summary": "التهشير (Hatch) والتظليل المتدرج، وكتابة النصوص والجداول، والمحاذاة، وخصائص العناصر وأنواع الخطوط وسماكاتها، والطبقات (Layers) وتنظيم الرسم بها.",
+   "files": [
+    {
+     "url": "content/drawing-cad9-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-cad9-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما اختصار أمر التهشير (Hatch)؟",
+     "q_en": "What is the shortcut for the Hatch command?",
+     "answer": 0,
+     "explain": "H للتهشير، و HE لتعديل تهشير موجود، و GD للتظليل المتدرج، و LA لمدير الطبقات.",
+     "options": [
+      "H",
+      "LA",
+      "HE",
+      "GD"
+     ],
+     "explain_en": "H is Hatch, HE edits an existing hatch, GD is Gradient and LA opens the layer manager.",
+     "options_en": [
+      "H",
+      "LA",
+      "HE",
+      "GD"
+     ]
+    },
+    {
+     "q": "لماذا نستعمل التهشير في المقاطع الهندسية؟",
+     "q_en": "Why do we use hatching in engineering sections?",
+     "answer": 0,
+     "explain": "ويُستعمل أيضاً في مخططات الموقع لإظهار الممرات والحدائق وأحواض السباحة.",
+     "options": [
+      "لتمييز المناطق المقطوعة وإظهار التفاصيل الداخلية",
+      "لتصغير حجم الملف",
+      "لزيادة دقة القياس",
+      "لإخفاء الخطوط غير المهمة"
+     ],
+     "explain_en": "It is also used in site plans to show walkways, gardens and swimming pools.",
+     "options_en": [
+      "To mark the cut areas and show the internal details",
+      "To make the file smaller",
+      "To make measurements more accurate",
+      "To hide unimportant lines"
+     ]
+    },
+    {
+     "q": "ما الفرق بين الأمرين DT و T؟",
+     "q_en": "What is the difference between the DT and T commands?",
+     "answer": 3,
+     "explain": "في DT نحدد نقطة البداية والارتفاع والزاوية، وفي T نحدد مستطيلاً للكتابة بركنين متقابلين.",
+     "options": [
+      "DT لإدراج جدول، و T لكتابة نص",
+      "DT لتعديل النص، و T لحذفه",
+      "DT نص متعدد الأسطر، و T نص في سطر واحد",
+      "DT نص في سطر واحد، و T نص متعدد الأسطر"
+     ],
+     "explain_en": "In DT we set the start point, height and angle. In T we set a text box with two opposite corners.",
+     "options_en": [
+      "DT inserts a table; T writes text",
+      "DT edits text; T deletes it",
+      "DT is multiline text; T is single-line text",
+      "DT is single-line text; T is multiline text"
+     ]
+    },
+    {
+     "q": "أي أمر يدوّر العنصر ويغير حجمه ليطابق عنصراً آخر في الوقت نفسه؟",
+     "q_en": "Which command rotates an object and resizes it to match another one at the same time?",
+     "answer": 2,
+     "explain": "يجمع Align بين عمل Rotate و Scale، ونختار Y في النهاية إذا أردنا تغيير الحجم.",
+     "options": [
+      "Rotate (RO)",
+      "Scale (SC)",
+      "Align (AL)",
+      "Lengthen (LEN)"
+     ],
+     "explain_en": "Align combines Rotate and Scale. We choose Y at the end if we want the size to change.",
+     "options_en": [
+      "Rotate (RO)",
+      "Scale (SC)",
+      "Align (AL)",
+      "Lengthen (LEN)"
+     ]
+    },
+    {
+     "q": "بماذا تُشبَّه الطبقات (Layers) في AutoCAD؟",
+     "q_en": "What are layers in AutoCAD compared to?",
+     "answer": 3,
+     "explain": "نرسم كل نوع من العناصر في طبقة، فيسهل إظهارها أو إخفاؤها أو تعديلها وحدها.",
+     "options": [
+      "بصور ملونة مطبوعة",
+      "بنوافذ عرض متجاورة",
+      "بملفات منفصلة في مجلدات",
+      "بأوراق شفافة بعضها فوق بعض"
+     ],
+     "explain_en": "We draw each kind of object on its own layer, so it is easy to show, hide or edit it alone.",
+     "options_en": [
+      "Printed color pictures",
+      "Viewports side by side",
+      "Separate files in folders",
+      "Transparent sheets on top of each other"
+     ]
+    },
+    {
+     "q": "نريد طباعة المحاور والأعمدة فقط من مخطط بيت. ما أفضل طريقة؟",
+     "q_en": "We want to print only the axes and columns of a house plan. What is the best way?",
+     "answer": 3,
+     "explain": "هذه من أكبر فوائد الطبقات: نتحكم في ما يظهر من غير أن نحذف شيئاً.",
+     "options": [
+      "نصغر بقية العناصر بالأمر Scale",
+      "نعيد رسم المحاور والأعمدة في ملف آخر",
+      "نحذف بقية العناصر من الرسم",
+      "نبقي طبقتيهما ظاهرتين ونخفي بقية الطبقات"
+     ],
+     "explain_en": "This is one of the main benefits of layers: we control what is visible without deleting anything.",
+     "options_en": [
+      "Shrink everything else with Scale",
+      "Redraw the axes and columns in another file",
+      "Delete everything else from the drawing",
+      "Keep their two layers visible and hide the rest"
+     ]
+    },
+    {
+     "q": "ماذا تعني القيمة ByLayer في خصائص العنصر؟",
+     "q_en": "What does ByLayer mean in the properties of an object?",
+     "answer": 1,
+     "explain": "فإذا غيرنا لون الطبقة تغير لون كل عنصر فيها لونه ByLayer.",
+     "options": [
+      "لا يمكن تعديل العنصر",
+      "يأخذ العنصر الخاصية من طبقته",
+      "العنصر لا ينتمي إلى أي طبقة",
+      "العنصر مخفي داخل الطبقة"
+     ],
+     "explain_en": "If we change the color of the layer, every object in it whose color is ByLayer changes too.",
+     "options_en": [
+      "The object cannot be edited",
+      "The object takes the property from its layer",
+      "The object belongs to no layer",
+      "The object is hidden in the layer"
+     ]
+    },
+    {
+     "q": "نريد رسم خط متقطع، لكن القائمة لا تعرض إلا Continuous. ماذا نفعل؟",
+     "q_en": "We want a dashed line, but the list shows only Continuous. What do we do?",
+     "answer": 1,
+     "explain": "بعد التحميل نختار Dashed من القائمة Linetype Control، ثم نرسم بالأمر Line.",
+     "options": [
+      "نفتح Text Style ونغير نوع خط الكتابة",
+      "نفتح Linetype Manager وننقر Load ونختار Dashed",
+      "ننفذ الأمر Explode على الخط",
+      "نغير لون الخط من القائمة Color"
+     ],
+     "explain_en": "After loading it we choose Dashed in the Linetype Control list, then draw with Line.",
+     "options_en": [
+      "Open Text Style and change the font",
+      "Open Linetype Manager, click Load and choose Dashed",
+      "Run Explode on the line",
+      "Change the color in the Color list"
+     ]
+    },
+    {
+     "q": "ما الاختصار الذي يفتح نافذة الخصائص (Properties)؟",
+     "q_en": "Which shortcut opens the Properties window?",
+     "answer": 2,
+     "explain": "نرى فيها لون العنصر وطبقته ونوع خطه وسمكه وإحداثياته، ونعدلها مباشرة.",
+     "options": [
+      "Ctrl+N",
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+A"
+     ],
+     "explain_en": "It shows the color, layer, linetype, lineweight and coordinates of the object, and we can edit them there.",
+     "options_en": [
+      "Ctrl+N",
+      "Ctrl+P",
+      "Ctrl+1",
+      "Ctrl+A"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": "عملي"
+  },
+  {
+   "id": "drawing-ch1",
+   "subject_id": "drawing",
+   "num": 1,
+   "title": "الفصل الأول: أدوات الرسم الهندسي والخطوط والأبعاد",
+   "title_en": "Chapter 1: Drawing Tools, Lines and Dimensions",
+   "summary": "أدوات الرسم الهندسي واستعمالاتها، وأنواع الورق وأقلام الرصاص، والخطوط المستمرة والمخفية والمساعدة وسماكاتها، ومقياس الرسم، وقواعد كتابة الأبعاد للأطوال والدوائر وأنصاف الأقطار.",
+   "files": [
+    {
+     "url": "content/drawing-ch1-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-ch1-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما زوايا نوعي المثلثات المستعملة في الرسم الهندسي؟",
+     "q_en": "What are the angles of the two types of triangles used in engineering drawing?",
+     "answer": 3,
+     "explain": "يُصنع المثلثان من لدائن شفافة، وفي كل منهما زاوية قائمة: الأول مع 30° و 60°، والثاني مع زاويتين متساويتين 45°.",
+     "options": [
+      "الأول 60° و 60° و 60°، والثاني 30° و 60° و 90°",
+      "الأول 30° و 30° و 120°، والثاني 45° و 45° و 90°",
+      "الأول 20° و 70° و 90°، والثاني 45° و 45° و 90°",
+      "الأول 30° و 60° و 90°، والثاني 45° و 45° و 90°"
+     ],
+     "explain_en": "Both are made of transparent plastic and have a right angle: one with 30° and 60°, the other with two equal 45° angles.",
+     "options_en": [
+      "60°, 60°, 60° and 30°, 60°, 90°",
+      "30°, 30°, 120° and 45°, 45°, 90°",
+      "20°, 70°, 90° and 45°, 45°, 90°",
+      "30°, 60°, 90° and 45°, 45°, 90°"
+     ]
+    },
+    {
+     "q": "لماذا لا يجوز استعمال مسطرة T لرسم الخطوط العمودية؟",
+     "q_en": "Why must the T-square not be used to draw vertical lines?",
+     "answer": 2,
+     "explain": "نرسم بمسطرة T الخطوط الأفقية المتوازية، ونستعملها مسنداً ينزلق عليه المثلث لرسم الخطوط العمودية.",
+     "options": [
+      "لأنها مخصصة لرسم المنحنيات فقط",
+      "لأنها تمزق الورقة عند تحريكها عمودياً",
+      "لأن حافات اللوحة قد لا تكون متعامدة تماماً",
+      "لأن نصلها أقصر من ارتفاع ورقة الرسم"
+     ],
+     "explain_en": "The T-square draws parallel horizontal lines. It is also the guide on which the triangle slides to draw vertical lines.",
+     "options_en": [
+      "Because it is meant only for drawing curves",
+      "Because it tears the paper when it is moved vertically",
+      "Because the edges of the board may not be exactly perpendicular",
+      "Because its blade is shorter than the height of the sheet"
+     ]
+    },
+    {
+     "q": "أي خط يمثل حافات السطوح التي تقع داخل القطعة ولا تراها العين؟",
+     "q_en": "Which line represents the edges of surfaces inside the part that the eye cannot see?",
+     "answer": 0,
+     "explain": "الخطوط المخفية هي التقاطعات المشتركة للسطوح غير المرئية، وتُرسم عادة بقلم HB. أما الخط المستمر فيمثل ما تراه العين.",
+     "options": [
+      "الخط المخفي (المتقطع)",
+      "خط الكسر",
+      "خط المحور",
+      "الخط المستمر"
+     ],
+     "explain_en": "Hidden lines are the common intersections of surfaces that cannot be seen, usually drawn with an HB pencil. The continuous line shows what the eye can see.",
+     "options_en": [
+      "The hidden (dashed) line",
+      "The break line",
+      "The centerline",
+      "The continuous line"
+     ]
+    },
+    {
+     "q": "بأي زاوية تميل خطوط التهشير بالنسبة إلى ورقة الرسم؟",
+     "q_en": "At what angle are section (hatching) lines drawn relative to the sheet?",
+     "answer": 3,
+     "explain": "خطوط التهشير رفيعة مستمرة تميل بزاوية 45°، وتبين المناطق التي يمر بها القطع.",
+     "options": [
+      "60°",
+      "90°",
+      "30°",
+      "45°"
+     ],
+     "explain_en": "Section lines are thin continuous lines at 45° that mark the areas the cut passes through.",
+     "options_en": [
+      "60°",
+      "90°",
+      "30°",
+      "45°"
+     ]
+    },
+    {
+     "q": "أي خطوط تدل على مراكز الدوائر والأقواس وتُستعمل محاور للتناظر؟",
+     "q_en": "Which lines mark the centers of circles and arcs and serve as axes of symmetry?",
+     "answer": 1,
+     "explain": "تُرسم خطوط المحور عادة منذ بداية الرسم بقلمي H و 2H، وهي خطوط توضيحية لا وجود لها على الجسم نفسه.",
+     "options": [
+      "خطوط مستوي القطع (Cutting Plane Lines)",
+      "خطوط المحور (Centerlines)",
+      "خطوط الأبعاد (Dimension Lines)",
+      "خطوط التهشير (Section Lines)"
+     ],
+     "explain_en": "Centerlines are usually drawn at the very start with H and 2H pencils. They are explanatory lines that do not exist on the object itself.",
+     "options_en": [
+      "Cutting plane lines",
+      "Centerlines",
+      "Dimension lines",
+      "Section lines"
+     ]
+    },
+    {
+     "q": "قطعة طولها 100 mm رُسمت بمقياس 1:2. كم يكون طولها على الورقة؟",
+     "q_en": "A part 100 mm long is drawn at a scale of 1:2. How long is it on the paper?",
+     "answer": 2,
+     "explain": "المقياس 1:2 مقياس تصغير، فالطول على الورقة 100 ÷ 2 = 50 mm. ولو كان المقياس 2:1 لأصبح 200 mm.",
+     "options": [
+      "200 mm",
+      "100 mm",
+      "50 mm",
+      "25 mm"
+     ],
+     "explain_en": "A scale of 1:2 is a reduction, so the length on paper is 100 ÷ 2 = 50 mm. At 2:1 it would be 200 mm.",
+     "options_en": [
+      "200 mm",
+      "100 mm",
+      "50 mm",
+      "25 mm"
+     ]
+    },
+    {
+     "q": "ما العناصر الأساسية الثلاثة التي يتكون منها البعد؟",
+     "q_en": "What are the three basic elements of a dimension?",
+     "answer": 0,
+     "explain": "يبين خطا التحديد بداية البعد ونهايته، وينتهي خط البعد من طرفيه برأسي سهم، وقيمة البعد عدد بالمليمتر.",
+     "options": [
+      "خطوط تحديد البعد، وخط البعد، وقيمة البعد",
+      "خط المحور، وخط الكسر، وقيمة البعد",
+      "الطول، والعرض، والارتفاع",
+      "خط البعد، وخطوط التهشير، ومقياس الرسم"
+     ],
+     "explain_en": "The two extension lines mark where the dimension starts and ends, the dimension line has an arrowhead at each end, and the value is a number in millimeters.",
+     "options_en": [
+      "Extension lines, the dimension line and the dimension value",
+      "The centerline, the break line and the dimension value",
+      "Length, width and height",
+      "The dimension line, the section lines and the drawing scale"
+     ]
+    },
+    {
+     "q": "كم يكون الفراغ الذي نتركه بين خط تحديد البعد والجسم؟",
+     "q_en": "How large is the gap left between an extension line and the object?",
+     "answer": 1,
+     "explain": "خط التحديد لا يلامس الجسم أبداً، أما رأسا السهم على خط البعد فيجب أن يلامسا خطي التحديد.",
+     "options": [
+      "من 15 إلى 20 mm",
+      "من 1 إلى 2 mm",
+      "من 5 إلى 10 mm",
+      "لا فراغ، فالخط يلامس الجسم"
+     ],
+     "explain_en": "An extension line never touches the object, while the arrowheads of the dimension line must touch the extension lines.",
+     "options_en": [
+      "15 to 20 mm",
+      "1 to 2 mm",
+      "5 to 10 mm",
+      "No gap: the line touches the object"
+     ]
+    },
+    {
+     "q": "أين نكتب قيمة البعد إذا كان خط البعد عمودياً؟",
+     "q_en": "Where do we write the dimension value when the dimension line is vertical?",
+     "answer": 3,
+     "explain": "تُكتب القيمة فوق الخط إذا كان أفقياً أو مائلاً، وعلى يساره إذا كان عمودياً، ويفضل أن تكون في الوسط.",
+     "options": [
+      "أسفل الخط",
+      "على يمين الخط",
+      "أعلى الخط",
+      "على يسار الخط"
+     ],
+     "explain_en": "The value goes above a horizontal or inclined line and to the left of a vertical one, preferably at the middle.",
+     "options_en": [
+      "At the bottom of the line",
+      "To the right of the line",
+      "At the top of the line",
+      "To the left of the line"
+     ]
+    },
+    {
+     "q": "ما الرمز الذي يضاف إلى قيمة البعد للدلالة على نصف القطر؟",
+     "q_en": "Which symbol is added to the dimension value to show a radius?",
+     "answer": 2,
+     "explain": "R هو الحرف الأول من كلمة Radius، أما Ø و DIA فيدلان على القطر.",
+     "options": [
+      "Ø",
+      "DIA",
+      "R",
+      "T"
+     ],
+     "explain_en": "R is the first letter of Radius, while Ø and DIA mean diameter.",
+     "options_en": [
+      "Ø",
+      "DIA",
+      "R",
+      "T"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": null
+  },
+  {
+   "id": "drawing-ch3",
+   "subject_id": "drawing",
+   "num": 3,
+   "title": "الفصل الثالث: المنظور الهندسي",
+   "title_en": "Chapter 3: Engineering Perspective",
+   "summary": "معنى المنظور وأغراضه، والإسقاط المتساوي (Isometric) والمضاعف (Dimetric)، ورسم الدوائر على أوجه المنظور خطوة بخطوة، مع لوحات تمارين بأبعادها، ويكمله فيديو الرسم الأيزومتري. ولا يوجد فصل ثانٍ في ملف الأستاذ.",
+   "files": [
+    {
+     "url": "content/drawing-ch3-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-ch3-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "ما الغرض من رسم المنظور؟",
+     "q_en": "What is the purpose of a perspective drawing?",
+     "answer": 0,
+     "explain": "المنظور رسم توضيحي يعطي فكرة كاملة عن هيئة الجسم وعلاقة أجزائه بعضها ببعض، كأننا نصوره بآلة تصوير.",
+     "options": [
+      "إظهار عدة أوجه للجسم في رسم واحد",
+      "كتابة المواد التي صُنع منها الجسم",
+      "إظهار المقطع الداخلي للجسم فقط",
+      "إظهار وجه واحد فقط بأبعاده الحقيقية"
+     ],
+     "explain_en": "A perspective drawing gives a complete idea of the shape of the object and how its parts relate, as if we photographed it.",
+     "options_en": [
+      "To show several faces of the object in one drawing",
+      "To list the materials the object is made of",
+      "To show only a section through the object",
+      "To show only one face in its true dimensions"
+     ]
+    },
+    {
+     "q": "في الإسقاط المتساوي (Isometric)، ما الزاويتان اللتان يصنعهما المحوران OX و OY مع الأفق؟",
+     "q_en": "In isometric projection, what angles do the OX and OY axes make with the horizontal?",
+     "answer": 1,
+     "explain": "يصنع المحور OX زاوية 30° والمحور OY زاوية 150° مع الأفق، وينطبق المحور OZ على الخط العمودي.",
+     "options": [
+      "45° و 0°",
+      "30° و 150°",
+      "90° و 180°",
+      "60° و 120°"
+     ],
+     "explain_en": "OX makes 30° and OY makes 150° with the horizontal, while OZ is vertical.",
+     "options_en": [
+      "45° and 0°",
+      "30° and 150°",
+      "90° and 180°",
+      "60° and 120°"
+     ]
+    },
+    {
+     "q": "ما نسبة الأبعاد على المحاور الثلاثة في الإسقاط المتساوي؟",
+     "q_en": "What is the ratio of dimensions along the three axes in isometric projection?",
+     "answer": 3,
+     "explain": "الأطوال الموازية للمحاور الثلاثة تُرسم بأبعادها الحقيقية، ولذلك سُمي الإسقاط متساوياً.",
+     "options": [
+      "2:1:1",
+      "1:1:0.5",
+      "1:0.5:0.5",
+      "1:1:1"
+     ],
+     "explain_en": "Lengths parallel to the three axes are drawn at their true size, which is why it is called isometric (equal measure).",
+     "options_en": [
+      "2:1:1",
+      "1:1:0.5",
+      "1:0.5:0.5",
+      "1:1:1"
+     ]
+    },
+    {
+     "q": "في الإسقاط المضاعف (Dimetric) بزاوية 45°، طول ضلع مائل في الحقيقة 60 mm. كم نرسم طوله؟",
+     "q_en": "In dimetric projection at 45°, an inclined edge is really 60 mm long. How long do we draw it?",
+     "answer": 2,
+     "explain": "النسبة هي 1:1:0.5، والنصف يخص الأضلاع المائلة: 60 × 0.5 = 30 mm. أما الأضلاع الأفقية والعمودية فتُرسم بطولها الحقيقي.",
+     "options": [
+      "60 mm",
+      "45 mm",
+      "30 mm",
+      "120 mm"
+     ],
+     "explain_en": "The ratio is 1:1:0.5, and the half applies to inclined edges: 60 × 0.5 = 30 mm. Horizontal and vertical edges keep their true length.",
+     "options_en": [
+      "60 mm",
+      "45 mm",
+      "30 mm",
+      "120 mm"
+     ]
+    },
+    {
+     "q": "ماذا يسمى الإسقاط المائل الذي تُرسم أضلاعه المائلة بمقياس كامل؟",
+     "q_en": "What is the oblique projection called in which the inclined edges are drawn at full scale?",
+     "answer": 0,
+     "explain": "في Cavalier تُرسم الأضلاع المائلة بمقياس كامل، وفي Cabinet بنصف المقياس، وفي General بمقياس آخر.",
+     "options": [
+      "Cavalier",
+      "General",
+      "Cabinet",
+      "Isometric"
+     ],
+     "explain_en": "Cavalier uses full scale for the inclined edges, Cabinet uses half scale, and General uses any other scale.",
+     "options_en": [
+      "Cavalier",
+      "General",
+      "Cabinet",
+      "Isometric"
+     ]
+    },
+    {
+     "q": "كيف تظهر الدائرة المرسومة على الوجه الأمامي في الإسقاط المضاعف المائل؟",
+     "q_en": "In oblique dimetric projection, how does a circle on the front face appear?",
+     "answer": 3,
+     "explain": "يُرسم الوجه الأمامي بقياسه الحقيقي. أما الدوائر على الوجهين العلوي والجانبي فتصبح قطوعاً ناقصة.",
+     "options": [
+      "معيناً",
+      "خطاً مستقيماً",
+      "قطعاً ناقصاً",
+      "دائرة بشكلها وأبعادها الحقيقية"
+     ],
+     "explain_en": "The front face is drawn at its true size. Circles on the top and side faces become ellipses.",
+     "options_en": [
+      "As a rhombus",
+      "As a straight line",
+      "As an ellipse",
+      "As a circle with its true shape and size"
+     ]
+    },
+    {
+     "q": "كيف تظهر الدوائر المرسومة على أوجه المكعب في الإسقاط المتساوي؟",
+     "q_en": "How do circles drawn on the faces of a cube appear in isometric projection?",
+     "answer": 1,
+     "explain": "لا يوازي أي وجه من أوجه المكعب مستوي الرسم في الإسقاط المتساوي، فتظهر كل دائرة قطعاً ناقصاً.",
+     "options": [
+      "دوائر حقيقية على جميع الأوجه",
+      "قطوعاً ناقصة على جميع الأوجه",
+      "خطوطاً مستقيمة على جميع الأوجه",
+      "دائرة على الوجه الأمامي وقطعين ناقصين على الوجهين الآخرين"
+     ],
+     "explain_en": "In isometric projection no face of the cube is parallel to the drawing plane, so every circle appears as an ellipse.",
+     "options_en": [
+      "As true circles on all faces",
+      "As ellipses on all faces",
+      "As straight lines on all faces",
+      "As a circle on the front face and ellipses on the other two"
+     ]
+    },
+    {
+     "q": "ما الشكل الذي نرسمه أولاً لنرسم الدائرة داخله في الإسقاط المتساوي؟",
+     "q_en": "In isometric projection, which shape do we draw first so that the circle can be drawn inside it?",
+     "answer": 3,
+     "explain": "نرسم المعين ABCD، ثم نرسم من الرأسين A و C أعمدة على الأضلاع المقابلة، فتتقاطع في المركزين M و N.",
+     "options": [
+      "مربع",
+      "مثلث",
+      "مستطيل",
+      "معين"
+     ],
+     "explain_en": "We draw the rhombus ABCD, then perpendiculars from A and C to the opposite sides. They cross at the centers M and N.",
+     "options_en": [
+      "A square",
+      "A triangle",
+      "A rectangle",
+      "A rhombus"
+     ]
+    },
+    {
+     "q": "كم قوساً نرسم بالفرجار لإكمال القطع الناقص إذا كانت المراكز M و N و A و C؟",
+     "q_en": "How many compass arcs complete the ellipse when the centers are M, N, A and C?",
+     "answer": 1,
+     "explain": "قوس من كل مركز: قوسان صغيران من M و N، وقوسان كبيران من A و C، ثم نمحو الخطوط الزائدة.",
+     "options": [
+      "ثمانية",
+      "أربعة",
+      "ثلاثة",
+      "اثنان"
+     ],
+     "explain_en": "One arc from each center: two small arcs from M and N and two large ones from A and C. Then we erase the extra lines.",
+     "options_en": [
+      "Eight",
+      "Four",
+      "Three",
+      "Two"
+     ]
+    },
+    {
+     "q": "نرسم دائرة قطرها 40 mm على الوجه العلوي في الإسقاط المضاعف المائل. كم طول الضلع المائل لمتوازي الأضلاع الذي يحيط بها؟",
+     "q_en": "A circle of 40 mm diameter is drawn on the top face in oblique dimetric projection. How long is the inclined side of the parallelogram around it?",
+     "answer": 2,
+     "explain": "الضلع الأفقي يساوي القطر كاملاً (40 mm)، والضلع المائل يساوي نصفه: 40 × 0.5 = 20 mm.",
+     "options": [
+      "10 mm",
+      "40 mm",
+      "20 mm",
+      "80 mm"
+     ],
+     "explain_en": "The horizontal side equals the full diameter (40 mm) and the inclined side equals half of it: 40 × 0.5 = 20 mm.",
+     "options_en": [
+      "10 mm",
+      "40 mm",
+      "20 mm",
+      "80 mm"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": null
+  },
+  {
+   "id": "drawing-ch4",
+   "subject_id": "drawing",
+   "num": 4,
+   "title": "الفصل الرابع: مساقط الأجسام",
+   "title_en": "Chapter 4: Object Projections (Orthographic Views)",
+   "summary": "إسقاط الزاوية الأولى وترتيب المساقط الثلاثة على الورقة، ومساقط النقطة والمستقيم والسطوح، ومساقط الأسطوانة والمخروط والهرم والموشور والكرة، ثم 12 مثالاً محلولاً لمساقط الأجسام.",
+   "files": [
+    {
+     "url": "content/drawing-ch4-original.pdf",
+     "type": "pdf",
+     "label": "الفصل الأصلي"
+    },
+    {
+     "url": "content/drawing-ch4-translated.pdf?v=1",
+     "type": "pdf",
+     "label": "الفصل المترجم"
+    }
+   ],
+   "quiz": [
+    {
+     "q": "أي بعدين يظهران في المسقط الجانبي؟",
+     "q_en": "Which two dimensions appear in the side view?",
+     "answer": 1,
+     "explain": "المسقط الأمامي يبين الطول والارتفاع، والأفقي يبين الطول والعرض، والجانبي يبين العرض والارتفاع.",
+     "options": [
+      "الطول والعرض",
+      "العرض والارتفاع",
+      "الطول والارتفاع",
+      "الطول والعرض والارتفاع معاً"
+     ],
+     "explain_en": "The front view shows length and height, the top view shows length and width, and the side view shows width and height.",
+     "options_en": [
+      "Length and width",
+      "Width and height",
+      "Length and height",
+      "Length, width and height together"
+     ]
+    },
+    {
+     "q": "أي زاويتين من زوايا الإسقاط الأربع تُستعملان في الرسم الهندسي؟",
+     "q_en": "Which two of the four projection angles are used in engineering drawing?",
+     "answer": 2,
+     "explain": "يقسم المستويان المتعامدان الفضاء إلى أربع زوايا، ولا يُستعمل منها إلا الأولى والثالثة.",
+     "options": [
+      "الثالثة والرابعة",
+      "الثانية والرابعة",
+      "الأولى والثالثة",
+      "الأولى والثانية"
+     ],
+     "explain_en": "Two perpendicular planes divide space into four angles, and only the first and the third are used.",
+     "options_en": [
+      "The third and the fourth",
+      "The second and the fourth",
+      "The first and the third",
+      "The first and the second"
+     ]
+    },
+    {
+     "q": "أين يوضع الجسم في إسقاط الزاوية الأولى؟",
+     "q_en": "Where is the object placed in first-angle projection?",
+     "answer": 0,
+     "explain": "لذلك توضع المساقط في الجهة المقابلة لاتجاه النظر. ونعرف نوع الإسقاط من رمزه المرسوم على اللوحة.",
+     "options": [
+      "بين الناظر ومستوي الإسقاط",
+      "خلف مستوي الإسقاط بالنسبة إلى الناظر",
+      "خلف الناظر",
+      "داخل مستوي الإسقاط نفسه"
+     ],
+     "explain_en": "That is why each view is placed on the side opposite to the viewing direction. The symbol on the sheet tells us which projection is used.",
+     "options_en": [
+      "Between the observer and the projection plane",
+      "Behind the projection plane as seen by the observer",
+      "Behind the observer",
+      "Within the projection plane itself"
+     ]
+    },
+    {
+     "q": "أين يقع المسقط الأفقي على ورقة الرسم في إسقاط الزاوية الأولى؟",
+     "q_en": "In first-angle projection, where is the top view placed on the sheet?",
+     "answer": 0,
+     "explain": "المسقطان الأمامي والجانبي على خطوط محاذاة أفقية مشتركة، والأفقي تحت الأمامي على خطوط محاذاة عمودية مشتركة.",
+     "options": [
+      "تحت المسقط الأمامي",
+      "على يسار المسقط الأمامي",
+      "فوق المسقط الأمامي",
+      "على يمين المسقط الجانبي"
+     ],
+     "explain_en": "The front and side views share horizontal alignment lines, and the top view sits below the front view on shared vertical lines.",
+     "options_en": [
+      "Below the front view",
+      "To the left of the front view",
+      "Above the front view",
+      "To the right of the side view"
+     ]
+    },
+    {
+     "q": "مستقيم عمودي على المستوي الأفقي. كيف يظهر في المسقط الأفقي؟",
+     "q_en": "A line is perpendicular to the horizontal plane. How does it appear in the top view?",
+     "answer": 1,
+     "explain": "المستقيم العمودي على مستوٍ يظهر فيه نقطة، ويظهر في المسقطين الآخرين خطاً بطوله الحقيقي.",
+     "options": [
+      "دائرة",
+      "نقطة",
+      "خطاً بطوله الحقيقي",
+      "خطاً أقصر من طوله الحقيقي"
+     ],
+     "explain_en": "A line perpendicular to a plane appears there as a point, and as a line of true length in the other two views.",
+     "options_en": [
+      "As a circle",
+      "As a point",
+      "As a line of true length",
+      "As a line shorter than its true length"
+     ]
+    },
+    {
+     "q": "مستقيم مائل على المستويات الثلاثة كلها. كيف تكون أطوال مساقطه؟",
+     "q_en": "A line is inclined to all three planes. How long are its projections?",
+     "answer": 2,
+     "explain": "لا يظهر الطول الحقيقي إلا على مستوٍ يوازي المستقيم، وهذا المستقيم لا يوازي أياً من المستويات الثلاثة.",
+     "options": [
+      "مساوية لطوله الحقيقي في المساقط الثلاثة",
+      "أطول من طوله الحقيقي في المساقط الثلاثة",
+      "أقصر من طوله الحقيقي في المساقط الثلاثة",
+      "مساوية لطوله الحقيقي في مسقط واحد فقط"
+     ],
+     "explain_en": "The true length appears only on a plane parallel to the line, and this line is parallel to none of the three.",
+     "options_en": [
+      "Equal to its true length in all three views",
+      "Longer than its true length in all three views",
+      "Shorter than its true length in all three views",
+      "Equal to its true length in one view only"
+     ]
+    },
+    {
+     "q": "سطح مستطيل يوازي المستوي الأمامي. كيف تكون مساقطه؟",
+     "q_en": "A rectangular surface is parallel to the front plane. What do its views look like?",
+     "answer": 0,
+     "explain": "القاعدة العامة: يظهر السطح بشكله الحقيقي على المستوي الذي يوازيه، ويظهر خطاً مستقيماً في المسقطين الآخرين.",
+     "options": [
+      "شكله الحقيقي في المسقط الأمامي، وخط في المسقطين الآخرين",
+      "خط في المسقط الأمامي، وشكله الحقيقي في المسقطين الآخرين",
+      "نقطة في المسقط الأمامي، وخط في المسقطين الآخرين",
+      "شكله الحقيقي في المساقط الثلاثة"
+     ],
+     "explain_en": "General rule: a surface shows its true shape on the plane parallel to it, and a straight line in the other two views.",
+     "options_en": [
+      "Its true shape in the front view and a line in the other two",
+      "A line in the front view and its true shape in the other two",
+      "A point in the front view and a line in the other two",
+      "Its true shape in all three views"
+     ]
+    },
+    {
+     "q": "أسطوانة قائمة نصف قطرها R وارتفاعها L، ومحورها يوازي المحور Z. ما مسقطها الأمامي؟",
+     "q_en": "A right cylinder has radius R and height L, and its axis is parallel to the Z axis. What is its front view?",
+     "answer": 3,
+     "explain": "عرض المستطيل يساوي قطر الأسطوانة 2R وارتفاعه L. والمسقط الجانبي مثله، أما الأفقي فدائرة.",
+     "options": [
+      "مثلث قاعدته 2R وارتفاعه L",
+      "مستطيل أبعاده R × L",
+      "دائرة نصف قطرها R",
+      "مستطيل أبعاده 2R × L"
+     ],
+     "explain_en": "The rectangle is as wide as the diameter 2R and as high as L. The side view is the same, and the top view is a circle.",
+     "options_en": [
+      "A triangle with base 2R and height L",
+      "A rectangle measuring R × L",
+      "A circle of radius R",
+      "A rectangle measuring 2R × L"
+     ]
+    },
+    {
+     "q": "ما المساقط الثلاثة لمخروط قائم محوره يوازي المحور OZ؟",
+     "q_en": "What are the three views of a right cone whose axis is parallel to OZ?",
+     "answer": 1,
+     "explain": "ارتفاع المثلث L وقاعدته 2R، ونصف قطر الدائرة R، ونقطة مركزها تمثل رأس المخروط.",
+     "options": [
+      "مستطيل في الأمامي والجانبي، ودائرة في الأفقي",
+      "مثلث في الأمامي والجانبي، ودائرة في الأفقي",
+      "دائرة في المساقط الثلاثة",
+      "مثلث في المساقط الثلاثة"
+     ],
+     "explain_en": "The triangle has height L and base 2R. The circle has radius R, and its center point is the apex of the cone.",
+     "options_en": [
+      "A rectangle in the front and side views and a circle in the top view",
+      "A triangle in the front and side views and a circle in the top view",
+      "A circle in all three views",
+      "A triangle in all three views"
+     ]
+    },
+    {
+     "q": "ما المساقط الثلاثة للكرة؟",
+     "q_en": "What are the three views of a sphere?",
+     "answer": 3,
+     "explain": "مهما كان موقع الكرة في الفضاء تبقى مساقطها الثلاثة دوائر متساوية.",
+     "options": [
+      "دائرتان ومربع",
+      "دائرة وخطان مستقيمان",
+      "ثلاثة قطوع ناقصة",
+      "ثلاث دوائر نصف قطر كل منها يساوي نصف قطر الكرة"
+     ],
+     "explain_en": "Wherever the sphere is in space, its three views are equal circles.",
+     "options_en": [
+      "Two circles and a square",
+      "One circle and two straight lines",
+      "Three ellipses",
+      "Three circles, each with the radius of the sphere"
+     ]
+    }
+   ],
+   "created_at": "2026-12-27T17:14:34.482083+00:00",
+   "kind": null
   }
  ],
  "announcements": [
@@ -3660,7 +6176,7 @@
    "id": "A1",
    "name": "كروب A1",
    "keys": [],
-   "names_enc": "CpF8gDgbRTfZfcyS/bFesDm1Sp9gHvFS/B2/81Wg",
+   "names_enc": "ZXpyuphCOYrxE+a/megknryvoxZFtABN9aco/T6V",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 1,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -3694,13 +6210,9 @@
     [
      "d1048ba4421ae652d54a4bb74ec00296",
      "92ad9b633f604406059dffedf0f38e7d"
-    ],
-    [
-     "0bd86628a99708d559e9b2cb840f5aaf",
-     "0bd86628a99708d559e9b2cb840f5aaf"
     ]
    ],
-   "names_enc": "sPaFDbBdQmejtRG9VnVxXm4oMtWqg+IhTUwks4Hbm//Uq+uSfj0mtBfJZ/HjC77r7uv41HwrMhO9s6g+a391SCgRnSbrmwusCfkvseZHddc2k3w1lh2Q/xMhy4ui0WwmvrB6wAqa18JCoxp2m4px5yiS3zGLrynsWcNMpFWg26Kr4AFzVTKVNi6PClxCnqq6cAQbaeNiJ/EZBv83Fp+jPPP3jRh8PX4=",
+   "names_enc": "ubIl6TYqj4Zztc7QVH6ifWh3SYalStgIyYAAbzMfYSu22Z1yyhg1eGCDddCQkBUvWwDMdQhR6dTe86k3kaQd78SELA/5CCu4xuq8u/hDytT1Nt2G3QmUVxq3ILGYHiIDDEgjhKSbx7mS7Hjj4dGxEb5AfkIFohyCd63sOpwt+A==",
    "note": "الدراسة المسائية · المستوى الأول",
    "sort": 4,
    "created_at": "2026-12-09T18:57:00.207231+00:00"
@@ -4098,7 +6610,7 @@
   {
    "key": "push_state",
    "value": {
-    "since": "2026-12-23T09:01:16.925027+00:00"
+    "since": "2026-12-27T17:14:34.482083+00:00"
    },
    "created_at": "2026-12-09T20:15:26.37461+00:00"
   },
