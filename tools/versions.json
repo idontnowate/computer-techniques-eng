@@ -1,14 +1,14 @@
 {
   "prefs.js": [94, "8db7805464b81cdc"],
-  "i18n.js": [97, "9f9dd59649ef694b"],
-  "style.css": [97, "662b2c8ff1614f36"],
+  "i18n.js": [100, "e6d5e3963c4c571e"],
+  "style.css": [100, "2e98601bd47396b1"],
   "config.js": [90, "9e0c0d00d18c512c"],
-  "data.js": [99, "0c14f1597a8f62b0"],
+  "data.js": [100, "d80b91b9d565d1f8"],
   "icons.js": [94, "d6d92b2ef62f4ed2"],
   "names.js": [90, "a7134cc3eee04550"],
   "campus3d.js": [91, "1497fe2ee92993af"],
   "chat.js": [97, "e50e0a1d91fa6f81"],
-  "app.js": [99, "791a319cf0364bc1"],
+  "app.js": [100, "06e91f444e9145c1"],
   "glass.js": [91, "c525661bd6d082a7"],
   "glossary.js": [99, "1c2ba0bfa3c4faab"],
   "data/seed.json": [99, "a3258943e5e87001"],
@@ -20,5 +20,5 @@
   "lab-dr.js": [93, "95bb222ea9dccb67"],
   "lab-ws.js": [93, "17bf5a551985a782"],
   "lab-mt.js": [93, "a599644cf177928e"],
-  "admin.js": [90, "3e159f8a98cee71f"]
+  "admin.js": [100, "339b1c721cdc5add"]
 }

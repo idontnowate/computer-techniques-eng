@@ -298,6 +298,7 @@ svg.i { width: calc(1em + 2px); height: calc(1em + 2px); vertical-align: -0.2em;
 body.gated .tabbar { display: none }
 /* مضغوطة حتى زر الدخول يبين بدون تمرير حتى بالموبايل الصغير */
 .login-hero { display: flex; align-items: center; gap: 14px; padding: 14px 16px }
+.login-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 0 4px } .login-links a { padding: 6px 0 }
 .login-logo { flex: none; width: 56px; height: 56px; border-radius: 15px; display: block; box-shadow: 0 10px 30px rgba(var(--ac2), .35) }
 
 /* الرمز الشخصي */

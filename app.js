@@ -147,6 +147,30 @@
         document.cookie = `${COOKIE}=; max-age=0; path=/`;
     }
     const myGroup = () => { const s = student(); return (s && byId(DB.groups, s.group)) || null; };
+    // المشرف اللي مو طالب (رئيس القسم أو أستاذ): يدخل ببريده وكلمة مروره من #/admin، واسمه ولقبه وصفته مكتوبين بحسابه نفسه (supabase/admin_account.sql).
+    // سجله {name, title, role, admin, acc} ما بيه كروب ولا رمز: يشوف جدول الدفعة كلها، والمحادثة ما تطلعله
+    const isStaff = () => !!(student() || {}).acc;
+    const fullName = st => (st && st.acc ? [st.title, st.name].filter(Boolean).join(' ') : (st || {}).name || '');
+    // يرجع true إذا هذا أول دخول للحساب على الجهاز. الجهاز اللي بيه طالب مسجّل يبقى مثل ما هو
+    function staffIn(s) {
+        const u = (s && s.user) || {}, m = u.user_metadata || {}, st = student();
+        if (!m.name || (st && !st.acc)) return false;
+        saveStudent({ name: String(m.name), title: String(m.title || 'الأستاذ'), role: String(m.role || ''), admin: true, acc: u.id });
+        applyTabs();
+        return !(st && st.acc === u.id);
+    }
+    function staffOut() { if (!isStaff()) return false; clearStudent(); applyTabs(); return true; }
+    // كل فتحة: إذا الحساب انمسح أو انشالت صلاحيته، يطلع من التطبيق هم. وإذا النت ضعيف يبقى داخل
+    async function staffCheck() {
+        if (!isStaff() || !navigator.onLine) return;
+        const A = window.AppData.admin;
+        const kept = () => !!localStorage.getItem('lecturesAuth');   // المكتبة تمسحها بس إذا الخادم رفض الجلسة. الشبكة الضعيفة ما تمسحها
+        try { if (await A.session() ? await A.isAdmin() : kept()) return; }
+        catch (e) { if (kept()) return; }
+        if (!staffOut()) return;
+        A.signOut().catch(() => {}); route();
+        toast('انتهى دخول حساب المشرف. سجّل دخولك مرة ثانية.', 6000);
+    }
     const bySort = (a, b) => (a.sort ?? 999) - (b.sort ?? 999) || String(a.name).localeCompare(String(b.name), 'ar');
     const sortGroups = () => [...DB.groups].sort(bySort);
     const sortHalls = () => [...DB.halls].sort(bySort);
@@ -227,6 +251,7 @@
         if (page === 'settings') return settings(id);
         if (page === 'search') return search(id ? decodeURIComponent(id) : '');
         if (page === 'news') return news();
+        if (page === 'chat' && isStaff()) { setTab(''); setHead('المحادثة', '#/'); $view.innerHTML = blank('bell', 'المحادثة خاصة بالطلاب.'); return; }
         if (page === 'chat') return Chat.route(id, sub);
         if (page === 'subjects') return subjects();
         // تبويب «أساسيات» القديم صار «المختبر»: الرابط القديم يفتح المختبر
@@ -408,7 +433,7 @@
             <div class="next-top"><span class="lbl">${n.now ? '<i class="dot"></i>' : I('cal')} ${esc(n.label)}</span>
                 <span class="ltr time">${fmtTime(c.start_time)} — ${fmtTime(c.end_time)}</span></div>
             ${s.id && picOn() ? subPic(s, 96) : ''}<h3>${esc(s.name || c.title || 'محاضرة')}</h3>
-            <p>${[c.kind, h ? h.name : c.note || 'القاعة غير محددة', L.b ? `البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
+            <p>${[c.kind, g ? '' : (byId(DB.groups, c.group_id) || {}).name, h ? h.name : c.note || 'القاعة غير محددة', L.b ? `البناية ${L.b}${L.f ? ` · ${floorName(L.f)}` : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
             ${pct != null ? `<div class="bar"><i style="width:${Math.round(Math.min(Math.max(pct, .03), 1) * 100)}%"></i></div>` : ''}
             <div class="next-btns">${h ? `<a class="go" href="#/hall/${esc(h.id)}">${I('map')} وين القاعة</a>` : ''}
                 ${s.id ? `<a class="go ghost" href="#/s/${esc(s.id)}">${I('book')} محاضرات المادة</a>` : ''}</div>
@@ -423,9 +448,9 @@
         return `<div class="section-title"><h3>${I('cal')} اليوم</h3><a class="more" href="#/timetable">الجدول</a></div>
             <div class="today">${cs.map(c => {
                 const s = byId(DB.subjects, c.subject_id) || {}, h = byId(DB.halls, c.hall_id), L = h ? hallLoc(h) : {};
-                const cls = c === cur ? ' on' : mins(c.end_time) <= m ? ' done' : '';
+                const cls = c === cur ? ' on' : mins(c.end_time) <= m ? ' done' : '', gn = g ? '' : String((byId(DB.groups, c.group_id) || {}).name || '').replace(/^كروب\s*/, '');
                 return `<a class="tcard${cls}" href="${h ? `#/hall/${esc(h.id)}` : '#/timetable'}"><span class="tc-h"><span class="ltr t">${fmtTime(c.start_time)}</span>${s.id && picOn() ? subPic(s, 38) : ''}</span>
-                    <b>${esc(s.name || c.title || 'محاضرة')}</b><span class="h">${esc(L.b ? `البناية ${L.b}` : h ? h.name : c.kind || '')}</span></a>`;
+                    <b>${esc(s.name || c.title || 'محاضرة')}</b><span class="h">${[gn, L.b ? `البناية ${L.b}` : h ? h.name : c.kind || ''].filter(Boolean).map(esc).join(' · ')}</span></a>`;
             }).join('')}</div>`;
     }
     // ===== نزل جديد: محاضرات آخر أسبوعين اللي الطالب بعده ما شافها =====
@@ -463,8 +488,8 @@
         const anns = [...DB.announcements].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.created_at).localeCompare(String(a.created_at)));
    // بالموبايل 3 وبالكمبيوتر 6
         // على الكمبيوتر عمودان: الترحيب والمحاضرة الجاية واليوم، وجنبها الإعلانات. وبالموبايل نفس الترتيب
-        const greet = !homeOn('greet') ? '' : `<div class="greet${st ? ' with-av' : ''}">${st ? `<a class="greet-av no-i18n" href="#/me" aria-label="حسابي">${Chat.myAv()}</a>` : ''}<h2>${st ? `أهلًا ب${engTitle(st.name)} <span class="nm"><b>${esc(firstName(st.name))}</b>${helmet()}</span>` : `أهلًا بالمهندسين ${helmet()}`}</h2>
-                <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : ''}</div></div>`;
+        const greet = !homeOn('greet') ? '' : `<div class="greet${st ? ' with-av' : ''}">${st ? `<a class="greet-av no-i18n" href="#/me" aria-label="حسابي">${Chat.myAv()}</a>` : ''}<h2>${st ? `أهلًا ب${st.acc ? esc(st.title) : engTitle(st.name)} <span class="nm"><b>${esc(firstName(st.name))}</b>${helmet()}</span>` : `أهلًا بالمهندسين ${helmet()}`}</h2>
+                <div class="date">${esc(DAY_NAME(now.getDay()))} · ${now.getDate()} ${MONTHS[now.getMonth()]}${g ? ` · ${esc(g.name)}` : st && st.role ? ` · ${esc(st.role)}` : ''}</div></div>`;
         const xm = homeOn('exams') ? examHome() : '', xmTop = xm && examLeft(nextExams()[0]).d <= 7, nx = homeOn('next') ? nextCard() : '';
         const left = greet + (xmTop ? xm + nx : nx + xm) +
             (offline ? '<div class="note" style="margin-top:12px">أنت بدون إنترنت ولا توجد نسخة محفوظة بعد. افتح التطبيق مرة مع الإنترنت.</div>' : '') +
@@ -1118,14 +1143,14 @@
             </form>
             <p class="faint" style="margin:12px 4px">اكتب اسمك مثل ما مكتوب بقوائم القسم. الرمز 6 حروف وأرقام إنكليزية تاخذه من ممثل الدفعة، ولا تنطيه لأحد.</p>
             <a class="safe-badge" href="#/privacy">${I('shield', 18)}<span>آمن: ما يوصل لأي شي بموبايلك إلا اللي توافق عليه</span></a>
-            <p style="margin:0 4px"><a class="faint" href="#/privacy">سياسة الخصوصية</a></p>
+            <p class="login-links"><a class="faint" href="#/privacy">سياسة الخصوصية</a><a class="faint" href="#/admin">دخول المشرفين</a></p>
             ${CREDIT}`;
         const f = document.getElementById('lf');
         document.getElementById('eye').onclick = () => { f.c.type = f.c.type === 'password' ? 'text' : 'password'; };
         // إذا المتصفح حافظ الاسم والرمز من قبل (أندرويد/كروم)، نعبيهم وندخل تلقائيًا
         if (navigator.credentials && window.PasswordCredential) {
             navigator.credentials.get({ password: true, mediation: 'optional' }).then(c => {
-                if (!c || !c.password || !document.body.contains(f)) return;
+                if (!c || !c.password || /@/.test(c.id) || !document.body.contains(f)) return;   // بريد مشرف محفوظ بالمتصفح: مو إله هذا النموذج
                 f.n.value = c.id; f.c.value = c.password; f.requestSubmit();
             }).catch(() => {});
         }
@@ -1179,7 +1204,7 @@
         const device = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other';
         const msg = ['مرحبًا، عندي مشكلة/اقتراح بتطبيق CTE:', '', '…', '',
             '— معلومات تساعد بالحل —',
-            `الاسم: ${st ? st.name : '-'}`, `الكروب: ${g ? g.name : '-'}`,
+            `الاسم: ${fullName(st) || '-'}`, st && st.acc ? `الصفة: ${st.role || 'مشرف'}` : `الكروب: ${g ? g.name : '-'}`,
             `الجهاز: ${device}${matchMedia('(display-mode: standalone)').matches ? ' (مثبّت)' : ''}`,
             `النسخة: ${(document.querySelector('meta[name="cte-version"]') || {}).content || '-'}`].join('\n');
         return `https://wa.me/964${SUPPORT_PHONE.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
@@ -1209,7 +1234,7 @@
             const halls = DB.halls.filter(h => hit(h.name, h.building, h.floor));
             const anns = DB.announcements.filter(a => hit(a.title, a.body));
             const labs = LABS.flatMap(l => (labTools(l).length && hit(l.n, l.en, l.full, l.fullEn, 'المختبر') ? [[l.id, l.full, l.fullEn, l.hint, l.hintEn]] : []).concat(labTools(l).filter(t => hit(t.n, t.en, t.d, t.w, l.full)).map(t => [t.id, t.n, t.en, l.full, l.fullEn])));
-            const sets = SET_SECS.filter(([, , n, w]) => hit(n, w, 'الإعدادات'));
+            const sets = SET_SECS.filter(([id, , n, w]) => secOn(id) && hit(n, w, 'الإعدادات'));
             const exWords = norm('اختبار شامل امتحان مراجعة quiz exam test'), exams = toks.some(k => k.length > 2 && exWords.includes(k)) ? DB.subjects.filter(x => examReady(x.id) && hit(exWords, x.name, x.name_en)) : [];
             const dts = pOn('dict') && window.GLOSSARY ? DICT_SUBS.filter(id => byId(DB.subjects, id)).flatMap(id => dictOf(id).filter(t => hit(t.en, t.ar, t.sym.replace('_', ''))).map(t => ({ t, sj: byId(DB.subjects, id) }))) : [];
             const st = x => (norm(x.t.en) === toks.join(' ') ? 0 : norm(x.t.en).startsWith(toks[0]) ? 1 : 2);
@@ -1330,7 +1355,8 @@
     const pYes = k => window.Prefs.get(k) === 'on';      // الافتراضي مطفّى
     const homeOn = k => !window.Prefs.hidden('homeOff', k);
     // ترتيب الشريط السفلي حسب الإعدادات (الأقسام الجديدة تنضاف بالأخير)، والمخفية تختفي منه
-    const tabOrder = () => [...new Set(window.Prefs.get('tabs').filter(t => TABS.includes(t)).concat(TABS))];
+    const secOn = id => id !== 'chat' || !isStaff();   // المحادثة للطلاب بس
+    const tabOrder = () => [...new Set(window.Prefs.get('tabs').filter(t => TABS.includes(t)).concat(TABS))].filter(secOn);
     function applyTabs() {
         const bar = document.querySelector('.tabbar');
         if (!bar) return;
@@ -1342,6 +1368,7 @@
             a.hidden = !TAB_FIXED.includes(t) && window.Prefs.hidden('tabsOff', t);
             if (!a.hidden) n++;
         });
+        if (!secOn('chat')) bar.querySelector('a[data-tab="chat"]').hidden = true;
         bar.style.setProperty('--tabs', n);
     }
     const mb = b => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB');
@@ -1371,7 +1398,7 @@
     function settings(sec) {
         setTab('me');
         const P = window.Prefs, en = P.get('lang') === 'en', wide = matchMedia('(min-width: 1024px)'), touch = matchMedia('(pointer: coarse)').matches;
-        if (!setSec(sec)) sec = '';
+        if (!setSec(sec) || !secOn(sec)) sec = '';
         let open = sec || 'look', ps = pushState();
         const labHid = (n, all) => (n ? (en ? `${all - n} of ${all} shown` : `${all - n} من ${all} ظاهرة`) : String(all));
         const tg = (on, attrs) => `<button class="tgl${on ? ' on' : ''}" role="switch" aria-checked="${on}" ${attrs}><i></i></button>`;
@@ -1453,7 +1480,7 @@
         };
         const now = id => NOW[id]().filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
         const link = id => { const [, ic, n] = setSec(id); return `<a class="set-i" href="#/settings/${id}" data-sec="${id}"><span class="tab-ic">${I(ic)}</span><span class="set-t"><b>${n}</b><small></small></span>${ICON.chev}</a>`; };
-        $view.innerHTML = `<div class="set-wrap${sec ? ' at-sec' : ''}"><nav class="set-ix" aria-label="أقسام الإعدادات">${SET_GROUPS.map(([t, l]) => `<h3 class="set-h">${t}</h3><div class="card set-list">${l.map(link).join('')}</div>`).join('')}
+        $view.innerHTML = `<div class="set-wrap${sec ? ' at-sec' : ''}"><nav class="set-ix" aria-label="أقسام الإعدادات">${SET_GROUPS.map(([t, l]) => `<h3 class="set-h">${t}</h3><div class="card set-list">${l.filter(secOn).map(link).join('')}</div>`).join('')}
                 <div class="card set-list set-reset"><button class="set-i" data-clear="prefs"><span class="tab-ic">${I('undo')}</span><span class="set-t"><b>إرجاع كل الإعدادات</b><small>مثل أول مرة، واللغة تبقى</small></span></button></div></nav>
             <section class="set-pane" id="setPane"></section></div>${CREDIT}`;
         const $wrap = $view.querySelector('.set-wrap'), $pane = $wrap.querySelector('.set-pane');
@@ -1559,22 +1586,20 @@
         const st = student(), g = myGroup();
         setTab('me'); setHead('حسابي');
         const today = g ? classesOf(new Date().getDay(), g.id).length : 0;
+        const stats = st.acc ? [[DB.groups.length, 'الكروبات'], [DB.lectures.length, 'المحاضرات'], [DB.subjects.length, 'المواد']]
+            : [[g ? esc(String(g.name).replace(/^كروب\s*/, '')) : '—', 'الكروب', 'ltr'], [today, 'محاضرات اليوم'], [DB.subjects.length, 'مواد']];
         $view.innerHTML = `<div class="cols me-cols"><div class="col">
             <section class="hero profile">
                 ${Chat.myFace()}
-                <h2>${esc(st.name)}</h2>
-                <p>${g && g.note ? esc(g.note) : g ? esc(g.name) : 'الكروب غير معروف'}</p>
-                <div class="pstats">
-                    <div><b class="ltr">${g ? esc(String(g.name).replace(/^كروب\s*/, '')) : '—'}</b><span>الكروب</span></div>
-                    <div><b>${today}</b><span>محاضرات اليوم</span></div>
-                    <div><b>${DB.subjects.length}</b><span>مواد</span></div>
-                </div>
+                <h2>${esc(fullName(st))}</h2>
+                <p>${st.acc ? esc(st.role) : g && g.note ? esc(g.note) : g ? esc(g.name) : 'الكروب غير معروف'}</p>
+                <div class="pstats">${stats.map(([n, t, c]) => `<div><b${c ? ` class="${c}"` : ''}>${n}</b><span>${t}</span></div>`).join('')}</div>
             </section>
             ${st.admin ? `<div class="card" style="margin-top:12px"><span class="badge ok">مشرف</span>
-                <div class="btns" style="margin-top:10px"><a class="btn" href="#/groups" style="flex:1 1 auto">${I('users')} الكروبات والأسماء</a>
-                <a class="btn ghost" href="#/admin">لوحة المشرف</a></div></div>` : ''}
+                <div class="btns" style="margin-top:10px">${st.acc ? `<a class="btn" href="#/admin" style="flex:1 1 auto">${I('pen')} لوحة المشرف</a>` : `<a class="btn" href="#/groups" style="flex:1 1 auto">${I('users')} الكروبات والأسماء</a>
+                <a class="btn ghost" href="#/admin">لوحة المشرف</a>`}</div></div>` : ''}
             <div class="me-tiles">
-                <a href="#/timetable"><i>${I('cal')}</i>جدولي</a>
+                ${st.acc ? `<button id="newPw"><i>${I('lock')}</i>تغيير كلمة المرور</button>` : `<a href="#/timetable"><i>${I('cal')}</i>جدولي</a>`}
                 <button id="report"><i>${I('chat')}</i>بلّغ عن مشكلة</button>
                 <a href="#/privacy"><i>${I('lock')}</i>الخصوصية</a>
                 <button id="out" class="out"><i>${I('out')}</i>تسجيل الخروج</button>
@@ -1583,11 +1608,12 @@
             </div><div class="col">
             <div class="section-title"><h3>${I('gear')} الإعدادات</h3></div>
             <a class="card set-link" href="#/settings"><i>${I('gear', 22)}</i><span><b>كل الإعدادات</b><span class="faint">كل خانة بيها إعداداتها وحدها، والبقية بالفهرس</span></span></a>
-            <div class="set-quick">${SET_QUICK.map(setSec).map(([id, ic, n]) => `<a href="#/settings/${id}">${I(ic)}<span>${n}</span></a>`).join('')}</div>
+            <div class="set-quick">${SET_QUICK.map(id => setSec(secOn(id) ? id : 'tt')).map(([id, ic, n]) => `<a href="#/settings/${id}">${I(ic)}<span>${n}</span></a>`).join('')}</div>
             ${CREDIT}
             </div></div>`;
         bindInstall($view); bindPush($view);
-        $view.querySelector('.me-face').onclick = Chat.faceEdit; Chat.faceHome();
+        if (st.acc) document.getElementById('newPw').onclick = newPassword;
+        else { $view.querySelector('.me-face').onclick = Chat.faceEdit; Chat.faceHome(); }
         document.getElementById('report').onclick = () => {
             const bg = document.createElement('div'); bg.className = 'sheet-bg';
             bg.innerHTML = `<div class="sheet report"><h3>${I('chat')} الإبلاغ عن مشكلة</h3>
@@ -1602,11 +1628,36 @@
         document.getElementById('out').onclick = () => {
             const mine = [STUDIED, FAVS, NOTES, QUIZ_KEY, 'lab:my:v1', 'lab:kit:v1'].some(k => !/^(|null|\[\]|\{\})$/.test(localStorage.getItem(k) || '')) || /"[ic]":\[[^\]]/.test(localStorage.getItem('lab:draw:v1') || '');
             if (!confirm(mine ? 'تسجيل الخروج من هذا الجهاز؟ راح تنمسح منه ملاحظاتك، والمحاضرات المفضلة والمدروسة، ونتائج اختباراتك، ودوائرك ورسومك بالمختبر.' : 'تسجيل الخروج من هذا الجهاز؟')) return;
-            clearStudent(); localStorage.removeItem(NAMES_PW); dropAdminNames();
+            if (st.acc) window.AppData.admin.signOut().catch(() => {});
+            clearStudent(); applyTabs(); localStorage.removeItem(NAMES_PW); dropAdminNames();
             [...LAB_KEYS, STUDIED, FAVS, NOTES, QUIZ_KEY].forEach(k => localStorage.removeItem(k));   // شغل المختبر، والمذاكرة ونتائج الاختبارات
             if (window.Lab && window.Lab.forget) window.Lab.forget();
             try { if (navigator.credentials && navigator.credentials.preventSilentAccess) navigator.credentials.preventSilentAccess().catch(() => {}); } catch (e) { /* */ } namesKey = null; namesCache = null; location.hash = '#/'; route();
         };
+    }
+
+    // المشرف اللي انطيناه حساب جاهز يحط كلمة مرور يعرفها هو بس
+    function newPassword() {
+        const bg = document.createElement('div'); bg.className = 'sheet-bg';
+        bg.innerHTML = `<form class="sheet" novalidate><h3>تغيير كلمة المرور</h3>
+            <input name="u" type="email" autocomplete="username" style="display:none">
+            <label class="f"><span>كلمة المرور الجديدة</span><input class="inp ltr" name="a" type="password" autocomplete="new-password"></label>
+            <label class="f"><span>اكتبها مرة ثانية</span><input class="inp ltr" name="b" type="password" autocomplete="new-password"></label>
+            <p class="faint" style="margin:8px 0 0">8 حروف أو أكثر.</p>
+            <div class="btns" style="margin-top:16px"><button class="btn" type="submit" style="flex:1">حفظ</button><button class="btn ghost" type="button" id="pwX">إلغاء</button></div></form>`;
+        showSheet(bg);
+        const f = bg.querySelector('form'), ok = f.querySelector('[type=submit]');
+        window.AppData.admin.session().then(s => { if (s) f.u.value = s.user.email; }).catch(() => {});   // حتى الموبايل يحدّث كلمة المرور المحفوظة عنده
+        bg.querySelector('#pwX').onclick = () => bg.remove();
+        f.onsubmit = async e => {
+            e.preventDefault();
+            if (f.a.value.length < 8) return toast('كلمة المرور لازم 8 حروف أو أكثر');
+            if (f.a.value !== f.b.value) return toast('الكلمتين مو نفس الشي');
+            ok.disabled = true;
+            try { await window.AppData.admin.password(f.a.value); bg.remove(); toast('تغيّرت كلمة المرور'); }
+            catch (err) { toast(/different from the old/i.test(err.message) ? 'هاي نفس كلمة المرور الحالية' : err.message, 4000); ok.disabled = false; }
+        };
+        setTimeout(() => f.a.focus(), 50);
     }
 
     // ===== إشعارات الدخول للمشرف =====
@@ -1670,7 +1721,7 @@
         if (!namesKey) {
             $view.innerHTML = `<form class="card" id="pf">
                 <h3 style="margin-top:0">${I('users')} للمشرف فقط</h3>
-                <p class="muted">قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.</p>
+                <p class="muted">${isStaff() ? 'قائمة الأسماء مشفرة، وكلمة مرورها غير كلمة مرور حسابك. اطلبها من صاحب التطبيق.' : 'قائمة الأسماء مشفرة. اكتب كلمة مرور المشرف لعرضها.'}</p>
                 <label class="f"><span>كلمة المرور</span><input class="inp ltr" name="p" type="password" autocomplete="current-password" required></label>
                 <label class="check" style="margin-top:10px"><input type="checkbox" name="r" ${(student() || {}).admin ? 'checked' : ''}> تذكرها على هذا الجهاز</label>
                 <button class="btn block" style="margin-top:14px">عرض الأسماء</button></form>`;
@@ -2596,7 +2647,7 @@
     // الطالب المحذوف من القائمة (أو اللي تغيّر رمزه) يطلع تلقائيًا، واللي انتقل لكروب ثاني يتحدث كروبه
     function checkStudent() {
         const st = student();
-        if (!st || !DB.groups.length || DB.fromSeed || !window.NameKey) return;
+        if (!st || st.acc || !DB.groups.length || DB.fromSeed || !window.NameKey) return;   // المشرف اللي مو طالب إله فحصه (staffCheck)
         const g = st.k ? window.NameKey.owner(st.k, DB.groups) : null;
         if (g) { if (String(g.id) !== String(st.group)) saveStudent({ ...st, group: g.id }); return; }
         clearStudent(); localStorage.removeItem(LOG_KEY); namesKey = null; namesCache = null;
@@ -2634,6 +2685,7 @@
         if (!navigator.onLine) netPill('بدون إنترنت · تشوف آخر نسخة محفوظة', 'off');
         setTimeout(pushRefresh, 3000);
         setTimeout(logVisit, 2000);
+        setTimeout(staffCheck, 2500);
     }
     // إذا صار خطأ بصفحة: بدل شاشة فاضية تطلع رسالة وزر يمسح النسخة المحفوظة ويجيب الجديدة
     function brokenPage() {
@@ -2716,7 +2768,7 @@
     const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 6);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
     window.addEventListener('hashchange', () => (stale && !Chat.busy() ? location.reload() : route()));
-    window.App = { esc, rich, toast, reload, need, labs: LABS, get db() { return DB; } };
+    window.App = { esc, rich, toast, reload, need, staffIn, staffOut, labs: LABS, get db() { return DB; } };
     (async () => {
         const old = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
         if (old) keepApp();

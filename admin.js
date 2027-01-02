@@ -514,6 +514,8 @@ Q: What is the unit of current?
             $root.querySelector('#out').onclick = async () => { await A.signOut(); render($root, DB, reload); };
             return;
         }
+        // رئيس القسم أو الأستاذ: حسابه يدخّله للتطبيق كله. أول مرة تنفتح الرئيسية، واللوحة من الأيقونة اللي فوق
+        if (window.App.staffIn(session) && !want) { location.hash = '#/'; return; }
         panel(session);
     }
     function fail(e) { $root.innerHTML = `<div class="card"><h3 style="margin-top:0">حدث خطأ</h3><p class="muted">${esc(e.message)}</p></div>`; }
@@ -535,7 +537,7 @@ Q: What is the unit of current?
     function login() {
         $root.innerHTML = `<form class="card" id="f">
             <h3 style="margin-top:0">دخول المشرف</h3>
-            <p class="faint">الطلاب لا يحتاجون حسابًا. هذه الصفحة لصاحب التطبيق فقط.</p>
+            <p class="faint">للمشرفين فقط. الطلاب يدخلون باسمهم ورمزهم من الصفحة الرئيسية.</p>
             <label class="f"><span>البريد الإلكتروني</span><input class="inp ltr" name="email" type="email" required autocomplete="username"></label>
             <label class="f"><span>كلمة المرور</span><input class="inp ltr" name="password" type="password" required autocomplete="current-password"></label>
             <button class="btn block" style="margin-top:16px">دخول</button></form>`;
@@ -550,12 +552,13 @@ Q: What is the unit of current?
 
     function panel(session) {
         const go = want; want = null;
+        const who = session.user.user_metadata || {};
         if (go) { tab = go.tab; if (location.hash !== '#/admin') history.replaceState(null, '', '#/admin'); }
         const sec = SECTIONS[tab];
         const items = sec.list();
         $root.innerHTML = `
             <div class="card" style="display:flex;align-items:center;gap:10px">
-                <div style="flex:1;min-width:0"><b>المشرف</b><div class="faint ltr" style="text-align:right">${esc(session.user.email)}</div></div>
+                <div style="flex:1;min-width:0"><b>${esc(who.name ? [who.title, who.name].filter(Boolean).join(' ') : 'المشرف')}</b><div class="faint ltr" style="text-align:right">${esc(session.user.email)}</div></div>
                 <button class="btn sm ghost" id="out">خروج</button></div>
             <a class="btn ghost block" href="#/groups" style="margin-bottom:6px">${I('users')} عرض الكروبات والأسماء</a>
             <div class="chips">${Object.entries(SECTIONS).map(([k, s]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${I(s.icon)} ${s.label}</button>`).join('')}</div>
@@ -569,7 +572,7 @@ Q: What is the unit of current?
             }).join('')}</div>` : `<div class="card empty">لا يوجد شيء بعد${tab === 'subjects' ? '. ابدأ بإضافة مادة.' : ''}</div>`}
             ${DB.fromSeed ? `<div class="note" style="margin-top:14px"><b>قاعدة البيانات فارغة:</b> اللي تشوفه هسه من الملف التجريبي. انقله (المواد، المحاضرات، الكروبات، القاعات، الجدول) إلى قاعدة البيانات بضغطة واحدة قبل ما تعدل أي شي.
                 <div style="margin-top:8px"><button class="btn sm" id="seed">استيراد المحتوى الأولي</button></div></div>` : ''}`;
-        $root.querySelector('#out').onclick = async () => { await A.signOut(); toast('تم تسجيل الخروج'); render($root, DB, reload); };
+        $root.querySelector('#out').onclick = async () => { await A.signOut(); toast('تم تسجيل الخروج'); if (window.App.staffOut()) location.hash = '#/'; else render($root, DB, reload); };
         $root.querySelectorAll('.chips button').forEach(b => b.onclick = () => { tab = b.dataset.k; panel(session); });
         const add = preset => {
             if (['lectures', 'timetable', 'exams'].includes(tab) && !DB.subjects.length) return toast('أضف مادة أولًا');

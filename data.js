@@ -286,6 +286,7 @@
         async session() { if (!configured()) return null; const c = await client(); return check(await c.auth.getSession()).session; },
         async signIn(email, password) { const c = await client(); return check(await c.auth.signInWithPassword({ email, password })); },
         async signOut() { const c = await client(); await c.auth.signOut(); },
+        async password(password) { const c = await client(); return check(await c.auth.updateUser({ password })); },
         async isAdmin() { const c = await client(); return !!check(await c.rpc('is_admin')); },
         async save(table, row, was) {
             if (table === 'exams') { const add = [].concat(row).map(examRow), ids = add.map(x => x.id); return editExams(l => l.filter(x => !ids.includes(x.id)).concat(add)); }

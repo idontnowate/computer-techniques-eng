@@ -20,6 +20,12 @@
         'الكل': 'All', 'المحاضرات': 'Lectures', 'الملفات': 'Files', 'الاختبار': 'Quiz', 'الإعدادات': 'Settings',
         // الترحيب والدخول
         'أهلًا بالمهندس': 'Welcome, Engineer', 'أهلًا بالمهندسة': 'Welcome, Engineer', 'أهلًا بك': 'Welcome',
+        // المشرف اللي مو طالب (رئيس القسم أو أستاذ)
+        'أهلًا بالدكتور': 'Welcome, Dr.', 'أهلًا بالدكتورة': 'Welcome, Dr.', 'أهلًا بالأستاذ': 'Welcome, Mr.', 'أهلًا بالأستاذة': 'Welcome, Ms.', 'رئيس القسم': 'Head of Department', 'رئيسة القسم': 'Head of Department',
+        'دخول المشرفين': 'Admin sign-in', 'الكروبات': 'Groups', 'المحادثة خاصة بالطلاب.': 'The chat is for students only.', 'انتهى دخول حساب المشرف. سجّل دخولك مرة ثانية.': 'Your admin session has ended. Please sign in again.',
+        'قائمة الأسماء مشفرة، وكلمة مرورها غير كلمة مرور حسابك. اطلبها من صاحب التطبيق.': 'The names list is encrypted. Its password is not your account password. Ask the app owner for it.',
+        'حفظ': 'Save', 'إلغاء': 'Cancel', 'تغيير كلمة المرور': 'Change password', 'كلمة المرور الجديدة': 'New password', 'اكتبها مرة ثانية': 'Type it again', '8 حروف أو أكثر.': '8 characters or more.', 'كلمة المرور لازم 8 حروف أو أكثر': 'The password needs 8 characters or more',
+        'الكلمتين مو نفس الشي': 'The two passwords do not match', 'تغيّرت كلمة المرور': 'Password changed', 'هاي نفس كلمة المرور الحالية': 'This is your current password',
         'سجّل دخولك': 'Sign in', 'باسمك ورمزك الشخصي، حتى يطلع جدول كروبك.': "With your name and personal code, so your group's timetable shows.",
         'اسمك الثلاثي أو الرباعي': 'Your full name (in Arabic)', 'مثال: علي حسين كاظم': 'e.g. علي حسين كاظم',
         'رمزك الشخصي': 'Your personal code', 'إظهار الرمز': 'Show code', 'دخول': 'Sign in', 'جارٍ التحقق…': 'Checking…',
