@@ -76,6 +76,7 @@
         ]);
         const out = {};
         TABLES.forEach((t, i) => { out[t] = parts[i] || []; });
+        out.lectures = out.lectures.filter(l => !GONE.has(String(l.id)));   // قبل الأسئلة، حتى ما تنطلب أسئلة محاضرة انشالت كل ما ينفتح التطبيق
         const st = parts[TABLES.length] || [], val = k => (st.find(r => r.key === k) || {}).value;
         out.admins = val('admins') || [];
         out.exams = val('exams') || [];
@@ -121,8 +122,11 @@
     };
     // ملفات انتقلت من مخزن القاعدة إلى content/: أخف وأسرع، ويطلع غلافها، والقاعدة بعدها بيها الرابط القديم
     const MOVED = { 'math-l1-original.pdf': 'content/math-l1-original.pdf' };
-    // ملفات انشالت من التطبيق: إذا القاعدة بعدها بيها ما تنعرض (فيديو الشرح الإنكليزي للفصل الأول)
-    const DROPPED = new Set(['content/electrical-ch1-video.mp4']);
+    // ملفات انشالت من التطبيق: إذا القاعدة بعدها بيها ما تنعرض (فيديو الشرح الإنكليزي للفصل الأول، والنسخة القديمة من محاضرة الإنكليزي الأولى)
+    const DROPPED = new Set(['content/electrical-ch1-video.mp4', 'content/english-l1-original.pdf', 'content/english-l1-translated.pdf']);
+    // محاضرات انشالت ونزلت بدالها محاضرة ثانية: القديمة ما تنعرض حتى إذا القاعدة بعدها بيها،
+    // ورابطها القديم وملاحظات الطالب عليها والمفضلة ينتقلون للجديدة (app.js)
+    const GONE = new Map([['english-1', 'english-l1']]);
     // قاعة تغيّر اسمها (عملي المبادئ الرقمية، بناية B الطابق الرابع). إذا القاعدة بعدها بالاسم القديم ينعرض الجديد،
     // ولمن ينحفظ الاسم الجديد من لوحة المشرف هذا السطر ما يسوي شي.
     const HALL_NAMES = { 'lab-digital': ['مختبر المعالج', 'معالج وحاسبة دقيقة'] };
@@ -153,11 +157,33 @@
             {"q": "فصلنا المصدر وقسنا مفتاحاً كهربائياً بالأوميتر، فكانت القراءة قريبة من الصفر. ما حالة المفتاح؟", "q_en": "With the source disconnected, an ohmmeter across a switch reads almost zero. What is the state of the switch?", "options": ["مغلق، أي يمرّر التيار", "مفتوح، أي لا يمرّر التيار", "تالف ومقاومته كبيرة جداً", "لا يمكن معرفة حالته بالأوميتر"], "options_en": ["Closed, so it passes current", "Open, so it does not pass current", "Damaged, with a very high resistance", "An ohmmeter cannot show its state"], "answer": 0, "explain": "المفتاح المغلق مثل سلك، ومقاومته قريبة من الصفر. أما المفتوح فمقاومته لا نهائية، ويعرض الجهاز الرقمي OL.", "explain_en": "A closed switch acts like a wire, with a resistance near zero. An open switch has infinite resistance, and a digital meter shows OL."},
             {"q": "أظهر الأميتر الرقمي القراءة −0.3 A. ماذا تعني الإشارة السالبة؟", "q_en": "A digital ammeter reads −0.3 A. What does the minus sign mean?", "options": ["المقاومة تالفة", "المصدر مطفأ", "التيار متناوب", "طرفا الجهاز معكوسان"], "options_en": ["The resistor is damaged", "The source is off", "The current is alternating", "The meter leads are reversed"], "answer": 3, "explain": "مقدار التيار صحيح، لكنه يدخل من الطرف الأسود. نبدّل مكان الطرفين فتصبح القراءة موجبة.", "explain_en": "The size of the current is correct, but it enters at the black terminal. Swap the two leads and the reading becomes positive."}
         ]
+    }, {
+        id: "english-l1",
+        subject_id: "english",
+        num: 1,
+        kind: null,
+        title: "الضمائر والأسئلة",
+        title_en: "Pronouns & Questions",
+        summary: "ضمائر الفاعل والمفعول به، وصيغ الملكية، وأسماء الإشارة، ثم أسئلة «نعم/لا» وأسئلة الاستفهام مع أجوبتها القصيرة، ومحادثة في مختبر الحاسوب، وأربعة تمارين، وعشرة مرادفات في هندسة الحاسوب.",
+        created_at: "2027-01-02T10:00:00+00:00",
+        files: [
+            {"label": "المحاضرة الأصلية", "url": "content/english-lec1-original.pdf", "type": "pdf"},
+            {"label": "المحاضرة المترجمة", "url": "content/english-lec1-translated.pdf?v=1", "type": "pdf"}
+        ],
+        quiz: [
+            {"q": "اختر الضمير الصحيح: Ahmed and Ali are students. ___ study English.", "q_en": "Choose the correct pronoun: Ahmed and Ali are students. ___ study English.", "options": ["Them", "Their", "They", "Theirs"], "options_en": ["Them", "Their", "They", "Theirs"], "answer": 2, "explain": "قبل الفعل يأتي ضمير الفاعل They، أما Them فضمير مفعول به.", "explain_en": "A subject pronoun (They) comes before the verb; Them is an object pronoun."},
+            {"q": "اختر الضمير الصحيح: The instructor speaks to ___.", "q_en": "Choose the correct pronoun: The instructor speaks to ___.", "options": ["we", "us", "our", "ours"], "options_en": ["we", "us", "our", "ours"], "answer": 1, "explain": "بعد حرف الجرّ to يأتي ضمير المفعول به us.", "explain_en": "After the preposition to we need the object pronoun us."},
+            {"q": "اختر الصحيح: This is their project. It is ___.", "q_en": "Choose the correct word: This is their project. It is ___.", "options": ["them", "their", "they", "theirs"], "options_en": ["them", "their", "they", "theirs"], "answer": 3, "explain": "theirs ضمير ملكية يحلّ محلّ their project، ولا يأتي بعده اسم.", "explain_en": "theirs is a possessive pronoun that replaces their project; no noun follows it."},
+            {"q": "أيّ جملة فيها صفة ملكية يأتي بعدها اسم؟", "q_en": "Which sentence has a possessive adjective followed by a noun?", "options": ["This is her phone.", "This phone is hers.", "I know her.", "She has a phone."], "options_en": ["This is her phone.", "This phone is hers.", "I know her.", "She has a phone."], "answer": 0, "explain": "في هذه الجملة her صفة ملكية بعدها الاسم phone. أما في I know her فهي ضمير مفعول به.", "explain_en": "Here her is a possessive adjective before the noun phone. In \"I know her\" it is an object pronoun."},
+            {"q": "للإشارة إلى أشياء قريبة بصيغة الجمع نستعمل:", "q_en": "To point to plural things near the speaker we use:", "options": ["this", "those", "these", "that"], "options_en": ["this", "those", "these", "that"], "answer": 2, "explain": "this و these للقريب، و that و those للبعيد. والجمع منها these و those.", "explain_en": "this and these are for near things, that and those for things farther away. The plural forms are these and those."},
+            {"q": "حوّل الجملة إلى سؤال «نعم/لا»: He visited the laboratory yesterday.", "q_en": "Make a Yes/No question: He visited the laboratory yesterday.", "options": ["Does he visit the laboratory yesterday?", "Did he visit the laboratory yesterday?", "Did he visited the laboratory yesterday?", "Is he visited the laboratory yesterday?"], "options_en": ["Does he visit the laboratory yesterday?", "Did he visit the laboratory yesterday?", "Did he visited the laboratory yesterday?", "Is he visited the laboratory yesterday?"], "answer": 1, "explain": "الجملة في الماضي، فنبدأ السؤال بـ Did ويرجع الفعل visited إلى أصله visit.", "explain_en": "The sentence is in the past, so the question starts with Did and visited goes back to its base form: visit."},
+            {"q": "الجواب القصير الصحيح عن السؤال Did you study yesterday? (نعم) هو:", "q_en": "The correct short answer to \"Did you study yesterday?\" (yes) is:", "options": ["Yes, I am.", "Yes, I do.", "Yes, I will.", "Yes, I did."], "options_en": ["Yes, I am.", "Yes, I do.", "Yes, I will.", "Yes, I did."], "answer": 3, "explain": "الجواب القصير يستعمل الفعل المساعد الذي بدأ به السؤال: Did في السؤال و did في الجواب.", "explain_en": "A short answer uses the helping verb that starts the question: Did in the question, did in the answer."},
+            {"q": "أداة الاستفهام التي تسأل عن السبب هي:", "q_en": "The question word that asks about a reason is:", "options": ["Why", "When", "Who", "How"], "options_en": ["Why", "When", "Who", "How"], "answer": 0, "explain": "Why تسأل عن السبب، و When عن الوقت، و Who عن الشخص، و How عن الطريقة.", "explain_en": "Why asks about a reason, When about time, Who about a person, and How about a method."},
+            {"q": "في المحادثة، متى سيُنهي عمر مهمة البرمجة؟", "q_en": "In the conversation, when is Omar going to finish the programming task?", "options": ["أمس", "الليلة", "غداً", "الأسبوع القادم"], "options_en": ["Yesterday", "Tonight", "Tomorrow", "Next week"], "answer": 1, "explain": "لم يُنهِها عمر أمس، وقال إنه سيُنهيها الليلة: I am going to finish it tonight.", "explain_en": "Omar did not finish it yesterday. He said: \"I am going to finish it tonight.\""},
+            {"q": "أيّ زوج من الكلمات الآتية ليس مترادفاً؟", "q_en": "Which pair of words are NOT synonyms?", "options": ["Repair / Fix", "Choose / Select", "Start / Terminate", "Information / Data"], "options_en": ["Repair / Fix", "Choose / Select", "Start / Terminate", "Information / Data"], "answer": 2, "explain": "Start تعني يبدأ ومرادفها Begin أو launch، أما Terminate فمرادفها End أي يُنهي.", "explain_en": "Start matches begin or launch, while terminate matches end."}
+        ]
     }];
     const noQuery = u => String(u || '').split('?')[0];
-    // ملفات انبنت من جديد بنفس الاسم: رقم نسخة جديد حتى الموبايلات تنزّل الجديد بدل المحفوظ عندها،
-    // حتى لو القاعدة بيها الرابط القديم (غلاف محاضرة الإنكليزي الأولى انشال منه اسم الجامعة)
-    const FILE_V = { 'content/english-l1-original.pdf': 2, 'content/english-l1-translated.pdf': 2 };
     function lectureFiles(l) {
         const url = TRANSLATED[l.id], vids = VIDEOS[l.id] || [];
         const files = (l.files || []).map(f => {
@@ -166,7 +192,7 @@
         }).filter(f => {
             const u = noQuery(f && f.url);
             return !EXPLAINED.test(u) && !DROPPED.has(u) && !(url && u === noQuery(url)) && !vids.some(v => u === v.url);
-        }).map(f => (f && FILE_V[noQuery(f.url)] ? { ...f, url: `${noQuery(f.url)}?v=${FILE_V[noQuery(f.url)]}` } : f));
+        });
         if (url) {
             const i = files.findIndex(f => /-original\.pdf$/.test(noQuery(f && f.url)));
             const label = i >= 0 && /^الفصل/.test(files[i].label || '') ? 'الفصل المترجم' : 'المحاضرة المترجمة';
@@ -178,6 +204,7 @@
     function normalize(d) {
         const out = {};
         TABLES.forEach(t => { out[t] = Array.isArray(d && d[t]) ? d[t] : []; });
+        out.lectures = out.lectures.filter(l => !GONE.has(String(l.id)));
         EXTRA_LECTURES.forEach(x => { if (!out.lectures.some(l => String(l.id) === x.id)) out.lectures.push(JSON.parse(JSON.stringify(x))); });
         out.lectures.forEach(l => { l.files = lectureFiles(l); l.quiz = l.quiz || []; });
         out.halls.forEach(h => { const n = HALL_NAMES[h.id]; if (n && String(h.name || '').trim() === n[0]) h.name = n[1]; });
@@ -338,5 +365,5 @@
         refresh() { localStorage.removeItem(CACHE_KEY); }
     };
 
-    window.AppData = { load, full, people, admin, configured };
+    window.AppData = { load, full, people, admin, configured, gone: GONE };
 })();

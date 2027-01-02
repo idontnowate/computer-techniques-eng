@@ -197,6 +197,9 @@
     }
     function routePage() {
         const parts = (location.hash.replace(/^#\/?/, '') || '').split('/');
+        // محاضرة انشالت ونزلت بدالها ثانية: رابطها القديم (إشعار قديم أو رابط مرسول) يفتح الجديدة
+        const gi = { l: 1, dict: 2, dicttest: 2 }[parts[0]], now = window.AppData.gone.get(parts[gi]);
+        if (now) { parts[gi] = now; history.replaceState(null, '', '#/' + parts.join('/')); }
         const [page, id, sub] = parts;
         $view.dataset.page = page || 'home';   // للتنسيق حسب الصفحة (مثل عرض لوحة المشرف على الكمبيوتر)
         gate = '';
@@ -298,6 +301,13 @@
     const notesAll = () => { const n = lsJSON(NOTES, {}); return n && typeof n === 'object' && !Array.isArray(n) ? n : {}; };
     const noteOf = id => String(notesAll()[id] || '');
     const setNote = (id, t) => { const n = notesAll(); if (String(t).trim()) n[id] = String(t).slice(0, 5000); else delete n[id]; lsPut(NOTES, n); };
+    // محاضرة انشالت ونزلت بدالها ثانية (GONE بـ data.js): ملاحظات الطالب عليها ومفضلته ينتقلون للجديدة.
+    // علامة «درستها» ونتيجة الاختبار ما ينتقلون، لأن الجديدة ملفاتها وأسئلتها غير
+    window.AppData.gone.forEach((to, id) => {
+        const n = notesAll(), f = idList(FAVS);
+        if (n[id]) { n[to] = [n[id], n[to]].filter(Boolean).join('\n\n'); delete n[id]; lsPut(NOTES, n); }
+        if (f.includes(id)) lsPut(FAVS, [...new Set(f.map(x => (x === id ? to : x)))]);
+    });
     const absUrl = u => { try { return new URL(safeUrl(u), location.href).href; } catch (e) { return ''; } };
     const STAR_IC = '<svg class="i star" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
     const lecCount = n => (!n ? 'قريبًا' : n === 1 ? 'محاضرة واحدة' : n === 2 ? 'محاضرتان' : `${n} ${n <= 10 ? 'محاضرات' : 'محاضرة'}`);

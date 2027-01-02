@@ -10,12 +10,12 @@
  * - طلبات قاعدة البيانات لا تنحفظ هنا (data.js يحفظ آخر نسخة بنفسه).
  * عند أي تعديل: شغّل tools/bump.py حتى يتغير الرقم V بكل الملفات.
  */
-const V = '98';
+const V = '99';
 const CACHE = 'lectures-app-v' + V;
 const FILES_CACHE = 'lectures-files-v1';
 const ART_CACHE = 'cte-art1';   // المجسمات وأغلفة الملفات (img/): تبقى على الجهاز بين التحديثات. الرقم = ART بـ icons.js، ويتغيرون سوة
 // رقم كل ملف. يكتبها tools/bump.py، لا تعدّلها هنا
-const FILES = { 'prefs.js': 94, 'i18n.js': 97, 'style.css': 97, 'config.js': 90, 'data.js': 98, 'icons.js': 94, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 97, 'app.js': 98, 'glass.js': 91, 'glossary.js': 98, 'data/seed.json': 98, 'lab.js': 94, 'lab.css': 97, 'lab-el.js': 93, 'lab-dg.js': 92, 'lab-cp.js': 92, 'lab-dr.js': 93, 'lab-ws.js': 93, 'lab-mt.js': 93, 'admin.js': 90 };
+const FILES = { 'prefs.js': 94, 'i18n.js': 97, 'style.css': 97, 'config.js': 90, 'data.js': 99, 'icons.js': 94, 'names.js': 90, 'campus3d.js': 91, 'chat.js': 97, 'app.js': 99, 'glass.js': 91, 'glossary.js': 99, 'data/seed.json': 99, 'lab.js': 94, 'lab.css': 97, 'lab-el.js': 93, 'lab-dg.js': 92, 'lab-cp.js': 92, 'lab-dr.js': 93, 'lab-ws.js': 93, 'lab-mt.js': 93, 'admin.js': 90 };
 const at = f => `${f}?v=${FILES[f]}`, LATER = ['lab.js', 'lab.css', 'lab-el.js', 'lab-dg.js', 'lab-cp.js', 'lab-dr.js', 'lab-ws.js', 'lab-mt.js', 'admin.js'];
 const LAZY = [...LATER.map(at), 'vendor/supabase-js-2.45.4.js'];   // تنطلب وقت الحاجة. التحديث يجيبها بس للي عنده نسختها القديمة (يعني يستعملها)
 const CORE = [
@@ -56,9 +56,13 @@ self.addEventListener('install', e => {
         return self.skipWaiting();
     }));
 });
+// محاضرات انشالت من الموقع: ملفاتها المحفوظة بالجهاز تنمسح ويا التحديث، حتى ما تبقى تاخذ مساحة
+const OLD_FILES = ['content/english-l1-original.pdf', 'content/english-l1-translated.pdf'];
 self.addEventListener('activate', e => {
-    e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== ART_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k))))
-        .then(() => self.clients.claim()));
+    e.waitUntil(caches.keys().then(keys => Promise.all([
+        ...keys.filter(k => k !== CACHE && k !== FILES_CACHE && k !== ART_CACHE && !/^cte-(admin|chat|face)$/.test(k)).map(k => caches.delete(k)),
+        keys.includes(FILES_CACHE) && caches.open(FILES_CACHE).then(c => Promise.all(OLD_FILES.map(u => c.delete(u, { ignoreSearch: true })))).catch(() => {})
+    ])).then(() => self.clients.claim()));
 });
 
 // ===== التنبيهات: محاضرة جديدة أو إعلان (يرسلها tools/push_send.mjs) =====
